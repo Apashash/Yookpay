@@ -44,10 +44,11 @@ description: S3P flow, correct service IDs per endpoint, HMAC auth, merchant→o
 - Status field is `status` (not `paymentStatus`). CONFIRMED = success, FAILED/CANCELED = failure.
 - ITN: PUT <notificationUrl>/<merchantRef> — unsigned, must be re-verified server-side
 - Production credentials `ENKAP_CONSUMER_KEY`/`ENKAP_CONSUMER_SECRET` are stored as Replit secrets
+- Supplied e-nkap documentation proves only the staging `/token` and `/purchase/v1.2` URLs; it says production endpoints must be obtained from API Manager. Do not infer the production OAuth URL from staging.
 
 **Why:** Staging credentials and production credentials are not interchangeable; using the wrong environment returns authentication or HTML endpoint errors.
 
-**How to apply:** Keep both APIs on production unless the user explicitly requests a staging test. Never copy credentials between staging and production.
+**How to apply:** Keep S3P on its documented production host. For e-nkap production, require the public production API and OAuth token URLs from Maviance/API Manager; never copy credentials between environments.
 
 # Testing note
 - Replit DB (172.24.0.3:3306) not reachable from Replit env — production DB on Plesk
