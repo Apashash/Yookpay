@@ -33,7 +33,7 @@ description: S3P flow, correct service IDs per endpoint, HMAC auth, merchant→o
 - GA AIRTEL: 202412
 
 # Key env variables
-- `MAVIANCE_ENV` = "production" — production was explicitly enabled for both S3P and e-nkap on 2026-09-19
+- `MAVIANCE_ENV` = "staging" — sandbox was restored for both S3P and e-nkap on 2026-09-21
 - `MAVIANCE_PUBLIC_KEY`, `MAVIANCE_SECRET` — production S3P credentials are stored as Replit secrets
 - `MAVIANCE_IPN_BASE_URL` = https://b.o.p.ashtechpay.top (production callback base)
 
@@ -48,7 +48,7 @@ description: S3P flow, correct service IDs per endpoint, HMAC auth, merchant→o
 
 **Why:** Staging credentials and production credentials are not interchangeable; using the wrong environment returns authentication or HTML endpoint errors.
 
-**How to apply:** Keep S3P on its documented production host. For e-nkap production, require the public production API and OAuth token URLs from Maviance/API Manager; never copy credentials between environments.
+**How to apply:** Keep both APIs on staging while credentials/endpoints are being validated. For e-nkap production, require the public production API and OAuth token URLs from Maviance/API Manager; never copy credentials between environments.
 
 # Testing note
 - Replit DB (172.24.0.3:3306) not reachable from Replit env — production DB on Plesk
