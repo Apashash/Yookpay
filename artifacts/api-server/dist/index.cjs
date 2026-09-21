@@ -86280,7 +86280,7 @@ router12.post("/public/:token/pay", async (req, res) => {
           amount: providerAmount,
           currency,
           phone: normalizeMaviancePhone(phone, country),
-          serviceNumber: normalizeMavianceServiceNumber(phone, country),
+          serviceNumber: getMavianceServiceNumber(country, operator, phone),
           trid: reference
         });
       } catch (err) {
