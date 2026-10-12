@@ -187,7 +187,7 @@ export interface MavianceCollectResult {
 }
 
 export interface MavianceVerifyResult {
-  payToken:   string;
+  payToken?:  string;
   status:     "NEW" | "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED" | "EXPIRED" | string;
   amount?:    number;
   fees?:      number;
@@ -472,10 +472,35 @@ export async function collectCard(
 
 export async function verifyTx(trid: string): Promise<MavianceVerifyResult | null> {
   try {
-    return await s3pRequest<MavianceVerifyResult>(
+    const response = await s3pRequest<unknown>(
       "GET",
       `/verifytx?trid=${encodeURIComponent(trid)}`,
     );
+    // S3P v2 wraps verifytx results in a one-element array. Unwrap it before
+    // callers classify the final status or error code.
+    const rows = Array.isArray(response) ? response : [response];
+    const raw = rows.find((row: any) =>
+      row && typeof row === "object" && String(row.trid ?? "") === trid
+    ) ?? rows.find((row: any) => row && typeof row === "object");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+
+    const payload = raw as Record<string, unknown>;
+    const rawStatus = payload["status"] ?? payload["paymentStatus"];
+    if (typeof rawStatus !== "string" || !rawStatus.trim()) return null;
+
+    const rawErrorCode = payload["errorCode"] ?? payload["respCode"] ?? payload["code"];
+    const rawMessage = payload["message"] ?? payload["respMessage"] ??
+      payload["description"] ?? payload["errorMessage"];
+    return {
+      ...payload,
+      payToken: payload["payToken"] == null ? undefined : String(payload["payToken"]),
+      status: rawStatus.trim(),
+      trid: payload["trid"] == null ? trid : String(payload["trid"]),
+      errorCode: rawErrorCode == null || String(rawErrorCode).trim() === ""
+        ? undefined
+        : String(rawErrorCode),
+      message: rawMessage == null ? undefined : String(rawMessage),
+    } as MavianceVerifyResult;
   } catch (err) {
     logger.warn({ err, trid }, "Maviance verifyTx error");
     return null;

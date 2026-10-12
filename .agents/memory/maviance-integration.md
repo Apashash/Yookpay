@@ -34,7 +34,7 @@ description: S3P flow, correct service IDs per endpoint, HMAC auth, merchant→o
 
 # Key env variables
 - `MAVIANCE_ENV` = "staging" — sandbox was restored for both S3P and e-nkap on 2026-09-21
-- `MAVIANCE_PUBLIC_KEY`, `MAVIANCE_SECRET` — production S3P credentials are stored as Replit secrets
+- `MAVIANCE_PUBLIC_KEY`, `MAVIANCE_SECRET` — staging S3P credentials are stored as Replit secrets; never put their values in chat or logs
 - `MAVIANCE_IPN_BASE_URL` = https://b.o.p.ashtechpay.top (production callback base)
 
 # e-nkap (card payments)
@@ -49,6 +49,12 @@ description: S3P flow, correct service IDs per endpoint, HMAC auth, merchant→o
 **Why:** Staging credentials and production credentials are not interchangeable; using the wrong environment returns authentication or HTML endpoint errors.
 
 **How to apply:** Keep both APIs on staging while credentials/endpoints are being validated. For e-nkap production, require the public production API and OAuth token URLs from Maviance/API Manager; never copy credentials between environments.
+
+# S3P verifytx response shape
+- `GET /verifytx?trid=...` returns a JSON array containing a row with `status` and often a numeric `errorCode`; unwrap the matching `trid` before applying state transitions.
+- The workshop maps `703203` to “Invalid PIN or confirmation token.”
+**Why:** Treating the array as a direct object leaves transactions stuck pending, and discards provider error codes.
+**How to apply:** Normalize the row to the app’s verify-result object before success/failure classification; preserve numeric provider codes as strings.
 
 # Testing note
 - Replit DB (172.24.0.3:3306) not reachable from Replit env — production DB on Plesk

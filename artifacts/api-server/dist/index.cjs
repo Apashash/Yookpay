@@ -80971,10 +80971,28 @@ async function cashin(quoteId, phone, trid, serviceNumber) {
 }
 async function verifyTx(trid) {
   try {
-    return await s3pRequest(
+    const response = await s3pRequest(
       "GET",
       `/verifytx?trid=${encodeURIComponent(trid)}`
     );
+    const rows = Array.isArray(response) ? response : [response];
+    const raw = rows.find(
+      (row) => row && typeof row === "object" && String(row.trid ?? "") === trid
+    ) ?? rows.find((row) => row && typeof row === "object");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const payload = raw;
+    const rawStatus = payload["status"] ?? payload["paymentStatus"];
+    if (typeof rawStatus !== "string" || !rawStatus.trim()) return null;
+    const rawErrorCode = payload["errorCode"] ?? payload["respCode"] ?? payload["code"];
+    const rawMessage = payload["message"] ?? payload["respMessage"] ?? payload["description"] ?? payload["errorMessage"];
+    return {
+      ...payload,
+      payToken: payload["payToken"] == null ? void 0 : String(payload["payToken"]),
+      status: rawStatus.trim(),
+      trid: payload["trid"] == null ? trid : String(payload["trid"]),
+      errorCode: rawErrorCode == null || String(rawErrorCode).trim() === "" ? void 0 : String(rawErrorCode),
+      message: rawMessage == null ? void 0 : String(rawMessage)
+    };
   } catch (err) {
     logger.warn({ err, trid }, "Maviance verifyTx error");
     return null;

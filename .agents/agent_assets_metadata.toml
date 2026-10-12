@@ -14,3 +14,17 @@ mtime_ms = 1791784690274
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/a8a0a2b2-74bc-4c3b-8cd1-335c622a9260/5b26501d-8281-4565-a904-44aaaab800d4"
 storage_version_token = "1791784776594741"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "UyWJBDI5G7vlT4OuvFtIN"
+uri = "file://attached_assets/Smobilpay_S3P_UAT_Ashtech_results_20261012.docx"
+type = "word_document"
+title = "Résultats UAT Maviance — 12 octobre 2026"
+description = "5 cas CASHOUT exécutés sur staging; résultats réels et écarts documentés. Les 2 cas CASHIN restent bloqués faute de numéros destinataires UAT."
+logical_id = "bb2f3b15-fd5c-46a6-9281-711ee9245481"
+content_hash = "sha256:e4a66e47dfc0b76babf9088c020940df50fc248f02e723cb8fdc42a909bd5c98"
+size = 39202
+mtime_ms = 1791842944223
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/bb2f3b15-fd5c-46a6-9281-711ee9245481/9fb67ac7-ff6a-4220-8776-a1204e147183"
+storage_version_token = "1791842989271054"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
