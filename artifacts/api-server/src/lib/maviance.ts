@@ -492,9 +492,8 @@ export async function initiateDeposit(params: {
   serviceNumber?: string;
   trid:      string;
 }): Promise<{ payToken: string; quote: MavianceQuote; collect: MavianceCollectResult }> {
-  const hint = (process.env["MAVIANCE_PUBLIC_KEY"] ?? "").slice(0, 6) + "...";
   logger.info(
-    { ...params, phone: params.phone.replace(/\d(?=\d{4})/g, "*"), env: process.env["MAVIANCE_ENV"] ?? "staging", hint },
+    { ...params, phone: params.phone.replace(/\d(?=\d{4})/g, "*"), env: process.env["MAVIANCE_ENV"] ?? "staging" },
     "Maviance DEPOSIT: quote → collectstd"
   );
   const quote   = await createQuote(params.serviceId, params.amount, params.currency, "CASHOUT");

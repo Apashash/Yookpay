@@ -80981,9 +80981,8 @@ async function verifyTx(trid) {
   }
 }
 async function initiateDeposit(params) {
-  const hint = (process.env["MAVIANCE_PUBLIC_KEY"] ?? "").slice(0, 6) + "...";
   logger.info(
-    { ...params, phone: params.phone.replace(/\d(?=\d{4})/g, "*"), env: process.env["MAVIANCE_ENV"] ?? "staging", hint },
+    { ...params, phone: params.phone.replace(/\d(?=\d{4})/g, "*"), env: process.env["MAVIANCE_ENV"] ?? "staging" },
     "Maviance DEPOSIT: quote \u2192 collectstd"
   );
   const quote = await createQuote(params.serviceId, params.amount, params.currency, "CASHOUT");
