@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "mfeyS4mtj68j5OydcZPPo"
+uri = "file://attached_assets/Smobilpay_S3P_UAT_Ashtech_corrected_draft.docx"
+type = "word_document"
+title = "Maviance UAT — corrigé, non exécuté"
+description = "Copie complétée avec le mapping correct entre serviceNumber et customerPhonenumber, les délais verifytx, et les réponses attendues du workbook. Les essais réels restent marqués NOT RUN."
+logical_id = "a8a0a2b2-74bc-4c3b-8cd1-335c622a9260"
+content_hash = "sha256:99739b1944b46bcb941a31ad99ea1dc41b66548164e0d0536c08f4c669902218"
+size = 38811
+mtime_ms = 1791784690274
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/a8a0a2b2-74bc-4c3b-8cd1-335c622a9260/5b26501d-8281-4565-a904-44aaaab800d4"
+storage_version_token = "1791784776594741"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

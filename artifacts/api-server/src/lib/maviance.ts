@@ -8,6 +8,7 @@
  */
 
 import { createHmac } from "crypto";
+import { pgQuery } from "@workspace/db";
 import { logger } from "./logger";
 
 const STAGING_BASE = "https://s3p.smobilpay.staging.maviance.info/v2";
@@ -212,6 +213,43 @@ export function isMavianceFailed(status: string): boolean {
   return ["FAILED", "CANCELLED", "EXPIRED", "REJECTED", "ERROR", "ERRORED", "REVERSED"].includes(status.toUpperCase());
 }
 
+export type MavianceCollectionType = "CASHIN" | "CASHOUT";
+
+export function getMavianceInitialVerifyDelayMs(operation: MavianceCollectionType): number {
+  return operation === "CASHIN" ? 20_000 : 60_000;
+}
+
+/**
+ * Claim a persisted verifytx slot only after Maviance's initial wait and no
+ * more often than once every 10 seconds, even when multiple status routes poll.
+ */
+export async function claimMavianceVerifySlot(
+  transactionId: number,
+  operation: MavianceCollectionType,
+  initiatedAt: string | undefined,
+  now = Date.now(),
+): Promise<boolean> {
+  if (!initiatedAt) return false;
+  const startedAt = Date.parse(initiatedAt);
+  if (!Number.isFinite(startedAt) || now - startedAt < getMavianceInitialVerifyDelayMs(operation)) {
+    return false;
+  }
+
+  const result = await pgQuery(
+    `UPDATE transactions
+     SET metadata = JSON_SET(COALESCE(metadata, JSON_OBJECT()), '$.mavLastVerifyAttemptAtMs', $1),
+         updated_at = NOW()
+     WHERE id = $2
+       AND status = 'PENDING'
+       AND (
+         JSON_EXTRACT(metadata, '$.mavLastVerifyAttemptAtMs') IS NULL
+         OR CAST(JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.mavLastVerifyAttemptAtMs')) AS UNSIGNED) <= $3
+       )`,
+    [now, transactionId, now - 10_000],
+  );
+  return result.affectedRows > 0;
+}
+
 export function getMavianceIpnUrl(path: string): string {
   const base =
     process.env["MAVIANCE_IPN_BASE_URL"] ||
@@ -263,6 +301,10 @@ export function normalizeMavianceServiceNumber(phone: string, country: string): 
  * workbook lists these separately from the scenario numbers:
  *   - Cameroon MTN CASHOUT 20053: 677389120
  *   - Cameroon Orange CASHOUT 30053: 697707102
+ *
+ * The UAT Word sheet labels several scenario phone numbers as "Service
+ * Number"; the workbook and Postman collection show those are test customer
+ * numbers and belong in customerPhonenumber, not in this field.
  *
  * Keep the customer number in `customerPhonenumber`; use this value in
  * `serviceNumber`. For routes without a documented mapping, retain the

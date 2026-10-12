@@ -80821,6 +80821,29 @@ function isMavianceSuccess(status) {
 function isMavianceFailed(status) {
   return ["FAILED", "CANCELLED", "EXPIRED", "REJECTED", "ERROR", "ERRORED", "REVERSED"].includes(status.toUpperCase());
 }
+function getMavianceInitialVerifyDelayMs(operation) {
+  return operation === "CASHIN" ? 2e4 : 6e4;
+}
+async function claimMavianceVerifySlot(transactionId, operation, initiatedAt, now = Date.now()) {
+  if (!initiatedAt) return false;
+  const startedAt = Date.parse(initiatedAt);
+  if (!Number.isFinite(startedAt) || now - startedAt < getMavianceInitialVerifyDelayMs(operation)) {
+    return false;
+  }
+  const result = await pgQuery(
+    `UPDATE transactions
+     SET metadata = JSON_SET(COALESCE(metadata, JSON_OBJECT()), '$.mavLastVerifyAttemptAtMs', $1),
+         updated_at = NOW()
+     WHERE id = $2
+       AND status = 'PENDING'
+       AND (
+         JSON_EXTRACT(metadata, '$.mavLastVerifyAttemptAtMs') IS NULL
+         OR CAST(JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.mavLastVerifyAttemptAtMs')) AS UNSIGNED) <= $3
+       )`,
+    [now, transactionId, now - 1e4]
+  );
+  return result.affectedRows > 0;
+}
 function getMavianceIpnUrl(path3) {
   const base = process.env["MAVIANCE_IPN_BASE_URL"] || (process.env["REPLIT_DOMAINS"] ? `https://${process.env["REPLIT_DOMAINS"].split(",")[0]}` : "http://localhost:8080");
   return `${base}${path3}`;
@@ -81480,7 +81503,10 @@ router4.get("/:id", authMiddleware, async (req, res) => {
             req.log.info({ txId: tx.id, enkapStatus: enkapRes.paymentStatus, newStatus }, "Auto-sync from e-nkap status check");
           }
         } else if (txProv === "MAVIANCE") {
-          const mavStatus = await verifyTx(tx.reference);
+          const mavOperation = tx.type === "WITHDRAWAL" ? "CASHIN" : "CASHOUT";
+          const mavInitiatedAt = typeof meta["mavInitiatedAt"] === "string" ? meta["mavInitiatedAt"] : typeof meta["initiatedAt"] === "string" ? meta["initiatedAt"] : void 0;
+          const canVerify = await claimMavianceVerifySlot(tx.id, mavOperation, mavInitiatedAt);
+          const mavStatus = canVerify ? await verifyTx(tx.reference) : null;
           if (mavStatus) {
             if (isMavianceSuccess(mavStatus.status)) {
               newStatus = "SUCCESS";
@@ -81802,11 +81828,13 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
         return;
       }
       const isImmediatelyFailed = isMavianceFailed(mavResult.collect.status);
+      const mavInitiatedAt = (/* @__PURE__ */ new Date()).toISOString();
       await db.update(transactionsTable).set({
         providerReference: mavResult.payToken,
         status: isImmediatelyFailed ? "FAILED" : "PENDING",
         metadata: {
-          initiatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          initiatedAt: mavInitiatedAt,
+          mavInitiatedAt,
           feeBearer,
           flow,
           providerAmount,
@@ -82051,11 +82079,13 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
         return;
       }
       const isImmediatelyFailed = isMavianceFailed(mavResult.collect.status);
+      const mavInitiatedAt = (/* @__PURE__ */ new Date()).toISOString();
       await db.update(transactionsTable).set({
         providerReference: mavResult.payToken,
         status: isImmediatelyFailed ? "FAILED" : "PENDING",
         metadata: {
-          initiatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          initiatedAt: mavInitiatedAt,
+          mavInitiatedAt,
           feeBearer,
           flow,
           walletDebit,
@@ -86314,7 +86344,8 @@ router12.post("/public/:token/pay", async (req, res) => {
           immediatelyFailed ? "FAILED" : "PENDING",
           JSON.stringify({
             mavQuoteId: mavResult.quote.quoteId,
-            mavCollectStatus: mavResult.collect.status
+            mavCollectStatus: mavResult.collect.status,
+            mavInitiatedAt: (/* @__PURE__ */ new Date()).toISOString()
           }),
           tx.id
         ]
@@ -86598,7 +86629,9 @@ router12.get("/public/tx/:txId", async (req, res) => {
     }
     if (status === "PENDING" && meta.provider === "MAVIANCE") {
       try {
-        const mavStatus = await verifyTx(row.reference);
+        const mavInitiatedAt = typeof meta.mavInitiatedAt === "string" ? meta.mavInitiatedAt : typeof meta.initiatedAt === "string" ? meta.initiatedAt : void 0;
+        const canVerify = await claimMavianceVerifySlot(row.id, "CASHOUT", mavInitiatedAt);
+        const mavStatus = canVerify ? await verifyTx(row.reference) : null;
         if (mavStatus) {
           const isSuccess = isMavianceSuccess(mavStatus.status);
           const isFailed = isMavianceFailed(mavStatus.status);

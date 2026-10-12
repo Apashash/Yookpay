@@ -28,6 +28,7 @@ import {
   verifyTx as mavVerifyTx,
   normalizeMaviancePhone,
   getMavianceServiceNumber,
+  claimMavianceVerifySlot,
   getMavianceIpnUrl,
   isMavianceSuccess,
   isMavianceFailed,
@@ -297,7 +298,13 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
         } else if (txProv === "MAVIANCE") {
           // The supplied Mobile Money collection verifies CASHIN/CASHOUT
           // transactions with the integrator trid.
-          const mavStatus = await mavVerifyTx(tx.reference);
+          const mavOperation = tx.type === "WITHDRAWAL" ? "CASHIN" : "CASHOUT";
+          const mavInitiatedAt =
+            typeof meta["mavInitiatedAt"] === "string" ? meta["mavInitiatedAt"] :
+            typeof meta["initiatedAt"] === "string" ? meta["initiatedAt"] :
+            undefined;
+          const canVerify = await claimMavianceVerifySlot(tx.id, mavOperation, mavInitiatedAt);
+          const mavStatus = canVerify ? await mavVerifyTx(tx.reference) : null;
           if (mavStatus) {
             if (isMavianceSuccess(mavStatus.status)) { newStatus = "SUCCESS"; }
             else if (isMavianceFailed(mavStatus.status))  { newStatus = "FAILED";  }
@@ -682,12 +689,14 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       }
 
       const isImmediatelyFailed = isMavianceFailed(mavResult.collect.status);
+      const mavInitiatedAt = new Date().toISOString();
 
       await db.update(transactionsTable).set({
         providerReference: mavResult.payToken,
         status: isImmediatelyFailed ? "FAILED" : "PENDING",
         metadata: {
-          initiatedAt: new Date().toISOString(),
+          initiatedAt: mavInitiatedAt,
+          mavInitiatedAt,
           feeBearer, flow, providerAmount, provider: "MAVIANCE",
           mavPayToken: mavResult.payToken,
           mavQuoteId: mavResult.quote.quoteId,
@@ -977,12 +986,14 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
       }
 
       const isImmediatelyFailed = isMavianceFailed(mavResult.collect.status);
+      const mavInitiatedAt = new Date().toISOString();
 
       await db.update(transactionsTable).set({
         providerReference: mavResult.payToken,
         status: isImmediatelyFailed ? "FAILED" : "PENDING",
         metadata: {
-          initiatedAt: new Date().toISOString(),
+          initiatedAt: mavInitiatedAt,
+          mavInitiatedAt,
           feeBearer, flow, walletDebit, providerAmount: pixPayAmount, provider: "MAVIANCE",
           mavPayToken: mavResult.payToken,
           mavQuoteId: mavResult.quote.quoteId,

@@ -17,6 +17,7 @@ import {
   initiateDeposit as mavInitDeposit,
   normalizeMaviancePhone,
   getMavianceServiceNumber,
+  claimMavianceVerifySlot,
   verifyTx as mavVerifyTx,
   isMavianceSuccess,
   isMavianceFailed,
@@ -532,6 +533,7 @@ router.post("/public/:token/pay", async (req, res) => {
           JSON.stringify({
             mavQuoteId: mavResult.quote.quoteId,
             mavCollectStatus: mavResult.collect.status,
+             mavInitiatedAt: new Date().toISOString(),
           }),
           tx.id,
         ],
@@ -842,7 +844,12 @@ router.get("/public/tx/:txId", async (req, res) => {
       try {
         // The supplied Mobile Money collection verifies CASHIN/CASHOUT
         // transactions with the integrator trid.
-        const mavStatus = await mavVerifyTx(row.reference);
+        const mavInitiatedAt =
+          typeof meta.mavInitiatedAt === "string" ? meta.mavInitiatedAt :
+          typeof meta.initiatedAt === "string" ? meta.initiatedAt :
+          undefined;
+        const canVerify = await claimMavianceVerifySlot(row.id, "CASHOUT", mavInitiatedAt);
+        const mavStatus = canVerify ? await mavVerifyTx(row.reference) : null;
         if (mavStatus) {
           const isSuccess = isMavianceSuccess(mavStatus.status);
           const isFailed = isMavianceFailed(mavStatus.status);
