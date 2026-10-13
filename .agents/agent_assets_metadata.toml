@@ -56,3 +56,17 @@ mtime_ms = 1791875828664
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/76db3cc5-d41a-44d1-bac1-1eb53a6f1a60/b3035395-c6ec-493a-8a6d-cd07194a7417"
 storage_version_token = "1791875837132926"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "N_siEVXA74drw5JMbHOga"
+uri = "file://attached_assets/Maviance_UAT_Ashtech_Checked_20261013.docx"
+type = "word_document"
+title = "NOUVEAU fichier — formulaire UAT Maviance avec cases marquées"
+description = "Nouvelle pièce jointe avec un nom différent pour éviter la copie précédente en cache. Cash Out, Cash In et GET /verifytx sont indiqués [X]; Callback est [ ]."
+logical_id = "9734a355-4fa4-4c16-b657-924e72cc2adb"
+content_hash = "sha256:94afa197e6c5689df218416438fc2bd6ae30d917150b5e708cf59ca8cb910a4c"
+size = 40888
+mtime_ms = 1791875903780
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/9734a355-4fa4-4c16-b657-924e72cc2adb/e30c1835-da1c-42ff-b4c8-4add998f1188"
+storage_version_token = "1791875925125818"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
