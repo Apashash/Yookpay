@@ -28,3 +28,17 @@ mtime_ms = 1791842944223
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/bb2f3b15-fd5c-46a6-9281-711ee9245481/9fb67ac7-ff6a-4220-8776-a1204e147183"
 storage_version_token = "1791842989271054"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "hktgYpnXl5Xk4lACyJrry"
+uri = "file://attached_assets/Smobilpay_S3P_UAT_Cashout_Cashin_Ashtech_filled_20261012.docx"
+type = "word_document"
+title = "Copie remplie du formulaire UAT original de Maviance"
+description = "Trame originale conservée, avec les 5 réponses CASHOUT de staging, les écarts Orange documentés et les cas CASHIN 6–7 marqués non exécutés faute de numéros destinataires confirmés."
+logical_id = "70009905-72f7-463b-9c12-64c0c27b3af3"
+content_hash = "sha256:812c29f92b511e69a56c22df5fe17488a860900edb59929e8ad2519cf6567735"
+size = 39737
+mtime_ms = 1791874899800
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/70009905-72f7-463b-9c12-64c0c27b3af3/559436c9-78ed-4dc8-b885-6b74432407ea"
+storage_version_token = "1791874973937173"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
