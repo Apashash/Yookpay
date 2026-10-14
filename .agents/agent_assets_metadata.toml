@@ -84,3 +84,17 @@ mtime_ms = 1791980819062
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/4d703d58-343c-4cb0-a7c0-70bc2b97733f/294a7149-dc4d-4103-bb50-425b9dd794f6"
 storage_version_token = "1791985015676788"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "CqSp_RUnt5wWSLRBeB1rU"
+uri = "file://Maviance_S3P_UAT_Ashtech_20261014.docx"
+type = "word_document"
+title = "Formulaire UAT Maviance à télécharger"
+description = "Le fichier est aussi placé à la racine du projet sous Maviance_S3P_UAT_Ashtech_20261014.docx."
+logical_id = "29c0adf3-caa7-4667-941d-b0b50aa31224"
+content_hash = "sha256:63707788deb5e926022a01c34fa74c2d173ca4c4bda0d420af0c491a199bbbeb"
+size = 40644
+mtime_ms = 1791985076943
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/29c0adf3-caa7-4667-941d-b0b50aa31224/49e4f320-2ef1-422a-b2b5-774c90574587"
+storage_version_token = "1791985082917916"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
