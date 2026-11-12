@@ -267,7 +267,7 @@ export function normalizeMaviancePhone(phone: string, country: string): string {
   const DIAL_CODES: Record<string, string> = {
     CM: "237", CI: "225", SN: "221", BF: "226",
     CD: "243", CG: "242", GA: "241", GN: "224",
-    ML: "223", TG: "228", BJ: "229",
+    ML: "223", TG: "228", BJ: "229", CF: "236", TD: "235",
   };
   const dialCode = DIAL_CODES[country.toUpperCase()] ?? "";
   const digits   = phone.replace(/\D/g, "");
@@ -284,9 +284,9 @@ export function normalizeMaviancePhone(phone: string, country: string): string {
 export function normalizeMavianceServiceNumber(phone: string, country: string): string {
   const international = normalizeMaviancePhone(phone, country);
   const DIAL_CODES: Record<string, string> = {
-    BJ: "229", BF: "226", CM: "237", CD: "243", CG: "242",
+    BJ: "229", BF: "226", CM: "237", CD: "243", CG: "242", CF: "236",
     CI: "225", GA: "241", GM: "220", GN: "224", ML: "223",
-    SN: "221", TG: "228",
+    SN: "221", TG: "228", TD: "235",
   };
   const dialCode = DIAL_CODES[country.toUpperCase()] ?? "";
   const local = dialCode && international.startsWith(dialCode)
@@ -320,8 +320,19 @@ export function getMavianceServiceNumber(
     "CM:MTN": "677389120",
     "CM:ORANGE": "697707102",
   };
-  return configured[`${country.toUpperCase()}:${operator.toUpperCase()}`]
-    ?? normalizeMavianceServiceNumber(customerPhone, country);
+  const key = `${country.toUpperCase()}:${operator.toUpperCase()}`;
+  const serviceNumber = configured[key];
+  if (serviceNumber) return serviceNumber;
+
+  // These newly discovered staging networks do not yet have confirmed
+  // operator service numbers. Never substitute the customer's own phone.
+  if (["CM:YOOMEE", "TD:MOOV", "CF:ORANGE", "CI:MTN"].includes(key)) {
+    throw new Error(
+      `Le serviceNumber Maviance de ${operator.toUpperCase()} (${country.toUpperCase()}) doit être confirmé avant d'activer ce réseau.`,
+    );
+  }
+
+  return normalizeMavianceServiceNumber(customerPhone, country);
 }
 
 // ─── S3P API calls ────────────────────────────────────────────────────────────

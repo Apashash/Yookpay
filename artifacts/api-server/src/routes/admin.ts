@@ -1009,6 +1009,7 @@ router.post("/maviance/sync-services", async (req: AuthRequest, res) => {
       "CMORANGEMOMO":   { operator: "ORANGE", country: "CM", currency: "XAF" },
       "CMYOOMEE":       { operator: "YOOMEE", country: "CM", currency: "XAF" },
       "YOOMEE":         { operator: "YOOMEE", country: "CM", currency: "XAF" },
+      "CMYOOMEEMONEY":  { operator: "YOOMEE", country: "CM", currency: "XAF" },
       "NEXTTELMOMO":    { operator: "NEXTTEL",country: "CM", currency: "XAF" },
       "NEXTTEL":        { operator: "NEXTTEL",country: "CM", currency: "XAF" },
       "CAMTEL":         { operator: "CAMTEL", country: "CM", currency: "XAF" },
@@ -1025,10 +1026,13 @@ router.post("/maviance/sync-services", async (req: AuthRequest, res) => {
       "CFAIRTELMONEY":  { operator: "AIRTEL", country: "CF", currency: "XAF" },
       "CFMOOVMONEY":    { operator: "MOOV",   country: "CF", currency: "XAF" },
       "CFMTNMOMO":      { operator: "MTN",    country: "CF", currency: "XAF" },
+      // Confirmed by the S3P service title "ORANGE MONEY RCA".
+      "RCAOM":          { operator: "ORANGE", country: "CF", currency: "XAF" },
       // ── Tchad (TD) — XAF ──────────────────────────────────────────────────────
       "TDAIRTELMONEY":  { operator: "AIRTEL", country: "TD", currency: "XAF" },
       "TDMOOVMONEY":    { operator: "MOOV",   country: "TD", currency: "XAF" },
       "TDMTNMOMO":      { operator: "MTN",    country: "TD", currency: "XAF" },
+      "TCDMOOVMONEY":   { operator: "MOOV",   country: "TD", currency: "XAF" },
       // ── Sénégal (SN) — XOF ────────────────────────────────────────────────────
       "SNFREEOM":       { operator: "FREE",   country: "SN", currency: "XOF" },
       "SNORANGEMOM":    { operator: "ORANGE", country: "SN", currency: "XOF" },
@@ -1037,6 +1041,7 @@ router.post("/maviance/sync-services", async (req: AuthRequest, res) => {
       // ── Côte d'Ivoire (CI) — XOF ──────────────────────────────────────────────
       "CIORANGEMOM":    { operator: "ORANGE", country: "CI", currency: "XOF" },
       "CIMTNMOMO":      { operator: "MTN",    country: "CI", currency: "XOF" },
+      "MTNCI":          { operator: "MTN",    country: "CI", currency: "XOF" },
       "CIMOOVMONEY":    { operator: "MOOV",   country: "CI", currency: "XOF" },
       "CIMOVEMONEY":    { operator: "MOOV",   country: "CI", currency: "XOF" },
       "CIWAVEMONEY":    { operator: "WAVE",   country: "CI", currency: "XOF" },
@@ -1044,6 +1049,16 @@ router.post("/maviance/sync-services", async (req: AuthRequest, res) => {
       "CDAIRTELMONEY":  { operator: "AIRTEL", country: "CD", currency: "CDF" },
       "CDORANGEMOM":    { operator: "ORANGE", country: "CD", currency: "CDF" },
       "CDMTNMOMO":      { operator: "MTN",    country: "CD", currency: "CDF" },
+    };
+
+    // The services table stores one service ID per operator/country/direction.
+    // Prefer the documented direct-wallet routes instead of letting duplicate
+    // Orange/Yoomee variants overwrite each other during synchronization.
+    const PREFERRED_SERVICE_IDS: Record<string, number> = {
+      "CM:ORANGE:DEPOSIT": 50053,
+      "CM:ORANGE:WITHDRAWAL": 50052,
+      "CM:YOOMEE:DEPOSIT": 100238,
+      "CM:YOOMEE:WITHDRAWAL": 100237,
     };
 
     // Fetch CASHOUT (= DEPOSIT) and CASHIN (= WITHDRAWAL) items in parallel
@@ -1069,6 +1084,17 @@ router.post("/maviance/sync-services", async (req: AuthRequest, res) => {
         const serviceIdNum = Number(item.serviceid);
         if (!serviceIdNum) {
           skipped.push({ serviceId: item.serviceid, merchant, type: ourType, reason: "serviceid invalide" });
+          continue;
+        }
+        const serviceKey = `${info.country}:${info.operator}:${ourType}`;
+        const preferredServiceId = PREFERRED_SERVICE_IDS[serviceKey];
+        if (preferredServiceId && serviceIdNum !== preferredServiceId) {
+          skipped.push({
+            serviceId: item.serviceid,
+            merchant,
+            type: ourType,
+            reason: `Variante non retenue; service ID préféré: ${preferredServiceId}`,
+          });
           continue;
         }
         const notes = `payItemId=${item.payItemId} amountType=${item.amountType}`;
