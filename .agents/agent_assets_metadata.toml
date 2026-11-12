@@ -196,3 +196,17 @@ mtime_ms = 1794488523821
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/830dba42-ff01-4c14-9ebe-c2572475b977/19a3e74a-5891-4a82-81b3-876cbd1184cf"
 storage_version_token = "1794489549603291"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "k8B1fYWI6Rti40j1YF1kz"
+uri = "file://UAT_Maviance_Ashtech.docx"
+type = "word_document"
+title = "Télécharger le formulaire UAT"
+description = "Le formulaire est aussi placé à la racine du projet et visible directement dans Files."
+logical_id = "9b0d84e8-fb9c-406c-9bcf-b5414ba68517"
+content_hash = "sha256:2e1b1b76045f34ff74997ff91482573bee9fec4f81969babed215678fc2bd39f"
+size = 40539
+mtime_ms = 1794488523821
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/9b0d84e8-fb9c-406c-9bcf-b5414ba68517/4fa076ff-41b7-4a7f-a98f-ec43abc0880b"
+storage_version_token = "1794489687612943"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
