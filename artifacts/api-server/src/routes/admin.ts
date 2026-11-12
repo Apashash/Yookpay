@@ -1060,6 +1060,12 @@ router.post("/maviance/sync-services", async (req: AuthRequest, res) => {
       "CM:YOOMEE:DEPOSIT": 100238,
       "CM:YOOMEE:WITHDRAWAL": 100237,
     };
+    const SERVICE_NUMBER_UNCONFIRMED = new Set([
+      "CM:YOOMEE",
+      "TD:MOOV",
+      "CF:ORANGE",
+      "CI:MTN",
+    ]);
 
     // Fetch CASHOUT (= DEPOSIT) and CASHIN (= WITHDRAWAL) items in parallel
     const [cashoutItems, cashinItems] = await Promise.all([
@@ -1094,6 +1100,15 @@ router.post("/maviance/sync-services", async (req: AuthRequest, res) => {
             merchant,
             type: ourType,
             reason: `Variante non retenue; service ID préféré: ${preferredServiceId}`,
+          });
+          continue;
+        }
+        if (SERVICE_NUMBER_UNCONFIRMED.has(`${info.country}:${info.operator}`)) {
+          skipped.push({
+            serviceId: item.serviceid,
+            merchant,
+            type: ourType,
+            reason: "serviceNumber opérateur à confirmer avec Maviance avant activation",
           });
           continue;
         }

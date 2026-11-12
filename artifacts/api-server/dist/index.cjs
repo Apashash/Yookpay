@@ -80860,7 +80860,9 @@ function normalizeMaviancePhone(phone, country) {
     GN: "224",
     ML: "223",
     TG: "228",
-    BJ: "229"
+    BJ: "229",
+    CF: "236",
+    TD: "235"
   };
   const dialCode = DIAL_CODES3[country.toUpperCase()] ?? "";
   const digits = phone.replace(/\D/g, "");
@@ -80876,13 +80878,15 @@ function normalizeMavianceServiceNumber(phone, country) {
     CM: "237",
     CD: "243",
     CG: "242",
+    CF: "236",
     CI: "225",
     GA: "241",
     GM: "220",
     GN: "224",
     ML: "223",
     SN: "221",
-    TG: "228"
+    TG: "228",
+    TD: "235"
   };
   const dialCode = DIAL_CODES3[country.toUpperCase()] ?? "";
   const local = dialCode && international.startsWith(dialCode) ? international.slice(dialCode.length) : international;
@@ -80893,7 +80897,15 @@ function getMavianceServiceNumber(country, operator, customerPhone) {
     "CM:MTN": "677389120",
     "CM:ORANGE": "697707102"
   };
-  return configured[`${country.toUpperCase()}:${operator.toUpperCase()}`] ?? normalizeMavianceServiceNumber(customerPhone, country);
+  const key = `${country.toUpperCase()}:${operator.toUpperCase()}`;
+  const serviceNumber = configured[key];
+  if (serviceNumber) return serviceNumber;
+  if (["CM:YOOMEE", "TD:MOOV", "CF:ORANGE", "CI:MTN"].includes(key)) {
+    throw new Error(
+      `Le serviceNumber Maviance de ${operator.toUpperCase()} (${country.toUpperCase()}) doit \xEAtre confirm\xE9 avant d'activer ce r\xE9seau.`
+    );
+  }
+  return normalizeMavianceServiceNumber(customerPhone, country);
 }
 async function getServiceList(type) {
   const response = await s3pRequest("GET", "/service");
@@ -84464,6 +84476,7 @@ router9.post("/maviance/sync-services", async (req, res) => {
       "CMORANGEMOMO": { operator: "ORANGE", country: "CM", currency: "XAF" },
       "CMYOOMEE": { operator: "YOOMEE", country: "CM", currency: "XAF" },
       "YOOMEE": { operator: "YOOMEE", country: "CM", currency: "XAF" },
+      "CMYOOMEEMONEY": { operator: "YOOMEE", country: "CM", currency: "XAF" },
       "NEXTTELMOMO": { operator: "NEXTTEL", country: "CM", currency: "XAF" },
       "NEXTTEL": { operator: "NEXTTEL", country: "CM", currency: "XAF" },
       "CAMTEL": { operator: "CAMTEL", country: "CM", currency: "XAF" },
@@ -84480,10 +84493,13 @@ router9.post("/maviance/sync-services", async (req, res) => {
       "CFAIRTELMONEY": { operator: "AIRTEL", country: "CF", currency: "XAF" },
       "CFMOOVMONEY": { operator: "MOOV", country: "CF", currency: "XAF" },
       "CFMTNMOMO": { operator: "MTN", country: "CF", currency: "XAF" },
+      // Confirmed by the S3P service title "ORANGE MONEY RCA".
+      "RCAOM": { operator: "ORANGE", country: "CF", currency: "XAF" },
       // ── Tchad (TD) — XAF ──────────────────────────────────────────────────────
       "TDAIRTELMONEY": { operator: "AIRTEL", country: "TD", currency: "XAF" },
       "TDMOOVMONEY": { operator: "MOOV", country: "TD", currency: "XAF" },
       "TDMTNMOMO": { operator: "MTN", country: "TD", currency: "XAF" },
+      "TCDMOOVMONEY": { operator: "MOOV", country: "TD", currency: "XAF" },
       // ── Sénégal (SN) — XOF ────────────────────────────────────────────────────
       "SNFREEOM": { operator: "FREE", country: "SN", currency: "XOF" },
       "SNORANGEMOM": { operator: "ORANGE", country: "SN", currency: "XOF" },
@@ -84492,6 +84508,7 @@ router9.post("/maviance/sync-services", async (req, res) => {
       // ── Côte d'Ivoire (CI) — XOF ──────────────────────────────────────────────
       "CIORANGEMOM": { operator: "ORANGE", country: "CI", currency: "XOF" },
       "CIMTNMOMO": { operator: "MTN", country: "CI", currency: "XOF" },
+      "MTNCI": { operator: "MTN", country: "CI", currency: "XOF" },
       "CIMOOVMONEY": { operator: "MOOV", country: "CI", currency: "XOF" },
       "CIMOVEMONEY": { operator: "MOOV", country: "CI", currency: "XOF" },
       "CIWAVEMONEY": { operator: "WAVE", country: "CI", currency: "XOF" },
@@ -84500,6 +84517,18 @@ router9.post("/maviance/sync-services", async (req, res) => {
       "CDORANGEMOM": { operator: "ORANGE", country: "CD", currency: "CDF" },
       "CDMTNMOMO": { operator: "MTN", country: "CD", currency: "CDF" }
     };
+    const PREFERRED_SERVICE_IDS = {
+      "CM:ORANGE:DEPOSIT": 50053,
+      "CM:ORANGE:WITHDRAWAL": 50052,
+      "CM:YOOMEE:DEPOSIT": 100238,
+      "CM:YOOMEE:WITHDRAWAL": 100237
+    };
+    const SERVICE_NUMBER_UNCONFIRMED = /* @__PURE__ */ new Set([
+      "CM:YOOMEE",
+      "TD:MOOV",
+      "CF:ORANGE",
+      "CI:MTN"
+    ]);
     const [cashoutItems, cashinItems] = await Promise.all([
       getPayItems("CASHOUT"),
       getPayItems("CASHIN")
@@ -84517,6 +84546,26 @@ router9.post("/maviance/sync-services", async (req, res) => {
         const serviceIdNum = Number(item.serviceid);
         if (!serviceIdNum) {
           skipped.push({ serviceId: item.serviceid, merchant, type: ourType, reason: "serviceid invalide" });
+          continue;
+        }
+        const serviceKey = `${info.country}:${info.operator}:${ourType}`;
+        const preferredServiceId = PREFERRED_SERVICE_IDS[serviceKey];
+        if (preferredServiceId && serviceIdNum !== preferredServiceId) {
+          skipped.push({
+            serviceId: item.serviceid,
+            merchant,
+            type: ourType,
+            reason: `Variante non retenue; service ID pr\xE9f\xE9r\xE9: ${preferredServiceId}`
+          });
+          continue;
+        }
+        if (SERVICE_NUMBER_UNCONFIRMED.has(`${info.country}:${info.operator}`)) {
+          skipped.push({
+            serviceId: item.serviceid,
+            merchant,
+            type: ourType,
+            reason: "serviceNumber op\xE9rateur \xE0 confirmer avec Maviance avant activation"
+          });
           continue;
         }
         const notes = `payItemId=${item.payItemId} amountType=${item.amountType}`;
