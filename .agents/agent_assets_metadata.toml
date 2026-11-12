@@ -168,3 +168,17 @@ mtime_ms = 1794487700701
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/18b1f94d-5237-411f-b3a6-0d0bd250baf8/71b3ba4d-2060-4bf1-9194-fe58c566cafc"
 storage_version_token = "1794487731298149"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "I_OrgceHxx5hoCr8IQ_7D"
+uri = "file://attached_assets/Smobilpay_S3P_UAT_Ashtech_Execution_2026-11-12_UI-steps.docx"
+type = "word_document"
+title = "Fiche UAT mise à jour avec le parcours YookPay"
+description = "La fiche distingue les résultats attendus du parcours YookPay et les résultats réellement reçus de S3P staging."
+logical_id = "9ca879b0-1e0d-4d64-8b41-3cfef1782ed7"
+content_hash = "sha256:d151c9d0380734aeca74535220e9f7ef0fe3ff1c18ce7ff4a06174f19d335619"
+size = 40704
+mtime_ms = 1794488089997
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/9ca879b0-1e0d-4d64-8b41-3cfef1782ed7/2e3a40c0-22c4-4f82-968f-de7cd1bfbfc0"
+storage_version_token = "1794488112809610"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
