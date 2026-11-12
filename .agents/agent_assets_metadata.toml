@@ -154,3 +154,17 @@ mtime_ms = 1794474248877
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/c841b563-adc4-4454-88bd-b86c6e2a8eb6/4ee6249d-49bd-45bc-ae01-63ba236cbb5d"
 storage_version_token = "1794474308396157"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "8690ULDBu7z1hpFfRLbxo"
+uri = "file://attached_assets/Smobilpay_S3P_UAT_Ashtech_Execution_2026-11-12.docx"
+type = "word_document"
+title = "Formulaire UAT Maviance rempli"
+description = "Les sept tests ont été rejoués sur S3P staging : trois SUCCESS, quatre scénarios Orange CASHOUT encore PENDING après plus de dix minutes."
+logical_id = "18b1f94d-5237-411f-b3a6-0d0bd250baf8"
+content_hash = "sha256:4114398831e3c20b4968b245dcdf1b6ee4e2221a605de1da06b415183de1e8b1"
+size = 40323
+mtime_ms = 1794487700701
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/18b1f94d-5237-411f-b3a6-0d0bd250baf8/71b3ba4d-2060-4bf1-9194-fe58c566cafc"
+storage_version_token = "1794487731298149"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
