@@ -140,3 +140,17 @@ mtime_ms = 1794473448309
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/78b7238b-ffdf-4097-acfd-16a1eb8f1868/177f12ec-7f96-4840-b0e6-d4604639001e"
 storage_version_token = "1794473612748227"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "wjc8dftc4yKk3sldl9uAA"
+uri = "file://attached_assets/Maviance_S3P_UAT_Ashtech_Final_20261112.docx"
+type = "word_document"
+title = "Formulaire UAT corrigé — test 500 XAF"
+description = "La saisie est indiquée à 500 XAF et la réponse API reprend les champs de la capture : SUCCESS; errorCode=null. La valeur brute priceLocalCur=50000.00 de la capture est conservée et signalée comme écart à clarifier."
+logical_id = "c841b563-adc4-4454-88bd-b86c6e2a8eb6"
+content_hash = "sha256:0bc981863bc32620159a5bcef12aa75e3383a3cf9a2c38ed2beb960d7fcb21a6"
+size = 40726
+mtime_ms = 1794474020453
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/c841b563-adc4-4454-88bd-b86c6e2a8eb6/9b0326ae-81f0-4495-9936-4322eb1db8cc"
+storage_version_token = "1794474038093781"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
