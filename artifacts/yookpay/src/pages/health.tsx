@@ -19,7 +19,7 @@ export default function Health() {
     retry: false,
   });
 
-  const statusLabel = isLoading ? "Checking…" : isError ? "Down" : "Up";
+  const statusLabel = isLoading ? "Vérification…" : isError ? "Indisponible" : "Disponible";
   const statusClass = isLoading
     ? "bg-muted text-muted-foreground"
     : isError
@@ -32,9 +32,9 @@ export default function Health() {
         <CardHeader>
           <div className="flex items-center gap-2 mb-1">
             <Activity className="h-5 w-5 text-cyan-500" />
-            <CardTitle>Deployment health</CardTitle>
+            <CardTitle>État du service</CardTitle>
           </div>
-          <CardDescription>Quick check for the web app and backend.</CardDescription>
+          <CardDescription>Vérifiez que l’application peut joindre l’API.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between rounded-lg border p-4">
@@ -42,7 +42,7 @@ export default function Health() {
               <Server className="h-5 w-5 text-muted-foreground" />
               <div>
                 <div className="font-medium">API /healthz</div>
-                <div className="text-sm text-muted-foreground">Checks if the Node server is reachable.</div>
+                <div className="text-sm text-muted-foreground">Vérifie si le serveur Node.js répond.</div>
               </div>
             </div>
             <div className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${statusClass}`}>
@@ -52,15 +52,15 @@ export default function Health() {
           </div>
 
           <div className="rounded-lg border bg-muted/30 p-4 text-sm">
-            <div className="font-medium mb-1">Response</div>
-            <pre className="whitespace-pre-wrap break-words text-muted-foreground">{isError ? "Unable to reach /healthz" : JSON.stringify(data, null, 2)}</pre>
+            <div className="font-medium mb-1">Réponse</div>
+            <pre className="whitespace-pre-wrap break-words text-muted-foreground">{isError ? "Impossible de joindre /healthz" : JSON.stringify(data, null, 2)}</pre>
           </div>
 
           <div className="flex items-center justify-between gap-3">
             <Button asChild variant="outline">
               <Link href="/">
                 <ArrowLeft className="h-4 w-4 mr-2" />
-                Back home
+                Retour à l’accueil
               </Link>
             </Button>
           </div>

@@ -578,7 +578,7 @@ export default function Kyc() {
               <CheckCircle2 className="w-9 h-9 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-lg font-bold text-emerald-800 dark:text-emerald-300">Félicitations !</h2>
+              <h2 className="text-lg font-bold text-emerald-800 dark:text-emerald-300">Vérification terminée</h2>
               <p className="text-sm text-emerald-700 dark:text-emerald-400 leading-relaxed max-w-xs">
                 Vos documents ont été approuvés. Vous pouvez effectuer vos transactions et utiliser vos clés API sans limite.
               </p>

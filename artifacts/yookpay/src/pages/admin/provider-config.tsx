@@ -392,7 +392,7 @@ export default function ProviderConfig() {
             </div>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Routage des paiements</h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300 sm:text-[15px]">
-              Gérez la distribution des flux de dépôts et retraits par opérateur et par pays. Une configuration précise est requise pour assurer la disponibilité du service.
+              Configurez les fournisseurs de dépôts et de retraits par pays et opérateur.
             </p>
           </div>
           <div className="grid grid-cols-3 divide-x divide-slate-400/20 rounded-xl border border-slate-400/20 bg-slate-950/30 px-1 py-3 sm:min-w-[390px] shadow-inner backdrop-blur-sm">

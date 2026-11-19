@@ -65,42 +65,42 @@ const COUNTRIES = [
 const FEATURES = [
   {
     icon: Smartphone,
-    title: "Mobile Money Unifié",
+    title: "Comptes Mobile Money",
     desc: "Gérez vos comptes Orange, MTN, Wave, Moov et Free depuis une seule plateforme.",
     color: "text-cyan-400",
     bg: "bg-cyan-400/10",
   },
   {
     icon: Globe,
-    title: "Multi-Devises",
+    title: "Paiements multidevises",
     desc: "XAF, XOF, CDF et USDT. Convertissez instantanément entre devises africaines et crypto.",
     color: "text-emerald-400",
     bg: "bg-emerald-400/10",
   },
   {
     icon: Zap,
-    title: "Transactions Rapides",
+    title: "Suivi des transactions",
     desc: "Dépôts et retraits traités en moins de 5 minutes. Notifications en temps réel.",
     color: "text-yellow-400",
     bg: "bg-yellow-400/10",
   },
   {
     icon: Shield,
-    title: "Sécurisé & Conforme",
+    title: "Sécurité et conformité",
     desc: "Vérification KYC, chiffrement de bout en bout, et conformité aux réglementations locales.",
     color: "text-purple-400",
     bg: "bg-purple-400/10",
   },
   {
     icon: RefreshCw,
-    title: "Conversions Automatiques",
+    title: "Conversion de devises",
     desc: "Taux de change compétitifs mis à jour en temps réel. Convertissez USDT ↔ XOF/XAF/CDF facilement.",
     color: "text-pink-400",
     bg: "bg-pink-400/10",
   },
   {
     icon: Bitcoin,
-    title: "Crypto Intégré",
+    title: "Dépôts et retraits USDT",
     desc: "Déposez et retirez en USDT via TRC-20. Passerelle entre crypto et mobile money.",
     color: "text-orange-400",
     bg: "bg-orange-400/10",
@@ -168,16 +168,16 @@ export default function Landing() {
           </div>
 
           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 leading-tight">
-            Le wallet{" "}
+            Les paiements{" "}
             <span className="bg-gradient-to-r from-cyan-400 to-emerald-400 bg-clip-text text-transparent">
-              tout-en-un
+              Mobile Money et USDT
             </span>
-            {" "}pour l'Afrique
+            {" "}en Afrique
           </h1>
 
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
-            Déposez, retirez et convertissez votre argent mobile en toute simplicité. 
-            YookPay unifie Orange Money, MTN MoMo, Wave, Moov et USDT dans une seule application.
+            Effectuez des dépôts, des retraits et des conversions depuis YookPay.
+            L’application prend en charge Orange Money, MTN MoMo, Wave, Moov et USDT.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -213,10 +213,10 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">
-              Tout ce dont vous avez besoin
+              Fonctionnalités
             </h2>
             <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-              Une plateforme pensée pour les marchés africains, avec des intégrations natives aux opérateurs locaux.
+              Dépôts, retraits et conversions avec les opérateurs disponibles dans les pays couverts.
             </p>
           </div>
 
@@ -259,7 +259,7 @@ export default function Landing() {
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">Opérateurs supportés</h2>
           <p className="text-muted-foreground text-lg mb-12">
-            Connectez tous vos comptes mobile money et crypto depuis une seule interface.
+            Consultez les opérateurs Mobile Money disponibles dans les pays couverts.
           </p>
 
           <div className="flex flex-wrap justify-center gap-4">
@@ -281,10 +281,10 @@ export default function Landing() {
           </div>
           <Users className="w-12 h-12 text-cyan-400 mx-auto mb-6" />
           <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">
-            Rejoignez YookPay aujourd'hui
+            Créez votre compte YookPay
           </h2>
           <p className="text-muted-foreground text-lg mb-8 max-w-xl mx-auto">
-            Inscription gratuite et rapide. Commencez à envoyer et recevoir de l'argent en Afrique en moins de 5 minutes.
+            L’inscription est gratuite. Utilisez votre compte pour envoyer et recevoir de l’argent via YookPay.
           </p>
           <Link href="/register">
             <Button size="lg" className="bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-base px-10 h-12 gap-2">

@@ -78,7 +78,7 @@ export default function Register() {
       {
         onSuccess: (res) => {
           setAuth(res.token, res.user);
-          toast({ title: "Compte créé", description: "Bienvenue sur YookPay !" });
+          toast({ title: "Compte créé", description: "Votre compte YookPay a été créé." });
         },
         onError: (err: unknown) => {
           const apiErr = err as { data?: { error?: string; message?: string }; status?: number };
