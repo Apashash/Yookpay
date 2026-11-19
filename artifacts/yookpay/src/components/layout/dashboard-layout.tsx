@@ -40,6 +40,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { user, logout } = useAuth();
   const [location] = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const isAdminPanel = user?.role === "ADMIN" &&
+    (location === "/admin" || location.startsWith("/admin/"));
 
   const isDashboard = location === "/dashboard";
   const { data: kycData } = useQuery<{ profile: { kycStatus: string; kybStatus: string } | null }>({
@@ -101,7 +103,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     { href: "/admin/env-check",     label: "Diagnostic ENV",   icon: ServerCog },
   ];
 
-  const pageTitle = location.split("/")[1] || "Dashboard";
+  const visibleItems = isAdminPanel ? adminItems : navItems;
+  const pageTitle = isAdminPanel ? "Administration" : location.split("/")[1] || "Dashboard";
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
@@ -145,7 +148,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
         {/* Navigation links */}
         <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-          {navItems.map((item) => {
+          <p className="px-3 pb-3 text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+            {isAdminPanel ? "Panneau administrateur" : "Espace utilisateur"}
+          </p>
+          {visibleItems.map((item) => {
             const isActive =
               location === item.href || (item.href !== "/admin" && location.startsWith(`${item.href}/`));
             return (
@@ -165,30 +171,16 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             );
           })}
 
-          {/* Admin section — only visible to admins */}
+          {/* Switch spaces without mixing their navigation menus. */}
           {user?.role === "ADMIN" && (
-            <>
-              <div className="px-3 pt-4 pb-1">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Administration</p>
-              </div>
-              {adminItems.map((item) => {
-                const isActive = location === item.href || (item.href !== "/admin" && location.startsWith(`${item.href}/`));
-                return (
-                  <Link key={item.href} href={item.href}>
-                    <div
-                      className={`flex items-center gap-3 px-3 py-3 rounded-md transition-colors cursor-pointer ${
-                        isActive
-                          ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 font-medium"
-                          : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-                      }`}
-                    >
-                      <item.icon className="h-5 w-5 flex-shrink-0" />
-                      <span>{item.label}</span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </>
+            <div className="pt-4 mt-4 border-t border-border">
+              <Button asChild variant="outline" className="w-full justify-start">
+                <Link href={isAdminPanel ? "/dashboard" : "/admin"}>
+                  {isAdminPanel ? <LayoutDashboard className="h-4 w-4 mr-2" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
+                  {isAdminPanel ? "Espace utilisateur" : "Administration"}
+                </Link>
+              </Button>
+            </div>
           )}
         </nav>
 
@@ -247,9 +239,17 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <YookPayLogo size="sm" />
 
           <div className="ml-auto flex items-center gap-1.5">
-            <h1 className="text-sm font-medium text-muted-foreground capitalize">
+            <h1 className="hidden sm:block text-sm font-medium text-muted-foreground capitalize">
               {pageTitle}
             </h1>
+            {user?.role === "ADMIN" && (
+              <Button asChild variant={isAdminPanel ? "outline" : "default"} size="sm" className="ml-2">
+                <Link href={isAdminPanel ? "/dashboard" : "/admin"} data-testid="button-switch-panel">
+                  {isAdminPanel ? <LayoutDashboard className="h-4 w-4 mr-2" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
+                  {isAdminPanel ? "Espace utilisateur" : "Administration"}
+                </Link>
+              </Button>
+            )}
             {isDashboard && (
               <>
                 {kycApproved ? (
