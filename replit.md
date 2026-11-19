@@ -73,6 +73,11 @@ vite.config.ts    ← Vite config → dist/public/
 
 ## Database (MariaDB — Plesk)
 
+- Replit preview uses an isolated local MariaDB via `scripts/start-local-db.sh` and `scripts/start-local-api.sh`.
+- Data lives in `.local/mysql` (ignored by Git/deployment); the server accepts Unix-socket connections only.
+- Start `Local development database` before the API workflow. The schema is imported only on first initialization; restarting preserves local data.
+- This is a fresh development database, not a copy of Plesk. Production continues to use `MYSQL_DATABASE_URL`; local socket selection is explicit in the preview workflow.
+
 - **Serveur** : localhost:3306 (MariaDB 11.4.12, Plesk)
 - **Base** : ashtechp_Ashtech237
 - **ORM** : Drizzle ORM + mysql2

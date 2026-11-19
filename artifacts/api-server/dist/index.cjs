@@ -78969,13 +78969,14 @@ var import_promise = __toESM(require_promise(), 1);
 init_schema2();
 init_schema2();
 var connectionString = process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
-if (!connectionString) {
+var localSocket = process.env.YOOKPAY_LOCAL_DB_SOCKET;
+if (!connectionString && !localSocket) {
   console.error(
     "[db] WARNING: MYSQL_DATABASE_URL (or DATABASE_URL) is not set. Database queries will fail until this environment variable is configured."
   );
 }
 var pool = import_promise.default.createPool({
-  uri: connectionString || "mysql://root@localhost:3306/yookpay",
+  ...localSocket ? { socketPath: localSocket, user: "root", database: "yookpay_dev" } : { uri: connectionString || "mysql://root@localhost:3306/yookpay" },
   waitForConnections: true,
   connectionLimit: 10
 });
@@ -87862,7 +87863,9 @@ async function startServer() {
   logger.info(`[ENV CHECK] PAWAPAY_ENV = ${process.env["PAWAPAY_ENV"] ?? "sandbox (default)"}`);
   logger.info(`[ENV CHECK] PAWAPAY_API_TOKEN = ${process.env["PAWAPAY_API_TOKEN"] ? "SET \u2713" : "NOT SET \u2717"}`);
   const dbUrl = process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
-  if (!dbUrl) {
+  if (process.env.YOOKPAY_LOCAL_DB_SOCKET) {
+    logger.info("Using local development MariaDB (Unix socket)");
+  } else if (!dbUrl) {
     logger.warn(
       "MYSQL_DATABASE_URL is not set \u2014 using fallback localhost. Set MYSQL_DATABASE_URL=mysql://USER:PASS@localhost:3306/DB_NAME in your environment variables."
     );

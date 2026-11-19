@@ -12,9 +12,10 @@ description: Durable rules for the Supabase/PostgreSQL → MariaDB (Plesk) migra
 - `pgQuery(text, params)` in `lib/db/src/index.ts` accepts `$n` placeholders (auto-converted to `?`, reuse duplicates params) and returns `{ rows, insertId, affectedRows }`. `db.execute()` is shimmed to return `{ rows }`.
 - SQL text must be MySQL dialect: `ON DUPLICATE KEY UPDATE ... VALUES(col)`, `JSON_MERGE_PATCH`/`JSON_UNQUOTE(JSON_EXTRACT(...,'$.k'))`, `SUM(CASE WHEN ...)` instead of `FILTER`, `CAST(x AS DECIMAL(30,10))` instead of `::numeric`, `IN (?)` via `pool.query` with array (guard empty arrays), `INTERVAL 24 HOUR`.
 
-## Testing against Plesk-like env in Replit
-- Local MariaDB: datadir `/tmp/mysql-data` (wiped on container restart — re-run `mariadb-install-db` + import `yookpay_mysql.sql`), socket `/tmp/mysql.sock`, port 3307. Background processes die between ShellExec calls — chain mariadbd start, node server, and curls in ONE shell command.
-- Run bundle: `MYSQL_DATABASE_URL=mysql://root@127.0.0.1:3307/ashtechp_Ashtech237 PORT=809x SKIP_EXPIRY_WORKER=true node artifacts/api-server/dist/index.cjs`.
+## Managed artifact workflow commands
+- Artifact-managed workflows cannot be overridden through `configureWorkflow`; change the package command they already invoke instead.
+- **Why:** overriding the API workflow was rejected by the platform even though stopping and restarting it was supported.
+- **How to apply:** preserve the managed workflow identity and adjust its existing development entry point when preview needs additional startup preparation.
 
 ## Deploy flow (Plesk)
 - User pulls from GitHub `Apashash/Yookpay` main; `dist/` at repo root (backend `index.cjs` + frontend `dist/public`) must be rebuilt+committed. The `gitPush` callback may be absent — push via GitHub connection token inside `"use impure"` (`settings.oauth.credentials.access_token`, never printed).

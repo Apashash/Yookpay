@@ -58,7 +58,9 @@ async function startServer(): Promise<void> {
 
   const dbUrl = process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
 
-  if (!dbUrl) {
+  if (process.env.YOOKPAY_LOCAL_DB_SOCKET) {
+    logger.info("Using local development MariaDB (Unix socket)");
+  } else if (!dbUrl) {
     logger.warn(
       "MYSQL_DATABASE_URL is not set — using fallback localhost. " +
       "Set MYSQL_DATABASE_URL=mysql://USER:PASS@localhost:3306/DB_NAME in your environment variables."

@@ -4,8 +4,9 @@ import * as schema from "./schema";
 
 const connectionString =
   process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
+const localSocket = process.env.YOOKPAY_LOCAL_DB_SOCKET;
 
-if (!connectionString) {
+if (!connectionString && !localSocket) {
   console.error(
     "[db] WARNING: MYSQL_DATABASE_URL (or DATABASE_URL) is not set. " +
     "Database queries will fail until this environment variable is configured."
@@ -13,7 +14,9 @@ if (!connectionString) {
 }
 
 export const pool = mysql.createPool({
-  uri: connectionString || "mysql://root@localhost:3306/yookpay",
+  ...(localSocket
+    ? { socketPath: localSocket, user: "root", database: "yookpay_dev" }
+    : { uri: connectionString || "mysql://root@localhost:3306/yookpay" }),
   waitForConnections: true,
   connectionLimit: 10,
 });
