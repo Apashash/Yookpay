@@ -45,15 +45,15 @@ export type PaymentLink = {
 };
 
 const CURRENCIES = [
-  { code: "XOF", label: "XOF — Franc CFA (UEMOA)" },
-  { code: "XAF", label: "XAF — Franc CFA (CEMAC)" },
-  { code: "CDF", label: "CDF — Franc Congolais" },
-  { code: "NGN", label: "NGN — Naira nigérian" },
-  { code: "USD", label: "USD — Dollar américain" },
-  { code: "EUR", label: "EUR — Euro" },
-  { code: "GBP", label: "GBP — Livre sterling" },
-  { code: "CAD", label: "CAD — Dollar canadien" },
-  { code: "USDT", label: "USDT — Tether" },
+  { code: "XOF", label: "XOF : Franc CFA (UEMOA)" },
+  { code: "XAF", label: "XAF : Franc CFA (CEMAC)" },
+  { code: "CDF", label: "CDF : Franc congolais" },
+  { code: "NGN", label: "NGN : Naira nigérian" },
+  { code: "USD", label: "USD : Dollar américain" },
+  { code: "EUR", label: "EUR : Euro" },
+  { code: "GBP", label: "GBP : Livre sterling" },
+  { code: "CAD", label: "CAD : Dollar canadien" },
+  { code: "USDT", label: "USDT : Tether" },
 ];
 
 export function getPublicUrl(token: string): string {
@@ -182,7 +182,7 @@ export default function YookLink() {
                         {link.countries.length} pays
                       </Badge>
                     </div>
-                    {/* URL row — code + copy only */}
+                    {/* URL and copy control. */}
                     <div className="flex items-center gap-2 mt-2">
                       <code className="flex-1 text-xs bg-muted rounded px-2 py-1 truncate text-muted-foreground min-w-0">
                         {getPublicUrl(link.token)}

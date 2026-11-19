@@ -200,7 +200,7 @@ export default function Deposit() {
     qc.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
   }, [qc]);
 
-  // Crypto deposit polling — check status every 10s after address generated
+  // Check the crypto deposit status every 10 seconds after address creation.
   useEffect(() => {
     if (!cryptoResult?.transaction?.id) return;
     setCryptoPollStatus("waiting");
@@ -255,7 +255,7 @@ export default function Deposit() {
           setPollStatus("FAILED");
           clearInterval(interval);
         }
-      } catch { /* silent — network hiccup, retry next tick */ }
+      } catch { /* Retry on the next interval after a network error. */ }
     // Maviance recommends at most one verifytx call every 10 seconds per
     // transaction. This endpoint may perform that provider check.
     }, 10_000);
@@ -340,7 +340,7 @@ export default function Deposit() {
       phone: normalizePhone(data.phone, data.country),
       feeBearer,
     };
-    // Cameroon: OTP silently sent as "0000" — user doesn't need to enter it
+    // In Cameroon, OTP "0000" is sent automatically and needs no user input.
     const isCmOtp = flow === "OTP" && data.country === "CM";
     const otpToSend = isCmOtp ? "0000" : data.omOtp;
     if (otpToSend) body["omOtp"] = otpToSend;
@@ -356,7 +356,7 @@ export default function Deposit() {
               title: "Dépôt initié",
               description: result.smsLink
                 ? "Cliquez sur le lien Wave pour finaliser votre paiement."
-                : "Transaction en attente — vous recevrez une confirmation par SMS.",
+                : "Transaction en attente. Vous recevrez une confirmation par SMS.",
             });
           } else {
             toast({
@@ -423,7 +423,7 @@ export default function Deposit() {
           </CardHeader>
           <CardContent className="space-y-4">
 
-            {/* SVG Countdown Circle — visible only while PENDING */}
+            {/* The countdown appears only while the transaction is pending. */}
             {pollStatus === "PENDING" && (
               <div className="flex flex-col items-center gap-1 my-2">
                 <svg width="140" height="140" viewBox="0 0 140 140">
@@ -495,7 +495,7 @@ export default function Deposit() {
                 <Info className="h-4 w-4 text-amber-600" />
                 <AlertTitle className="text-amber-700 dark:text-amber-300">Transaction Orange Money en attente</AlertTitle>
                 <AlertDescription className="text-amber-600 dark:text-amber-400 space-y-1">
-                  <p>Vous recevrez une notification sur votre téléphone — entrez votre PIN pour confirmer la transaction.</p>
+                  <p>Vous recevrez une notification sur votre téléphone. Entrez votre code PIN pour confirmer la transaction.</p>
                   <p className="text-xs opacity-80">Si vous ne recevez pas la notification, composez le code USSD de votre opérateur pour confirmer manuellement.</p>
                 </AlertDescription>
               </Alert>
@@ -573,7 +573,7 @@ export default function Deposit() {
               <select value={cardCountry} onChange={(e) => setCardCountry(e.target.value)}
                 className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring">
                 {cardCountries.map((c) => (
-                  <option key={c.code} value={c.code}>{c.flag} {c.name} — {c.currency}</option>
+                  <option key={c.code} value={c.code}>{c.flag} {c.name} : {c.currency}</option>
                 ))}
               </select>
             </div>
@@ -764,8 +764,8 @@ export default function Deposit() {
                 </div>
                 <p className="text-xs text-muted-foreground mt-1.5">
                   {feeBearer === "SENDER"
-                    ? "L'envoyeur supporte les frais — vous recevez le montant net."
-                    : "Vous supportez les frais — l'envoyeur envoie le montant exact que vous saisissez."}
+                    ? "L'envoyeur paie les frais. Vous recevez le montant net."
+                    : "Vous payez les frais. L'envoyeur envoie le montant indiqué."}
                 </p>
               </div>
 
@@ -886,7 +886,7 @@ export default function Deposit() {
                 )}
               />
 
-              {/* OTP Orange Money — masqué pour le Cameroun (envoyé en arrière-plan) */}
+              {/* Le code OTP Orange Money est envoyé automatiquement au Cameroun. */}
               {flow === "OTP" && country !== "CM" && (
                 <FormField
                   control={form.control}
@@ -935,7 +935,7 @@ export default function Deposit() {
                 )}
               />
 
-              {/* Résumé frais — calcul correct selon feeBearer */}
+              {/* Résumé des frais selon la personne qui les paie. */}
               {feePreview && (() => {
                 const amt = Number(amount) || 0;
                 const fee = Math.max(Math.round(amt * feePreview.feeRate), 1);
@@ -953,7 +953,7 @@ export default function Deposit() {
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">
                         Frais YookPay ({(feePreview.feeRate * 100).toFixed(1)}%)
-                        {feeBearer === "SENDER" ? " — à charge de l'envoyeur" : " — à votre charge"}
+                        {feeBearer === "SENDER" ? " : à la charge de l'envoyeur" : " : à votre charge"}
                       </span>
                       <span className="text-rose-500">− {formatCurrency(fee, feePreview.currency)}</span>
                     </div>

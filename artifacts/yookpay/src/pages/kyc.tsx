@@ -137,30 +137,30 @@ const BUSINESS_CATEGORIES = [
 
 const BUSINESS_TYPES = [
   // Sociétés de capitaux
-  "SARL — Société à Responsabilité Limitée",
-  "SARLU — Société à Responsabilité Limitée Unipersonnelle",
-  "SUARL — Société Unipersonnelle à Responsabilité Limitée",
-  "EURL — Entreprise Unipersonnelle à Responsabilité Limitée",
-  "SA — Société Anonyme",
-  "SAS — Société par Actions Simplifiée",
-  "SASU — Société par Actions Simplifiée Unipersonnelle",
+  "SARL : Société à Responsabilité Limitée",
+  "SARLU : Société à Responsabilité Limitée Unipersonnelle",
+  "SUARL : Société Unipersonnelle à Responsabilité Limitée",
+  "EURL : Entreprise Unipersonnelle à Responsabilité Limitée",
+  "SA : Société Anonyme",
+  "SAS : Société par Actions Simplifiée",
+  "SASU : Société par Actions Simplifiée Unipersonnelle",
   // Sociétés de personnes
-  "SNC — Société en Nom Collectif",
-  "SCS — Société en Commandite Simple",
-  "SCA — Société en Commandite par Actions",
+  "SNC : Société en Nom Collectif",
+  "SCS : Société en Commandite Simple",
+  "SCA : Société en Commandite par Actions",
   // Sociétés civiles
-  "SC — Société Civile",
-  "SCI — Société Civile Immobilière",
-  "SCP — Société Civile Professionnelle",
+  "SC : Société Civile",
+  "SCI : Société Civile Immobilière",
+  "SCP : Société Civile Professionnelle",
   // Groupements & structures collectives
-  "GIE — Groupement d'Intérêt Économique",
-  "GIEC — Groupement d'Intérêt Économique et Commercial",
+  "GIE : Groupement d'Intérêt Économique",
+  "GIEC : Groupement d'Intérêt Économique et Commercial",
   "Coopérative (COOP)",
   "Mutuelle",
   "Groupement Villageois / Pré-coopératif",
   // Établissements publics
-  "EPA — Établissement Public à caractère Administratif",
-  "EPIC — Établissement Public à caractère Industriel et Commercial",
+  "EPA : Établissement Public à caractère Administratif",
+  "EPIC : Établissement Public à caractère Industriel et Commercial",
   // Entreprises individuelles & informelles
   "Entreprise Individuelle",
   "Auto-entrepreneur / Micro-entreprise",
@@ -600,7 +600,7 @@ export default function Kyc() {
             </div>
           </div>
 
-      {/* ── STEP 1 — Identity ── */}
+      {/* Step 1: identité */}
       {step === 1 && (
         <Form {...kycForm}>
           <form onSubmit={kycForm.handleSubmit((v) => kycMutation.mutate(v))} className="space-y-5">
@@ -711,7 +711,7 @@ export default function Kyc() {
         </Form>
       )}
 
-      {/* ── STEP 2 — KYB ── */}
+      {/* Step 2: KYB */}
       {step === 2 && (
         <Form {...kybForm}>
           <form onSubmit={kybForm.handleSubmit((v) => kybMutation.mutate(v))} className="space-y-5">
@@ -722,7 +722,7 @@ export default function Kyc() {
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>
                     <span className="font-medium">Identité enregistrée ✓</span>
-                    <span className="text-xs text-green-600 dark:text-green-500 ml-1">— {profile.fullName}</span>
+                    <span className="text-xs text-green-600 dark:text-green-500 ml-1">: {profile.fullName}</span>
                   </span>
                 </div>
                 <Button

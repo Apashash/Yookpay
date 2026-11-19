@@ -92,7 +92,7 @@ function ReqRes({ request, response }: { request: React.ReactNode; response: Rea
         {request}
       </div>
       <div className="space-y-2">
-        <p className="text-xs font-semibold text-white/30 uppercase tracking-widest">Réponse — 201 Created</p>
+        <p className="text-xs font-semibold text-white/30 uppercase tracking-widest">Réponse : 201 Created</p>
         {response}
       </div>
     </div>
@@ -119,7 +119,7 @@ function ParamTable({ rows }: { rows: { name: string; type: string; req?: boolea
               <td className="px-4 py-3 whitespace-nowrap">{r.req ? <span className="text-red-400 font-medium">requis</span> : <span className="text-white/25">optionnel</span>}</td>
               <td className="px-4 py-3 text-white/55 leading-relaxed">
                 {r.desc}
-                {r.ex && <> — ex&nbsp;: <span className="font-mono text-emerald-400">{r.ex}</span></>}
+                {r.ex && <> Exemple : <span className="font-mono text-emerald-400">{r.ex}</span></>}
               </td>
             </tr>
           ))}
@@ -283,7 +283,7 @@ const TX_GET_RESP = `// HTTP 200 OK
   "updatedAt":         "2024-05-16T10:23:47.000Z"
 }`;
 
-const TX_GET_404 = `// HTTP 404 — référence inconnue ou appartenant à un autre compte
+const TX_GET_404 = `// HTTP 404 : référence inconnue ou appartenant à un autre compte
 {
   "error":   "NotFound",
   "message": "Transaction YPY-XXXXXX-XXXX introuvable ou n'appartient pas à ce compte."
@@ -359,7 +359,7 @@ curl_setopt_array($ch, [
 ]);
 $body = json_decode(curl_exec($ch), true);
 curl_close($ch);
-echo $body["reference"] . " — " . $body["status"];`;
+echo $body["reference"] . " : " . $body["status"];`;
 
 const PAYIN_BODY_OTP = `// Orange Money (CM, CI, SN, BF, BJ, ML, TG…)
 // Le client compose *#144*82# sur son téléphone, puis vous transmet le code
@@ -373,7 +373,7 @@ const PAYIN_BODY_OTP = `// Orange Money (CM, CI, SN, BF, BJ, ML, TG…)
 }`;
 
 const PAYIN_BODY_WAVE = `// Wave (Côte d'Ivoire ou Sénégal)
-// Pas de omOtp — l'API retourne un smsLink à ouvrir dans l'app Wave
+// Sans omOtp, l'API retourne un smsLink à ouvrir dans l'app Wave.
 {
   "country":  "CI",
   "operator": "WAVE",
@@ -382,7 +382,7 @@ const PAYIN_BODY_WAVE = `// Wave (Côte d'Ivoire ou Sénégal)
   "metadata": { "orderId": "CMD-42" }
 }`;
 
-const PAYIN_RESP_WAVE = `// HTTP 201 Created — présence de flow + smsLink
+const PAYIN_RESP_WAVE = `// HTTP 201 Created : la réponse contient flow et smsLink.
 {
   "success":           true,
   "reference":         "YPY-W4A2B1-K9PQ",
@@ -397,7 +397,7 @@ const PAYIN_RESP_WAVE = `// HTTP 201 Created — présence de flow + smsLink
   "transactionId":     415
 }`;
 
-const PAYIN_RESP_STANDARD = `// HTTP 201 Created — MTN, AIRTEL, MOOV… (USSD push)
+const PAYIN_RESP_STANDARD = `// HTTP 201 Created : exemple MTN, AIRTEL et MOOV (USSD push).
 {
   "success":           true,
   "reference":         "YPY-M9X1A2-K7TQ",
@@ -566,7 +566,7 @@ type CountryOpExample = { flag: string; country: string; name: string; zone: str
 const COUNTRY_OP_EXAMPLES: CountryOpExample[] = [
   { flag: "🇨🇲", country: "CM", name: "Cameroun",          zone: "XAF", examples: [
     { operator: "MTN",    flow: "STANDARD", phone: "237671234567", amount: 5000 },
-    { operator: "ORANGE", flow: "STANDARD", phone: "237698765432", amount: 5000, note: "Orange CM n'utilise pas l'OTP — flux STANDARD automatique." },
+    { operator: "ORANGE", flow: "STANDARD", phone: "237698765432", amount: 5000, note: "Au Cameroun, Orange utilise le flux STANDARD sans OTP." },
   ]},
   { flag: "🇨🇬", country: "CG", name: "Congo-Brazzaville", zone: "XAF", examples: [
     { operator: "MTN",    flow: "STANDARD", phone: "242061234567", amount: 5000 },
@@ -578,17 +578,17 @@ const COUNTRY_OP_EXAMPLES: CountryOpExample[] = [
   ]},
   { flag: "🇨🇮", country: "CI", name: "Côte d'Ivoire",     zone: "XOF", examples: [
     { operator: "MTN",    flow: "STANDARD", phone: "2250701234567", amount: 1000 },
-    { operator: "ORANGE", flow: "OTP",      phone: "2250701234568", amount: 1000, omOtp: "391847", note: "Code OTP requis — client compose *#144*82#." },
+    { operator: "ORANGE", flow: "OTP",      phone: "2250701234568", amount: 1000, omOtp: "391847", note: "Code OTP requis. Le client compose *#144*82#." },
     { operator: "MOOV",   flow: "STANDARD", phone: "2250101234567", amount: 1000 },
     { operator: "WAVE",   flow: "WAVE",     phone: "2250701234569", amount: 1000, note: "smsLink retourné dans la réponse → rediriger l'utilisateur vers ce lien." },
   ]},
   { flag: "🇸🇳", country: "SN", name: "Sénégal",           zone: "XOF", examples: [
-    { operator: "ORANGE", flow: "OTP",      phone: "221771234567", amount: 2000, omOtp: "582913", note: "Code OTP requis — client compose *#144*82#." },
+    { operator: "ORANGE", flow: "OTP",      phone: "221771234567", amount: 2000, omOtp: "582913", note: "Code OTP requis. Le client compose *#144*82#." },
     { operator: "FREE",   flow: "STANDARD", phone: "221761234567", amount: 2000 },
     { operator: "WAVE",   flow: "WAVE",     phone: "221781234567", amount: 2000, note: "smsLink retourné dans la réponse → rediriger l'utilisateur vers ce lien." },
   ]},
   { flag: "🇧🇫", country: "BF", name: "Burkina Faso",      zone: "XOF", examples: [
-    { operator: "ORANGE", flow: "OTP",      phone: "22670123456", amount: 2000, omOtp: "471829", note: "Code OTP requis — client compose *#144*82#." },
+    { operator: "ORANGE", flow: "OTP",      phone: "22670123456", amount: 2000, omOtp: "471829", note: "Code OTP requis. Le client compose *#144*82#." },
     { operator: "MOOV",   flow: "STANDARD", phone: "22675123456", amount: 2000 },
   ]},
   { flag: "🇧🇯", country: "BJ", name: "Bénin",             zone: "XOF", examples: [
@@ -597,15 +597,15 @@ const COUNTRY_OP_EXAMPLES: CountryOpExample[] = [
   ]},
   { flag: "🇬🇲", country: "GM", name: "Gambie",            zone: "XOF", examples: [
     { operator: "AFRICELL", flow: "STANDARD", phone: "2207012345", amount: 500 },
-    { operator: "QMONEY",   flow: "QMONEY",   phone: "2206012345", amount: 500, note: "Flux QMONEY — un OTP QMoney est envoyé au client pour confirmer." },
+    { operator: "QMONEY",   flow: "QMONEY",   phone: "2206012345", amount: 500, note: "Un code OTP QMoney est envoyé au client pour confirmer le paiement." },
   ]},
   { flag: "🇬🇳", country: "GN", name: "Guinée-Conakry",   zone: "XOF", examples: [
     { operator: "MTN",     flow: "STANDARD", phone: "224621234567", amount: 10000 },
-    { operator: "ORANGE",  flow: "OTP",      phone: "224622345678", amount: 10000, omOtp: "738291", note: "Code OTP requis — client compose *#144*82#." },
+    { operator: "ORANGE",  flow: "OTP",      phone: "224622345678", amount: 10000, omOtp: "738291", note: "Code OTP requis. Le client compose *#144*82#." },
     { operator: "CELLCOM", flow: "STANDARD", phone: "224631234567", amount: 10000 },
   ]},
   { flag: "🇲🇱", country: "ML", name: "Mali",              zone: "XOF", examples: [
-    { operator: "ORANGE", flow: "OTP",      phone: "22376123456", amount: 2000, omOtp: "192847", note: "Code OTP requis — client compose *#144*82#." },
+    { operator: "ORANGE", flow: "OTP",      phone: "22376123456", amount: 2000, omOtp: "192847", note: "Code OTP requis. Le client compose *#144*82#." },
     { operator: "MOOV",   flow: "STANDARD", phone: "22366123456", amount: 2000 },
   ]},
   { flag: "🇹🇬", country: "TG", name: "Togo",              zone: "XOF", examples: [
@@ -615,7 +615,7 @@ const COUNTRY_OP_EXAMPLES: CountryOpExample[] = [
   { flag: "🇨🇩", country: "CD", name: "Congo RDC",         zone: "CDF", examples: [
     { operator: "VODACOM",  flow: "STANDARD", phone: "243812345678", amount: 5000 },
     { operator: "AIRTEL",   flow: "STANDARD", phone: "243991234567", amount: 5000 },
-    { operator: "ORANGE",   flow: "OTP",       phone: "243843456789", amount: 5000, omOtp: "629183", note: "Code OTP requis — client compose *#144*82#." },
+    { operator: "ORANGE",   flow: "OTP",       phone: "243843456789", amount: 5000, omOtp: "629183", note: "Code OTP requis. Le client compose *#144*82#." },
     { operator: "AFRICELL", flow: "STANDARD", phone: "243851234567", amount: 5000 },
   ]},
 ];
@@ -735,18 +735,18 @@ export default function Docs() {
           <Section id="intro">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full">
-                <BookOpen className="h-3.5 w-3.5" /> Documentation API Marchands — YookPay v1
+                <BookOpen className="h-3.5 w-3.5" /> Documentation de l'API marchande YookPay v1
               </div>
               <h1 className="text-4xl sm:text-5xl font-extrabold leading-tight">Guide d'intégration</h1>
               <p className="text-lg text-white/55 leading-relaxed max-w-2xl">
-                Intégrez l'encaissement et la distribution d'argent Mobile Money en Afrique depuis n'importe quel langage ou plateforme, en quelques lignes de code.
+                Créez des paiements et des retraits Mobile Money depuis votre serveur. Cette page décrit les requêtes, les réponses et le suivi des transactions.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { icon: Zap,    c: "text-yellow-400", bg: "bg-yellow-400/10 border-yellow-400/20", title: "Initiation en < 2 s",    desc: "Réponse immédiate avec référence + statut PENDING" },
-                { icon: Globe,  c: "text-emerald-400",bg: "bg-emerald-400/10 border-emerald-400/20",title: "12 pays, 3 devises",     desc: "XAF · XOF · CDF — 11 opérateurs Mobile Money" },
+                { icon: Zap,    c: "text-yellow-400", bg: "bg-yellow-400/10 border-yellow-400/20", title: "Création d'une transaction", desc: "La réponse contient sa référence et son statut PENDING." },
+                { icon: Globe,  c: "text-emerald-400",bg: "bg-emerald-400/10 border-emerald-400/20",title: "12 pays, 3 devises",     desc: "11 opérateurs Mobile Money en XAF, XOF et CDF" },
                 { icon: Shield, c: "text-blue-400",   bg: "bg-blue-400/10 border-blue-400/20",     title: "HTTPS · SHA-256",         desc: "Clés hachées, jamais stockées en clair" },
               ].map(f => (
                 <div key={f.title} className={`rounded-xl border p-4 space-y-2 ${f.bg}`}>
@@ -788,11 +788,11 @@ export default function Docs() {
                 },
                 {
                   n: "2", title: "Valider votre identité (KYB)",
-                  body: "Tableau de bord → KYC/KYB. Soumettez vos documents. Validation sous 24–48 h. Le KYB est obligatoire pour activer l'API.",
+                  body: "Tableau de bord → KYC/KYB. Soumettez vos documents. La validation prend de 24 à 48 h. Le KYB est obligatoire pour activer l'API.",
                 },
                 {
                   n: "3", title: "Générer vos clés API",
-                  body: "Tableau de bord → Clés API. Générez une clé Payin (YKP_IN_…) pour encaisser et/ou une clé Payout (YKP_OUT_…) pour distribuer. Copiez-la immédiatement — elle ne sera plus affichée.",
+                  body: "Dans le tableau de bord, ouvrez Clés API. Créez une clé Payin (YKP_IN_…) pour encaisser ou une clé Payout (YKP_OUT_…) pour effectuer des paiements. Copiez la clé tout de suite, elle ne sera plus affichée.",
                   cta: <Link href="/api-keys"><Button size="sm" variant="outline" className="border-white/20 text-white/70 hover:text-white hover:bg-white/5 h-7 text-xs gap-1.5 mt-2">Mes clés API <ChevronRight className="h-3 w-3" /></Button></Link>,
                 },
                 {
@@ -819,7 +819,7 @@ export default function Docs() {
           <Section id="auth">
             <SectionHeading icon={Key} label="Authentification" color="text-indigo-400" />
             <p className="text-white/55 text-sm leading-relaxed">
-              Chaque requête doit inclure votre clé API dans l'en-tête HTTP <IC>x-api-key</IC>. Pas de session, pas de cookie, pas de token JWT — uniquement cet en-tête.
+              Chaque requête doit inclure votre clé API dans l'en-tête HTTP <IC>x-api-key</IC>. L'authentification utilise cet en-tête, sans session, cookie ni jeton JWT.
             </p>
             <CodeBlock lang="http" title="En-tête requis" code={`POST /api/merchant/v1/payin HTTP/1.1\nHost: yookpay.partner.ashtechpay.top\nx-api-key: YKP_IN_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nContent-Type: application/json`} />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -833,7 +833,7 @@ export default function Docs() {
                 </div>
                 <ul className="text-xs text-white/50 space-y-1.5 list-none">
                   <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-blue-500 mt-0.5 shrink-0" />Autorise <strong className="text-white/70">uniquement</strong> POST /v1/payin</li>
-                  <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-blue-500 mt-0.5 shrink-0" />Reçoit des paiements — crédite votre wallet</li>
+                  <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-blue-500 mt-0.5 shrink-0" />Reçoit les paiements et crédite votre portefeuille</li>
                   <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-blue-500 mt-0.5 shrink-0" />1 seule clé active par compte</li>
                 </ul>
               </div>
@@ -847,7 +847,7 @@ export default function Docs() {
                 </div>
                 <ul className="text-xs text-white/50 space-y-1.5 list-none">
                   <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-purple-500 mt-0.5 shrink-0" />Autorise <strong className="text-white/70">uniquement</strong> POST /v1/payout</li>
-                  <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-purple-500 mt-0.5 shrink-0" />Envoie de l'argent — débite votre wallet</li>
+                  <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-purple-500 mt-0.5 shrink-0" />Envoie de l'argent et débite votre portefeuille</li>
                   <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-purple-500 mt-0.5 shrink-0" />1 seule clé active par compte</li>
                 </ul>
               </div>
@@ -878,7 +878,7 @@ export default function Docs() {
           </Section>
 
           {/* ═══ PAYIN ═══ */}
-          <Divider label="POST /payin — Encaisser un paiement" icon={ArrowDownToLine} color="text-blue-400" />
+          <Divider label="POST /payin : encaisser un paiement" icon={ArrowDownToLine} color="text-blue-400" />
 
           <Section id="payin">
             <p className="text-white/55 text-sm leading-relaxed">
@@ -889,7 +889,7 @@ export default function Docs() {
             <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
               <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-4">Flux de la transaction</p>
               {[
-                { n: "1", from: "Votre serveur",     arrow: "→", to: "YookPay API",      detail: "POST /payin — clé validée, statut PENDING retourné immédiatement" },
+                { n: "1", from: "Votre serveur",     arrow: "→", to: "YookPay API",      detail: "POST /payin : la clé est validée et le statut PENDING est retourné immédiatement" },
                 { n: "2", from: "YookPay API",       arrow: "→", to: "Opérateur MoMo",  detail: "Requête de paiement transmise au réseau Mobile Money" },
                 { n: "3", from: "Opérateur MoMo",    arrow: "→", to: "Téléphone client", detail: "Notification USSD ou SMS envoyée au client" },
                 { n: "4", from: "Client",            arrow: "→", to: "Téléphone",       detail: "Le client confirme le paiement sur son téléphone" },
@@ -901,7 +901,7 @@ export default function Docs() {
                     <span className="font-semibold text-white/80 text-xs whitespace-nowrap">{s.from}</span>
                     <span className="text-indigo-400 text-xs">{s.arrow}</span>
                     <span className="font-semibold text-white/80 text-xs whitespace-nowrap">{s.to}</span>
-                    <span className="text-white/35 text-xs leading-relaxed">— {s.detail}</span>
+                    <span className="text-white/35 text-xs leading-relaxed">{s.detail}</span>
                   </div>
                 </div>
               ))}
@@ -951,7 +951,7 @@ export default function Docs() {
           </Section>
 
           {/* ═══ PAYOUT ═══ */}
-          <Divider label="POST /payout — Distribuer de l'argent" icon={ArrowUpFromLine} color="text-purple-400" />
+          <Divider label="POST /payout : distribuer de l'argent" icon={ArrowUpFromLine} color="text-purple-400" />
 
           <Section id="payout">
             <p className="text-white/55 text-sm leading-relaxed">
@@ -962,7 +962,7 @@ export default function Docs() {
             <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
               <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-4">Flux de la transaction</p>
               {[
-                { n: "1", from: "Votre serveur",      to: "YookPay API",   detail: "POST /payout — clé validée, solde vérifié, wallet débité, status: PENDING retourné" },
+                { n: "1", from: "Votre serveur",      to: "YookPay API",   detail: "POST /payout : clé validée, solde vérifié, portefeuille débité, statut PENDING retourné" },
                 { n: "2", from: "YookPay API",      to: "Opérateur MoMo", detail: "Ordre de virement transmis au réseau Mobile Money" },
                 { n: "3", from: "Opérateur MoMo",   to: "Destinataire",  detail: "L'argent arrive sur le compte Mobile Money du destinataire" },
                 { n: "4", from: "Opérateur (IPN)",  to: "YookPay API",   detail: "Confirmation reçue → status → SUCCESS" },
@@ -973,7 +973,7 @@ export default function Docs() {
                     <span className="font-semibold text-white/80 text-xs whitespace-nowrap">{s.from}</span>
                     <span className="text-purple-400 text-xs">→</span>
                     <span className="font-semibold text-white/80 text-xs whitespace-nowrap">{s.to}</span>
-                    <span className="text-white/35 text-xs leading-relaxed">— {s.detail}</span>
+                    <span className="text-white/35 text-xs leading-relaxed">{s.detail}</span>
                   </div>
                 </div>
               ))}
@@ -984,7 +984,7 @@ export default function Docs() {
             </Callout>
 
             {/* feeBearer */}
-            <SubHeading id="payout-fearbearer" label="feeBearer — Qui paie les frais ?" />
+            <SubHeading id="payout-fearbearer" label="feeBearer : qui paie les frais ?" />
             <p className="text-white/50 text-sm leading-relaxed mb-4">
               Le champ <IC>feeBearer</IC> détermine si c'est vous (SENDER) ou le destinataire (RECIPIENT) qui supporte les frais configurés sur votre compte.
             </p>
@@ -1078,8 +1078,8 @@ export default function Docs() {
 
             <SubHeading id="tx-get-resp" label="Réponse" />
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <CodeBlock lang="json" title="200 OK — transaction trouvée" code={TX_GET_RESP} />
-              <CodeBlock lang="json" title="404 Not Found — inconnue ou autre compte" code={TX_GET_404} />
+              <CodeBlock lang="json" title="200 OK : transaction trouvée" code={TX_GET_RESP} />
+              <CodeBlock lang="json" title="404 Not Found : référence inconnue ou autre compte" code={TX_GET_404} />
             </div>
 
             <RespTable rows={[
@@ -1112,7 +1112,7 @@ const res = await fetch(
 const tx = await res.json();
 
 if (tx.status === "SUCCESS") {
-  console.log("Paiement confirmé — net reçu :", tx.netAmount, tx.currency);
+  console.log("Paiement confirmé. Montant net reçu :", tx.netAmount, tx.currency);
 } else if (tx.status === "PENDING") {
   console.log("En attente de confirmation opérateur…");
 } else {
@@ -1133,7 +1133,7 @@ if (tx.status === "SUCCESS") {
           <Divider label="Flows de paiement" icon={Smartphone} color="text-cyan-400" />
 
           <Section id="flows">
-            <SectionHeading icon={Smartphone} label="Flows de paiement — Comment le client valide" color="text-cyan-400" />
+            <SectionHeading icon={Smartphone} label="Flux de paiement : validation par le client" color="text-cyan-400" />
             <p className="text-white/55 text-sm leading-relaxed">
               Chaque opérateur utilise un mécanisme différent pour que le client confirme le paiement. Le champ <IC>flow</IC> dans la réponse API indique lequel a été déclenché. Votre intégration doit gérer les 3 cas ci-dessous.
             </p>
@@ -1158,7 +1158,7 @@ if (tx.status === "SUCCESS") {
 
             {/* STANDARD */}
             <div id="flows-standard" className="scroll-mt-24 space-y-4 pt-4">
-              <h3 className="text-base font-bold text-emerald-300 border-b border-emerald-500/20 pb-2">STANDARD — Push USSD (MTN, AIRTEL, MOOV…)</h3>
+              <h3 className="text-base font-bold text-emerald-300 border-b border-emerald-500/20 pb-2">STANDARD : push USSD (MTN, AIRTEL, MOOV…)</h3>
               <p className="text-white/50 text-sm leading-relaxed">
                 C'est le flow le plus simple. L'opérateur envoie automatiquement une notification USSD sur le téléphone du client dès que vous appelez <IC>/payin</IC>. Le client voit un menu sur son écran et appuie sur <strong className="text-white/70">OK</strong> (ou tape son PIN) pour confirmer. Aucune étape supplémentaire de votre côté.
               </p>
@@ -1173,13 +1173,13 @@ if (tx.status === "SUCCESS") {
                 ].map(s => (
                   <div key={s.n} className="flex items-start gap-3 text-xs">
                     <div className={`h-5 w-5 rounded border flex items-center justify-center font-bold shrink-0 mt-0.5 ${s.color}`}>{s.n}</div>
-                    <div><span className="font-semibold text-white/70">{s.actor}</span> <span className="text-white/35">— {s.to}</span></div>
+                    <div><span className="font-semibold text-white/70">{s.actor}</span> <span className="text-white/35">: {s.to}</span></div>
                   </div>
                 ))}
               </div>
               <ReqRes
                 request={<CodeBlock lang="json" title="Requête STANDARD (MTN)" code={PAYIN_BODY} />}
-                response={<CodeBlock lang="json" title="Réponse — flow: STANDARD" code={PAYIN_RESP_STANDARD} />}
+                response={<CodeBlock lang="json" title="Réponse : flow STANDARD" code={PAYIN_RESP_STANDARD} />}
               />
               <Callout type="ok">
                 <strong>Aucune action requise</strong> après l'appel API. Le client reçoit la notification automatiquement. Votre wallet est crédité dès réception de la confirmation IPN (30 s à 2 min).
@@ -1188,7 +1188,7 @@ if (tx.status === "SUCCESS") {
 
             {/* OTP */}
             <div id="flows-otp" className="scroll-mt-24 space-y-4 pt-6">
-              <h3 className="text-base font-bold text-orange-300 border-b border-orange-500/20 pb-2">OTP — Orange Money (hors Cameroun)</h3>
+              <h3 className="text-base font-bold text-orange-300 border-b border-orange-500/20 pb-2">OTP : Orange Money (hors Cameroun)</h3>
               <p className="text-white/50 text-sm leading-relaxed">
                 Dans la plupart des pays, Orange Money utilise un système OTP (One-Time Password) pour sécuriser les paiements. Le client génère un code à 6 chiffres en composant un code USSD sur son téléphone, puis vous transmet ce code. Vous l'incluez dans le champ <IC>omOtp</IC> de la requête.
               </p>
@@ -1198,12 +1198,12 @@ if (tx.status === "SUCCESS") {
               </Callout>
 
               <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-5 space-y-4">
-                <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-1">Intégration OTP — étapes côté marchand (hors CM)</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-1">Intégration OTP : étapes côté marchand (hors Cameroun)</p>
                 {[
                   { n: "1", t: "Affichez un champ de saisie", d: 'Avant de lancer le paiement, montrez un message à l\'utilisateur : "Composez *#144*82# sur votre téléphone Orange pour obtenir votre code de paiement, puis saisissez-le ici."' },
                   { n: "2", t: "Le client compose et saisit le code", d: "Il compose *#144*82# (ou #144*82# selon le pays), reçoit un code à 6 chiffres par USSD, et l'entre dans votre formulaire." },
                   { n: "3", t: "Appelez /payin avec omOtp", d: 'Passez le code dans le champ "omOtp". Si omOtp est absent pour un opérateur ORANGE hors CM, l\'API retourne HTTP 400 OtpRequired.' },
-                  { n: "4", t: "Confirmation asynchrone", d: "Comme pour STANDARD, le status passe à SUCCESS via IPN. Le code OTP est à usage unique — il expire en quelques minutes." },
+                  { n: "4", t: "Confirmation asynchrone", d: "Comme pour STANDARD, le statut passe à SUCCESS via IPN. Le code OTP est à usage unique et expire en quelques minutes." },
                 ].map(s => (
                   <div key={s.n} className="flex gap-3">
                     <div className="h-6 w-6 rounded-full bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-300 font-bold text-[11px] shrink-0 mt-0.5">{s.n}</div>
@@ -1216,12 +1216,12 @@ if (tx.status === "SUCCESS") {
               </div>
 
               <ReqRes
-                request={<CodeBlock lang="json" title="Requête OTP (Orange Money — hors CM)" code={PAYIN_BODY_OTP} />}
-                response={<CodeBlock lang="json" title="Code Node.js — flux OTP" code={NODE_PAYIN_OTP} />}
+                request={<CodeBlock lang="json" title="Requête OTP (Orange Money, hors Cameroun)" code={PAYIN_BODY_OTP} />}
+                response={<CodeBlock lang="json" title="Code Node.js : flux OTP" code={NODE_PAYIN_OTP} />}
               />
 
               <Callout type="warn">
-                <strong>Le code OTP expire rapidement</strong> (1 à 5 minutes selon l'opérateur). Votre formulaire doit permettre la saisie et l'envoi rapides. Ne stockez jamais le code OTP — il est à usage unique.
+                <strong>Le code OTP expire rapidement</strong> (1 à 5 minutes selon l'opérateur). Votre formulaire doit permettre sa saisie et son envoi rapides. Ne le stockez pas, il ne peut être utilisé qu'une fois.
               </Callout>
 
               <div className="rounded-lg border border-white/10 overflow-hidden overflow-x-auto">
@@ -1247,7 +1247,7 @@ if (tx.status === "SUCCESS") {
                     <tr className="border-b border-white/5 bg-white/[0.015]">
                       <td className="px-4 py-3 text-white/60">Cameroun</td>
                       <td className="px-4 py-3"><code className="font-mono font-bold text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded">CM</code></td>
-                      <td className="px-4 py-3 text-white/30 italic">STANDARD — pas d'OTP</td>
+                      <td className="px-4 py-3 text-white/30 italic">STANDARD, sans OTP</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1256,13 +1256,13 @@ if (tx.status === "SUCCESS") {
 
             {/* WAVE */}
             <div id="flows-wave" className="scroll-mt-24 space-y-4 pt-6">
-              <h3 className="text-base font-bold text-blue-300 border-b border-blue-500/20 pb-2">WAVE — Redirection app (CI · SN)</h3>
+              <h3 className="text-base font-bold text-blue-300 border-b border-blue-500/20 pb-2">WAVE : redirection vers l'application (CI · SN)</h3>
               <p className="text-white/50 text-sm leading-relaxed">
                 Wave ne supporte pas le push USSD. À la place, l'API retourne un <IC>smsLink</IC> : une URL vers l'app Wave. Vous devez rediriger le client vers cette URL (web) ou l'ouvrir via deep link (mobile). Le client approuve dans son app Wave, et la confirmation revient via IPN.
               </p>
 
               <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-5 space-y-4">
-                <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-1">Intégration Wave — étapes côté marchand</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-1">Intégration Wave : étapes côté marchand</p>
                 {[
                   { n: "1", t: "Appelez /payin normalement", d: 'Passez country="CI" (ou "SN") et operator="WAVE". Pas de omOtp requis.' },
                   { n: "2", t: "Récupérez le smsLink", d: 'La réponse contient flow: "WAVE" et smsLink: "https://wave.com/pay/…". Ce lien est unique à cette transaction.' },
@@ -1281,9 +1281,9 @@ if (tx.status === "SUCCESS") {
 
               <ReqRes
                 request={<CodeBlock lang="json" title="Requête Wave (CI)" code={PAYIN_BODY_WAVE} />}
-                response={<CodeBlock lang="json" title="Réponse — flow: WAVE + smsLink" code={PAYIN_RESP_WAVE} />}
+                response={<CodeBlock lang="json" title="Réponse : flow WAVE et smsLink" code={PAYIN_RESP_WAVE} />}
               />
-              <CodeBlock lang="js" title="Node.js — gestion du smsLink" code={NODE_PAYIN_WAVE} />
+              <CodeBlock lang="js" title="Node.js : gestion du smsLink" code={NODE_PAYIN_WAVE} />
 
               <Callout type="info">
                 <strong>Le smsLink expire</strong> si le client ne clique pas dans les 15 minutes. En cas d'expiration, la transaction passe à EXPIRED et votre wallet n'est pas débité (payin). Pour une nouvelle tentative, relancez un appel <IC>/payin</IC> complet.
@@ -1292,12 +1292,12 @@ if (tx.status === "SUCCESS") {
           </Section>
 
           {/* ═══ PAYMENT LINKS ═══ */}
-          <Divider label="Liens de paiement — YookLink" icon={Link2} color="text-pink-400" />
+          <Divider label="Liens de paiement : YookLink" icon={Link2} color="text-pink-400" />
 
           <Section id="payment-links">
             <SectionHeading icon={Link2} label="Liens de paiement (YookLink)" color="text-pink-400" />
             <p className="text-white/55 text-sm leading-relaxed">
-              Un <strong className="text-white/80">YookLink</strong> est une page de paiement hébergée par YookPay. Partagez le lien à vos clients — ils choisissent leur opérateur, saisissent leur numéro, et paient directement. Aucune intégration API requise pour collecter des paiements.
+              Un <strong className="text-white/80">YookLink</strong> est une page de paiement hébergée par YookPay. Vos clients ouvrent le lien, choisissent leur opérateur, saisissent leur numéro et paient. Aucune intégration API n'est requise pour encaisser.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1314,14 +1314,14 @@ if (tx.status === "SUCCESS") {
               ))}
             </div>
 
-            <SubHeading id="pl-create" label="Créer un lien — depuis le tableau de bord" />
+            <SubHeading id="pl-create" label="Créer un lien depuis le tableau de bord" />
             <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
               {[
                 { n: "1", t: "Tableau de bord → Liens de paiement → Nouveau lien" },
                 { n: "2", t: 'Donnez un titre, une description, une photo (optionnel), sélectionnez les pays acceptés' },
                 { n: "3", t: 'Choisissez "Prix fixe" (avec montant et devise) ou "Libre" (le client saisit le montant)' },
                 { n: "4", t: "Copiez l'URL générée : https://yookpay.partner.ashtechpay.top/pay/{token}" },
-                { n: "5", t: "Partagez-le à vos clients — le lien est actif immédiatement" },
+                { n: "5", t: "Partagez le lien avec vos clients. Il est actif immédiatement." },
               ].map(s => (
                 <div key={s.n} className="flex items-start gap-3 text-sm">
                   <div className="h-5 w-5 rounded bg-pink-500/20 border border-pink-500/30 flex items-center justify-center text-pink-300 text-[11px] font-bold shrink-0 mt-0.5">{s.n}</div>
@@ -1332,7 +1332,7 @@ if (tx.status === "SUCCESS") {
 
             <SubHeading id="pl-pay" label="Endpoint de paiement public (appelé par la page)" />
             <p className="text-white/50 text-sm leading-relaxed">
-              La page de paiement YookLink appelle cet endpoint automatiquement. Si vous construisez votre propre interface de paiement par-dessus un lien, vous pouvez l'appeler directement — aucune clé API n'est requise.
+              La page de paiement YookLink appelle cet endpoint automatiquement. Vous pouvez aussi l'appeler depuis votre propre interface de paiement. Aucune clé API n'est requise.
             </p>
             <EndpointHeader method="POST" path={`payment-links/public/{token}/pay`} title="Initier un paiement via un lien YookLink (public, sans authentification)" color="blue" />
 
@@ -1353,7 +1353,7 @@ if (tx.status === "SUCCESS") {
             <RespTable rows={[
               { name: "transaction.id",      type: "integer", desc: "ID de la transaction. Utilisez-le pour le polling de statut." },
               { name: "transaction.status",  type: "string",  desc: 'Toujours "PENDING" à la réponse initiale.' },
-              { name: "flow",                type: "string",  desc: '"STANDARD", "OTP", "WAVE" ou "QMONEY" — indique le mécanisme déclenché.' },
+              { name: "flow",                type: "string",  desc: '"STANDARD", "OTP", "WAVE" ou "QMONEY". Indique le mécanisme déclenché.' },
               { name: "smsLink",             type: "string?", desc: 'URL Wave si flow = "WAVE". Redirigez le client vers cette URL.' },
               { name: "pending",             type: "boolean", desc: 'true tant que le paiement n\'est pas finalisé.' },
               { name: "message",             type: "string",  desc: "Message lisible à afficher au client." },
@@ -1389,7 +1389,7 @@ async function pollStatus(txId, onSuccess, onFailed) {
             <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-5 space-y-3">
               <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-3">Cycle de notification complet</p>
               {[
-                { n: "1", from: "Votre serveur",          to: "POST /payin ou /payout",        color: "bg-amber-500/20 border-amber-500/30 text-amber-300",  detail: "Requête initiée — status PENDING retourné immédiatement" },
+                { n: "1", from: "Votre serveur",          to: "POST /payin ou /payout",        color: "bg-amber-500/20 border-amber-500/30 text-amber-300",  detail: "Requête initiée. Le statut PENDING est retourné immédiatement." },
                 { n: "2", from: "Opérateur Mobile Money", to: "Téléphone client",               color: "bg-amber-500/20 border-amber-500/30 text-amber-300",  detail: "USSD push / OTP / Wave redirect selon l'opérateur" },
                 { n: "3", from: "Client",                 to: "Confirme sur son téléphone",     color: "bg-amber-500/20 border-amber-500/30 text-amber-300",  detail: "Validation du paiement (PIN / OK / app Wave)" },
                 { n: "4", from: "Opérateur → YookPay",   to: "IPN reçu à /api/ipn/pixpay",    color: "bg-green-500/20 border-green-500/30 text-green-300",   detail: "Corps : { transaction_id, state, custom_data, amount, hash }" },
@@ -1402,7 +1402,7 @@ async function pollStatus(txId, onSuccess, onFailed) {
                     <span className="font-semibold text-white/70">{s.from}</span>
                     <span className="text-white/30">→</span>
                     <span className="font-semibold text-white/70">{s.to}</span>
-                    <span className="text-white/35">— {s.detail}</span>
+                    <span className="text-white/35">{s.detail}</span>
                   </div>
                 </div>
               ))}
@@ -1515,7 +1515,7 @@ async function pollStatus(txId, onSuccess, onFailed) {
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <div className="h-px flex-1 bg-amber-500/20" />
-                <span className="text-xs font-bold uppercase tracking-widest text-amber-400 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">Zone XAF — Franc CFA (BEAC)</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-amber-400 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">Zone XAF : Franc CFA (BEAC)</span>
                 <div className="h-px flex-1 bg-amber-500/20" />
               </div>
               <div className="rounded-lg border border-white/10 overflow-hidden overflow-x-auto">
@@ -1545,7 +1545,7 @@ async function pollStatus(txId, onSuccess, onFailed) {
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <div className="h-px flex-1 bg-emerald-500/20" />
-                <span className="text-xs font-bold uppercase tracking-widest text-emerald-400 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">Zone XOF — Franc CFA (BCEAO) & assimilés</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-emerald-400 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">Zone XOF : Franc CFA (BCEAO) et assimilés</span>
                 <div className="h-px flex-1 bg-emerald-500/20" />
               </div>
               <Callout type="info">
@@ -1578,7 +1578,7 @@ async function pollStatus(txId, onSuccess, onFailed) {
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <div className="h-px flex-1 bg-orange-500/20" />
-                <span className="text-xs font-bold uppercase tracking-widest text-orange-400 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/20">Zone CDF — Franc congolais (Congo RDC)</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-orange-400 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/20">Zone CDF : Franc congolais (Congo RDC)</span>
                 <div className="h-px flex-1 bg-orange-500/20" />
               </div>
               <div className="rounded-lg border border-white/10 overflow-hidden overflow-x-auto">
@@ -1611,7 +1611,7 @@ async function pollStatus(txId, onSuccess, onFailed) {
                 <p className="text-white/45 text-xs leading-relaxed">Sélectionnez un pays pour voir les corps de requête <IC>/payin</IC> prêts à l'emploi pour chaque opérateur.</p>
               </div>
 
-              {/* Country selector — grouped by zone */}
+              {/* Countries are grouped by currency zone. */}
               {(["XAF", "XOF", "CDF"] as const).map(zone => {
                 const zoneColors: Record<string, string> = {
                   XAF: "text-amber-400 border-amber-500/30 bg-amber-500/10",
@@ -1666,7 +1666,7 @@ async function pollStatus(txId, onSuccess, onFailed) {
                               {ex.note}
                             </div>
                           )}
-                          <CodeBlock lang="json" title={`POST /payin — ${sel.country} · ${ex.operator}`} code={buildPayinJson(sel.country, ex)} />
+                          <CodeBlock lang="json" title={`POST /payin : ${sel.country} · ${ex.operator}`} code={buildPayinJson(sel.country, ex)} />
                         </div>
                       );
                     })}
@@ -1722,7 +1722,7 @@ async function pollStatus(txId, onSuccess, onFailed) {
                 },
                 {
                   q: "Quelle devise utiliser pour le montant ?",
-                  a: "La devise est déduite automatiquement du pays — CM/CG/GA → XAF, autres pays → XOF, CD → CDF. Saisissez simplement le montant en unité locale (ex : 5000 pour 5 000 XAF). Pas de centimes.",
+                  a: "La devise dépend du pays : CM, CG et GA utilisent XAF; les autres pays utilisent XOF; CD utilise CDF. Saisissez le montant en unité locale, par exemple 5 000 pour 5 000 XAF. Les centimes ne sont pas pris en charge.",
                 },
                 {
                   q: "Existe-t-il un environnement sandbox pour tester ?",

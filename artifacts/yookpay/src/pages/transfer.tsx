@@ -179,9 +179,9 @@ export default function Transfer() {
   const usdtBalance = getBalance("USDT");
 
   const FIAT_CURRENCIES = [
-    { value: "XAF", label: "XAF — Franc CFA (CEMAC)" },
-    { value: "XOF", label: "XOF — Franc CFA (UEMOA)" },
-    { value: "CDF", label: "CDF — Franc Congolais" },
+    { value: "XAF", label: "XAF : Franc CFA (CEMAC)" },
+    { value: "XOF", label: "XOF : Franc CFA (UEMOA)" },
+    { value: "CDF", label: "CDF : Franc congolais" },
   ];
 
   return (
@@ -261,7 +261,7 @@ export default function Transfer() {
                         <SelectContent modal={false}>
                           {FIAT_CURRENCIES.map(c => (
                             <SelectItem key={c.value} value={c.value}>
-                              {c.value} — Solde : {formatCurrency(getBalance(c.value), c.value)}
+                              {c.value} : Solde : {formatCurrency(getBalance(c.value), c.value)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -290,7 +290,7 @@ export default function Transfer() {
                   )}
                 />
 
-                {/* FX Rate Preview — always visible when amount > 0 */}
+                {/* Show the exchange rate when the amount is above zero. */}
                 {step1Amount > 0 && (
                   <div className="rounded-lg border border-cyan-200 bg-cyan-50 dark:bg-cyan-900/20 dark:border-cyan-700/30 p-4 space-y-2">
                     <p className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wide">Aperçu de l'échange</p>

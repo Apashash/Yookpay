@@ -109,7 +109,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Section — Activité financière */}
+      {/* Activité financière */}
       <div>
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Activité financière</p>
         <div className="grid grid-cols-2 gap-3">
@@ -132,10 +132,10 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Marge YookPay détaillée — Dépôts vs Retraits */}
+      {/* Détail de la marge YookPay sur les dépôts et retraits */}
       <div className="bg-card border rounded-2xl overflow-hidden">
         <div className="px-5 py-3 border-b bg-muted/30 flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Marge YookPay — Détail</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Détail de la marge YookPay</p>
           {isLoading ? (
             <Skeleton className="h-4 w-24" />
           ) : (
@@ -189,7 +189,7 @@ export default function AdminDashboard() {
                   </div>
                   <div className="flex-1">
                     <p className="text-sm font-semibold">{row.currency}</p>
-                    <p className="text-xs text-muted-foreground">{row.count} tx — Volume : {fmtAmount(row.volume)} {row.currency}</p>
+                    <p className="text-xs text-muted-foreground">{row.count} transactions. Volume : {fmtAmount(row.volume)} {row.currency}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-bold text-emerald-700 tabular-nums">+{fmtAmount(row.margin)} {row.currency}</p>
@@ -215,7 +215,7 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* Section — Utilisateurs */}
+      {/* Utilisateurs */}
       <div>
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Utilisateurs</p>
         <div className="grid grid-cols-2 gap-3">
@@ -240,7 +240,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Section — KYC / KYB */}
+      {/* KYC / KYB */}
       <div>
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">KYC / KYB</p>
         <div className="grid grid-cols-2 gap-3">

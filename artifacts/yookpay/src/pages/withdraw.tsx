@@ -247,7 +247,7 @@ export default function Withdraw() {
               title: "Retrait initié",
               description: result.smsLink
                 ? "Cliquez sur le lien Wave pour finaliser votre retrait."
-                : "Transaction en attente — votre opérateur va traiter le retrait.",
+                : "Transaction en attente. Votre opérateur va traiter le retrait.",
             });
           } else {
             toast({
@@ -513,8 +513,8 @@ export default function Withdraw() {
                 </div>
                 <p className="text-xs text-muted-foreground mt-1.5">
                   {feeBearer === "SENDER"
-                    ? "Votre wallet supporte les frais — le destinataire reçoit le montant exact."
-                    : "Le destinataire supporte les frais — votre wallet est débité du montant exact saisi."}
+                    ? "Vous payez les frais depuis votre portefeuille. Le destinataire reçoit le montant indiqué."
+                    : "Le destinataire paie les frais. Votre portefeuille est débité du montant indiqué."}
                 </p>
               </div>
 
@@ -668,7 +668,7 @@ export default function Withdraw() {
                         type="number"
                         placeholder={
                           selectedCountry && walletBalance > 0
-                            ? `min. ${countryMinAmount.toLocaleString("fr-FR")} — appuyez MAX pour le solde total`
+                            ? `Min. ${countryMinAmount.toLocaleString("fr-FR")}. Appuyez sur MAX pour utiliser tout le solde`
                             : "1000"
                         }
                         data-testid="input-amount"
@@ -697,7 +697,7 @@ export default function Withdraw() {
                         <span>{formatCurrency(feePreview.grossAmount, feePreview.currency)}</span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Frais ({(feePreview.feeRate * 100).toFixed(1)}%) — à votre charge</span>
+                        <span className="text-muted-foreground">Frais ({(feePreview.feeRate * 100).toFixed(1)}%), à votre charge</span>
                         <span className="text-rose-500">+ {formatCurrency(feePreview.feeAmount, feePreview.currency)}</span>
                       </div>
                       <Separator className="my-2" />
@@ -713,7 +713,7 @@ export default function Withdraw() {
                         <span>{formatCurrency(feePreview.grossAmount, feePreview.currency)}</span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Frais ({(feePreview.feeRate * 100).toFixed(1)}%) — à charge du destinataire</span>
+                        <span className="text-muted-foreground">Frais ({(feePreview.feeRate * 100).toFixed(1)}%), à la charge du destinataire</span>
                         <span className="text-rose-500">− {formatCurrency(feePreview.feeAmount, feePreview.currency)}</span>
                       </div>
                       <Separator className="my-2" />

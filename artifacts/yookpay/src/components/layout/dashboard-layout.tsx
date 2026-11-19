@@ -109,7 +109,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <div className="flex h-screen bg-background overflow-hidden">
 
-      {/* Backdrop overlay — tap outside to close */}
+      {/* Tap the backdrop to close the menu. */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm"
@@ -119,7 +119,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         />
       )}
 
-      {/* Sidebar — slides in from left, always on top */}
+      {/* Sidebar menu */}
       <aside
         className={`
           fixed top-0 left-0 h-full z-40 w-72
@@ -217,7 +217,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </div>
       </aside>
 
-      {/* Main content — full width, no left offset */}
+      {/* Main content */}
       <div className="flex flex-col flex-1 min-w-0">
         {/* Top bar with hamburger toggle */}
         <header className="h-16 flex items-center gap-4 px-4 sm:px-6 border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-20 flex-shrink-0">

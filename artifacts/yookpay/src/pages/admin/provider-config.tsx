@@ -221,7 +221,7 @@ export default function ProviderConfig() {
       setPendingKey(null);
       toast({
         title: "Configuration enregistrée",
-        description: `${OPERATOR_LABELS[variables.operator] ?? variables.operator} — ${OPERATION_META[variables.type].label} utilise désormais ${PROVIDER_META[variables.provider].label}.`,
+        description: `${OPERATOR_LABELS[variables.operator] ?? variables.operator} : ${OPERATION_META[variables.type].label} utilise désormais ${PROVIDER_META[variables.provider].label}.`,
       });
     },
     onError: (error, variables) => {
@@ -617,7 +617,7 @@ export default function ProviderConfig() {
                     <SelectContent>
                       {routingCountries.map((country) => (
                         <SelectItem key={country.code} value={country.code}>
-                          {country.flag} {country.name} — {country.currency}
+                          {country.flag} {country.name} : {country.currency}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -647,8 +647,8 @@ export default function ProviderConfig() {
                       <SelectValue placeholder="Sélectionner une opération" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="DEPOSIT">Dépôt — Collecte client</SelectItem>
-                      <SelectItem value="WITHDRAWAL">Retrait — Envoi au client</SelectItem>
+                      <SelectItem value="DEPOSIT">Dépôt : collecte client</SelectItem>
+                      <SelectItem value="WITHDRAWAL">Retrait : envoi au client</SelectItem>
                     </SelectContent>
                   </Select>
                 </label>
@@ -663,7 +663,7 @@ export default function ProviderConfig() {
                       {(Object.keys(PROVIDER_META) as Provider[]).map((provider) => (
                         <SelectItem key={provider} value={provider}>
                           {PROVIDER_META[provider].label}
-                          {providerAvailability[provider] ? " — Disponible" : provider === "PAWAPAY" ? " — Synchronisation automatique" : " — Non synchronisé"}
+                          {providerAvailability[provider] ? " : disponible" : provider === "PAWAPAY" ? " : synchronisation automatique" : " : non synchronisé"}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -96,7 +96,7 @@ function Router() {
       <Route path="/yooklink"         component={() => <ProtectedRoute component={YookLink} />} />
       <Route path="/yooklink/:id"     component={() => <ProtectedRoute component={YookLinkDetail} />} />
 
-      {/* Public pages — no auth required */}
+      {/* Public pages do not require authentication. */}
       <Route path="/docs" component={Docs} />
       <Route path="/pay/:token" component={Pay} />
       

@@ -357,7 +357,7 @@ export default function PixPayConfig() {
                             {svc.service_id}
                           </code>
                           {svc.service_id < 50 && (
-                            <AlertTriangle className="h-3.5 w-3.5 text-destructive" title="Service ID suspect — à vérifier dans votre dossier d'intégration PixPay" />
+                            <AlertTriangle className="h-3.5 w-3.5 text-destructive" title="Service ID suspect. Vérifiez-le dans votre dossier d'intégration PixPay." />
                           )}
                         </span>
                       </TableCell>

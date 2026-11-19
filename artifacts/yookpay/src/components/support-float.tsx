@@ -75,7 +75,7 @@ export function SupportFloat() {
 
   return (
     <div className="fixed bottom-6 right-5 z-50 flex flex-col items-end gap-3">
-      {/* Channel buttons — shown when open */}
+      {/* Channel buttons appear when the panel is open. */}
       {open && (
         <div className="flex flex-col items-end gap-2">
           {activeChannels.map((ch) => {

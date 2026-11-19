@@ -66,7 +66,7 @@ const FEATURES = [
   {
     icon: Smartphone,
     title: "Mobile Money Unifié",
-    desc: "Orange, MTN, Wave, Moov, Free — gérez tous vos comptes mobile money depuis une seule plateforme.",
+    desc: "Gérez vos comptes Orange, MTN, Wave, Moov et Free depuis une seule plateforme.",
     color: "text-cyan-400",
     bg: "bg-cyan-400/10",
   },
@@ -239,7 +239,7 @@ export default function Landing() {
         <div className="max-w-5xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">Disponible dans 8 pays</h2>
           <p className="text-muted-foreground text-lg mb-12">
-            XOF, XAF, CDF et USDT — les devises qui font tourner l'économie africaine.
+            XOF, XAF, CDF et USDT, les devises utilisées dans plusieurs pays africains.
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

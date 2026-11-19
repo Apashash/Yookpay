@@ -421,7 +421,7 @@ function OperatorFeesSection({ userId }: { userId: number }) {
         {dirty && (
           <div className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
-            Modifications non sauvegardées — cliquez sur Sauvegarder pour appliquer.
+            Modifications non sauvegardées. Cliquez sur Sauvegarder pour les appliquer.
           </div>
         )}
       </CardHeader>

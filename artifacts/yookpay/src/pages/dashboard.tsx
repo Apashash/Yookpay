@@ -97,7 +97,7 @@ export default function Dashboard() {
     query: { queryKey: getGetVolumeChartQueryKey() },
   });
 
-  // Sort wallets by balance descending — stable regardless of selected period
+  // Keep wallet ordering stable across the selected periods.
   const sortedWallets = useMemo(() => {
     if (!summary) return [];
     return [...summary.wallets].sort((a, b) => b.balance - a.balance);

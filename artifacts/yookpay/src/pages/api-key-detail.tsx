@@ -205,7 +205,7 @@ export default function ApiKeyDetail() {
               <CopyButton text={key.prefix} label="" />
             </div>
             <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded p-2">
-              ⚠ La clé complète n'est <strong>jamais stockée</strong> — elle n'est visible qu'une seule fois, à la création ou après régénération. Si vous ne l'avez pas copiée, régénérez la clé.
+              ⚠ La clé complète n'est <strong>jamais stockée</strong>. Elle n'est visible qu'une fois, après sa création ou sa régénération. Si vous ne l'avez pas copiée, régénérez-la.
             </p>
           </div>
         </CardContent>
@@ -276,13 +276,13 @@ export default function ApiKeyDetail() {
         </CardContent>
       </Card>
 
-      {/* Reveal dialog — shown once after creation / regeneration */}
+      {/* Shown once after the key is created or regenerated. */}
       <Dialog open={!!revealedKey} onOpenChange={() => setRevealedKey(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-green-600">
               <ShieldCheck className="h-5 w-5" />
-              Clé générée — copiez-la maintenant !
+              Clé générée. Copiez-la maintenant.
             </DialogTitle>
             <DialogDescription>
               Pour des raisons de sécurité, cette clé ne sera <strong>plus jamais affichée</strong> après
@@ -290,7 +290,7 @@ export default function ApiKeyDetail() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <Label className="text-sm">Votre clé API — {revealedKey?.name}</Label>
+            <Label className="text-sm">Votre clé API : {revealedKey?.name}</Label>
             <div
               className="w-full font-mono text-sm bg-muted border rounded-lg px-4 py-4 break-all leading-7 select-all cursor-text"
               onClick={(e) => {

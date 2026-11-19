@@ -70,6 +70,7 @@ vite.config.ts    ← Vite config → dist/public/
 - **Transfer**: Virement Interne + Échange USDT with 2-step stepper
 - **JWT auth**: Token in localStorage, `setAuthTokenGetter` wires all API calls
 - **French language interface**
+- French interface copy should be direct and natural. Avoid AI-style filler, dramatic em dashes, decorative emojis in headings, excessive bold, and canned conclusions. Keep technical values and placeholders unchanged.
 
 ## Database (MariaDB — Plesk)
 

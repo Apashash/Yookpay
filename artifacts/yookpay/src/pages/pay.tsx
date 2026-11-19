@@ -851,7 +851,7 @@ export default function Pay() {
                 </div>
               )}
 
-              {/* OTP — hidden for CM Orange Money */}
+              {/* OTP is hidden for Orange Money in Cameroon. */}
               {flow === "OTP" && country !== "CM" && (
                 <div className="space-y-1.5">
                   <Label>Code OTP Orange Money</Label>

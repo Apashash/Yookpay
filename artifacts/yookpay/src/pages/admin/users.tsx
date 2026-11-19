@@ -243,7 +243,7 @@ export default function AdminUsers() {
       {filtered.length > 0 && (
         <div className="flex items-center justify-between gap-2 pb-2">
           <p className="text-xs text-muted-foreground">
-            {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} sur {filtered.length} utilisateur{filtered.length > 1 ? "s" : ""}
+            {(currentPage - 1) * PAGE_SIZE + 1} à {Math.min(currentPage * PAGE_SIZE, filtered.length)} sur {filtered.length} utilisateur{filtered.length > 1 ? "s" : ""}
             {search ? ` pour "${search}"` : ""}
           </p>
           {totalPages > 1 && (

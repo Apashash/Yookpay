@@ -17,14 +17,14 @@ interface FeeRow {
 }
 
 const FEE_DATA: FeeRow[] = [
-  // XAF — 1.5%
+  // XAF fee: 1.5%.
   { country: "Cameroun", currency: "XAF", flag: "🇨🇲", operator: "MTN",      deposit: 1.5, withdrawal: 1.5 },
   { country: "Cameroun", currency: "XAF", flag: "🇨🇲", operator: "Orange",   deposit: 1.5, withdrawal: 1.5 },
   { country: "Congo",    currency: "XAF", flag: "🇨🇬", operator: "MTN",      deposit: 1.5, withdrawal: 1.5 },
   { country: "Congo",    currency: "XAF", flag: "🇨🇬", operator: "Airtel",   deposit: 1.5, withdrawal: 1.5 },
   { country: "Gabon",    currency: "XAF", flag: "🇬🇦", operator: "Airtel",   deposit: 1.5, withdrawal: 1.5 },
   { country: "Gabon",    currency: "XAF", flag: "🇬🇦", operator: "MTN",      deposit: 1.5, withdrawal: 1.5 },
-  // XOF — 1.9%
+  // XOF fee: 1.9%.
   { country: "Côte d'Ivoire", currency: "XOF", flag: "🇨🇮", operator: "MTN",      deposit: 1.9, withdrawal: 1.9 },
   { country: "Côte d'Ivoire", currency: "XOF", flag: "🇨🇮", operator: "Orange",   deposit: 1.9, withdrawal: 1.9 },
   { country: "Côte d'Ivoire", currency: "XOF", flag: "🇨🇮", operator: "Moov",     deposit: 1.9, withdrawal: 1.9 },
@@ -45,7 +45,7 @@ const FEE_DATA: FeeRow[] = [
   { country: "Mali",     currency: "XOF", flag: "🇲🇱", operator: "Moov",     deposit: 1.9, withdrawal: 1.9 },
   { country: "Togo",     currency: "XOF", flag: "🇹🇬", operator: "Togocel",  deposit: 1.9, withdrawal: 1.9 },
   { country: "Togo",     currency: "XOF", flag: "🇹🇬", operator: "Moov",     deposit: 1.9, withdrawal: 1.9 },
-  // CDF — 3.0% dépôt / 3.5% retrait
+  // CDF fees: 3.0% for deposits and 3.5% for withdrawals.
   { country: "RD Congo", currency: "CDF", flag: "🇨🇩", operator: "Vodacom",  deposit: 3.0, withdrawal: 3.5 },
   { country: "RD Congo", currency: "CDF", flag: "🇨🇩", operator: "Airtel",   deposit: 3.0, withdrawal: 3.5 },
   { country: "RD Congo", currency: "CDF", flag: "🇨🇩", operator: "Orange",   deposit: 3.0, withdrawal: 3.5 },
@@ -118,7 +118,7 @@ export default function AdminFees() {
       });
       setMargin(parsed);
       setEditing(false);
-      toast({ title: "Marge mise à jour", description: `Marge par défaut : ${parsed.toFixed(2)}% — s'applique à tous les utilisateurs sans frais personnalisés.` });
+      toast({ title: "Marge mise à jour", description: `La marge par défaut est de ${parsed.toFixed(2)}%. Elle s'applique aux utilisateurs sans frais personnalisés.` });
     } catch {
       toast({ title: "Erreur", description: "Impossible de mettre à jour la marge.", variant: "destructive" });
     } finally {
@@ -200,7 +200,7 @@ export default function AdminFees() {
             <CardTitle className="text-base">USDT (Crypto TRC-20)</CardTitle>
             <Badge className="bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300 ml-auto">NowPayments</Badge>
           </div>
-          <CardDescription>Via NowPayments — frais réseau Tron inclus</CardDescription>
+          <CardDescription>Via NowPayments, frais réseau Tron inclus</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border overflow-x-auto">

@@ -495,7 +495,7 @@ export default function AdminTransactions() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {dialog?.type === "approve" ? "✅ Approuver l'échange" : "❌ Rejeter l'échange"}
+              {dialog?.type === "approve" ? "Approuver l'échange" : "Rejeter l'échange"}
             </DialogTitle>
             <DialogDescription>
               {dialog?.type === "approve"
@@ -643,7 +643,7 @@ export default function AdminTransactions() {
             {data.transactions.map((tx) => {
               return (
                 <div key={tx.id}>
-                  {/* Main row — compact */}
+                  {/* Main row */}
                   <div
                     onClick={() => navigate(`/admin/transactions/${tx.id}`)}
                     className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_90px_100px_80px_70px_16px] gap-2 px-3 py-2 hover:bg-muted/30 cursor-pointer transition-colors items-center"
@@ -676,7 +676,7 @@ export default function AdminTransactions() {
                       <p className="text-xs font-semibold tabular-nums">{fmt(tx.amount, tx.currency)}</p>
                       <p className="text-[10px] text-muted-foreground">{fmtDate(tx.createdAt)}</p>
                     </div>
-                    {/* Fee — use correct currency for exchanges */}
+                    {/* Use the transaction currency for exchanges. */}
                     <div className="hidden sm:block text-right">
                       {(() => {
                         const exm = getExchangeMeta(tx);

@@ -56,7 +56,7 @@ export default function EnvCheck() {
     <div className="space-y-6 max-w-3xl mx-auto">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Diagnostic — Variables d'environnement</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Diagnostic des variables d'environnement</h1>
           <p className="text-muted-foreground mt-1">
             Vérifiez quelles clés API sont lues par le serveur. Les valeurs sont masquées.
           </p>

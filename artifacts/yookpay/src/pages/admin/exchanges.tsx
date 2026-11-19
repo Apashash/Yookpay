@@ -86,7 +86,7 @@ export default function AdminExchanges() {
           {/* Exchange fee */}
           <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 p-3">
             <Label className="text-sm font-semibold text-amber-800 dark:text-amber-300 mb-2 block">
-              Frais d'échange (%) — actuellement {ratesData?.rates?.[FEE_KEY] ? `${(ratesData.rates[FEE_KEY] * 100).toFixed(2)}%` : "2% (défaut)"}
+              Frais d'échange (%) actuellement : {ratesData?.rates?.[FEE_KEY] ? `${(ratesData.rates[FEE_KEY] * 100).toFixed(2)}%` : "2% (par défaut)"}
             </Label>
             <div className="flex items-end gap-2">
               <div className="flex-1 min-w-0">
