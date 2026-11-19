@@ -4,7 +4,7 @@ import { customFetch } from "@workspace/api-client-react";
 import {
   AlertTriangle, ArrowDownToLine, ArrowUpFromLine,
   CheckCircle2, Globe2, RefreshCw, ServerCog,
-  SlidersHorizontal, Download, Map, AlertCircle, Wallet
+  SlidersHorizontal, Download, Map as MapIcon, AlertCircle, Wallet
 } from "lucide-react";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import { useToast } from "@/hooks/use-toast";
@@ -560,7 +560,7 @@ export default function ProviderConfig() {
                   return (
                     <div key={`${code}-${wallet.currency}-${index}`} className="grid gap-2.5 px-4 py-3 sm:grid-cols-[1.2fr_1fr_0.8fr_2fr] sm:items-center sm:gap-4 sm:px-5 hover:bg-muted/10 transition-colors" data-testid={`row-pawapay-wallet-${code || index}`}>
                       <div className="flex items-center gap-2.5">
-                        <Map className="h-4 w-4 text-muted-foreground" />
+                        <MapIcon className="h-4 w-4 text-muted-foreground" />
                         <span className="text-sm font-medium">{country?.name ?? (code || "—")}</span>
                       </div>
                       <span className="font-mono text-sm font-medium tabular-nums" data-testid={`text-pawapay-balance-${code || index}`}>{Number(wallet.balance ?? 0).toLocaleString("fr-FR")}</span>
