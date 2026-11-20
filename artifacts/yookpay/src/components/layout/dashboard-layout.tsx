@@ -249,14 +249,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               {pageTitle}
             </h1>
             <ThemeToggle />
-            {user?.role === "ADMIN" && (
-              <Button asChild variant={isAdminPanel ? "outline" : "default"} size="sm" className="ml-2">
-                <Link href={isAdminPanel ? "/dashboard" : "/admin"} data-testid="button-switch-panel">
-                  {isAdminPanel ? <LayoutDashboard className="h-4 w-4 mr-2" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
-                  {isAdminPanel ? "Espace utilisateur" : "Administration"}
-                </Link>
-              </Button>
-            )}
             {isDashboard && (
               <>
                 {kycApproved ? (
