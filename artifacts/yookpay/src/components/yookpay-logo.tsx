@@ -12,13 +12,30 @@ const sizes = {
 
 export function YookPayLogo({ size = "md", className = "", showText = true }: YookPayLogoProps) {
   const s = sizes[size];
+  const logoUrl = `${import.meta.env.BASE_URL}logo.png`;
   return (
     <div className={`flex items-center gap-2.5 ${className}`}>
-      <img
-        src="/logo.png"
-        alt="YookPay logo"
-        className={`${s.img} object-contain flex-shrink-0`}
-      />
+      <span
+        role="img"
+        aria-label="Logo YookPay"
+        data-testid="logo-yookpay"
+        className={`${s.img} relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[28%] bg-primary ring-1 ring-inset ring-black/5 dark:ring-white/10`}
+      >
+        <span
+          aria-hidden="true"
+          className="h-[80%] w-[80%] bg-primary-foreground"
+          style={{
+            maskImage: `url("${logoUrl}")`,
+            WebkitMaskImage: `url("${logoUrl}")`,
+            maskSize: "contain",
+            WebkitMaskSize: "contain",
+            maskPosition: "center",
+            WebkitMaskPosition: "center",
+            maskRepeat: "no-repeat",
+            WebkitMaskRepeat: "no-repeat",
+          }}
+        />
+      </span>
       {showText && <span
         className={`${s.text} font-semibold tracking-tight text-foreground select-none`}
       >
