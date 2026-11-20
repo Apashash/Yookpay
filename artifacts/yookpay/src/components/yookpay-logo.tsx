@@ -16,10 +16,10 @@ export function YookPayLogo({ size = "md", className = "" }: YookPayLogoProps) {
       <img
         src="/logo.png"
         alt="YookPay logo"
-        className={`${s.img} object-contain drop-shadow-sm flex-shrink-0`}
+        className={`${s.img} object-contain flex-shrink-0`}
       />
       <span
-        className={`${s.text} font-extrabold tracking-tight bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent select-none`}
+        className={`${s.text} font-semibold tracking-tight text-foreground select-none`}
       >
         YookPay
       </span>

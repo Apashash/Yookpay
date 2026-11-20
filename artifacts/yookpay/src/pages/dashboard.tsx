@@ -188,13 +188,11 @@ export default function Dashboard() {
     }
   };
 
-  const walletMeta: Record<string, {
-    label: string; gradient: string; border: string; badge: string; dot: string;
-  }> = {
-    XAF:  { label: "Afrique Centrale",   gradient: "from-violet-600 via-indigo-600 to-indigo-700",  border: "border-indigo-400/30",  badge: "bg-white/15 text-white", dot: "bg-violet-300" },
-    XOF:  { label: "Afrique de l'Ouest", gradient: "from-emerald-500 via-teal-600 to-teal-700",     border: "border-emerald-400/30", badge: "bg-white/15 text-white", dot: "bg-emerald-300" },
-    CDF:  { label: "Afrique Centrale",   gradient: "from-amber-500 via-orange-500 to-orange-600",   border: "border-amber-400/30",   badge: "bg-white/15 text-white", dot: "bg-amber-300" },
-    USDT: { label: "Crypto / USDT",      gradient: "from-cyan-600 via-sky-600 to-blue-700",         border: "border-cyan-400/30",    badge: "bg-white/15 text-white", dot: "bg-cyan-300" },
+  const walletLabels: Record<string, string> = {
+    XAF: "Afrique Centrale",
+    XOF: "Afrique de l'Ouest",
+    CDF: "Afrique Centrale",
+    USDT: "Crypto / USDT",
   };
 
   return (
@@ -203,61 +201,45 @@ export default function Dashboard() {
 
       {/* ── Wallet Balance Cards ── */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {sortedWallets.map((wallet) => {
-          const meta = walletMeta[wallet.currency] ?? {
-            label: wallet.country ? `${wallet.country} · ${wallet.currency}` : wallet.currency,
-            gradient: "from-slate-600 to-slate-700",
-            border: "border-slate-400/30",
-            badge: "bg-white/15 text-white",
-            dot: "bg-slate-300",
-          };
+        {sortedWallets.map((wallet, index) => {
+          const label = walletLabels[wallet.currency] ?? (wallet.country ? `${wallet.country} · ${wallet.currency}` : wallet.currency);
+          const featured = index === 0;
           return (
             <div
               key={wallet.id}
-              className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${meta.gradient} ${meta.border} border p-5 shadow-lg`}
+              className={`rounded-2xl border p-5 ${featured ? "bg-primary text-primary-foreground border-primary-border" : "bg-card text-card-foreground border-card-border"}`}
               data-testid={`wallet-card-${wallet.country ?? "global"}-${wallet.currency}-${wallet.id}`}
             >
-              <div className="absolute -top-6 -right-6 w-28 h-28 rounded-full bg-white/10" />
-              <div className="absolute -bottom-8 -right-2 w-20 h-20 rounded-full bg-white/5" />
-
-              <div className="relative flex items-center justify-between mb-4">
-                <span className={`text-sm font-bold px-3 py-1 rounded-full ${meta.badge} backdrop-blur-sm tracking-widest`}>
+              <div className="flex items-center justify-between mb-5">
+                <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${featured ? "bg-foreground text-background" : "bg-muted text-foreground"}`}>
                   {wallet.country ? `${wallet.country} · ${wallet.currency}` : wallet.currency}
                 </span>
                 <div className="flex items-center gap-1.5">
-                  <div className={`w-2 h-2 rounded-full ${meta.dot} animate-pulse`} />
-                  <span className="text-xs text-white/70 font-medium">Actif</span>
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span className={`text-xs ${featured ? "text-primary-foreground/70" : "text-muted-foreground"}`}>Actif</span>
                 </div>
               </div>
-
-              <p className="relative text-xs font-medium text-white/60 uppercase tracking-widest mb-1">
-                {meta.label}
-              </p>
-
               <div
-                className="relative text-3xl font-extrabold text-white tracking-tight"
+                className="text-2xl font-semibold tracking-tight tabular-nums"
                 data-testid={`text-balance-${wallet.country ?? "global"}-${wallet.currency}-${wallet.id}`}
               >
                 {formatCurrency(wallet.balance, wallet.currency)}
               </div>
+              <p className={`text-xs mt-1 ${featured ? "text-primary-foreground/70" : "text-muted-foreground"}`}>{label}</p>
 
               {wallet.currency === "USDT" && (wallet as any).lockedBalance > 0 ? (
-                <div className="relative mt-3 space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-white/60">Disponible</span>
-                    <span className="text-white font-semibold">
-                      {formatCurrency(wallet.balance - (wallet as any).lockedBalance, "USDT")}
-                    </span>
+                <div className="mt-3 space-y-1 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="opacity-70">Disponible</span>
+                    <span className="font-medium">{formatCurrency(wallet.balance - (wallet as any).lockedBalance, "USDT")}</span>
                   </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-amber-300/80">Verrouillé (échange)</span>
-                    <span className="text-amber-300 font-semibold">
-                      {formatCurrency((wallet as any).lockedBalance, "USDT")}
-                    </span>
+                  <div className="flex items-center justify-between text-amber-600 dark:text-amber-400">
+                    <span>Verrouillé (échange)</span>
+                    <span className="font-medium">{formatCurrency((wallet as any).lockedBalance, "USDT")}</span>
                   </div>
                 </div>
               ) : (
-                <div className="relative mt-4 flex items-center gap-1 text-white/70 text-xs">
+                <div className={`mt-4 flex items-center gap-1 text-xs ${featured ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
                   <TrendingUp className="w-3.5 h-3.5" />
                   <span>Solde disponible</span>
                 </div>
@@ -280,7 +262,7 @@ export default function Dashboard() {
                   onClick={() => { setPeriod(key); setCustomRange(undefined); }}
                   className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                     period === key && key !== "custom"
-                      ? "bg-primary text-primary-foreground shadow-sm"
+                      ? "bg-foreground text-background"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted"
                   }`}
                 >
@@ -295,7 +277,7 @@ export default function Dashboard() {
                 <button
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${
                     period === "custom"
-                      ? "border-primary bg-primary/10 text-primary"
+                      ? "border-primary-border bg-primary-soft text-foreground"
                       : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/50"
                   }`}
                 >
@@ -376,7 +358,7 @@ export default function Dashboard() {
             <ArrowDownRight className="h-4 w-4 text-emerald-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(summary.totalDeposited, "XAF")}</div>
+            <div className="text-2xl font-semibold tabular-nums">{formatCurrency(summary.totalDeposited, "XAF")}</div>
             <p className="text-xs text-muted-foreground mt-1">+20.1% vs mois dernier</p>
           </CardContent>
         </Card>
@@ -386,17 +368,17 @@ export default function Dashboard() {
             <ArrowUpRight className="h-4 w-4 text-rose-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(summary.totalWithdrawn, "XAF")}</div>
+            <div className="text-2xl font-semibold tabular-nums">{formatCurrency(summary.totalWithdrawn, "XAF")}</div>
             <p className="text-xs text-muted-foreground mt-1">+10.1% vs mois dernier</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-sm font-medium text-muted-foreground">Taux de succès</CardTitle>
-            <Activity className="h-4 w-4 text-primary" />
+            <Activity className="h-4 w-4 text-primary-ink" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{summary.successRate.toFixed(1)}%</div>
+            <div className="text-2xl font-semibold tabular-nums">{summary.successRate.toFixed(1)}%</div>
             <p className="text-xs text-muted-foreground mt-1">Sur {summary.transactionCount} transactions</p>
           </CardContent>
         </Card>
@@ -406,7 +388,7 @@ export default function Dashboard() {
             <div className="h-4 w-4 rounded-full bg-muted flex items-center justify-center text-[10px] text-muted-foreground font-bold">%</div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(summary.totalFeesPaid, "XAF")}</div>
+            <div className="text-2xl font-semibold tabular-nums">{formatCurrency(summary.totalFeesPaid, "XAF")}</div>
             <p className="text-xs text-muted-foreground mt-1">Frais de traitement</p>
           </CardContent>
         </Card>
@@ -430,22 +412,22 @@ export default function Dashboard() {
                   <AreaChart data={volumeData} margin={{ top: 10, right: 30, left: 20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorDeposits" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                        <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="colorWithdrawals" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="hsl(var(--chart-3))" stopOpacity={0.3} />
                         <stop offset="95%" stopColor="hsl(var(--chart-3))" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <XAxis dataKey="date" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                    <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `${v / 1000}k`} />
+                    <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `${v / 1000}k`} />
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                     <RechartsTooltip
                       contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px" }}
                       itemStyle={{ color: "hsl(var(--foreground))" }}
                     />
-                    <Area type="monotone" dataKey="deposits" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorDeposits)" name="Dépôts" />
+                    <Area type="monotone" dataKey="deposits" stroke="hsl(var(--chart-1))" strokeWidth={2} fillOpacity={1} fill="url(#colorDeposits)" name="Dépôts" />
                     <Area type="monotone" dataKey="withdrawals" stroke="hsl(var(--chart-3))" fillOpacity={1} fill="url(#colorWithdrawals)" name="Retraits" />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -468,7 +450,7 @@ export default function Dashboard() {
                   : `${filteredTransactions.length} transaction${filteredTransactions.length > 1 ? "s" : ""}`}
               </CardDescription>
             </div>
-            <Link href="/transactions" className="text-sm font-medium text-primary hover:underline shrink-0">
+            <Link href="/transactions" className="text-sm font-medium text-primary-ink hover:underline shrink-0">
               Voir tout
             </Link>
           </CardHeader>
@@ -480,7 +462,7 @@ export default function Dashboard() {
                     <div key={tx.id} className="flex items-center">
                       <div className={`mr-4 h-9 w-9 rounded-full flex items-center justify-center border flex-shrink-0 ${
                         tx.type === "DEPOSIT"
-                          ? "bg-primary/10 text-primary border-primary/20"
+                          ? "bg-primary-soft text-primary-ink border-primary/30"
                           : tx.type === "WITHDRAWAL"
                           ? "bg-rose-500/10 text-rose-500 border-rose-500/20"
                           : "bg-amber-500/10 text-amber-500 border-amber-500/20"
@@ -518,7 +500,7 @@ export default function Dashboard() {
               <div className="px-6 pb-4 pt-1 border-t border-border/50">
                 <Link
                   href="/transactions"
-                  className="block w-full text-center text-sm font-medium text-primary hover:underline py-1"
+                  className="block w-full text-center text-sm font-medium text-primary-ink hover:underline py-1"
                 >
                   Voir les {filteredTransactions.length} transactions →
                 </Link>

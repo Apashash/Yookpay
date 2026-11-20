@@ -23,6 +23,8 @@
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));
   --color-primary-border: var(--primary-border);
+  --color-primary-ink: hsl(var(--primary-ink));
+  --color-primary-soft: hsl(var(--primary-soft));
 
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
@@ -77,45 +79,48 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  --background: 72 20% 98%;
-  --foreground: 80 18% 9%;
-  --border: 80 10% 88%;
-  --card: 0 0% 100%;
-  --card-foreground: 80 18% 9%;
-  --card-border: 80 10% 88%;
-  --sidebar: 0 0% 100%;
-  --sidebar-foreground: 80 18% 9%;
-  --sidebar-border: 80 10% 88%;
-  --sidebar-primary: 76 86% 52%;
-  --sidebar-primary-foreground: 80 18% 9%;
-  --sidebar-accent: 76 65% 94%;
-  --sidebar-accent-foreground: 80 18% 9%;
-  --sidebar-ring: 76 86% 52%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 80 18% 9%;
-  --popover-border: 80 10% 88%;
-  --primary: 76 86% 52%;
-  --primary-foreground: 80 18% 9%;
-  --secondary: 76 22% 94%;
-  --secondary-foreground: 80 18% 9%;
-  --muted: 76 18% 95%;
-  --muted-foreground: 80 8% 42%;
-  --accent: 76 22% 94%;
-  --accent-foreground: 80 18% 9%;
+  --background: 60 9% 96%;
+  --foreground: 0 0% 9%;
+  --border: 60 5% 89%;
+  --card: 60 20% 99%;
+  --card-foreground: 0 0% 9%;
+  --card-border: 60 5% 90%;
+  --sidebar: 60 20% 99%;
+  --sidebar-foreground: 0 0% 9%;
+  --sidebar-border: 60 5% 90%;
+  --sidebar-primary: 0 0% 9%;
+  --sidebar-primary-foreground: 60 20% 98%;
+  --sidebar-accent: 60 6% 94%;
+  --sidebar-accent-foreground: 0 0% 9%;
+  --sidebar-ring: 74 60% 45%;
+  --popover: 60 20% 99%;
+  --popover-foreground: 0 0% 9%;
+  --popover-border: 60 5% 89%;
+  --primary: 74 72% 74%;
+  --primary-foreground: 0 0% 9%;
+  --secondary: 60 6% 94%;
+  --secondary-foreground: 0 0% 9%;
+  --muted: 60 6% 94%;
+  --muted-foreground: 0 0% 42%;
+  --accent: 72 60% 92%;
+  --accent-foreground: 0 0% 9%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 210 40% 98%;
-  --input: 80 10% 88%;
-  --ring: 76 86% 52%;
-  --chart-1: 76 86% 52%;
-  --chart-2: 142 42% 47%;
-  --chart-3: 47 90% 58%;
-  --chart-4: 80 18% 26%;
+  --input: 60 5% 87%;
+  --ring: 74 50% 50%;
+  --chart-1: 74 60% 62%;
+  --chart-2: 105 30% 55%;
+  --chart-3: 38 88% 58%;
+  --chart-4: 0 0% 25%;
   --chart-5: 27 87% 60%;
+
+  --primary-ink: 76 62% 30%;
+  --primary-soft: 74 70% 90%;
 
   --app-font-sans: 'Inter', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
-  --radius: .5rem;
+  --radius: .75rem;
 
   --shadow-2xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00);
   --shadow-xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00);
@@ -153,39 +158,41 @@
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  --background: 80 18% 5%;
-  --foreground: 70 15% 96%;
-  --border: 80 8% 20%;
-  --card: 80 12% 10%;
-  --card-foreground: 70 15% 96%;
-  --card-border: 80 8% 20%;
-  --sidebar: 80 20% 4%;
-  --sidebar-foreground: 70 15% 96%;
-  --sidebar-border: 80 8% 20%;
-  --sidebar-primary: 76 88% 62%;
-  --sidebar-primary-foreground: 80 18% 8%;
-  --sidebar-accent: 80 10% 15%;
-  --sidebar-accent-foreground: 70 15% 96%;
-  --sidebar-ring: 76 88% 62%;
-  --popover: 80 12% 10%;
-  --popover-foreground: 70 15% 96%;
-  --popover-border: 80 8% 20%;
-  --primary: 76 88% 62%;
-  --primary-foreground: 80 18% 8%;
-  --secondary: 80 10% 15%;
-  --secondary-foreground: 70 15% 96%;
-  --muted: 80 10% 15%;
-  --muted-foreground: 75 8% 68%;
-  --accent: 80 10% 15%;
-  --accent-foreground: 70 15% 96%;
+  --background: 0 0% 4%;
+  --foreground: 60 10% 96%;
+  --border: 0 0% 17%;
+  --card: 0 0% 9%;
+  --card-foreground: 60 10% 96%;
+  --card-border: 0 0% 16%;
+  --sidebar: 0 0% 5%;
+  --sidebar-foreground: 60 10% 96%;
+  --sidebar-border: 0 0% 15%;
+  --sidebar-primary: 0 0% 15%;
+  --sidebar-primary-foreground: 60 10% 96%;
+  --sidebar-accent: 0 0% 13%;
+  --sidebar-accent-foreground: 60 10% 96%;
+  --sidebar-ring: 74 70% 72%;
+  --popover: 0 0% 9%;
+  --popover-foreground: 60 10% 96%;
+  --popover-border: 0 0% 17%;
+  --primary: 74 72% 74%;
+  --primary-foreground: 0 0% 8%;
+  --secondary: 0 0% 14%;
+  --secondary-foreground: 60 10% 96%;
+  --muted: 0 0% 13%;
+  --muted-foreground: 0 0% 64%;
+  --accent: 74 20% 16%;
+  --accent-foreground: 60 10% 96%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 210 40% 98%;
-  --input: 80 8% 20%;
-  --ring: 76 88% 62%;
-  --chart-1: 76 88% 62%;
-  --chart-2: 142 48% 58%;
-  --chart-3: 47 90% 64%;
-  --chart-4: 80 16% 78%;
+  --input: 0 0% 18%;
+  --ring: 74 70% 72%;
+  --primary-ink: 74 72% 74%;
+  --primary-soft: 74 25% 15%;
+  --chart-1: 74 72% 74%;
+  --chart-2: 105 30% 58%;
+  --chart-3: 38 88% 62%;
+  --chart-4: 0 0% 78%;
   --chart-5: 27 87% 67%;
 }
 
@@ -200,7 +207,7 @@
 
   svg.lucide {
     flex-shrink: 0;
-    stroke-width: 1.8;
+    stroke-width: 1.75;
   }
 }
 
@@ -212,6 +219,16 @@ html.dark {
   color-scheme: dark;
 }
 
+/* Accent fills remain pale lime; links and standalone icons need darker ink
+   against light surfaces, including screens that predate the theme update. */
+.text-primary {
+  color: hsl(var(--primary-ink));
+}
+
+.hover\:text-primary:hover {
+  color: hsl(var(--primary-ink));
+}
+
 /* The API guide previously forced a dark palette even when the rest of the
    application was in light mode. Keep code samples dark, but theme the guide. */
 .api-docs {
@@ -219,8 +236,19 @@ html.dark {
   color: hsl(var(--foreground));
 }
 
+.api-docs main,
+.api-docs section,
+.api-docs section > div,
+.api-docs .grid > div {
+  min-width: 0;
+}
+
+.api-docs [class*="overflow-x-auto"] {
+  max-width: 100%;
+}
+
 .api-docs [class*="text-indigo-"] {
-  color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-ink)) !important;
 }
 
 .api-docs [class*="bg-indigo-"] {
@@ -249,6 +277,25 @@ html:not(.dark) .api-docs [class*="bg-white/"] {
 
 html:not(.dark) .api-docs [class*="bg-black/"] {
   background-color: hsl(var(--muted)) !important;
+}
+
+html:not(.dark) .api-docs [class*="text-yellow-"],
+html:not(.dark) .api-docs [class*="text-amber-"] {
+  color: #916000;
+}
+
+html:not(.dark) .api-docs [class*="text-green-"],
+html:not(.dark) .api-docs [class*="text-emerald-"] {
+  color: #237342;
+}
+
+html:not(.dark) .api-docs [class*="text-blue-"],
+html:not(.dark) .api-docs [class*="text-cyan-"] {
+  color: #24618b;
+}
+
+html:not(.dark) .api-docs [class*="text-purple-"] {
+  color: #71518f;
 }
 
 html:not(.dark) .api-docs .api-docs-code [class*="text-white"] {

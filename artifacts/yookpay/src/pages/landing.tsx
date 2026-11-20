@@ -68,42 +68,42 @@ const FEATURES = [
     icon: Smartphone,
     title: "Comptes Mobile Money",
     desc: "Gérez vos comptes Orange, MTN, Wave, Moov et Free depuis une seule plateforme.",
-    color: "text-primary",
+    color: "text-primary-ink",
     bg: "bg-primary/10",
   },
   {
     icon: Globe,
     title: "Paiements multidevises",
     desc: "XAF, XOF, CDF et USDT. Convertissez instantanément entre devises africaines et crypto.",
-    color: "text-primary",
+    color: "text-primary-ink",
     bg: "bg-primary/10",
   },
   {
     icon: Zap,
     title: "Suivi des transactions",
     desc: "Dépôts et retraits traités en moins de 5 minutes. Notifications en temps réel.",
-    color: "text-primary",
+    color: "text-primary-ink",
     bg: "bg-primary/10",
   },
   {
     icon: Shield,
     title: "Sécurité et conformité",
     desc: "Vérification KYC, chiffrement de bout en bout, et conformité aux réglementations locales.",
-    color: "text-primary",
+    color: "text-primary-ink",
     bg: "bg-primary/10",
   },
   {
     icon: RefreshCw,
     title: "Conversion de devises",
     desc: "Taux de change compétitifs mis à jour en temps réel. Convertissez USDT ↔ XOF/XAF/CDF facilement.",
-    color: "text-primary",
+    color: "text-primary-ink",
     bg: "bg-primary/10",
   },
   {
     icon: Bitcoin,
     title: "Dépôts et retraits USDT",
     desc: "Déposez et retirez en USDT via TRC-20. Passerelle entre crypto et mobile money.",
-    color: "text-primary",
+    color: "text-primary-ink",
     bg: "bg-primary/10",
   },
 ];
@@ -133,22 +133,24 @@ export default function Landing() {
     <div className="min-h-screen bg-background text-foreground">
       {/* ── Navbar ── */}
       <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <YookPayLogo size="md" />
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+          <YookPayLogo size="sm" className="sm:hidden" />
+          <YookPayLogo size="md" className="hidden sm:flex" />
           <nav className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
             <a href="#fonctionnalites" className="hover:text-foreground transition-colors">Fonctionnalités</a>
             <a href="#pays"           className="hover:text-foreground transition-colors">Pays</a>
             <a href="#operateurs"     className="hover:text-foreground transition-colors">Opérateurs</a>
             <Link href="/docs" className="hover:text-foreground transition-colors">API</Link>
           </nav>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 sm:gap-3">
             <ThemeToggle />
             <Link href="/login">
-              <Button variant="ghost" size="sm">Connexion</Button>
+              <Button variant="ghost" size="sm" className="px-2 sm:px-3">Connexion</Button>
             </Link>
             <Link href="/register">
-              <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
-                Créer un compte
+              <Button size="sm" className="font-semibold px-2.5 sm:px-3">
+                <span className="sm:hidden">Inscription</span>
+                <span className="hidden sm:inline">Créer un compte</span>
               </Button>
             </Link>
           </div>
@@ -159,19 +161,18 @@ export default function Landing() {
       <section className="relative overflow-hidden pt-20 pb-32 px-4">
         {/* background glow */}
         <div className="absolute inset-0 -z-10">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full bg-primary/10 blur-3xl" />
-          <div className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-emerald-500/8 blur-3xl" />
-        </div>
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full bg-primary/15 blur-3xl" />
+                  </div>
 
         <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-8">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary-ink text-sm font-medium mb-8">
             <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
             Plateforme de paiement africaine
           </div>
 
-          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 leading-tight">
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-semibold tracking-tight mb-6 leading-tight">
             Les paiements{" "}
-            <span className="bg-gradient-to-r from-cyan-400 to-emerald-400 bg-clip-text text-transparent">
+            <span className="px-1.5 rounded-lg bg-primary-soft [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
               Mobile Money et USDT
             </span>
             {" "}en Afrique
@@ -184,7 +185,7 @@ export default function Landing() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/register">
-              <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base px-8 h-12 gap-2">
+              <Button size="lg" className="font-semibold text-base px-8 h-12 gap-2">
                 Ouvrir un compte gratuit
                 <ArrowRight className="w-4 h-4" />
               </Button>
@@ -202,8 +203,8 @@ export default function Landing() {
         <div className="max-w-4xl mx-auto mt-20 grid grid-cols-2 sm:grid-cols-4 gap-4">
           {STATS.map(({ value, label, icon: Icon }) => (
             <div key={label} className="rounded-2xl bg-card border border-border p-5 text-center">
-              <Icon className="w-5 h-5 text-primary mx-auto mb-2" />
-              <div className="text-2xl font-extrabold text-foreground">{value}</div>
+              <Icon className="w-5 h-5 text-primary-ink mx-auto mb-2" />
+              <div className="text-2xl font-semibold text-foreground">{value}</div>
               <div className="text-xs text-muted-foreground mt-1">{label}</div>
             </div>
           ))}
@@ -214,7 +215,7 @@ export default function Landing() {
       <section id="fonctionnalites" className="py-24 px-4 bg-card/30">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">
+            <h2 className="text-3xl sm:text-4xl font-semibold mb-4">
               Fonctionnalités
             </h2>
             <p className="text-muted-foreground text-lg max-w-xl mx-auto">
@@ -224,7 +225,7 @@ export default function Landing() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map(({ icon: Icon, title, desc, color, bg }) => (
-              <div key={title} className="rounded-2xl bg-card border border-border p-6 hover:border-cyan-500/30 transition-colors group">
+              <div key={title} className="rounded-2xl bg-card border border-border p-6 hover:border-primary/60 transition-colors group">
                 <div className={`w-11 h-11 rounded-xl ${bg} flex items-center justify-center mb-4`}>
                   <Icon className={`w-5 h-5 ${color}`} />
                 </div>
@@ -239,14 +240,14 @@ export default function Landing() {
       {/* ── Countries ── */}
       <section id="pays" className="py-24 px-4">
         <div className="max-w-5xl mx-auto text-center">
-          <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">Disponible dans 8 pays</h2>
+          <h2 className="text-3xl sm:text-4xl font-semibold mb-4">Disponible dans 8 pays</h2>
           <p className="text-muted-foreground text-lg mb-12">
             XOF, XAF, CDF et USDT, les devises utilisées dans plusieurs pays africains.
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {COUNTRIES.map(({ name, flag, currency }) => (
-              <div key={name} className="rounded-2xl bg-card border border-border p-5 flex flex-col items-center gap-2 hover:border-cyan-500/30 transition-colors">
+              <div key={name} className="rounded-2xl bg-card border border-border p-5 flex flex-col items-center gap-2 hover:border-primary/60 transition-colors">
                 <span className="text-4xl">{flag}</span>
                 <span className="font-semibold text-sm text-foreground text-center">{name}</span>
                 <span className="text-xs text-muted-foreground font-mono">{currency}</span>
@@ -259,14 +260,14 @@ export default function Landing() {
       {/* ── Operators ── */}
       <section id="operateurs" className="py-24 px-4 bg-card/30">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">Opérateurs supportés</h2>
+          <h2 className="text-3xl sm:text-4xl font-semibold mb-4">Opérateurs supportés</h2>
           <p className="text-muted-foreground text-lg mb-12">
             Consultez les opérateurs Mobile Money disponibles dans les pays couverts.
           </p>
 
           <div className="flex flex-wrap justify-center gap-4">
             {OPERATORS.map(({ name, flag, color }) => (
-              <div key={name} className="flex items-center gap-3 px-5 py-3 rounded-full bg-card border border-border hover:border-cyan-500/30 transition-colors">
+              <div key={name} className="flex items-center gap-3 px-5 py-3 rounded-full bg-card border border-border hover:border-primary/60 transition-colors">
                 <span className="text-xl">{flag}</span>
                 <span className="font-medium text-sm">{name}</span>
               </div>
@@ -277,19 +278,18 @@ export default function Landing() {
 
       {/* ── CTA Banner ── */}
       <section className="py-24 px-4">
-        <div className="max-w-3xl mx-auto relative overflow-hidden rounded-3xl bg-gradient-to-br from-cyan-600/20 to-emerald-600/20 border border-cyan-500/20 p-12 text-center">
-          <div className="absolute inset-0 -z-10">
-            <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-emerald-500/5" />
+        <div className="max-w-3xl mx-auto relative overflow-hidden rounded-3xl bg-foreground text-background border border-border p-12 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center mx-auto mb-6">
+            <Users className="w-6 h-6" />
           </div>
-          <Users className="w-12 h-12 text-primary mx-auto mb-6" />
-          <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">
+          <h2 className="text-3xl sm:text-4xl font-semibold mb-4">
             Créez votre compte YookPay
           </h2>
-          <p className="text-muted-foreground text-lg mb-8 max-w-xl mx-auto">
+          <p className="text-background/70 text-lg mb-8 max-w-xl mx-auto">
             L’inscription est gratuite. Utilisez votre compte pour envoyer et recevoir de l’argent via YookPay.
           </p>
           <Link href="/register">
-            <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base px-10 h-12 gap-2">
+            <Button size="lg" className="font-semibold text-base px-10 h-12 gap-2">
               Créer mon compte gratuitement
               <ArrowRight className="w-4 h-4" />
             </Button>
@@ -301,7 +301,7 @@ export default function Landing() {
       {contactChannels.length > 0 && (
         <section className="py-16 px-4 bg-muted/30">
           <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-2xl sm:text-3xl font-extrabold mb-3">Besoin d'aide ?</h2>
+            <h2 className="text-2xl sm:text-3xl font-semibold mb-3">Besoin d'aide ?</h2>
             <p className="text-muted-foreground mb-8">
               Notre équipe est disponible 24h/24 pour répondre à vos questions.
             </p>
@@ -312,7 +312,7 @@ export default function Landing() {
                   href={supportLinks![key]}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`flex items-center gap-2.5 px-5 py-3 rounded-full font-semibold text-sm shadow-md transition-all ${color}`}
+                  className={`flex items-center gap-2.5 px-5 py-3 rounded-full font-semibold text-sm transition-all ${color}`}
                 >
                   {Icon ? <Icon /> : <Phone className="w-5 h-5" />}
                   {label}

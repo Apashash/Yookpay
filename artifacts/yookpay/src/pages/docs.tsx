@@ -33,8 +33,8 @@ function CopyButton({ text, className = "" }: { text: string; className?: string
 
 function CodeBlock({ code, lang = "bash", title }: { code: string; lang?: string; title?: string }) {
   return (
-    <div className="api-docs-code rounded-lg bg-[#0d1117] border border-white/10 overflow-hidden text-[13px] font-mono">
-      <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 bg-white/[0.03]">
+    <div className="api-docs-code rounded-lg bg-neutral-950 text-neutral-100 border border-border overflow-hidden text-[13px] font-mono">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-800 bg-neutral-900">
         <div className="flex items-center gap-2">
           <div className="flex gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500/60" /><span className="w-2.5 h-2.5 rounded-full bg-yellow-500/60" /><span className="w-2.5 h-2.5 rounded-full bg-green-500/60" /></div>
           {title && <span className="text-white/40 text-xs ml-1">{title}</span>}
@@ -74,7 +74,7 @@ function EndpointHeader({ method, path, title, color }: { method: string; path: 
   return (
     <div className={`rounded-xl border ${colors.border} overflow-hidden`}>
       <div className={`bg-gradient-to-r ${colors.glow} px-5 py-4 border-b ${colors.border} flex flex-wrap items-center gap-3`}>
-        <Badge className={`${colors.badge} text-white font-bold text-xs tracking-wide px-2.5 shrink-0`}>{method}</Badge>
+        <Badge className={`${colors.badge} text-neutral-50 font-bold text-xs tracking-wide px-2.5 shrink-0`}>{method}</Badge>
         <code className="font-mono text-white/80 text-sm flex-1 min-w-0 break-all">/api/merchant/v1/{path}</code>
       </div>
       <div className="px-5 py-3 bg-white/[0.01]">
@@ -662,24 +662,24 @@ export default function Docs() {
 
       {/* ── TOP NAV ── */}
       <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link href="/">
+        <div className="max-w-[1400px] mx-auto px-3 sm:px-8 h-14 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <Link href="/" className="hidden sm:block">
               <button className="text-white/50 hover:text-white transition-colors p-1.5 rounded hover:bg-white/5">
                 <ArrowLeft className="h-4 w-4" />
               </button>
             </Link>
             <div className="flex items-center gap-3">
-              <YookPayLogo className="h-7" />
+              <YookPayLogo size="sm" className="h-7" />
               <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-indigo-500/10 border border-indigo-500/20 rounded text-xs font-semibold text-indigo-300">
                 <BookOpen className="h-3 w-3" /> API Docs v1
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <ThemeToggle />
-            <Link href="/login"><Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs h-8">Connexion</Button></Link>
-            <Link href="/register"><Button size="sm" className="bg-indigo-600 hover:bg-indigo-500 text-white h-8 text-xs px-3">Créer un compte</Button></Link>
+            <Link href="/login"><Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs h-8 px-2 sm:px-3">Connexion</Button></Link>
+            <Link href="/register"><Button size="sm" className="h-8 text-xs px-2 sm:px-3"><span className="sm:hidden">Inscription</span><span className="hidden sm:inline">Créer un compte</span></Button></Link>
           </div>
         </div>
       </header>
