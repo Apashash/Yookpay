@@ -53,9 +53,9 @@ const FEE_DATA: FeeRow[] = [
 ];
 
 const CURRENCY_BADGE: Record<string, string> = {
-  XAF: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  XOF: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
-  CDF: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
+  XAF: "bg-primary/15 text-primary-ink",
+  XOF: "bg-muted text-foreground",
+  CDF: "bg-secondary text-secondary-foreground",
 };
 
 function pct(v: number) {
@@ -143,11 +143,11 @@ export default function AdminFees() {
       </div>
 
       {/* Default margin editor */}
-      <Card className="border-indigo-200 dark:border-indigo-800">
+      <Card className="border-primary/30">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
             <CardTitle className="text-base">Marge YookPay par défaut</CardTitle>
-            <Badge className="bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300">Global</Badge>
+            <Badge className="bg-primary/15 text-primary-ink border-primary/30">Global</Badge>
           </div>
           <CardDescription>
             S'applique à tous les utilisateurs sans frais personnalisés. Les utilisateurs avec des frais personnalisés gardent leur marge dédiée.
@@ -179,7 +179,7 @@ export default function AdminFees() {
               </>
             ) : (
               <>
-                <span className="text-3xl font-bold font-mono text-indigo-600 dark:text-indigo-400">
+                <span className="text-3xl font-bold font-mono text-primary-ink">
                   {margin.toFixed(2)}%
                 </span>
                 <Button size="sm" variant="outline" onClick={startEdit}>
@@ -198,7 +198,7 @@ export default function AdminFees() {
           <div className="flex items-center gap-2">
             <span className="text-lg">💎</span>
             <CardTitle className="text-base">USDT (Crypto TRC-20)</CardTitle>
-            <Badge className="bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300 ml-auto">NowPayments</Badge>
+            <Badge className="bg-muted text-foreground border-border ml-auto">NowPayments</Badge>
           </div>
           <CardDescription>Via NowPayments, frais réseau Tron inclus</CardDescription>
         </CardHeader>

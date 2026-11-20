@@ -145,13 +145,13 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-2 divide-x">
           <div className="px-5 py-4">
             <div className="flex items-center gap-2 mb-1">
-              <ArrowDownCircle className="h-4 w-4 text-blue-500" />
+              <ArrowDownCircle className="h-4 w-4 text-primary-ink" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Dépôts</span>
             </div>
             {isLoading ? (
               <Skeleton className="h-7 w-28 mt-1" />
             ) : (
-              <p className="text-xl font-bold text-blue-700 tabular-nums">
+              <p className="text-xl font-bold text-foreground tabular-nums">
                 +{fmtAmount(data?.depositMargin ?? 0)} F
               </p>
             )}
@@ -159,13 +159,13 @@ export default function AdminDashboard() {
           </div>
           <div className="px-5 py-4">
             <div className="flex items-center gap-2 mb-1">
-              <ArrowUpCircle className="h-4 w-4 text-violet-500" />
+              <ArrowUpCircle className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Retraits</span>
             </div>
             {isLoading ? (
               <Skeleton className="h-7 w-28 mt-1" />
             ) : (
-              <p className="text-xl font-bold text-violet-700 tabular-nums">
+              <p className="text-xl font-bold text-foreground tabular-nums">
                 +{fmtAmount(data?.withdrawalMargin ?? 0)} F
               </p>
             )}
@@ -199,14 +199,14 @@ export default function AdminDashboard() {
                 {/* Dépôt / Retrait breakdown */}
                 <div className="grid grid-cols-2 gap-2 mt-1 pl-11">
                   <div className="flex items-center gap-1.5">
-                    <ArrowDownCircle className="h-3 w-3 text-blue-400 flex-shrink-0" />
+                    <ArrowDownCircle className="h-3 w-3 text-primary-ink flex-shrink-0" />
                     <span className="text-xs text-muted-foreground">Dép. : </span>
-                    <span className="text-xs font-semibold text-blue-700 tabular-nums">{fmtAmount(row.depositMargin)} {row.currency}</span>
+                    <span className="text-xs font-semibold text-foreground tabular-nums">{fmtAmount(row.depositMargin)} {row.currency}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <ArrowUpCircle className="h-3 w-3 text-violet-400 flex-shrink-0" />
+                    <ArrowUpCircle className="h-3 w-3 text-muted-foreground flex-shrink-0" />
                     <span className="text-xs text-muted-foreground">Ret. : </span>
-                    <span className="text-xs font-semibold text-violet-700 tabular-nums">{fmtAmount(row.withdrawalMargin)} {row.currency}</span>
+                    <span className="text-xs font-semibold text-foreground tabular-nums">{fmtAmount(row.withdrawalMargin)} {row.currency}</span>
                   </div>
                 </div>
               </div>
@@ -224,7 +224,7 @@ export default function AdminDashboard() {
             value={data?.totalUsers}
             sub={`dont ${data?.customFees ?? 0} avec frais perso`}
             icon={Users}
-            colorClass="bg-blue-50 text-blue-600"
+            colorClass="bg-primary/15 text-primary-ink"
             isLoading={isLoading}
             href="/admin/users"
           />
@@ -233,7 +233,7 @@ export default function AdminDashboard() {
             value={data?.totalTx}
             sub={`${data?.successTx ?? 0} réussies`}
             icon={ArrowRightLeft}
-            colorClass="bg-sky-50 text-sky-600"
+            colorClass="bg-muted text-foreground"
             isLoading={isLoading}
             href="/admin/transactions"
           />

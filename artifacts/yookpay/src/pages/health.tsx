@@ -33,7 +33,7 @@ export default function Health() {
       <Card className="w-full max-w-xl">
         <CardHeader>
           <div className="flex items-center gap-2 mb-1">
-            <Activity className="h-5 w-5 text-cyan-500" />
+            <Activity className="h-5 w-5 text-primary-ink" />
             <CardTitle>État du service</CardTitle>
           </div>
           <CardDescription>Vérifiez que l’application peut joindre l’API.</CardDescription>

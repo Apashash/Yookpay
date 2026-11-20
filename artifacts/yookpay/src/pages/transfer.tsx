@@ -191,7 +191,7 @@ export default function Transfer() {
       {/* Page header */}
       <div className="flex items-center gap-2">
         <h1 className="text-xl font-bold">Échange USDT</h1>
-        <Badge className="bg-cyan-500/15 text-cyan-600 border-cyan-300/40 text-[10px] px-1.5 py-0">CRYPTO</Badge>
+        <Badge className="bg-primary/15 text-primary-ink border-primary/30 text-[10px] px-1.5 py-0">CRYPTO</Badge>
       </div>
 
       {/* Progress stepper */}
@@ -200,7 +200,7 @@ export default function Transfer() {
           <div key={s} className="flex items-center gap-2 flex-1">
             <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${
               exchangeStep === s
-                ? "bg-cyan-600 text-white"
+                ? "bg-primary text-primary-foreground"
                 : s < exchangeStep
                 ? "bg-emerald-500 text-white"
                 : "bg-muted text-muted-foreground"
@@ -221,13 +221,13 @@ export default function Transfer() {
       </div>
 
       {/* USDT wallet balance display */}
-      <div className="rounded-xl bg-gradient-to-br from-cyan-600 via-sky-600 to-blue-700 p-4 text-white flex items-center justify-between">
+      <div className="rounded-2xl border border-primary/30 bg-primary p-4 text-primary-foreground flex items-center justify-between">
         <div>
-          <p className="text-xs text-white/70 font-medium mb-0.5">Wallet USDT</p>
+          <p className="text-xs text-primary-foreground/70 font-medium mb-0.5">Wallet USDT</p>
           <p className="text-2xl font-extrabold">{formatCurrency(usdtBalance, "USDT")}</p>
         </div>
         <div className="text-right">
-          <Badge className="bg-white/15 text-white border-white/20">TRC-20</Badge>
+          <Badge className="bg-black/10 text-primary-foreground border-black/10">TRC-20</Badge>
         </div>
       </div>
 
@@ -236,7 +236,7 @@ export default function Transfer() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-cyan-600 text-white text-xs flex items-center justify-center font-bold">1</span>
+              <span className="w-6 h-6 rounded-lg bg-primary text-primary-foreground text-xs flex items-center justify-center font-bold">1</span>
               Convertir Fiat → USDT
             </CardTitle>
             <CardDescription>
@@ -292,8 +292,8 @@ export default function Transfer() {
 
                 {/* Show the exchange rate when the amount is above zero. */}
                 {step1Amount > 0 && (
-                  <div className="rounded-lg border border-cyan-200 bg-cyan-50 dark:bg-cyan-900/20 dark:border-cyan-700/30 p-4 space-y-2">
-                    <p className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wide">Aperçu de l'échange</p>
+                  <div className="rounded-xl border border-border bg-muted/40 p-4 space-y-2">
+                    <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Aperçu de l'échange</p>
                     {(fxLoading || !fxInfo) ? (
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -321,7 +321,7 @@ export default function Transfer() {
                             <Separator />
                             <div className="flex justify-between text-sm font-bold">
                               <span>Reçu dans wallet USDT</span>
-                              <span className="text-cyan-700 dark:text-cyan-300">≈ {netUsdt.toFixed(4)} USDT</span>
+                              <span className="text-primary-ink">≈ {netUsdt.toFixed(4)} USDT</span>
                             </div>
                           </>
                         );
@@ -329,14 +329,14 @@ export default function Transfer() {
                   </div>
                 )}
 
-                <Button type="submit" className="w-full bg-cyan-600 hover:bg-cyan-700" disabled={step1Loading}>
+                <Button type="submit" className="w-full" disabled={step1Loading}>
                   {step1Loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Conversion en cours...</> : `Convertir en USDT →`}
                 </Button>
 
                 <button
                   type="button"
                   onClick={() => setExchangeStep(2)}
-                  className="w-full py-2.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/20 hover:border-cyan-500/60 transition-all text-sm font-medium text-center"
+                  className="w-full py-2.5 rounded-xl border border-border bg-muted/40 text-foreground hover:bg-muted transition-colors text-sm font-medium text-center"
                 >
                   J'ai déjà des USDT → aller directement à l'étape 2
                 </button>
@@ -351,7 +351,7 @@ export default function Transfer() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-cyan-600 text-white text-xs flex items-center justify-center font-bold">2</span>
+              <span className="w-6 h-6 rounded-lg bg-primary text-primary-foreground text-xs flex items-center justify-center font-bold">2</span>
               Convertir USDT → Fiat
             </CardTitle>
             <CardDescription>
@@ -440,7 +440,7 @@ export default function Transfer() {
                   <Button type="button" variant="outline" className="flex-1" onClick={() => setExchangeStep(1)}>
                     ← Retour
                   </Button>
-                  <Button type="submit" className="flex-1 bg-cyan-600 hover:bg-cyan-700" disabled={step2Loading}>
+                  <Button type="submit" className="flex-1" disabled={step2Loading}>
                     {step2Loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Envoi...</> : "Envoyer la demande"}
                   </Button>
                 </div>

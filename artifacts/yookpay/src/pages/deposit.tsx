@@ -461,16 +461,16 @@ export default function Deposit() {
 
             {/* Wave SMS link */}
             {pollStatus === "PENDING" && pendingResult.smsLink && (
-              <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-900/20">
-                <ExternalLink className="h-4 w-4 text-blue-600" />
-                <AlertTitle className="text-blue-700 dark:text-blue-300">Paiement Wave requis</AlertTitle>
-                <AlertDescription className="text-blue-600 dark:text-blue-400 mt-2">
+              <Alert className="border-border bg-muted/40">
+                <ExternalLink className="h-4 w-4 text-primary-ink" />
+                <AlertTitle className="text-foreground">Paiement Wave requis</AlertTitle>
+                <AlertDescription className="text-muted-foreground mt-2">
                   <p className="mb-3">Ouvrez le lien ci-dessous pour finaliser votre paiement Wave.</p>
                   <a
                     href={pendingResult.smsLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors"
+                    className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors"
                   >
                     <ExternalLink className="h-4 w-4" />
                     Payer avec Wave
@@ -549,12 +549,12 @@ export default function Deposit() {
         <button type="button" onClick={() => setDepositMode("card")}
           className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 ${depositMode === "card" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
           <span>Carte</span>
-          <Badge className="bg-violet-500/15 text-violet-600 border-violet-300/40 text-[10px] px-1.5 py-0">Visa / MC</Badge>
+          <Badge className="bg-muted text-muted-foreground border-border text-[10px] px-1.5 py-0">Visa / MC</Badge>
         </button>
         <button type="button" onClick={() => setDepositMode("crypto")}
           className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 ${depositMode === "crypto" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
           <span>Dépôt Crypto</span>
-          <Badge className="bg-cyan-500/15 text-cyan-600 border-cyan-300/40 text-[10px] px-1.5 py-0">USDT</Badge>
+          <Badge className="bg-primary/15 text-primary-ink border-primary/30 text-[10px] px-1.5 py-0">USDT</Badge>
         </button>
       </div>
 
@@ -585,14 +585,14 @@ export default function Deposit() {
                 value={cardAmount} onChange={(e) => setCardAmount(e.target.value)} />
               <p className="text-xs text-muted-foreground mt-1">Minimum : 100 {COUNTRIES.find((c) => c.code === cardCountry)?.currency ?? ""}</p>
             </div>
-            <Alert className="border-violet-200 bg-violet-50 dark:bg-violet-900/20">
-              <Info className="h-4 w-4 text-violet-600" />
-              <AlertTitle className="text-violet-700 dark:text-violet-300 text-sm">Paiement sécurisé</AlertTitle>
-              <AlertDescription className="text-violet-600 dark:text-violet-400 text-xs mt-1">
+            <Alert className="border-border bg-muted/40">
+              <Info className="h-4 w-4 text-primary-ink" />
+              <AlertTitle className="text-foreground text-sm">Paiement sécurisé</AlertTitle>
+              <AlertDescription className="text-muted-foreground text-xs mt-1">
                 Vous serez redirigé vers la page de paiement sécurisée e-nkap (Maviance) pour saisir vos informations de carte. Une fois le paiement confirmé, votre wallet sera crédité automatiquement.
               </AlertDescription>
             </Alert>
-            <Button className="w-full bg-violet-600 hover:bg-violet-700 font-bold" onClick={handleCardDeposit} disabled={cardLoading || !cardAmount}>
+            <Button className="w-full font-bold" onClick={handleCardDeposit} disabled={cardLoading || !cardAmount}>
               {cardLoading ? "Redirection en cours..." : "Payer par carte"}
             </Button>
           </CardContent>
@@ -621,14 +621,14 @@ export default function Deposit() {
                     placeholder={cryptoMinAmount.toString()}
                   />
                 </div>
-                <Alert className="border-cyan-200 bg-cyan-50 dark:bg-cyan-900/20">
-                  <Info className="h-4 w-4 text-cyan-600" />
-                  <AlertTitle className="text-cyan-700 dark:text-cyan-300 text-sm">Réseau TRC-20 (Tron)</AlertTitle>
-                  <AlertDescription className="text-cyan-600 dark:text-cyan-400 text-xs mt-1">
+                <Alert className="border-border bg-muted/40">
+                  <Info className="h-4 w-4 text-primary-ink" />
+                  <AlertTitle className="text-foreground text-sm">Réseau TRC-20 (Tron)</AlertTitle>
+                  <AlertDescription className="text-muted-foreground text-xs mt-1">
                     Envoyez uniquement des USDT sur le réseau <strong>TRC-20 (Tron)</strong>. Les envois sur d'autres réseaux seront perdus.
                   </AlertDescription>
                 </Alert>
-                <Button className="w-full bg-cyan-600 hover:bg-cyan-700" onClick={handleCryptoDeposit} disabled={cryptoLoading}>
+                <Button className="w-full" onClick={handleCryptoDeposit} disabled={cryptoLoading}>
                   {cryptoLoading ? "Génération en cours..." : "Générer une adresse de dépôt"}
                 </Button>
               </>
@@ -698,14 +698,14 @@ export default function Deposit() {
                 </div>
 
                 {/* Spinner de vérification */}
-                <div className="flex items-center gap-3 rounded-lg border border-cyan-200 bg-cyan-50 dark:bg-cyan-900/20 p-4">
-                  <svg className="h-5 w-5 text-cyan-600 animate-spin flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-4">
+                  <svg className="h-5 w-5 text-primary-ink animate-spin flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
                   <div>
-                    <p className="text-sm font-medium text-cyan-700 dark:text-cyan-300">Vérification du paiement en cours…</p>
-                    <p className="text-xs text-cyan-600 dark:text-cyan-400 mt-0.5">La vérification peut prendre de 1 seconde à 10 minutes. Cette page se met à jour automatiquement.</p>
+                    <p className="text-sm font-medium text-foreground">Vérification du paiement en cours…</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">La vérification peut prendre de 1 seconde à 10 minutes. Cette page se met à jour automatiquement.</p>
                   </div>
                 </div>
 
@@ -828,10 +828,10 @@ export default function Deposit() {
               )}
 
               {flow === "WAVE" && (
-                <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-900/20">
-                  <Info className="h-4 w-4 text-blue-600" />
-                  <AlertTitle className="text-blue-700 dark:text-blue-300">Paiement Wave</AlertTitle>
-                  <AlertDescription className="text-blue-600 dark:text-blue-400 text-sm mt-1">
+                <Alert className="border-border bg-muted/40">
+                  <Info className="h-4 w-4 text-primary-ink" />
+                  <AlertTitle className="text-foreground">Paiement Wave</AlertTitle>
+                  <AlertDescription className="text-muted-foreground text-sm mt-1">
                     Après validation, vous serez redirigé vers un lien de paiement Wave. Assurez-vous que l'application Wave est installée sur votre téléphone.
                   </AlertDescription>
                 </Alert>

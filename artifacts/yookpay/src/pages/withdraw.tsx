@@ -317,16 +317,16 @@ export default function Withdraw() {
 
             {/* Wave link */}
             {pollStatus === "PENDING" && pendingResult.smsLink && (
-              <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-900/20">
-                <ExternalLink className="h-4 w-4 text-blue-600" />
-                <AlertTitle className="text-blue-700 dark:text-blue-300">Confirmation Wave requise</AlertTitle>
-                <AlertDescription className="text-blue-600 dark:text-blue-400 mt-2">
+              <Alert className="border-border bg-muted/40">
+                <ExternalLink className="h-4 w-4 text-primary-ink" />
+                <AlertTitle className="text-foreground">Confirmation Wave requise</AlertTitle>
+                <AlertDescription className="text-muted-foreground mt-2">
                   <p className="mb-3">Ouvrez le lien ci-dessous pour confirmer votre retrait Wave.</p>
                   <a
                     href={pendingResult.smsLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors"
+                    className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors"
                   >
                     <ExternalLink className="h-4 w-4" />
                     Confirmer avec Wave
@@ -393,7 +393,7 @@ export default function Withdraw() {
         <button type="button" onClick={() => setWithdrawMode("crypto")}
           className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 ${withdrawMode === "crypto" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
           <span>Retrait Crypto</span>
-          <Badge className="bg-cyan-500/15 text-cyan-600 border-cyan-300/40 text-[10px] px-1.5 py-0">USDT</Badge>
+          <Badge className="bg-primary/15 text-primary-ink border-primary/30 text-[10px] px-1.5 py-0">USDT</Badge>
         </button>
       </div>
 
@@ -409,7 +409,7 @@ export default function Withdraw() {
           <CardContent className="space-y-5">
             <div>
               <label className="text-sm font-medium block mb-1.5">Réseau</label>
-              <div className="py-2 px-3 rounded-lg border border-cyan-500 bg-cyan-500/10 text-cyan-700 text-sm font-semibold text-center">
+              <div className="py-2 px-3 rounded-xl border border-primary/30 bg-primary/15 text-primary-ink text-sm font-semibold text-center">
                 TRC-20 (Tron)
               </div>
             </div>
@@ -426,7 +426,7 @@ export default function Withdraw() {
             {/* Solde USDT disponible */}
             <div className={`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm border ${
               usdtBalance > 0
-                ? "bg-cyan-500/8 border-cyan-500/20 text-cyan-700 dark:text-cyan-400"
+                ? "bg-primary/10 border-primary/30 text-primary-ink"
                 : "bg-rose-500/8 border-rose-500/20 text-rose-600 dark:text-rose-400"
             }`}>
               <span className="font-medium">Solde disponible (USDT)</span>
@@ -440,7 +440,7 @@ export default function Withdraw() {
                   type="button"
                   onClick={() => setCryptoAmount(usdtBalance.toFixed(4))}
                   disabled={usdtBalance <= 0}
-                  className="text-[11px] font-bold uppercase tracking-wide text-cyan-600 hover:text-cyan-500 border border-cyan-500/30 hover:border-cyan-500/60 rounded px-2 py-0.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="text-[11px] font-bold uppercase tracking-wide text-primary-ink hover:bg-primary/15 border border-primary/30 hover:border-primary/60 rounded px-2 py-0.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   MAX
                 </button>
@@ -465,7 +465,7 @@ export default function Withdraw() {
                 Assurez-vous que l'adresse est sur le réseau <strong>TRC-20 (Tron)</strong>. Les fonds envoyés sur un mauvais réseau sont irrécupérables.
               </AlertDescription>
             </Alert>
-            <Button className="w-full bg-cyan-600 hover:bg-cyan-700" onClick={handleCryptoWithdraw} disabled={cryptoLoading}>
+            <Button className="w-full" onClick={handleCryptoWithdraw} disabled={cryptoLoading}>
               {cryptoLoading ? "Traitement en cours..." : "Retirer les USDT"}
             </Button>
           </CardContent>
@@ -592,10 +592,10 @@ export default function Withdraw() {
 
               {/* Instructions spécifiques à l'opérateur */}
               {flow === "WAVE" && (
-                <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-900/20">
-                  <Info className="h-4 w-4 text-blue-600" />
-                  <AlertTitle className="text-blue-700 dark:text-blue-300">Retrait Wave</AlertTitle>
-                  <AlertDescription className="text-blue-600 dark:text-blue-400 text-sm mt-1">
+                <Alert className="border-border bg-muted/40">
+                  <Info className="h-4 w-4 text-primary-ink" />
+                  <AlertTitle className="text-foreground">Retrait Wave</AlertTitle>
+                  <AlertDescription className="text-muted-foreground text-sm mt-1">
                     Après validation, un lien Wave vous sera fourni pour confirmer le retrait depuis votre application Wave.
                   </AlertDescription>
                 </Alert>

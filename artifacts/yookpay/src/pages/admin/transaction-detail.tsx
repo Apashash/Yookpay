@@ -70,7 +70,7 @@ function StatusBadge({ status }: { status: string }) {
 function TypeIcon({ type }: { type: string }) {
   if (type === "DEPOSIT")    return <ArrowDownLeft  className="h-5 w-5 text-emerald-500" />;
   if (type === "WITHDRAWAL") return <ArrowUpRight   className="h-5 w-5 text-rose-500" />;
-  return <ArrowLeftRight className="h-5 w-5 text-sky-500" />;
+  return <ArrowLeftRight className="h-5 w-5 text-primary-ink" />;
 }
 
 function typeLabel(t: string) {

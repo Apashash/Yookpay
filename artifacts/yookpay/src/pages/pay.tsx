@@ -530,12 +530,12 @@ export default function Pay() {
         </svg>
 
         {mobileResult.smsLink && (
-          <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-900/20 text-left w-full">
-            <ExternalLink className="h-4 w-4 text-blue-600" />
-            <AlertTitle className="text-blue-700 dark:text-blue-300">Paiement Wave requis</AlertTitle>
-            <AlertDescription className="text-blue-600 dark:text-blue-400 mt-2">
+          <Alert className="border-border bg-muted/40 text-left w-full">
+            <ExternalLink className="h-4 w-4 text-primary-ink" />
+            <AlertTitle className="text-foreground">Paiement Wave requis</AlertTitle>
+            <AlertDescription className="text-muted-foreground mt-2">
               <a href={mobileResult.smsLink} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors">
+                className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors">
                 <ExternalLink className="h-4 w-4" />
                 Payer avec Wave
               </a>
@@ -658,18 +658,18 @@ export default function Pay() {
                   setCountry(availableCountries[0]?.code ?? "");
                 }
               }}
-              className={`relative min-h-[132px] sm:min-h-[154px] md:min-h-[190px] lg:min-h-[230px] rounded-2xl border-2 px-1.5 py-3 sm:px-3 sm:py-4 md:px-5 md:py-6 lg:px-8 lg:py-7 text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${
+              className={`relative min-h-[132px] sm:min-h-[154px] md:min-h-[190px] lg:min-h-[230px] rounded-2xl border-2 px-1.5 py-3 sm:px-3 sm:py-4 md:px-5 md:py-6 lg:px-8 lg:py-7 text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                 payMode === "mobile"
-                  ? "border-emerald-400 bg-emerald-50/70 shadow-sm dark:border-emerald-500 dark:bg-emerald-950/25"
-                  : "border-border bg-background hover:border-emerald-300/70 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/10"
+                  ? "border-primary bg-primary/15 shadow-sm"
+                  : "border-border bg-card hover:border-primary/60 hover:bg-muted/40"
               }`}
             >
               {payMode === "mobile" && (
-                <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white">
+                <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
                   <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={3} />
                 </span>
               )}
-              <span className="mx-auto flex h-9 w-9 sm:h-12 sm:w-12 md:h-16 md:w-16 lg:h-20 lg:w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-900/60 dark:text-emerald-300">
+              <span className="mx-auto flex h-9 w-9 sm:h-12 sm:w-12 md:h-16 md:w-16 lg:h-20 lg:w-20 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
                 <Smartphone className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 lg:h-10 lg:w-10" />
               </span>
               <span className="mt-2 block whitespace-nowrap text-[11px] sm:text-base md:text-xl lg:text-3xl font-bold text-foreground">Mobile Money</span>
@@ -691,18 +691,18 @@ export default function Pay() {
                   setCountry(cardCountries[0]?.code ?? "");
                 }
               }}
-              className={`relative min-h-[132px] sm:min-h-[154px] md:min-h-[190px] lg:min-h-[230px] rounded-2xl border-2 px-1.5 py-3 sm:px-3 sm:py-4 md:px-5 md:py-6 lg:px-8 lg:py-7 text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
+              className={`relative min-h-[132px] sm:min-h-[154px] md:min-h-[190px] lg:min-h-[230px] rounded-2xl border-2 px-1.5 py-3 sm:px-3 sm:py-4 md:px-5 md:py-6 lg:px-8 lg:py-7 text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                 payMode === "card"
-                  ? "border-blue-400 bg-blue-50/70 shadow-sm dark:border-blue-500 dark:bg-blue-950/25"
-                  : "border-border bg-background hover:border-blue-300/70 hover:bg-blue-50/30 dark:hover:bg-blue-950/10"
+                  ? "border-primary bg-primary/15 shadow-sm"
+                  : "border-border bg-card hover:border-primary/60 hover:bg-muted/40"
               }`}
             >
               {payMode === "card" && (
-                <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-blue-500 text-white">
+                <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
                   <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={3} />
                 </span>
               )}
-              <span className="mx-auto flex h-9 w-9 sm:h-12 sm:w-12 md:h-16 md:w-16 lg:h-20 lg:w-20 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300">
+              <span className="mx-auto flex h-9 w-9 sm:h-12 sm:w-12 md:h-16 md:w-16 lg:h-20 lg:w-20 items-center justify-center rounded-2xl bg-muted text-foreground">
                 <CreditCard className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 lg:h-10 lg:w-10" />
               </span>
               <span className="mt-2 block whitespace-nowrap text-[11px] sm:text-base md:text-xl lg:text-3xl font-bold text-foreground">Carte</span>
@@ -830,10 +830,10 @@ export default function Pay() {
 
               {/* Operator alerts */}
               {flow === "WAVE" && (
-                <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-900/20">
-                  <Info className="h-4 w-4 text-blue-600" />
-                  <AlertTitle className="text-blue-700 dark:text-blue-300">Paiement Wave</AlertTitle>
-                  <AlertDescription className="text-blue-600 dark:text-blue-400 text-sm mt-1">
+                <Alert className="border-border bg-muted/40">
+                  <Info className="h-4 w-4 text-primary-ink" />
+                  <AlertTitle className="text-foreground">Paiement Wave</AlertTitle>
+                  <AlertDescription className="text-muted-foreground text-sm mt-1">
                     Après validation, vous serez redirigé vers un lien de paiement Wave. Assurez-vous que l'application Wave est installée.
                   </AlertDescription>
                 </Alert>
@@ -928,10 +928,10 @@ export default function Pay() {
                       placeholder={String(cryptoMinUsdt)} />
                   </div>
 
-                  <Alert className="border-cyan-200 bg-cyan-50 dark:bg-cyan-900/20">
-                    <Info className="h-4 w-4 text-cyan-600" />
-                    <AlertTitle className="text-cyan-700 dark:text-cyan-300 text-sm">Réseau TRC-20 (Tron)</AlertTitle>
-                    <AlertDescription className="text-cyan-600 dark:text-cyan-400 text-xs mt-1">
+                  <Alert className="border-border bg-muted/40">
+                    <Info className="h-4 w-4 text-primary-ink" />
+                    <AlertTitle className="text-foreground text-sm">Réseau TRC-20 (Tron)</AlertTitle>
+                    <AlertDescription className="text-muted-foreground text-xs mt-1">
                       Envoyez uniquement des USDT sur le réseau <strong>TRC-20 (Tron)</strong>. Les envois sur d'autres réseaux seront perdus.
                     </AlertDescription>
                   </Alert>
@@ -991,14 +991,14 @@ export default function Pay() {
                   </div>
 
                   {/* Spinner */}
-                  <div className="flex items-center gap-3 rounded-lg border border-cyan-200 bg-cyan-50 dark:bg-cyan-900/20 p-4">
-                    <svg className="h-5 w-5 text-cyan-600 animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24">
+                  <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-4">
+                    <svg className="h-5 w-5 text-primary-ink animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                     </svg>
                     <div>
-                      <p className="text-sm font-medium text-cyan-700 dark:text-cyan-300">Vérification du paiement en cours…</p>
-                      <p className="text-xs text-cyan-600 dark:text-cyan-400 mt-0.5">
+                      <p className="text-sm font-medium text-foreground">Vérification du paiement en cours…</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         La confirmation blockchain peut prendre 5 à 20 minutes. Cette page se met à jour automatiquement.
                       </p>
                     </div>

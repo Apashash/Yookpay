@@ -51,7 +51,7 @@ export function KycGate({ level, children }: KycGateProps) {
         </p>
       </div>
       <Link href="/kyc">
-        <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+        <Button>
           {isKyb ? "Passer la vérification KYB" : "Passer la vérification KYC"}
         </Button>
       </Link>

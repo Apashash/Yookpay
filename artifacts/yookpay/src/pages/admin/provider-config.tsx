@@ -110,17 +110,17 @@ const OPERATION_META: Record<TransactionType, {
 const PROVIDER_META: Record<Provider, { label: string; accent: string; mark: string }> = {
   PIXPAY: {
     label: "PixPay",
-    accent: "border-sky-200 bg-sky-50/70 text-sky-800 dark:bg-sky-900/30 dark:border-sky-800 dark:text-sky-300",
+    accent: "border-border bg-muted text-foreground",
     mark: "PP",
   },
   MAVIANCE: {
     label: "Maviance",
-    accent: "border-amber-200 bg-amber-50/80 text-amber-900 dark:bg-amber-900/30 dark:border-amber-800 dark:text-amber-300",
+    accent: "border-border bg-muted text-foreground",
     mark: "MV",
   },
   PAWAPAY: {
     label: "pawaPay",
-    accent: "border-violet-200 bg-violet-50/80 text-violet-900 dark:bg-violet-900/30 dark:border-violet-800 dark:text-violet-300",
+    accent: "border-primary/30 bg-primary/15 text-primary-ink",
     mark: "PW",
   },
 };
@@ -381,32 +381,30 @@ export default function ProviderConfig() {
 
   return (
     <main className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8" data-testid="page-provider-config">
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(120deg,hsl(221_40%_17%),hsl(221_34%_24%))] px-5 py-6 text-slate-50 shadow-xl shadow-slate-900/10 sm:px-8 sm:py-8 dark:border-slate-800">
-        <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border-[22px] border-sky-300/10" />
-        <div className="pointer-events-none absolute -bottom-28 right-24 h-56 w-56 rounded-full border-[18px] border-amber-300/10" />
+      <section className="relative overflow-hidden rounded-2xl border border-border bg-card px-5 py-6 text-foreground sm:px-8 sm:py-8">
         <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
           <div className="max-w-2xl">
-            <div className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-200">
+            <div className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-ink">
               <ServerCog className="h-4 w-4" />
               Console Opérations
             </div>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Routage des paiements</h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300 sm:text-[15px]">
+            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground sm:text-[15px]">
               Configurez les fournisseurs de dépôts et de retraits par pays et opérateur.
             </p>
           </div>
-          <div className="grid grid-cols-3 divide-x divide-slate-400/20 rounded-xl border border-slate-400/20 bg-slate-950/30 px-1 py-3 sm:min-w-[390px] shadow-inner backdrop-blur-sm">
+          <div className="grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-muted/40 px-1 py-3 sm:min-w-[390px]">
             <div className="px-3 text-center">
-              <p className="font-mono text-xl font-semibold text-white">{visibleCountries.length}</p>
-              <p className="mt-1 text-[9px] uppercase tracking-wider text-slate-400">Marchés</p>
+              <p className="font-mono text-xl font-semibold text-foreground">{visibleCountries.length}</p>
+              <p className="mt-1 text-[9px] uppercase tracking-wider text-muted-foreground">Marchés</p>
             </div>
             <div className="px-3 text-center">
-              <p className="font-mono text-xl font-semibold text-white">{totalOperators}</p>
-              <p className="mt-1 text-[9px] uppercase tracking-wider text-slate-400">Opérateurs</p>
+              <p className="font-mono text-xl font-semibold text-foreground">{totalOperators}</p>
+              <p className="mt-1 text-[9px] uppercase tracking-wider text-muted-foreground">Opérateurs</p>
             </div>
             <div className="px-3 text-center">
-              <p className="font-mono text-xl font-semibold text-sky-200">{availableProviderCount}</p>
-              <p className="mt-1 text-[9px] uppercase tracking-wider text-slate-400">Services actifs</p>
+              <p className="font-mono text-xl font-semibold text-primary-ink">{availableProviderCount}</p>
+              <p className="mt-1 text-[9px] uppercase tracking-wider text-muted-foreground">Services actifs</p>
             </div>
           </div>
         </div>
@@ -462,10 +460,10 @@ export default function ProviderConfig() {
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 flex flex-col gap-3 bg-violet-50/10 dark:bg-violet-900/5">
+          <div className="p-4 sm:p-5 flex flex-col gap-3 bg-muted/20">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <span className="flex h-5 w-5 items-center justify-center rounded bg-violet-100 text-[9px] text-violet-700 font-bold dark:bg-violet-900/50 dark:text-violet-400">PW</span>
+                <span className="flex h-5 w-5 items-center justify-center rounded bg-primary text-[9px] text-primary-foreground font-bold">PW</span>
                 Sync. pawaPay
               </div>
               {pawapayStatus?.configured ? (
@@ -488,7 +486,7 @@ export default function ProviderConfig() {
                 size="sm"
                 onClick={() => syncPawaPay.mutate()}
                 disabled={syncPawaPay.isPending || (pawapayStatus && !pawapayStatus.configured)}
-                className="h-8 gap-1.5 text-xs text-violet-700 border-violet-200 hover:bg-violet-50 dark:text-violet-400 dark:border-violet-800 dark:hover:bg-violet-900/30"
+                className="h-8 gap-1.5 text-xs text-primary-ink border-primary/30 hover:bg-primary/15"
                 data-testid="button-sync-pawapay"
               >
                 <Download className="h-3 w-3" /> {syncPawaPay.isPending ? "Sync..." : "Synchroniser"}
@@ -537,11 +535,11 @@ export default function ProviderConfig() {
       ) : (
         <div className="space-y-6">
           <Card className="overflow-hidden border-border/70 shadow-sm" data-testid="card-pawapay-wallet-balances">
-            <CardHeader className="border-b bg-violet-50/40 px-4 py-4 sm:px-5 dark:bg-violet-900/10">
+            <CardHeader className="border-b bg-muted/40 px-4 py-4 sm:px-5">
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="flex items-center gap-2 text-sm">
-                    <span className="flex h-6 w-6 items-center justify-center rounded bg-violet-600 text-[9px] font-bold text-white shadow-sm">PW</span>
+                    <span className="flex h-6 w-6 items-center justify-center rounded bg-primary text-[9px] font-bold text-primary-foreground">PW</span>
                     Wallets pawaPay
                   </CardTitle>
                 </div>
@@ -567,7 +565,7 @@ export default function ProviderConfig() {
                       <span className="text-xs font-mono text-muted-foreground">{wallet.currency}</span>
                       <div className="flex flex-wrap gap-1.5">
                         {providers.length ? providers.map((provider) => (
-                          <Badge key={provider} variant="secondary" className="px-1.5 py-0 text-[10px] leading-4 border-violet-100 bg-violet-50/70 text-violet-700 dark:border-violet-900/50 dark:bg-violet-900/30 dark:text-violet-300">
+                          <Badge key={provider} variant="secondary" className="px-1.5 py-0 text-[10px] leading-4 border-border bg-muted text-foreground">
                             {provider}
                           </Badge>
                         )) : <span className="text-[11px] text-muted-foreground italic flex items-center gap-1"><AlertCircle className="h-3 w-3"/> Aucun</span>}
@@ -675,14 +673,14 @@ export default function ProviderConfig() {
                 providerAvailability[selectedProvider]
                   ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/50 dark:bg-emerald-950/20"
                   : selectedProvider === "PAWAPAY"
-                    ? "border-violet-200 bg-violet-50/70 dark:border-violet-900/50 dark:bg-violet-950/20"
+                    ? "border-primary/30 bg-primary/10"
                     : "border-orange-200 bg-orange-50/70 dark:border-orange-900/50 dark:bg-orange-950/20"
               }`}>
                 <div className="flex items-start gap-3">
                   {providerAvailability[selectedProvider] ? (
                     <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
                   ) : (
-                    <AlertCircle className={`mt-0.5 h-5 w-5 shrink-0 ${selectedProvider === "PAWAPAY" ? "text-violet-600" : "text-orange-600"}`} />
+                    <AlertCircle className={`mt-0.5 h-5 w-5 shrink-0 ${selectedProvider === "PAWAPAY" ? "text-primary-ink" : "text-orange-600"}`} />
                   )}
                   <div>
                     <p className="text-sm font-semibold">

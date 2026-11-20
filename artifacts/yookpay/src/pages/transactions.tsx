@@ -83,7 +83,7 @@ function TypeIcon({ type }: { type: string }) {
   switch (type) {
     case "DEPOSIT":    return <ArrowDownCircle className="h-5 w-5 text-emerald-500 shrink-0" />;
     case "WITHDRAWAL": return <ArrowUpCircle className="h-5 w-5 text-rose-500 shrink-0" />;
-    case "TRANSFER":   return <ArrowRightLeft className="h-5 w-5 text-blue-500 shrink-0" />;
+    case "TRANSFER":   return <ArrowRightLeft className="h-5 w-5 text-primary-ink shrink-0" />;
     default:           return null;
   }
 }
@@ -105,7 +105,7 @@ function isRectified(tx: Tx): boolean {
 
 function RectificationBadge() {
   return (
-    <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-violet-500/10 text-violet-600 border border-violet-500/20">
+    <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
       <Pencil className="h-2 w-2" />
       Rectification
     </span>
@@ -271,10 +271,10 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
 
         <div className="px-5 pb-8">
           {isRectified(tx) && (
-            <div className="mt-4 mb-2 flex items-start gap-2 rounded-xl border border-violet-500/30 bg-violet-500/5 px-3 py-2.5">
-              <Pencil className="h-3.5 w-3.5 text-violet-500 mt-0.5 shrink-0" />
+            <div className="mt-4 mb-2 flex items-start gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2.5">
+              <Pencil className="h-3.5 w-3.5 text-primary-ink mt-0.5 shrink-0" />
               <div>
-                <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">Transaction rectifiée</p>
+                <p className="text-xs font-semibold text-foreground">Transaction rectifiée</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Cette transaction a été modifiée manuellement par l'administration.
                   {(tx.metadata as Record<string, unknown>)?.adminNote
@@ -317,7 +317,7 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
           <div className="divide-y divide-border/50">
             {exMeta && (
               <DetailRow label="Direction d'échange" value={
-                <span className="font-semibold text-cyan-700 dark:text-cyan-400">{exMeta.from} → {exMeta.to}</span>
+                <span className="font-semibold text-primary-ink">{exMeta.from} → {exMeta.to}</span>
               } />
             )}
             <DetailRow label="Montant brut" value={
@@ -549,7 +549,7 @@ export default function Transactions() {
                         >
                           {/* Icon */}
                           <div className={`flex items-center justify-center w-9 h-9 rounded-full shrink-0 ${
-                            isWithdraw ? "bg-rose-500/10" : tx.type === "TRANSFER" ? "bg-blue-500/10" : "bg-emerald-500/10"
+                            isWithdraw ? "bg-rose-500/10" : tx.type === "TRANSFER" ? "bg-primary/15" : "bg-emerald-500/10"
                           }`}>
                             <TypeIcon type={tx.type} />
                           </div>

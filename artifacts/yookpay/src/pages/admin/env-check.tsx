@@ -136,7 +136,7 @@ export default function EnvCheck() {
               )}
             </CardContent>
           </Card>
-          <Card className={data.providers.pawapay?.ready ? "border-violet-500/40 bg-violet-500/5" : "border-amber-500/40 bg-amber-500/5"}>
+          <Card className={data.providers.pawapay?.ready ? "border-primary/30 bg-primary/10" : "border-amber-500/40 bg-amber-500/5"}>
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 {data.providers.pawapay?.ready ? <CheckCircle2 className="h-5 w-5 text-green-600" /> : <AlertTriangle className="h-5 w-5 text-amber-600" />}

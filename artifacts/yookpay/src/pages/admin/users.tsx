@@ -53,12 +53,12 @@ const KYC_CONFIG: Record<string, { label: string; dot: string }> = {
 function UserAvatar({ name, isAdmin }: { name: string; isAdmin: boolean }) {
   return (
     <div className="relative flex-shrink-0">
-      <div className={`h-11 w-11 rounded-full flex items-center justify-center text-sm font-bold ${isAdmin ? "bg-purple-100 text-purple-700" : "bg-primary/10 text-primary"}`}>
+      <div className={`h-11 w-11 rounded-full flex items-center justify-center text-sm font-bold ${isAdmin ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
         {name.charAt(0).toUpperCase()}
       </div>
       {isAdmin && (
-        <div className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full bg-purple-600 flex items-center justify-center ring-2 ring-background">
-          <ShieldCheck className="h-2.5 w-2.5 text-white" />
+        <div className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center ring-2 ring-background">
+          <ShieldCheck className="h-2.5 w-2.5" />
         </div>
       )}
     </div>
@@ -181,7 +181,7 @@ export default function AdminUsers() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className={`font-semibold text-sm leading-tight ${user.status === "BANNED" ? "text-red-600" : ""}`}>{user.name}</span>
                       {user.role === "ADMIN" && (
-                        <Badge variant="outline" className="text-[10px] h-4 px-1.5 text-purple-700 border-purple-200 bg-purple-50 font-medium">
+                        <Badge variant="outline" className="text-[10px] h-4 px-1.5 text-primary-ink border-primary/30 bg-primary/15 font-medium">
                           Admin
                         </Badge>
                       )}

@@ -170,7 +170,7 @@ function EditableCell({
 
   return (
     <div className="flex items-center justify-end gap-1">
-      <span className={`text-sm font-semibold tabular-nums ${cell.source === "specific" ? "text-amber-600" : cell.source === "global" ? "text-blue-600" : "text-foreground"}`}>
+      <span className={`text-sm font-semibold tabular-nums ${cell.source === "specific" ? "text-amber-600" : cell.source === "global" ? "text-primary-ink" : "text-foreground"}`}>
         {(cell.rate * 100).toFixed(2)}%
       </span>
       {cell.source === "specific" && <Star className="h-2.5 w-2.5 text-amber-500 fill-amber-400 flex-shrink-0" />}
@@ -450,13 +450,13 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                       return (
                         <div
                           key={op}
-                          className={`px-4 py-3 border-b last:border-0 ${row.isCustom ? "bg-violet-50/40 dark:bg-violet-900/10" : ""}`}
+                          className={`px-4 py-3 border-b last:border-0 ${row.isCustom ? "bg-primary/10" : ""}`}
                         >
                           {/* Operator name */}
                           <div className="flex items-center gap-2 mb-2">
                             <p className="text-xs font-bold">{op}</p>
                             {row.isCustom && (
-                              <span className="text-[9px] bg-violet-100 text-violet-700 font-semibold px-1.5 py-0.5 rounded-full">
+                              <span className="text-[9px] bg-primary/15 text-primary-ink font-semibold px-1.5 py-0.5 rounded-full">
                                 Personnalisé
                               </span>
                             )}
@@ -465,11 +465,11 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                           <div className="grid grid-cols-[60px_1fr_1fr_60px] gap-2 items-center mb-1.5">
                             <span className="text-[10px] font-semibold text-muted-foreground uppercase">Dépôt</span>
                             <div>
-                              <p className="text-[9px] text-blue-500 font-medium mb-0.5 text-center">PixPay</p>
+                              <p className="text-[9px] text-muted-foreground font-medium mb-0.5 text-center">PixPay</p>
                               <PctInput value={row.pixpayDeposit} onChange={(v) => update(country.code, op, "pixpayDeposit", v)} />
                             </div>
                             <div>
-                              <p className="text-[9px] text-violet-500 font-medium mb-0.5 text-center">Marge</p>
+                              <p className="text-[9px] text-primary-ink font-medium mb-0.5 text-center">Marge</p>
                               <PctInput value={row.marginDeposit} onChange={(v) => update(country.code, op, "marginDeposit", v)} />
                             </div>
                             <div className="text-center">
@@ -591,7 +591,7 @@ function UsdtFeesSection({ userId }: { userId: number }) {
                   <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
                 </div>
                 {data?.depositRate !== null && (
-                  <Badge className="bg-violet-100 text-violet-700 border-violet-200 text-[10px]">Personnalisé</Badge>
+                  <Badge className="bg-primary/15 text-primary-ink border-primary/30 text-[10px]">Personnalisé</Badge>
                 )}
               </div>
             </div>
@@ -617,7 +617,7 @@ function UsdtFeesSection({ userId }: { userId: number }) {
                   <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
                 </div>
                 {data?.withdrawRate !== null && (
-                  <Badge className="bg-violet-100 text-violet-700 border-violet-200 text-[10px]">Personnalisé</Badge>
+                  <Badge className="bg-primary/15 text-primary-ink border-primary/30 text-[10px]">Personnalisé</Badge>
                 )}
               </div>
             </div>
@@ -728,7 +728,7 @@ export default function AdminUserDetail() {
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-2xl font-bold truncate">{user.name}</h1>
               {user.role === "ADMIN" && (
-                <Badge variant="outline" className="text-purple-700 border-purple-200 bg-purple-50">
+                <Badge variant="outline" className="text-primary-ink border-primary/30 bg-primary/15">
                   <ShieldCheck className="h-3.5 w-3.5 mr-1" />Admin
                 </Badge>
               )}
@@ -847,7 +847,7 @@ export default function AdminUserDetail() {
                 {/* KYC */}
                 <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2.5">
                   <div className="flex items-center gap-1.5 text-xs font-semibold">
-                    <ShieldCheck className={`h-3.5 w-3.5 ${kycStatus === "APPROVED" ? "text-blue-600" : "text-muted-foreground"}`} />
+                    <ShieldCheck className={`h-3.5 w-3.5 ${kycStatus === "APPROVED" ? "text-primary-ink" : "text-muted-foreground"}`} />
                     KYC
                   </div>
                   <Switch
@@ -861,7 +861,7 @@ export default function AdminUserDetail() {
                 {/* KYB */}
                 <div className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2.5 ${kycStatus !== "APPROVED" && kybStatus !== "APPROVED" ? "opacity-40" : ""}`}>
                   <div className="flex items-center gap-1.5 text-xs font-semibold">
-                    <ShieldCheck className={`h-3.5 w-3.5 ${kybStatus === "APPROVED" ? "text-blue-600" : "text-muted-foreground"}`} />
+                    <ShieldCheck className={`h-3.5 w-3.5 ${kybStatus === "APPROVED" ? "text-primary-ink" : "text-muted-foreground"}`} />
                     KYB
                   </div>
                   <Switch

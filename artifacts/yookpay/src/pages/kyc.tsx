@@ -606,11 +606,11 @@ export default function Kyc() {
           <form onSubmit={kycForm.handleSubmit((v) => kycMutation.mutate(v))} className="space-y-5">
             {/* Banner when returning to edit already-saved KYC */}
             {profile?.fullName && profile?.kycStatus !== "NOT_STARTED" && (
-              <div className="rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 px-4 py-3 flex items-start gap-2.5">
-                <AlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+              <div className="rounded-xl bg-muted/40 border border-border px-4 py-3 flex items-start gap-2.5">
+                <AlertCircle className="h-4 w-4 text-primary-ink shrink-0 mt-0.5" />
                 <div className="text-sm">
-                  <p className="font-medium text-blue-700 dark:text-blue-300">Modification de l'identité</p>
-                  <p className="text-blue-600 dark:text-blue-400 text-xs mt-0.5">
+                  <p className="font-medium text-foreground">Modification de l'identité</p>
+                  <p className="text-muted-foreground text-xs mt-0.5">
                     Votre identité est déjà enregistrée. Modifiez les champs souhaités puis cliquez sur "Enregistrer et continuer".
                   </p>
                 </div>

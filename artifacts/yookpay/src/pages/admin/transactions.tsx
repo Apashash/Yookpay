@@ -124,7 +124,7 @@ function StatusBadge({ status }: { status: string }) {
 function TypeDot({ type }: { type: string }) {
   if (type === "DEPOSIT")    return <ArrowDownLeft  className="h-3 w-3 text-emerald-500 flex-shrink-0" />;
   if (type === "WITHDRAWAL") return <ArrowUpRight   className="h-3 w-3 text-rose-500 flex-shrink-0" />;
-  return <ArrowLeftRight className="h-3 w-3 text-sky-500 flex-shrink-0" />;
+  return <ArrowLeftRight className="h-3 w-3 text-primary-ink flex-shrink-0" />;
 }
 
 function typeLabel(t: string) {
@@ -210,7 +210,7 @@ function ExpandedDetail({ tx }: { tx: AdminTx }) {
 
           {exMeta && (
             <DetailRow label="Direction d'échange">
-              <span className="font-semibold text-cyan-700 dark:text-cyan-400">{exMeta.from} → {exMeta.to}</span>
+              <span className="font-semibold text-primary-ink">{exMeta.from} → {exMeta.to}</span>
             </DetailRow>
           )}
 

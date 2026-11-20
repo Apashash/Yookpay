@@ -47,8 +47,8 @@ const TYPE_ICON: Record<string, React.ElementType> = {
 const TYPE_COLOR: Record<string, string> = {
   DEPOSIT:      "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400",
   WITHDRAWAL:   "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400",
-  PAYMENT_LINK: "bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400",
-  EXCHANGE:     "bg-purple-100 text-purple-600 dark:bg-purple-900/40 dark:text-purple-400",
+  PAYMENT_LINK: "bg-primary/15 text-primary-ink",
+  EXCHANGE:     "bg-muted text-foreground",
   SYSTEM:       "bg-muted text-muted-foreground",
 };
 

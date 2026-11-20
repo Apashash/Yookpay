@@ -14,3 +14,9 @@ The icon request means matching the compact, partly filled pictograms and their 
 **Why:** The user explicitly called out the icons after the first theme update had only unified stroke thickness.
 
 **How to apply:** Preserve recognizable action meanings and readable contrast in both themes; do not describe outline-only tweaks as matching the reference icons.
+
+Check route-specific accents as well as the shared theme before describing a theme update as site-wide.
+
+**Why:** The user found the exchange page still using its old cyan/blue styling after the shared theme was updated.
+
+**How to apply:** Audit tabs, payment-method branches, pending screens, and administrator views for hardcoded decorative colors. Preserve operator identities, meaningful status colors, and code syntax highlighting.

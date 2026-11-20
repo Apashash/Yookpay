@@ -138,7 +138,7 @@ export default function ApiKeys() {
           href="/docs"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 text-xs font-medium text-indigo-500 hover:text-indigo-400 transition-colors shrink-0 mt-1"
+          className="flex items-center gap-2 text-xs font-medium text-primary-ink hover:underline transition-colors shrink-0 mt-1"
         >
           <BookOpen className="h-3.5 w-3.5" />
           Documentation
@@ -214,7 +214,7 @@ export default function ApiKeys() {
 
         {/* Footer note */}
         <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/30 border-t border-border">
-          <Zap className="h-3.5 w-3.5 text-indigo-500" />
+          <Zap className="h-3.5 w-3.5 text-primary-ink" />
           <p className="text-xs text-muted-foreground">
             Les frais configurés par l'admin pour votre compte sont appliqués automatiquement.
           </p>
@@ -224,8 +224,8 @@ export default function ApiKeys() {
       {/* ── Webhook ── */}
       <div className="rounded-xl border border-border overflow-hidden">
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border">
-          <div className="h-8 w-8 rounded-lg bg-indigo-500/10 flex items-center justify-center">
-            <Webhook className="h-4 w-4 text-indigo-500" />
+          <div className="h-8 w-8 rounded-lg bg-primary/15 flex items-center justify-center">
+            <Webhook className="h-4 w-4 text-primary-ink" />
           </div>
           <div>
             <p className="text-sm font-semibold">Webhook URL</p>
@@ -244,7 +244,7 @@ export default function ApiKeys() {
             />
             <Button onClick={onSaveWebhook} disabled={isSavingWebhook} className="shrink-0 gap-2">
               {isSavingWebhook
-                ? <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ? <span className="h-4 w-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
                 : webhookSaved
                   ? <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                   : <Save className="h-4 w-4" />}
@@ -321,13 +321,13 @@ function KeySection({
 }) {
   const isPayin = type === "payin";
   const accent  = isPayin
-    ? "from-blue-500/10 to-blue-600/5 border-blue-500/20"
-    : "from-purple-500/10 to-purple-600/5 border-purple-500/20";
-  const iconBg  = isPayin ? "bg-blue-500/15 text-blue-500" : "bg-purple-500/15 text-purple-500";
+    ? "bg-primary/10 border-primary/30"
+    : "bg-card border-border";
+  const iconBg  = isPayin ? "bg-primary text-primary-foreground" : "bg-muted text-foreground";
   const Icon    = isPayin ? ArrowDownToLine : ArrowUpFromLine;
 
   return (
-    <div className={`rounded-xl border bg-gradient-to-br ${accent} overflow-hidden`}>
+    <div className={`rounded-xl border ${accent} overflow-hidden`}>
       {/* Top */}
       <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/5">
         <div className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${iconBg}`}>
