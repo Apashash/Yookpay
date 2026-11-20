@@ -1,6 +1,7 @@
 interface YookPayLogoProps {
   size?: "sm" | "md" | "lg";
   className?: string;
+  showText?: boolean;
 }
 
 const sizes = {
@@ -9,7 +10,7 @@ const sizes = {
   lg: { img: "h-14 w-14", text: "text-3xl" },
 };
 
-export function YookPayLogo({ size = "md", className = "" }: YookPayLogoProps) {
+export function YookPayLogo({ size = "md", className = "", showText = true }: YookPayLogoProps) {
   const s = sizes[size];
   return (
     <div className={`flex items-center gap-2.5 ${className}`}>
@@ -18,11 +19,11 @@ export function YookPayLogo({ size = "md", className = "" }: YookPayLogoProps) {
         alt="YookPay logo"
         className={`${s.img} object-contain flex-shrink-0`}
       />
-      <span
+      {showText && <span
         className={`${s.text} font-semibold tracking-tight text-foreground select-none`}
       >
         YookPay
-      </span>
+      </span>}
     </div>
   );
 }

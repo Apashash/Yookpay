@@ -242,7 +242,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             )}
           </button>
 
-          <div className="lg:hidden"><YookPayLogo size="sm" /></div>
+          <div className="lg:hidden"><YookPayLogo size="sm" showText={false} /></div>
 
           <div className="ml-auto flex items-center gap-1.5">
             <h1 className="hidden sm:block text-base font-medium text-foreground capitalize mr-auto lg:order-first">
