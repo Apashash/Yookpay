@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Users, FileCheck, ArrowRightLeft, ShieldCheck,
   ChevronRight, TrendingUp, BadgeDollarSign, CheckCircle2, History, Coins,
-  ArrowDownCircle, ArrowUpCircle, Clock, UserCheck, Building2,
+  ArrowDownCircle, ArrowUpCircle, Clock, UserCheck, Building2, Wallet,
 } from "lucide-react";
 
 interface AdminStats {
@@ -24,6 +24,10 @@ interface AdminStats {
   pendingKybProfiles:  number;
   verifiedKycProfiles: number;
   verifiedKybProfiles: number;
+  totalWalletBalanceXaf: number | null;
+  totalWalletBalanceXafEstimated: boolean;
+  pendingTransactionsXaf: number | null;
+  pendingTransactionsXafEstimated: boolean;
   byCurrency: Array<{
     currency: string;
     volume: number;
@@ -39,6 +43,12 @@ function fmtAmount(n: number) {
   if (n >= 1_000_000) return (n / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " M";
   if (n >= 1_000) return (n / 1_000).toLocaleString("en-US", { maximumFractionDigits: 1 }) + " K";
   return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+}
+
+function fmtXafTotal(amount: number | null, estimated: boolean) {
+  if (amount == null) return "Taux indisponible";
+  const formatted = Math.round(amount).toLocaleString("fr-FR");
+  return `${estimated ? "≈ " : ""}${formatted} FCFA`;
 }
 
 function StatCard({
@@ -107,6 +117,29 @@ export default function AdminDashboard() {
         <div className="min-w-0">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Vue d'ensemble</h1>
           <p className="text-muted-foreground text-sm">Tableau de bord YookPay</p>
+        </div>
+      </div>
+
+      {/* Soldes globaux des utilisateurs */}
+      <div>
+        <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground sm:mb-3 sm:text-xs">Soldes des utilisateurs</p>
+        <div className="grid grid-cols-2 gap-3">
+          <StatCard
+            label="Solde disponible total"
+            value={data ? fmtXafTotal(data.totalWalletBalanceXaf, data.totalWalletBalanceXafEstimated) : undefined}
+            sub="Tous les comptes, en FCFA"
+            icon={Wallet}
+            colorClass="bg-primary/15 text-primary-ink"
+            isLoading={isLoading}
+          />
+          <StatCard
+            label="Transactions en attente"
+            value={data ? fmtXafTotal(data.pendingTransactionsXaf, data.pendingTransactionsXafEstimated) : undefined}
+            sub="Montants bruts convertis en FCFA"
+            icon={Clock}
+            colorClass="bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-300"
+            isLoading={isLoading}
+          />
         </div>
       </div>
 

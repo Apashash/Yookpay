@@ -83754,6 +83754,34 @@ var DEFAULT_RATES = {
 };
 var GLOBAL_COUNTRY2 = "ZZ";
 var GLOBAL_OPERATOR2 = "GLOBAL";
+async function getXafConversionRates(currencies) {
+  const normalizedCurrencies = [...new Set(currencies.map((currency) => currency.toUpperCase()))];
+  const usdtRates = normalizedCurrencies.includes("USDT") ? await getAllUsdtRates() : {};
+  const rates = {};
+  for (const currency of normalizedCurrencies) {
+    if (currency === "XAF" || currency === "XOF") {
+      rates[currency] = 1;
+    } else if (currency === "USDT") {
+      const configuredRate = Number(usdtRates.USDT_XAF) > 0 ? Number(usdtRates.USDT_XAF) : Number(usdtRates.USDT_XOF) > 0 ? Number(usdtRates.USDT_XOF) : null;
+      rates[currency] = configuredRate ?? await convertCurrencyIfAvailable(1, currency, "XAF");
+    } else {
+      rates[currency] = await convertCurrencyIfAvailable(1, currency, "XAF");
+    }
+  }
+  return rates;
+}
+function sumInXaf(entries, rates) {
+  let total = 0;
+  for (const entry of entries) {
+    const amount = Number(entry.amount);
+    if (!Number.isFinite(amount)) return null;
+    if (amount === 0) continue;
+    const rate = rates[entry.currency.toUpperCase()];
+    if (rate == null) return null;
+    total += amount * rate;
+  }
+  return total;
+}
 router10.get("/stats", async (req, res) => {
   try {
     const [
@@ -83764,7 +83792,9 @@ router10.get("/stats", async (req, res) => {
       [{ totalVolume, totalMargin, totalFees, depositMargin, withdrawalMargin, successTx }],
       [{ verifiedUsers }],
       kycProfileStats,
-      txByCurrency
+      txByCurrency,
+      walletBalances,
+      pendingByCurrency
     ] = await Promise.all([
       db.select({ totalUsers: sql`count(*)` }).from(usersTable),
       db.select({ pendingKyc: sql`count(*)` }).from(kycDocumentsTable).where(eq(kycDocumentsTable.status, "PENDING")),
@@ -83795,9 +83825,30 @@ router10.get("/stats", async (req, res) => {
         depositMargin: sql`coalesce(sum(CASE WHEN type='DEPOSIT'    THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
         withdrawalMargin: sql`coalesce(sum(CASE WHEN type='WITHDRAWAL' THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
         count: sql`count(*)`
-      }).from(transactionsTable).where(eq(transactionsTable.status, "SUCCESS")).groupBy(transactionsTable.currency)
+      }).from(transactionsTable).where(eq(transactionsTable.status, "SUCCESS")).groupBy(transactionsTable.currency),
+      db.select({
+        currency: walletsTable.currency,
+        balance: walletsTable.balance
+      }).from(walletsTable),
+      db.select({
+        currency: transactionsTable.currency,
+        amount: sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`
+      }).from(transactionsTable).where(eq(transactionsTable.status, "PENDING")).groupBy(transactionsTable.currency)
     ]);
     const kp = kycProfileStats.rows[0] ?? { pending_kyc: 0, pending_kyb: 0, verified_kyc: 0, verified_kyb: 0 };
+    const xafCurrencies = [
+      ...walletBalances.filter((wallet) => Number(wallet.balance) !== 0).map((wallet) => wallet.currency),
+      ...pendingByCurrency.filter((row) => Number(row.amount) !== 0).map((row) => row.currency)
+    ];
+    const xafRates = await getXafConversionRates(xafCurrencies);
+    const totalWalletBalanceXaf = sumInXaf(
+      walletBalances.map((wallet) => ({ currency: wallet.currency, amount: wallet.balance })),
+      xafRates
+    );
+    const pendingTransactionsXaf = sumInXaf(
+      pendingByCurrency.map((row) => ({ currency: row.currency, amount: row.amount })),
+      xafRates
+    );
     res.json({
       totalUsers,
       pendingKyc,
@@ -83814,6 +83865,14 @@ router10.get("/stats", async (req, res) => {
       pendingKybProfiles: Number(kp.pending_kyb),
       verifiedKycProfiles: Number(kp.verified_kyc),
       verifiedKybProfiles: Number(kp.verified_kyb),
+      totalWalletBalanceXaf,
+      totalWalletBalanceXafEstimated: walletBalances.some(
+        (wallet) => Number(wallet.balance) !== 0 && !["XAF", "XOF"].includes(wallet.currency.toUpperCase())
+      ),
+      pendingTransactionsXaf,
+      pendingTransactionsXafEstimated: pendingByCurrency.some(
+        (row) => Number(row.amount) !== 0 && !["XAF", "XOF"].includes(row.currency.toUpperCase())
+      ),
       byCurrency: txByCurrency.map((r) => ({
         currency: r.currency,
         volume: parseFloat(r.volume),
@@ -83848,18 +83907,7 @@ router10.get("/users", async (req, res) => {
       walletMap[w.userId].push(w);
     }
     const currenciesWithBalance = [...new Set(wallets.filter((w) => Number(w.balance) !== 0).map((w) => w.currency.toUpperCase()))];
-    const configuredUsdtRates = currenciesWithBalance.includes("USDT") ? await getAllUsdtRates() : {};
-    const conversionRateToXaf = {};
-    for (const currency of currenciesWithBalance) {
-      if (currency === "XAF" || currency === "XOF") {
-        conversionRateToXaf[currency] = 1;
-      } else if (currency === "USDT") {
-        const configuredRate = Number(configuredUsdtRates.USDT_XAF) > 0 ? Number(configuredUsdtRates.USDT_XAF) : Number(configuredUsdtRates.USDT_XOF) > 0 ? Number(configuredUsdtRates.USDT_XOF) : null;
-        conversionRateToXaf[currency] = configuredRate ?? await convertCurrencyIfAvailable(1, currency, "XAF");
-      } else {
-        conversionRateToXaf[currency] = await convertCurrencyIfAvailable(1, currency, "XAF");
-      }
-    }
+    const conversionRateToXaf = await getXafConversionRates(currenciesWithBalance);
     const kycCounts = await db.select({ userId: kycDocumentsTable.userId, status: kycDocumentsTable.status, count: sql`count(*)` }).from(kycDocumentsTable).groupBy(kycDocumentsTable.userId, kycDocumentsTable.status);
     const kycMap = {};
     for (const k of kycCounts) {
