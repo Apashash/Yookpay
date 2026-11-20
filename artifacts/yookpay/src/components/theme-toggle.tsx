@@ -1,5 +1,5 @@
 import { useTheme } from "next-themes";
-import { Moon, Sun } from "lucide-react";
+import { MoonIcon, SunIcon } from "@/components/product-icons";
 import { Button } from "@/components/ui/button";
 
 interface ThemeToggleProps {
@@ -21,7 +21,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       title={isDark ? "Thème clair" : "Thème sombre"}
       data-testid="button-theme-toggle"
     >
-      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      {isDark ? <SunIcon className="h-[18px] w-[18px]" aria-hidden="true" /> : <MoonIcon className="h-[18px] w-[18px]" aria-hidden="true" />}
     </Button>
   );
 }

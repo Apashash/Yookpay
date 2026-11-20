@@ -4,29 +4,33 @@ import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import {
-  LayoutDashboard,
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  ArrowRightLeft,
-  ListOrdered,
-  LogOut,
   Menu,
   X,
-  Settings,
-  Briefcase,
-  KeyRound,
   ShieldCheck,
-  Users,
-  FileCheck,
-  Zap,
-  Coins,
-  History,
-  BadgeDollarSign,
-  Link2,
-  Headphones,
-  ServerCog,
-  Route,
 } from "lucide-react";
+import {
+  HomeIcon as LayoutDashboard,
+  DepositIcon as ArrowDownToLine,
+  WithdrawIcon as ArrowUpFromLine,
+  ExchangeIcon as ArrowRightLeft,
+  TransactionsIcon as ListOrdered,
+  SignOutIcon as LogOut,
+  SettingsIcon as Settings,
+  ServicesIcon as Briefcase,
+  ApiKeyIcon as KeyRound,
+  UsersIcon as Users,
+  IdentityIcon as FileCheck,
+  LightningIcon as Zap,
+  CoinsIcon as Coins,
+  HistoryIcon as History,
+  MoneyIcon as BadgeDollarSign,
+  PaymentLinkIcon as Link2,
+  SupportIcon as Headphones,
+  ServerIcon as ServerCog,
+  ProvidersIcon as Route,
+  VerificationIcon,
+  IconTile,
+} from "@/components/product-icons";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/notification-bell";
@@ -87,7 +91,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     { href: "/yooklink",     label: "YookLink",       icon: Link2 },
     { href: "/services",     label: "Mes Services",   icon: Briefcase },
     { href: "/api-keys",     label: "Clé API",        icon: KeyRound },
-    { href: "/kyc",          label: "KYC / KYB",      icon: ShieldCheck },
+    { href: "/kyc",          label: "KYC / KYB",      icon: VerificationIcon },
     { href: "/settings",     label: "Paramètres",     icon: Settings },
   ];
 
@@ -166,7 +170,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   }`}
                   data-testid={`nav-${item.label.toLowerCase()}`}
                 >
-                  <item.icon className="h-[18px] w-[18px] flex-shrink-0" />
+                  <IconTile icon={item.icon} size="sm" tone={isActive ? "accent" : "neutral"} />
                   <span>{item.label}</span>
                 </div>
               </Link>

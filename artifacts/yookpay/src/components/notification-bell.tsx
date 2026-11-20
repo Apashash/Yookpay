@@ -3,8 +3,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { customFetch } from "@workspace/api-client-react";
 import {
-  Bell,
-  BellRing,
   ArrowDownToLine,
   ArrowUpFromLine,
   Link2,
@@ -14,6 +12,7 @@ import {
   X,
   CheckCheck,
 } from "lucide-react";
+import { NotificationIcon as Bell } from "@/components/product-icons";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -110,9 +109,9 @@ export function NotificationBell() {
           aria-label="Notifications"
         >
           {unreadCount > 0 ? (
-            <BellRing className="h-5 w-5 text-primary" />
+            <Bell className="h-[18px] w-[18px] text-primary-ink" />
           ) : (
-            <Bell className="h-5 w-5" />
+            <Bell className="h-[18px] w-[18px]" />
           )}
           {unreadCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white leading-none">

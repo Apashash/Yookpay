@@ -28,12 +28,12 @@ import { Badge } from "@/components/ui/badge";
 import {
   ArrowDownRight,
   ArrowUpRight,
-  Activity,
   TrendingUp,
   ArrowRightLeft,
   CalendarIcon,
   X,
 } from "lucide-react";
+import { IconTile, DepositIcon, WithdrawIcon, ChartIcon, PercentIcon, WalletIcon } from "@/components/product-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import {
@@ -210,6 +210,7 @@ export default function Dashboard() {
               className={`rounded-2xl border p-5 ${featured ? "bg-primary text-primary-foreground border-primary-border" : "bg-card text-card-foreground border-card-border"}`}
               data-testid={`wallet-card-${wallet.country ?? "global"}-${wallet.currency}-${wallet.id}`}
             >
+              <IconTile icon={WalletIcon} tone={featured ? "inverse" : "neutral"} className="mb-4" />
               <div className="flex items-center justify-between mb-5">
                 <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${featured ? "bg-foreground text-background" : "bg-muted text-foreground"}`}>
                   {wallet.country ? `${wallet.country} · ${wallet.currency}` : wallet.currency}
@@ -355,7 +356,7 @@ export default function Dashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Déposé</CardTitle>
-            <ArrowDownRight className="h-4 w-4 text-emerald-500" />
+            <IconTile icon={DepositIcon} tone="accent" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold tabular-nums">{formatCurrency(summary.totalDeposited, "XAF")}</div>
@@ -365,7 +366,7 @@ export default function Dashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Retiré</CardTitle>
-            <ArrowUpRight className="h-4 w-4 text-rose-500" />
+            <IconTile icon={WithdrawIcon} />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold tabular-nums">{formatCurrency(summary.totalWithdrawn, "XAF")}</div>
@@ -375,7 +376,7 @@ export default function Dashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-sm font-medium text-muted-foreground">Taux de succès</CardTitle>
-            <Activity className="h-4 w-4 text-primary-ink" />
+            <IconTile icon={ChartIcon} />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold tabular-nums">{summary.successRate.toFixed(1)}%</div>
@@ -385,7 +386,7 @@ export default function Dashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-sm font-medium text-muted-foreground">Frais payés</CardTitle>
-            <div className="h-4 w-4 rounded-full bg-muted flex items-center justify-center text-[10px] text-muted-foreground font-bold">%</div>
+            <IconTile icon={PercentIcon} />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold tabular-nums">{formatCurrency(summary.totalFeesPaid, "XAF")}</div>

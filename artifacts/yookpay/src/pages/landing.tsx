@@ -6,18 +6,21 @@ import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import {
   ArrowRight,
-  Shield,
-  Zap,
-  Globe,
-  Smartphone,
-  RefreshCw,
   ChevronRight,
-  Bitcoin,
   Banknote,
-  Users,
-  TrendingUp,
   Phone,
 } from "lucide-react";
+import {
+  VerificationIcon as Shield,
+  LightningIcon as Zap,
+  GlobeIcon as Globe,
+  MobileIcon as Smartphone,
+  ConversionIcon as RefreshCw,
+  CryptoIcon as Bitcoin,
+  UsersIcon as Users,
+  GrowthIcon as TrendingUp,
+  IconTile,
+} from "@/components/product-icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 interface SupportLinks {
@@ -203,7 +206,7 @@ export default function Landing() {
         <div className="max-w-4xl mx-auto mt-20 grid grid-cols-2 sm:grid-cols-4 gap-4">
           {STATS.map(({ value, label, icon: Icon }) => (
             <div key={label} className="rounded-2xl bg-card border border-border p-5 text-center">
-              <Icon className="w-5 h-5 text-primary-ink mx-auto mb-2" />
+              <IconTile icon={Icon} size="md" tone="accent" className="mx-auto mb-3 flex" />
               <div className="text-2xl font-semibold text-foreground">{value}</div>
               <div className="text-xs text-muted-foreground mt-1">{label}</div>
             </div>
@@ -224,11 +227,9 @@ export default function Landing() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {FEATURES.map(({ icon: Icon, title, desc, color, bg }) => (
+            {FEATURES.map(({ icon: Icon, title, desc }) => (
               <div key={title} className="rounded-2xl bg-card border border-border p-6 hover:border-primary/60 transition-colors group">
-                <div className={`w-11 h-11 rounded-xl ${bg} flex items-center justify-center mb-4`}>
-                  <Icon className={`w-5 h-5 ${color}`} />
-                </div>
+                <IconTile icon={Icon} size="lg" tone="accent" className="mb-4" />
                 <h3 className="font-bold text-foreground mb-2">{title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{desc}</p>
               </div>
