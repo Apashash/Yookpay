@@ -12,11 +12,13 @@ import { getDefaultMargin, invalidateMarginCache } from "../lib/marginCache";
 import { getAllUsdtRates, setUsdtRate, USDT_PAIRS, getEffectiveRate, getExchangeFeeRate } from "../lib/adminRates";
 import { getOrCreateWallet } from "../lib/wallets";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
+import adminUserDeletionRouter from "./admin-user-deletion";
 
 const router = Router();
 
 router.use(authMiddleware);
 router.use(adminMiddleware);
+router.use(adminUserDeletionRouter);
 
 // Default rates (must mirror feeService.ts)
 const DEFAULT_RATES: Record<string, number> = {
@@ -611,6 +613,12 @@ router.patch("/kyc/:docId", async (req: AuthRequest, res) => {
 
 // GET /admin/kyc — list all KYC submissions grouped by user (profile + docs, no file_data)
 router.get("/kyc", async (req: AuthRequest, res) => {
+  const parsedUserId = z.coerce.number().int().positive().optional().safeParse(req.query.userId);
+  if (!parsedUserId.success) {
+    res.status(400).json({ message: "Identifiant utilisateur invalide." });
+    return;
+  }
+  const targetUserId = parsedUserId.data;
   try {
     const profilesRes = await pgQuery<any>(`
       SELECT
@@ -619,8 +627,9 @@ router.get("/kyc", async (req: AuthRequest, res) => {
         u.email AS user_email
       FROM kyc_profiles kp
       INNER JOIN users u ON u.id = kp.user_id
+      ${targetUserId ? "WHERE kp.user_id = $1" : ""}
       ORDER BY kp.updated_at DESC
-    `);
+    `, targetUserId ? [targetUserId] : []);
 
     const userIds = profilesRes.rows.map((r: any) => r.user_id);
     let docRows: any[] = [];
@@ -889,7 +898,9 @@ router.put("/users/:id/wallets/:currency", async (req: AuthRequest, res) => {
   }
 
   const schema = z.object({
-    balance: z.number().min(0, "Le solde ne peut pas être négatif"),
+    balance: z.number().finite().min(0, "Le solde ne peut pas être négatif")
+      .max(Number.MAX_SAFE_INTEGER, "Le montant est trop élevé"),
+    walletId: z.number().int().positive().optional(),
     reason: z.string().max(200).optional(),
   });
 
@@ -900,18 +911,27 @@ router.put("/users/:id/wallets/:currency", async (req: AuthRequest, res) => {
   }
 
   try {
-    const [wallet] = await db
+    const matchingWallets = await db
       .select()
       .from(walletsTable)
-      .where(and(eq(walletsTable.userId, userId), eq(walletsTable.currency, currency)))
-      .limit(1);
+      .where(and(
+        eq(walletsTable.userId, userId),
+        eq(walletsTable.currency, currency),
+        parse.data.walletId ? eq(walletsTable.id, parse.data.walletId) : undefined,
+      ))
+      .limit(2);
+    if (matchingWallets.length > 1) {
+      res.status(409).json({ error: "AmbiguousWallet", message: "Précisez le portefeuille à modifier." });
+      return;
+    }
+    const wallet = matchingWallets[0];
 
     if (!wallet) {
       res.status(404).json({ error: "NotFound", message: `Aucun portefeuille ${currency} pour cet utilisateur` });
       return;
     }
 
-    const oldBalance = parseFloat(wallet.balance);
+    const oldBalance = wallet.balance;
     const newBalance = parse.data.balance;
 
     await db
@@ -920,12 +940,13 @@ router.put("/users/:id/wallets/:currency", async (req: AuthRequest, res) => {
       .where(eq(walletsTable.id, wallet.id));
 
     req.log.info(
-      { adminId: req.userId, targetUserId: userId, currency, oldBalance, newBalance, reason: parse.data.reason },
+      { adminId: req.userId, targetUserId: userId, walletId: wallet.id, currency, oldBalance, newBalance, reason: parse.data.reason },
       "Admin wallet balance updated"
     );
 
     res.json({
       success: true,
+      walletId: wallet.id,
       currency,
       oldBalance,
       newBalance,

@@ -20475,27 +20475,27 @@ var require_router = __commonJS({
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var methods = METHODS.map((method) => method.toLowerCase());
-    module2.exports = Router17;
+    module2.exports = Router18;
     module2.exports.Route = Route;
-    function Router17(options) {
-      if (!(this instanceof Router17)) {
-        return new Router17(options);
+    function Router18(options) {
+      if (!(this instanceof Router18)) {
+        return new Router18(options);
       }
       const opts = options || {};
-      function router17(req, res, next) {
-        router17.handle(req, res, next);
+      function router18(req, res, next) {
+        router18.handle(req, res, next);
       }
-      Object.setPrototypeOf(router17, this);
-      router17.caseSensitive = opts.caseSensitive;
-      router17.mergeParams = opts.mergeParams;
-      router17.params = {};
-      router17.strict = opts.strict;
-      router17.stack = [];
-      return router17;
+      Object.setPrototypeOf(router18, this);
+      router18.caseSensitive = opts.caseSensitive;
+      router18.mergeParams = opts.mergeParams;
+      router18.params = {};
+      router18.strict = opts.strict;
+      router18.stack = [];
+      return router18;
     }
-    Router17.prototype = function() {
+    Router18.prototype = function() {
     };
-    Router17.prototype.param = function param(name, fn) {
+    Router18.prototype.param = function param(name, fn) {
       if (!name) {
         throw new TypeError("argument name is required");
       }
@@ -20515,7 +20515,7 @@ var require_router = __commonJS({
       params.push(fn);
       return this;
     };
-    Router17.prototype.handle = function handle(req, res, callback) {
+    Router18.prototype.handle = function handle(req, res, callback) {
       if (!callback) {
         throw new TypeError("argument callback is required");
       }
@@ -20642,7 +20642,7 @@ var require_router = __commonJS({
         }
       }
     };
-    Router17.prototype.use = function use(handler) {
+    Router18.prototype.use = function use(handler) {
       let offset = 0;
       let path3 = "/";
       if (typeof handler !== "function") {
@@ -20675,7 +20675,7 @@ var require_router = __commonJS({
       }
       return this;
     };
-    Router17.prototype.route = function route(path3) {
+    Router18.prototype.route = function route(path3) {
       const route2 = new Route(path3);
       const layer = new Layer(path3, {
         sensitive: this.caseSensitive,
@@ -20690,7 +20690,7 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      Router17.prototype[method] = function(path3) {
+      Router18.prototype[method] = function(path3) {
         const route = this.route(path3);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
@@ -20873,13 +20873,13 @@ var require_application = __commonJS({
     var compileTrust = require_utils3().compileTrust;
     var resolve = require("node:path").resolve;
     var once2 = require_once();
-    var Router17 = require_router();
+    var Router18 = require_router();
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var app2 = exports2 = module2.exports = {};
     var trustProxyDefaultSymbol = "@@symbol:trust_proxy_default";
     app2.init = function init() {
-      var router17 = null;
+      var router18 = null;
       this.cache = /* @__PURE__ */ Object.create(null);
       this.engines = /* @__PURE__ */ Object.create(null);
       this.settings = /* @__PURE__ */ Object.create(null);
@@ -20888,13 +20888,13 @@ var require_application = __commonJS({
         configurable: true,
         enumerable: true,
         get: function getrouter() {
-          if (router17 === null) {
-            router17 = new Router17({
+          if (router18 === null) {
+            router18 = new Router18({
               caseSensitive: this.enabled("case sensitive routing"),
               strict: this.enabled("strict routing")
             });
           }
-          return router17;
+          return router18;
         }
       });
     };
@@ -20965,15 +20965,15 @@ var require_application = __commonJS({
       if (fns.length === 0) {
         throw new TypeError("app.use() requires a middleware function");
       }
-      var router17 = this.router;
+      var router18 = this.router;
       fns.forEach(function(fn2) {
         if (!fn2 || !fn2.handle || !fn2.set) {
-          return router17.use(path3, fn2);
+          return router18.use(path3, fn2);
         }
         debug(".use app under %s", path3);
         fn2.mountpath = path3;
         fn2.parent = this;
-        router17.use(path3, function mounted_app(req, res, next) {
+        router18.use(path3, function mounted_app(req, res, next) {
           var orig = req.app;
           fn2.handle(req, res, function(err) {
             Object.setPrototypeOf(req, orig.request);
@@ -23500,7 +23500,7 @@ var require_express = __commonJS({
     var EventEmitter = require("node:events").EventEmitter;
     var mixin = require_merge_descriptors();
     var proto = require_application();
-    var Router17 = require_router();
+    var Router18 = require_router();
     var req = require_request();
     var res = require_response();
     exports2 = module2.exports = createApplication;
@@ -23522,8 +23522,8 @@ var require_express = __commonJS({
     exports2.application = proto;
     exports2.request = req;
     exports2.response = res;
-    exports2.Route = Router17.Route;
-    exports2.Router = Router17;
+    exports2.Route = Router18.Route;
+    exports2.Router = Router18;
     exports2.json = bodyParser.json;
     exports2.raw = bodyParser.raw;
     exports2.static = require_serve_static();
@@ -72657,13 +72657,13 @@ var require_ip_address = __commonJS({
 });
 
 // src/app.ts
-var import_express17 = __toESM(require_express2(), 1);
+var import_express18 = __toESM(require_express2(), 1);
 var import_cors = __toESM(require_lib3(), 1);
 var import_pino_http = __toESM(require_logger(), 1);
 var import_path = __toESM(require("path"), 1);
 
 // src/routes/index.ts
-var import_express16 = __toESM(require_express2(), 1);
+var import_express17 = __toESM(require_express2(), 1);
 
 // src/routes/health.ts
 var import_express = __toESM(require_express2(), 1);
@@ -79010,8 +79010,10 @@ init_drizzle_orm();
 
 // src/middlewares/authMiddleware.ts
 var import_jsonwebtoken = __toESM(require_jsonwebtoken(), 1);
+init_schema2();
+init_drizzle_orm();
 var JWT_SECRET = process.env.JWT_SECRET || process.env.SESSION_SECRET || "yookpay-secret-key";
-function authMiddleware(req, res, next) {
+async function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     res.status(401).json({ error: "Unauthorized", message: "Missing or invalid token" });
@@ -79021,9 +79023,19 @@ function authMiddleware(req, res, next) {
   try {
     const payload = import_jsonwebtoken.default.verify(token, JWT_SECRET);
     req.userId = payload.userId;
-    next();
   } catch {
     res.status(401).json({ error: "Unauthorized", message: "Invalid or expired token" });
+    return;
+  }
+  try {
+    const [user] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized", message: "Ce compte n\u2019existe plus." });
+      return;
+    }
+    next();
+  } catch {
+    res.status(500).json({ error: "InternalError", message: "Impossible de v\xE9rifier le compte." });
   }
 }
 function signToken(userId) {
@@ -83622,7 +83634,7 @@ router8.delete("/:id", authMiddleware, async (req, res) => {
 var kyc_default = router8;
 
 // src/routes/admin.ts
-var import_express9 = __toESM(require_express2(), 1);
+var import_express10 = __toESM(require_express2(), 1);
 init_schema2();
 init_drizzle_orm();
 
@@ -83646,10 +83658,85 @@ async function adminMiddleware(req, res, next) {
   }
 }
 
-// src/routes/admin.ts
+// src/routes/admin-user-deletion.ts
+var import_express9 = __toESM(require_express2(), 1);
+init_drizzle_orm();
+init_schema2();
 var router9 = (0, import_express9.Router)();
-router9.use(authMiddleware);
-router9.use(adminMiddleware);
+var DeletionError = class extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+};
+router9.delete("/users/:id", async (req, res) => {
+  const id = external_exports.coerce.number().int().positive().safeParse(req.params.id);
+  const body = external_exports.object({ confirmEmail: external_exports.string().trim().email() }).safeParse(req.body);
+  if (!id.success || !body.success) {
+    res.status(400).json({ message: "Identifiant et adresse e-mail de confirmation requis." });
+    return;
+  }
+  if (id.data === req.userId) {
+    res.status(403).json({ message: "Vous ne pouvez pas supprimer votre propre compte ici." });
+    return;
+  }
+  try {
+    await db.transaction(async (tx) => {
+      const [user] = await tx.select({
+        id: usersTable.id,
+        email: usersTable.email,
+        role: usersTable.role
+      }).from(usersTable).where(eq(usersTable.id, id.data)).for("update");
+      if (!user) throw new DeletionError(404, "Utilisateur introuvable.");
+      if (user.role !== "USER") {
+        throw new DeletionError(403, "Les comptes administrateur ne peuvent pas \xEAtre supprim\xE9s ici.");
+      }
+      if (body.data.confirmEmail.toLowerCase() !== user.email.trim().toLowerCase()) {
+        throw new DeletionError(400, "L\u2019adresse e-mail ne correspond pas au compte \xE0 supprimer.");
+      }
+      const [pending] = await tx.select({ id: transactionsTable.id }).from(transactionsTable).where(and(
+        eq(transactionsTable.userId, user.id),
+        eq(transactionsTable.status, "PENDING")
+      )).limit(1).for("update");
+      if (pending) {
+        throw new DeletionError(409, "Ce compte a une transaction en cours. Attendez sa r\xE9solution avant de le supprimer.");
+      }
+      await tx.delete(apiKeysTable).where(eq(apiKeysTable.userId, user.id));
+      await tx.delete(notificationsTable).where(eq(notificationsTable.userId, user.id));
+      await tx.delete(kycDocumentsTable).where(eq(kycDocumentsTable.userId, user.id));
+      await tx.delete(kycProfilesTable).where(eq(kycProfilesTable.userId, user.id));
+      await tx.delete(userFeesTable).where(eq(userFeesTable.userId, user.id));
+      await tx.delete(userOperatorFeesTable).where(eq(userOperatorFeesTable.userId, user.id));
+      await tx.execute(sql`
+        DELETE ledger FROM wallet_ledger ledger
+        LEFT JOIN wallets wallet ON wallet.id = ledger.wallet_id
+        LEFT JOIN transactions transaction_record ON transaction_record.id = ledger.transaction_id
+        WHERE wallet.user_id = ${user.id} OR transaction_record.user_id = ${user.id}
+      `);
+      await tx.delete(cryptoExchangesTable).where(eq(cryptoExchangesTable.userId, user.id));
+      await tx.delete(paymentLinksTable).where(eq(paymentLinksTable.userId, user.id));
+      await tx.delete(transactionsTable).where(eq(transactionsTable.userId, user.id));
+      await tx.delete(walletsTable).where(eq(walletsTable.userId, user.id));
+      await tx.delete(usersTable).where(eq(usersTable.id, user.id));
+    });
+    req.log.info({ adminId: req.userId, targetUserId: id.data }, "User account permanently deleted");
+    res.json({ success: true, message: "Le compte et ses donn\xE9es associ\xE9es ont \xE9t\xE9 supprim\xE9s d\xE9finitivement." });
+  } catch (error40) {
+    if (error40 instanceof DeletionError) {
+      res.status(error40.status).json({ message: error40.message });
+      return;
+    }
+    req.log.error({ err: error40 }, "Admin account deletion failed");
+    res.status(500).json({ message: "Impossible de supprimer le compte. Aucune suppression partielle n\u2019a \xE9t\xE9 conserv\xE9e." });
+  }
+});
+var admin_user_deletion_default = router9;
+
+// src/routes/admin.ts
+var router10 = (0, import_express10.Router)();
+router10.use(authMiddleware);
+router10.use(adminMiddleware);
+router10.use(admin_user_deletion_default);
 var DEFAULT_RATES = {
   DEPOSIT: 0.018,
   WITHDRAWAL: 0.023,
@@ -83657,7 +83744,7 @@ var DEFAULT_RATES = {
 };
 var GLOBAL_COUNTRY2 = "ZZ";
 var GLOBAL_OPERATOR2 = "GLOBAL";
-router9.get("/stats", async (req, res) => {
+router10.get("/stats", async (req, res) => {
   try {
     const [
       [{ totalUsers }],
@@ -83732,7 +83819,7 @@ router9.get("/stats", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Failed to fetch stats" });
   }
 });
-router9.get("/users", async (req, res) => {
+router10.get("/users", async (req, res) => {
   try {
     const users = await db.select({
       id: usersTable.id,
@@ -83783,7 +83870,7 @@ router9.get("/users", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Failed to list users" });
   }
 });
-router9.get("/users/:id", async (req, res) => {
+router10.get("/users/:id", async (req, res) => {
   const userId = parseInt(req.params.id);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
@@ -83869,7 +83956,7 @@ router9.get("/users/:id", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Failed to fetch user" });
   }
 });
-router9.put("/users/:id/global-fees", async (req, res) => {
+router10.put("/users/:id/global-fees", async (req, res) => {
   const userId = parseInt(req.params.id);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
@@ -83913,7 +84000,7 @@ router9.put("/users/:id/global-fees", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Failed to set global fee" });
   }
 });
-router9.delete("/users/:id/global-fees/:type", async (req, res) => {
+router10.delete("/users/:id/global-fees/:type", async (req, res) => {
   const userId = parseInt(req.params.id);
   const type = req.params.type;
   if (isNaN(userId)) {
@@ -83934,7 +84021,7 @@ router9.delete("/users/:id/global-fees/:type", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Failed to reset fee" });
   }
 });
-router9.put("/users/:id/fees", async (req, res) => {
+router10.put("/users/:id/fees", async (req, res) => {
   const userId = parseInt(req.params.id);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
@@ -83973,7 +84060,7 @@ router9.put("/users/:id/fees", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Failed to set fee" });
   }
 });
-router9.delete("/users/:id/fees/:feeId", async (req, res) => {
+router10.delete("/users/:id/fees/:feeId", async (req, res) => {
   const userId = parseInt(req.params.id);
   const feeId = parseInt(req.params.feeId);
   if (isNaN(userId) || isNaN(feeId)) {
@@ -84024,7 +84111,7 @@ var ALL_OPERATOR_FEES = [
   { country: "CD", operator: "ORANGE", pixpayDeposit: 0.03, pixpayWithdrawal: 0.035 },
   { country: "CD", operator: "AFRICELL", pixpayDeposit: 0.03, pixpayWithdrawal: 0.035 }
 ];
-router9.get("/users/:id/operator-fees", async (req, res) => {
+router10.get("/users/:id/operator-fees", async (req, res) => {
   const userId = parseInt(req.params.id);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
@@ -84055,7 +84142,7 @@ router9.get("/users/:id/operator-fees", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Failed to get operator fees" });
   }
 });
-router9.put("/users/:id/operator-fees", async (req, res) => {
+router10.put("/users/:id/operator-fees", async (req, res) => {
   const userId = parseInt(req.params.id);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
@@ -84096,7 +84183,7 @@ router9.put("/users/:id/operator-fees", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Failed to update operator fees" });
   }
 });
-router9.patch("/kyc/:docId", async (req, res) => {
+router10.patch("/kyc/:docId", async (req, res) => {
   const docId = parseInt(req.params.docId);
   if (isNaN(docId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid document ID" });
@@ -84125,7 +84212,13 @@ router9.patch("/kyc/:docId", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Failed to update KYC" });
   }
 });
-router9.get("/kyc", async (req, res) => {
+router10.get("/kyc", async (req, res) => {
+  const parsedUserId = external_exports.coerce.number().int().positive().optional().safeParse(req.query.userId);
+  if (!parsedUserId.success) {
+    res.status(400).json({ message: "Identifiant utilisateur invalide." });
+    return;
+  }
+  const targetUserId = parsedUserId.data;
   try {
     const profilesRes = await pgQuery(`
       SELECT
@@ -84134,8 +84227,9 @@ router9.get("/kyc", async (req, res) => {
         u.email AS user_email
       FROM kyc_profiles kp
       INNER JOIN users u ON u.id = kp.user_id
+      ${targetUserId ? "WHERE kp.user_id = $1" : ""}
       ORDER BY kp.updated_at DESC
-    `);
+    `, targetUserId ? [targetUserId] : []);
     const userIds = profilesRes.rows.map((r) => r.user_id);
     let docRows = [];
     if (userIds.length > 0) {
@@ -84191,7 +84285,7 @@ router9.get("/kyc", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Failed to fetch KYC submissions" });
   }
 });
-router9.get("/kyc/doc/:docId/file", async (req, res) => {
+router10.get("/kyc/doc/:docId/file", async (req, res) => {
   const docId = parseInt(req.params.docId);
   if (isNaN(docId)) {
     res.status(400).json({ error: "ValidationError", message: "ID invalide" });
@@ -84204,7 +84298,7 @@ router9.get("/kyc/doc/:docId/file", async (req, res) => {
   }
   res.json({ fileData: result.rows[0].file_data, fileName: result.rows[0].file_name, type: result.rows[0].type });
 });
-router9.get("/kyc/signature/:userId", async (req, res) => {
+router10.get("/kyc/signature/:userId", async (req, res) => {
   const userId = parseInt(req.params.userId);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "ID invalide" });
@@ -84217,7 +84311,7 @@ router9.get("/kyc/signature/:userId", async (req, res) => {
   }
   res.json({ signatureData: result.rows[0].signature_data });
 });
-router9.patch("/kyc/profile/:userId", async (req, res) => {
+router10.patch("/kyc/profile/:userId", async (req, res) => {
   const userId = parseInt(req.params.userId);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "ID invalide" });
@@ -84253,7 +84347,7 @@ router9.patch("/kyc/profile/:userId", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur" });
   }
 });
-router9.patch("/users/:id/role", async (req, res) => {
+router10.patch("/users/:id/role", async (req, res) => {
   const userId = parseInt(req.params.id);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
@@ -84278,7 +84372,7 @@ router9.patch("/users/:id/role", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Failed to update role" });
   }
 });
-router9.get("/conversion", async (req, res) => {
+router10.get("/conversion", async (req, res) => {
   try {
     const rows = await db.execute(sql`SELECT * FROM conversion_fees ORDER BY pair`);
     res.json({ conversions: rows.rows });
@@ -84287,7 +84381,7 @@ router9.get("/conversion", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Failed to fetch conversion fees" });
   }
 });
-router9.put("/conversion/:pair", async (req, res) => {
+router10.put("/conversion/:pair", async (req, res) => {
   const pair = req.params.pair;
   const VALID_PAIRS = ["XAF:XOF", "XAF:CDF", "XOF:CDF"];
   if (!VALID_PAIRS.includes(pair)) {
@@ -84317,7 +84411,7 @@ router9.put("/conversion/:pair", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de mettre \xE0 jour les frais de conversion" });
   }
 });
-router9.patch("/users/:id/ban", async (req, res) => {
+router10.patch("/users/:id/ban", async (req, res) => {
   const userId = parseInt(req.params.id);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
@@ -84351,7 +84445,7 @@ router9.patch("/users/:id/ban", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de modifier le statut" });
   }
 });
-router9.post("/transactions/:id/refund-crypto", async (req, res) => {
+router10.post("/transactions/:id/refund-crypto", async (req, res) => {
   const txId = parseInt(req.params.id);
   if (isNaN(txId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid ID" });
@@ -84385,7 +84479,7 @@ router9.post("/transactions/:id/refund-crypto", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur lors du remboursement" });
   }
 });
-router9.put("/users/:id/wallets/:currency", async (req, res) => {
+router10.put("/users/:id/wallets/:currency", async (req, res) => {
   const userId = parseInt(req.params.id);
   const currency = req.params.currency.toUpperCase();
   if (isNaN(userId)) {
@@ -84393,7 +84487,8 @@ router9.put("/users/:id/wallets/:currency", async (req, res) => {
     return;
   }
   const schema = external_exports.object({
-    balance: external_exports.number().min(0, "Le solde ne peut pas \xEAtre n\xE9gatif"),
+    balance: external_exports.number().finite().min(0, "Le solde ne peut pas \xEAtre n\xE9gatif").max(Number.MAX_SAFE_INTEGER, "Le montant est trop \xE9lev\xE9"),
+    walletId: external_exports.number().int().positive().optional(),
     reason: external_exports.string().max(200).optional()
   });
   const parse3 = schema.safeParse(req.body);
@@ -84402,20 +84497,30 @@ router9.put("/users/:id/wallets/:currency", async (req, res) => {
     return;
   }
   try {
-    const [wallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, userId), eq(walletsTable.currency, currency))).limit(1);
+    const matchingWallets = await db.select().from(walletsTable).where(and(
+      eq(walletsTable.userId, userId),
+      eq(walletsTable.currency, currency),
+      parse3.data.walletId ? eq(walletsTable.id, parse3.data.walletId) : void 0
+    )).limit(2);
+    if (matchingWallets.length > 1) {
+      res.status(409).json({ error: "AmbiguousWallet", message: "Pr\xE9cisez le portefeuille \xE0 modifier." });
+      return;
+    }
+    const wallet = matchingWallets[0];
     if (!wallet) {
       res.status(404).json({ error: "NotFound", message: `Aucun portefeuille ${currency} pour cet utilisateur` });
       return;
     }
-    const oldBalance = parseFloat(wallet.balance);
+    const oldBalance = wallet.balance;
     const newBalance = parse3.data.balance;
     await db.update(walletsTable).set({ balance: newBalance.toString(), updatedAt: /* @__PURE__ */ new Date() }).where(eq(walletsTable.id, wallet.id));
     req.log.info(
-      { adminId: req.userId, targetUserId: userId, currency, oldBalance, newBalance, reason: parse3.data.reason },
+      { adminId: req.userId, targetUserId: userId, walletId: wallet.id, currency, oldBalance, newBalance, reason: parse3.data.reason },
       "Admin wallet balance updated"
     );
     res.json({
       success: true,
+      walletId: wallet.id,
       currency,
       oldBalance,
       newBalance,
@@ -84426,7 +84531,7 @@ router9.put("/users/:id/wallets/:currency", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de modifier le solde" });
   }
 });
-router9.get("/maviance/services", async (_req, res) => {
+router10.get("/maviance/services", async (_req, res) => {
   try {
     const result = await db.execute(sql`
       SELECT id, operator, country, currency, type, service_id, active, notes, updated_at
@@ -84438,7 +84543,7 @@ router9.get("/maviance/services", async (_req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger les services Maviance" });
   }
 });
-router9.put("/maviance/services", async (req, res) => {
+router10.put("/maviance/services", async (req, res) => {
   const schema = external_exports.object({
     operator: external_exports.string().min(2).toUpperCase(),
     country: external_exports.string().length(2).toUpperCase().optional().nullable(),
@@ -84467,7 +84572,7 @@ router9.put("/maviance/services", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de mettre \xE0 jour le service Maviance" });
   }
 });
-router9.post("/maviance/sync-services", async (req, res) => {
+router10.post("/maviance/sync-services", async (req, res) => {
   try {
     const MERCHANT_MAP = {
       // ── Cameroon (CM) — XAF ────────────────────────────────────────────────
@@ -84658,7 +84763,7 @@ function pawaPayOperationEntries(value) {
   }
   return [];
 }
-router9.get("/pawapay/status", async (_req, res) => {
+router10.get("/pawapay/status", async (_req, res) => {
   try {
     const result = await db.execute(sql`
       SELECT
@@ -84690,7 +84795,7 @@ router9.get("/pawapay/status", async (_req, res) => {
     });
   }
 });
-router9.get("/pawapay/services", async (_req, res) => {
+router10.get("/pawapay/services", async (_req, res) => {
   try {
     const result = await db.execute(sql`SELECT id, operator, country, currency, type, provider_code, active, notes, updated_at FROM pawapay_services ORDER BY country, operator, type`);
     res.json({ services: result.rows });
@@ -84698,14 +84803,14 @@ router9.get("/pawapay/services", async (_req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger les services pawaPay" });
   }
 });
-router9.get("/pawapay/active-configuration", async (_req, res) => {
+router10.get("/pawapay/active-configuration", async (_req, res) => {
   try {
     res.json({ configuration: await getActiveConfiguration() });
   } catch (err) {
     res.status(502).json({ error: "ProviderError", message: err instanceof Error ? err.message : "pawaPay configuration unavailable" });
   }
 });
-router9.post("/pawapay/sync-services", async (req, res) => {
+router10.post("/pawapay/sync-services", async (req, res) => {
   try {
     const configuration = await getActiveConfiguration();
     const discovered = [];
@@ -84756,7 +84861,7 @@ router9.post("/pawapay/sync-services", async (req, res) => {
     res.status(502).json({ error: "SyncFailed", message: err instanceof Error ? err.message : "pawaPay sync failed" });
   }
 });
-router9.get("/pawapay/wallet-balance", async (_req, res) => {
+router10.get("/pawapay/wallet-balance", async (_req, res) => {
   try {
     const raw = await getWalletBalances();
     const rows = Array.isArray(raw) ? raw : raw.walletBalances ?? raw.balances ?? [];
@@ -84776,7 +84881,7 @@ router9.get("/pawapay/wallet-balance", async (_req, res) => {
     res.status(502).json({ error: "ProviderError", message: err instanceof Error ? err.message : "pawaPay wallet balances unavailable" });
   }
 });
-router9.get("/provider-config", async (_req, res) => {
+router10.get("/provider-config", async (_req, res) => {
   try {
     const result = await db.execute(sql`
       SELECT id, country, operator, type, provider, updated_at
@@ -84788,7 +84893,7 @@ router9.get("/provider-config", async (_req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la configuration des fournisseurs" });
   }
 });
-router9.put("/provider-config", async (req, res) => {
+router10.put("/provider-config", async (req, res) => {
   const schema = external_exports.object({
     country: external_exports.string().length(2).toUpperCase(),
     operator: external_exports.string().min(2).toUpperCase(),
@@ -84814,7 +84919,7 @@ router9.put("/provider-config", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de mettre \xE0 jour la configuration" });
   }
 });
-router9.delete("/provider-config", async (req, res) => {
+router10.delete("/provider-config", async (req, res) => {
   const schema = external_exports.object({
     country: external_exports.string().length(2).toUpperCase(),
     operator: external_exports.string().min(2).toUpperCase(),
@@ -84837,7 +84942,7 @@ router9.delete("/provider-config", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de r\xE9initialiser la configuration" });
   }
 });
-router9.get("/provider-debug", async (_req, res) => {
+router10.get("/provider-debug", async (_req, res) => {
   const safe = async (fn) => {
     try {
       return { ok: true, data: await fn() };
@@ -84861,7 +84966,7 @@ router9.get("/provider-debug", async (_req, res) => {
     maviance_services: mavianceResult
   });
 });
-router9.get("/pixpay/services", async (_req, res) => {
+router10.get("/pixpay/services", async (_req, res) => {
   try {
     const result = await db.execute(sql`
       SELECT id, operator, country, currency, type, service_id, active, notes, updated_at
@@ -84873,7 +84978,7 @@ router9.get("/pixpay/services", async (_req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger les services PixPay" });
   }
 });
-router9.put("/pixpay/services", async (req, res) => {
+router10.put("/pixpay/services", async (req, res) => {
   const schema = external_exports.object({
     operator: external_exports.string().min(2).toUpperCase(),
     country: external_exports.string().length(2).toUpperCase().optional().nullable(),
@@ -84902,7 +85007,7 @@ router9.put("/pixpay/services", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de mettre \xE0 jour le service PixPay" });
   }
 });
-router9.get("/pixpay/config", async (_req, res) => {
+router10.get("/pixpay/config", async (_req, res) => {
   try {
     const result = await db.execute(sql`SELECT \`key\`, value, updated_at FROM platform_config ORDER BY \`key\``);
     res.json({ config: result.rows });
@@ -84910,7 +85015,7 @@ router9.get("/pixpay/config", async (_req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la configuration" });
   }
 });
-router9.put("/pixpay/config", async (req, res) => {
+router10.put("/pixpay/config", async (req, res) => {
   const schema = external_exports.object({
     key: external_exports.string().min(1).max(100),
     value: external_exports.string()
@@ -84934,7 +85039,7 @@ router9.put("/pixpay/config", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de mettre \xE0 jour la configuration" });
   }
 });
-router9.get("/margin", async (_req, res) => {
+router10.get("/margin", async (_req, res) => {
   try {
     const result = await db.execute(
       sql`SELECT value FROM platform_config WHERE \`key\` = 'default_margin' LIMIT 1`
@@ -84945,7 +85050,7 @@ router9.get("/margin", async (_req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la marge" });
   }
 });
-router9.put("/margin", async (req, res) => {
+router10.put("/margin", async (req, res) => {
   const schema = external_exports.object({ margin: external_exports.number().min(0).max(0.5) });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
@@ -84967,7 +85072,7 @@ router9.put("/margin", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de mettre \xE0 jour la marge" });
   }
 });
-router9.get("/transactions", async (req, res) => {
+router10.get("/transactions", async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page) || 1);
   const limit = Math.min(100, parseInt(req.query.limit) || 50);
   const offset = (page - 1) * limit;
@@ -85041,7 +85146,7 @@ router9.get("/transactions", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur lors de la r\xE9cup\xE9ration des transactions" });
   }
 });
-router9.get("/transactions/:id", async (req, res) => {
+router10.get("/transactions/:id", async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ error: "BadRequest", message: "ID invalide" });
@@ -85086,7 +85191,7 @@ router9.get("/transactions/:id", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur lors de la r\xE9cup\xE9ration" });
   }
 });
-router9.patch("/transactions/:id/status", async (req, res) => {
+router10.patch("/transactions/:id/status", async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ error: "BadRequest", message: "ID invalide" });
@@ -85174,7 +85279,7 @@ router9.patch("/transactions/:id/status", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur lors de la mise \xE0 jour" });
   }
 });
-router9.get("/exchanges", async (req, res) => {
+router10.get("/exchanges", async (req, res) => {
   try {
     const result = await db.execute(sql`
       SELECT ce.*, u.email AS user_email, u.name AS user_name
@@ -85207,7 +85312,7 @@ router9.get("/exchanges", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur lors de la r\xE9cup\xE9ration des \xE9changes" });
   }
 });
-router9.patch("/exchanges/:id/approve", async (req, res) => {
+router10.patch("/exchanges/:id/approve", async (req, res) => {
   const id = parseInt(req.params.id);
   const { notes, finalAmount } = req.body;
   try {
@@ -85264,7 +85369,7 @@ router9.patch("/exchanges/:id/approve", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur lors de l'approbation" });
   }
 });
-router9.patch("/exchanges/:id/reject", async (req, res) => {
+router10.patch("/exchanges/:id/reject", async (req, res) => {
   const id = parseInt(req.params.id);
   const { notes } = req.body;
   try {
@@ -85307,7 +85412,7 @@ router9.patch("/exchanges/:id/reject", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur lors du rejet" });
   }
 });
-router9.get("/usdt-rates", async (req, res) => {
+router10.get("/usdt-rates", async (req, res) => {
   try {
     const rates = await getAllUsdtRates();
     res.json({ rates });
@@ -85316,7 +85421,7 @@ router9.get("/usdt-rates", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de r\xE9cup\xE9rer les taux" });
   }
 });
-router9.put("/usdt-rates/:pair", async (req, res) => {
+router10.put("/usdt-rates/:pair", async (req, res) => {
   const pair = req.params.pair;
   if (!USDT_PAIRS.includes(pair)) {
     res.status(400).json({ error: "ValidationError", message: `Paire invalide. Valides: ${USDT_PAIRS.join(", ")}` });
@@ -85337,7 +85442,7 @@ router9.put("/usdt-rates/:pair", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Impossible de mettre \xE0 jour le taux" });
   }
 });
-router9.get("/support-links", async (_req, res) => {
+router10.get("/support-links", async (_req, res) => {
   try {
     const r = await pgQuery("SELECT whatsapp_url, facebook_url, telegram_url, phone_url FROM support_links WHERE id = 1");
     res.json(r.rows[0] ?? { whatsapp_url: "", facebook_url: "", telegram_url: "", phone_url: "" });
@@ -85345,7 +85450,7 @@ router9.get("/support-links", async (_req, res) => {
     res.status(500).json({ error: "InternalError" });
   }
 });
-router9.put("/support-links", async (req, res) => {
+router10.put("/support-links", async (req, res) => {
   const schema = external_exports.object({
     whatsapp_url: external_exports.string().max(500).default(""),
     facebook_url: external_exports.string().max(500).default(""),
@@ -85370,7 +85475,7 @@ router9.put("/support-links", async (req, res) => {
 var USDT_COUNTRY = "USDT";
 var USDT_OP_DEPOSIT = "NOWPAYMENTS";
 var USDT_OP_WITHDRAW = "CRYPTO";
-router9.get("/users/:id/usdt-fees", async (req, res) => {
+router10.get("/users/:id/usdt-fees", async (req, res) => {
   const userId = parseInt(req.params.id);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
@@ -85392,7 +85497,7 @@ router9.get("/users/:id/usdt-fees", async (req, res) => {
     res.status(500).json({ error: "InternalError" });
   }
 });
-router9.put("/users/:id/usdt-fees", async (req, res) => {
+router10.put("/users/:id/usdt-fees", async (req, res) => {
   const userId = parseInt(req.params.id);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
@@ -85440,7 +85545,7 @@ router9.put("/users/:id/usdt-fees", async (req, res) => {
     res.status(500).json({ error: "InternalError" });
   }
 });
-router9.get("/env-check", (req, res) => {
+router10.get("/env-check", (req, res) => {
   function maskKey(val) {
     if (!val || !val.trim()) return { set: false, hint: "\u2014" };
     const v = val.trim();
@@ -85503,10 +85608,10 @@ router9.get("/env-check", (req, res) => {
     keys: result
   });
 });
-var admin_default = router9;
+var admin_default = router10;
 
 // src/routes/ipn.ts
-var import_express10 = __toESM(require_express2(), 1);
+var import_express11 = __toESM(require_express2(), 1);
 init_schema2();
 init_drizzle_orm();
 
@@ -85584,8 +85689,8 @@ function getNotificationUrl(metadata) {
 }
 
 // src/routes/ipn.ts
-var router10 = (0, import_express10.Router)();
-router10.post("/pawapay", async (req, res) => {
+var router11 = (0, import_express11.Router)();
+router11.post("/pawapay", async (req, res) => {
   const body = req.body;
   const providerReference = body.depositId ?? body.payoutId;
   if (!providerReference) {
@@ -85619,7 +85724,7 @@ router10.post("/pawapay", async (req, res) => {
     res.status(500).json({ ok: false, error: "processing_error" });
   }
 });
-router10.post("/pixpay", async (req, res) => {
+router11.post("/pixpay", async (req, res) => {
   const body = req.body;
   req.log?.info({ pixId: body.transaction_id, state: body.state, ref: body.custom_data }, "PixPay IPN received");
   const reference = body.custom_data;
@@ -85667,7 +85772,7 @@ router10.post("/pixpay", async (req, res) => {
     res.status(500).json({ ok: false, error: "processing_error" });
   }
 });
-router10.post("/maviance", async (req, res) => {
+router11.post("/maviance", async (req, res) => {
   const body = req.body;
   req.log?.info(
     { payToken: body.payToken, trid: body.trid, status: body.status },
@@ -85784,15 +85889,15 @@ async function handleEnkapNotification(req, res, reference, rawStatusIn, payToke
     res.status(500).json({ ok: false, error: "processing_error" });
   }
 }
-router10.put("/enkap/:reference", async (req, res) => {
+router11.put("/enkap/:reference", async (req, res) => {
   const body = req.body;
   await handleEnkapNotification(req, res, req.params["reference"], body.status ?? "", body.payToken);
 });
-router10.post("/enkap/:reference", async (req, res) => {
+router11.post("/enkap/:reference", async (req, res) => {
   const body = req.body;
   await handleEnkapNotification(req, res, req.params["reference"], body.status ?? "", body.payToken);
 });
-router10.post("/enkap", async (req, res) => {
+router11.post("/enkap", async (req, res) => {
   const body = req.body;
   await handleEnkapNotification(req, res, body.trid ?? body.orderRef, body.status ?? "", body.payToken);
 });
@@ -85853,16 +85958,16 @@ async function handleWalletAndNotify(tx, newStatus, isSuccess, isFailed, log) {
     }
   }
 }
-var ipn_default = router10;
+var ipn_default = router11;
 
 // src/routes/nowpayments-ipn.ts
-var import_express11 = __toESM(require_express2(), 1);
+var import_express12 = __toESM(require_express2(), 1);
 init_schema2();
 init_drizzle_orm();
 var import_pino2 = __toESM(require_pino(), 1);
-var router11 = (0, import_express11.Router)();
+var router12 = (0, import_express12.Router)();
 var logger2 = (0, import_pino2.default)({ level: "info" });
-router11.post("/ipn", async (req, res) => {
+router12.post("/ipn", async (req, res) => {
   const sig = req.headers["x-nowpayments-sig"];
   const body = req.body;
   if (sig && !verifyNpIpnSignature(body, sig)) {
@@ -85928,12 +86033,12 @@ router11.post("/ipn", async (req, res) => {
     res.status(500).json({ error: "InternalError" });
   }
 });
-var nowpayments_ipn_default = router11;
+var nowpayments_ipn_default = router12;
 
 // src/routes/payment-links.ts
-var import_express12 = __toESM(require_express2(), 1);
+var import_express13 = __toESM(require_express2(), 1);
 var import_crypto8 = __toESM(require("crypto"), 1);
-var router12 = (0, import_express12.Router)();
+var router13 = (0, import_express13.Router)();
 var DIAL_CODES2 = {
   BJ: "229",
   BF: "226",
@@ -86027,7 +86132,7 @@ async function getUserFeeRate2(userId, country, operator, type) {
     return void 0;
   }
 }
-router12.post("/", authMiddleware, async (req, res) => {
+router13.post("/", authMiddleware, async (req, res) => {
   const schema = external_exports.object({
     title: external_exports.string().min(1).max(200),
     description: external_exports.string().max(1e3).optional(),
@@ -86075,7 +86180,7 @@ router12.post("/", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur lors de la cr\xE9ation du lien" });
   }
 });
-router12.get("/", authMiddleware, async (req, res) => {
+router13.get("/", authMiddleware, async (req, res) => {
   try {
     const r = await pgQuery(
       `SELECT pl.*,
@@ -86095,7 +86200,7 @@ router12.get("/", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur serveur" });
   }
 });
-router12.get("/:id/stats", authMiddleware, async (req, res) => {
+router13.get("/:id/stats", authMiddleware, async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid ID" });
@@ -86131,7 +86236,7 @@ router12.get("/:id/stats", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur serveur" });
   }
 });
-router12.put("/:id", authMiddleware, async (req, res) => {
+router13.put("/:id", authMiddleware, async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid ID" });
@@ -86184,7 +86289,7 @@ router12.put("/:id", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur serveur" });
   }
 });
-router12.delete("/:id", authMiddleware, async (req, res) => {
+router13.delete("/:id", authMiddleware, async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid ID" });
@@ -86205,7 +86310,7 @@ router12.delete("/:id", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur serveur" });
   }
 });
-router12.get("/public/:token", async (req, res) => {
+router13.get("/public/:token", async (req, res) => {
   const { token } = req.params;
   try {
     pgQuery("UPDATE payment_links SET click_count = click_count + 1 WHERE token = $1", [token]).catch(() => {
@@ -86238,7 +86343,7 @@ router12.get("/public/:token", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur serveur" });
   }
 });
-router12.post("/public/:token/pay", async (req, res) => {
+router13.post("/public/:token/pay", async (req, res) => {
   const schema = external_exports.object({
     amount: external_exports.number().min(1),
     country: external_exports.string().min(2),
@@ -86468,7 +86573,7 @@ router12.post("/public/:token/pay", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: err?.message ?? "Erreur lors du paiement" });
   }
 });
-router12.post("/public/:token/pay-card", async (req, res) => {
+router13.post("/public/:token/pay-card", async (req, res) => {
   const schema = external_exports.object({
     amount: external_exports.number().min(1),
     country: external_exports.string().min(2),
@@ -86607,7 +86712,7 @@ router12.post("/public/:token/pay-card", async (req, res) => {
     res.status(500).json({ error: "InternalError", message: err?.message ?? "Erreur lors du paiement par carte" });
   }
 });
-router12.post("/public/fee-preview", async (req, res) => {
+router13.post("/public/fee-preview", async (req, res) => {
   const schema = external_exports.object({
     amount: external_exports.number().positive(),
     country: external_exports.string().min(2),
@@ -86632,7 +86737,7 @@ router12.post("/public/fee-preview", async (req, res) => {
     res.status(400).json({ error: "CalculationError", message: "Impossible de calculer les frais" });
   }
 });
-router12.get("/public/tx/:txId", async (req, res) => {
+router13.get("/public/tx/:txId", async (req, res) => {
   const txId = parseInt(req.params.txId);
   if (isNaN(txId)) {
     res.status(400).json({ error: "Invalid ID" });
@@ -86750,7 +86855,7 @@ router12.get("/public/tx/:txId", async (req, res) => {
     res.status(500).json({ error: "InternalError" });
   }
 });
-router12.post("/public/:token/pay-crypto", async (req, res) => {
+router13.post("/public/:token/pay-crypto", async (req, res) => {
   const schema = external_exports.object({
     amountUsdt: external_exports.number().min(1),
     customerName: external_exports.string().trim().min(1).max(50),
@@ -86873,12 +86978,12 @@ function formatLink(row) {
     createdAt: row.created_at
   };
 }
-var payment_links_default = router12;
+var payment_links_default = router13;
 
 // src/routes/notifications.ts
-var import_express13 = __toESM(require_express2(), 1);
-var router13 = (0, import_express13.Router)();
-router13.get("/", authMiddleware, async (req, res) => {
+var import_express14 = __toESM(require_express2(), 1);
+var router14 = (0, import_express14.Router)();
+router14.get("/", authMiddleware, async (req, res) => {
   try {
     await pgQuery(
       `DELETE FROM notifications WHERE user_id = $1 AND created_at < NOW() - INTERVAL 24 HOUR`,
@@ -86909,7 +87014,7 @@ router13.get("/", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "InternalError" });
   }
 });
-router13.patch("/:id/read", authMiddleware, async (req, res) => {
+router14.patch("/:id/read", authMiddleware, async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid id" });
@@ -86926,7 +87031,7 @@ router13.patch("/:id/read", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "InternalError" });
   }
 });
-router13.delete("/:id", authMiddleware, async (req, res) => {
+router14.delete("/:id", authMiddleware, async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid id" });
@@ -86943,7 +87048,7 @@ router13.delete("/:id", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "InternalError" });
   }
 });
-router13.delete("/", authMiddleware, async (req, res) => {
+router14.delete("/", authMiddleware, async (req, res) => {
   try {
     await pgQuery(`DELETE FROM notifications WHERE user_id = $1`, [req.userId]);
     res.json({ ok: true });
@@ -86952,12 +87057,12 @@ router13.delete("/", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "InternalError" });
   }
 });
-var notifications_default = router13;
+var notifications_default = router14;
 
 // src/routes/support.ts
-var import_express14 = __toESM(require_express2(), 1);
-var router14 = (0, import_express14.Router)();
-router14.get("/", async (_req, res) => {
+var import_express15 = __toESM(require_express2(), 1);
+var router15 = (0, import_express15.Router)();
+router15.get("/", async (_req, res) => {
   try {
     const r = await pool.query(
       "SELECT whatsapp_url, facebook_url, telegram_url, phone_url FROM support_links WHERE id = 1"
@@ -86967,14 +87072,14 @@ router14.get("/", async (_req, res) => {
     res.status(500).json({ error: "InternalError" });
   }
 });
-var support_default = router14;
+var support_default = router15;
 
 // src/routes/merchant.ts
-var import_express15 = __toESM(require_express2(), 1);
+var import_express16 = __toESM(require_express2(), 1);
 init_schema2();
 init_drizzle_orm();
 var import_crypto9 = require("crypto");
-var router15 = (0, import_express15.Router)();
+var router16 = (0, import_express16.Router)();
 async function resolveMerchantFromKey(rawKey) {
   const hash2 = (0, import_crypto9.createHash)("sha256").update(rawKey).digest("hex");
   const [key] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where(and(eq(apiKeysTable.keyHash, hash2), eq(apiKeysTable.active, true))).limit(1);
@@ -86998,7 +87103,7 @@ var payinSchema = external_exports.object({
   notificationUrl: external_exports.string().url().optional(),
   metadata: external_exports.record(external_exports.unknown()).optional()
 });
-router15.post("/v1/payin", async (req, res) => {
+router16.post("/v1/payin", async (req, res) => {
   const rawKey = req.headers["x-api-key"]?.trim();
   if (!rawKey) {
     res.status(401).json({ error: "Unauthorized", message: "En-t\xEAte x-api-key manquant." });
@@ -87089,7 +87194,7 @@ var payoutSchema = external_exports.object({
   notificationUrl: external_exports.string().url().optional(),
   metadata: external_exports.record(external_exports.unknown()).optional()
 });
-router15.post("/v1/payout", async (req, res) => {
+router16.post("/v1/payout", async (req, res) => {
   const rawKey = req.headers["x-api-key"]?.trim();
   if (!rawKey) {
     res.status(401).json({ error: "Unauthorized", message: "En-t\xEAte x-api-key manquant." });
@@ -87186,7 +87291,7 @@ router15.post("/v1/payout", async (req, res) => {
     res.status(500).json({ error: "PayoutFailed", message });
   }
 });
-router15.get("/v1/transaction/:reference", async (req, res) => {
+router16.get("/v1/transaction/:reference", async (req, res) => {
   const rawKey = req.headers["x-api-key"]?.trim();
   if (!rawKey) {
     res.status(401).json({ error: "Unauthorized", message: "En-t\xEAte x-api-key manquant." });
@@ -87255,29 +87360,29 @@ router15.get("/v1/transaction/:reference", async (req, res) => {
     res.status(500).json({ error: "InternalError", message });
   }
 });
-var merchant_default = router15;
+var merchant_default = router16;
 
 // src/routes/index.ts
-var router16 = (0, import_express16.Router)();
-router16.use(health_default);
-router16.use("/auth", auth_default);
-router16.use("/wallets", wallets_default);
-router16.use("/transactions", transactions_default);
-router16.use("/dashboard", dashboard_default);
-router16.use("/services", services_default);
-router16.use("/api-keys", apikeys_default);
-router16.use("/kyc", kyc_default);
-router16.use("/admin", admin_default);
-router16.use("/ipn", ipn_default);
-router16.use("/nowpayments", nowpayments_ipn_default);
-router16.use("/payment-links", payment_links_default);
-router16.use("/notifications", notifications_default);
-router16.use("/support-links", support_default);
-router16.use("/merchant", merchant_default);
-var routes_default = router16;
+var router17 = (0, import_express17.Router)();
+router17.use(health_default);
+router17.use("/auth", auth_default);
+router17.use("/wallets", wallets_default);
+router17.use("/transactions", transactions_default);
+router17.use("/dashboard", dashboard_default);
+router17.use("/services", services_default);
+router17.use("/api-keys", apikeys_default);
+router17.use("/kyc", kyc_default);
+router17.use("/admin", admin_default);
+router17.use("/ipn", ipn_default);
+router17.use("/nowpayments", nowpayments_ipn_default);
+router17.use("/payment-links", payment_links_default);
+router17.use("/notifications", notifications_default);
+router17.use("/support-links", support_default);
+router17.use("/merchant", merchant_default);
+var routes_default = router17;
 
 // src/app.ts
-var app = (0, import_express17.default)();
+var app = (0, import_express18.default)();
 app.set("trust proxy", 1);
 app.use(globalRateLimit);
 app.use(
@@ -87300,8 +87405,8 @@ app.use(
   })
 );
 app.use((0, import_cors.default)());
-app.use(import_express17.default.json({ limit: "50mb" }));
-app.use(import_express17.default.urlencoded({ extended: true, limit: "50mb" }));
+app.use(import_express18.default.json({ limit: "50mb" }));
+app.use(import_express18.default.urlencoded({ extended: true, limit: "50mb" }));
 app.get("/healthz", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
@@ -87322,7 +87427,7 @@ function resolveFrontendDist() {
 }
 var frontendDist = resolveFrontendDist();
 logger.info({ frontendDist }, "Serving frontend from");
-app.use(import_express17.default.static(frontendDist));
+app.use(import_express18.default.static(frontendDist));
 app.get(/^(?!\/api).*/, (_req, res) => {
   res.sendFile(import_path.default.join(frontendDist, "index.html"));
 });

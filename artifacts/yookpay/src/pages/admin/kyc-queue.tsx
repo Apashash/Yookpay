@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearch } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -132,6 +133,11 @@ function SignatureButton({ userId }: { userId: number }) {
 export default function AdminKycQueue() {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const search = useSearch();
+  const requestedUserId = new URLSearchParams(search).get("userId");
+  const targetUserId = requestedUserId && /^\d+$/.test(requestedUserId) && Number(requestedUserId) > 0
+    ? Number(requestedUserId) : null;
+  const openedTarget = useRef<number | null>(null);
   const [filter, setFilter] = useState<"ALL" | "PENDING" | "VERIFIED" | "REJECTED">("PENDING");
   const [page, setPage] = useState(1);
   const [selected, setSelected]   = useState<Submission | null>(null);
@@ -139,9 +145,28 @@ export default function AdminKycQueue() {
   const [action, setAction] = useState<"kycVerify" | "kycReject" | "kybVerify" | "kybReject" | null>(null);
 
   const { data, isLoading } = useQuery<{ submissions: Submission[] }>({
-    queryKey: ["admin-kyc"],
-    queryFn: () => customFetch<{ submissions: Submission[] }>("/api/admin/kyc"),
+    queryKey: ["admin-kyc", targetUserId],
+    queryFn: () => customFetch<{ submissions: Submission[] }>(
+      targetUserId ? `/api/admin/kyc?userId=${targetUserId}` : "/api/admin/kyc",
+    ),
   });
+
+  useEffect(() => {
+    setFilter(targetUserId ? "ALL" : "PENDING");
+    setPage(1);
+    setSelected(null);
+    setAction(null);
+    openedTarget.current = null;
+  }, [targetUserId]);
+
+  useEffect(() => {
+    if (!targetUserId || openedTarget.current === targetUserId) return;
+    const submission = data?.submissions.find((item) => item.userId === targetUserId);
+    if (submission) {
+      setSelected(submission);
+      openedTarget.current = targetUserId;
+    }
+  }, [data, targetUserId]);
 
   const updateMutation = useMutation({
     mutationFn: (payload: { userId: number; kycStatus?: string; kybStatus?: string; adminNotes?: string }) =>
@@ -192,6 +217,19 @@ export default function AdminKycQueue() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">File KYC / KYB</h1>
         <p className="text-muted-foreground mt-1">Dossiers de vérification soumis par les utilisateurs.</p>
+        {targetUserId && (
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+            <span className="text-muted-foreground">
+              Dossier de {data?.submissions[0]?.userName ?? `l’utilisateur ${targetUserId}`}
+            </span>
+            <Link href={`/admin/users/${targetUserId}`} className="text-primary-ink underline underline-offset-4">
+              Retour au compte
+            </Link>
+            <Link href="/admin/kyc" className="text-primary-ink underline underline-offset-4">
+              Tous les dossiers
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Filters */}
@@ -209,7 +247,9 @@ export default function AdminKycQueue() {
         <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-lg" />)}</div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
-          {filter === "PENDING" ? "Aucun dossier en attente." : "Aucun dossier dans cette catégorie."}
+          {targetUserId && filter === "ALL"
+            ? "Aucun dossier KYC/KYB soumis pour cet utilisateur."
+            : filter === "PENDING" ? "Aucun dossier en attente." : "Aucun dossier dans cette catégorie."}
         </div>
       ) : (
         <div className="space-y-3">

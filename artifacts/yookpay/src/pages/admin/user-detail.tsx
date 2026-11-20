@@ -26,11 +26,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { DeleteUserDialog } from "@/components/admin/delete-user-dialog";
+import { WalletBalanceEditor } from "@/components/admin/wallet-balance-editor";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import {
   ArrowLeft, CheckCircle2, XCircle, Clock, ShieldCheck,
   Pencil, RotateCcw, Check, X, Star, Ban, Unlock, Wallet,
-  Save, Loader2, RefreshCw,
+  Save, Loader2, RefreshCw, FileText,
 } from "lucide-react";
 
 interface RateCell {
@@ -61,7 +63,7 @@ interface EffectiveRate {
 
 interface UserDetail {
   user: { id: number; email: string; name: string; phone: string | null; country: string | null; role: string; status: string; createdAt: string };
-  wallets: Array<{ id: number; currency: string; balance: string }>;
+  wallets: Array<{ id: number; currency: string; balance: string; country: string }>;
   effectiveRates: EffectiveRate[];
   fullFeeTable: Record<string, CountryFeeTable>;
   fees: Array<{ id: number; country: string; operator: string; transactionType: string; rate: string; minFee: number; maxFee: number | null }>;
@@ -186,76 +188,6 @@ function EditableCell({
           </Button>
         )}
       </div>
-    </div>
-  );
-}
-
-function WalletBalanceEditor({
-  wallet,
-  userId,
-  onSaved,
-}: {
-  wallet: { id: number; currency: string; balance: string };
-  userId: number;
-  onSaved: () => void;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(parseFloat(wallet.balance).toFixed(2));
-  const { toast } = useToast();
-
-  const mutation = useMutation({
-    mutationFn: () =>
-      customFetch(`/api/admin/users/${userId}/wallets/${wallet.currency}`, {
-        method: "PUT",
-        body: JSON.stringify({ balance: parseFloat(value), reason: "Ajustement admin" }),
-      }),
-    onSuccess: () => {
-      toast({ title: `Solde ${wallet.currency} mis à jour` });
-      setEditing(false);
-      onSaved();
-    },
-    onError: () => toast({ title: "Erreur de mise à jour", variant: "destructive" }),
-  });
-
-  if (editing) {
-    return (
-      <div className="flex items-center gap-1.5">
-        <div className="relative">
-          <Input
-            type="number"
-            min="0"
-            step="1"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            className="w-28 pr-8 text-sm h-8 font-mono"
-            autoFocus
-            onKeyDown={(e) => {
-              if (e.key === "Enter") mutation.mutate();
-              if (e.key === "Escape") { setEditing(false); setValue(parseFloat(wallet.balance).toFixed(2)); }
-            }}
-          />
-          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{wallet.currency}</span>
-        </div>
-        <Button size="icon" variant="ghost" className="h-8 w-8 text-green-600" onClick={() => mutation.mutate()} disabled={mutation.isPending}>
-          <Check className="h-3.5 w-3.5" />
-        </Button>
-        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditing(false); setValue(parseFloat(wallet.balance).toFixed(2)); }}>
-          <X className="h-3.5 w-3.5" />
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center justify-between">
-      <div>
-        <span className="text-xs font-mono text-muted-foreground">{wallet.currency}</span>
-        <span className="ml-2 font-semibold tabular-nums">{parseFloat(wallet.balance).toLocaleString("en-US", { minimumFractionDigits: wallet.currency === "USDT" ? 4 : 0, maximumFractionDigits: wallet.currency === "USDT" ? 4 : 0 })}</span>
-      </div>
-      <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-foreground"
-        onClick={() => { setValue(parseFloat(wallet.balance).toFixed(2)); setEditing(true); }}>
-        <Pencil className="h-3.5 w-3.5" />
-      </Button>
     </div>
   );
 }
@@ -426,7 +358,7 @@ function OperatorFeesSection({ userId }: { userId: number }) {
         )}
       </CardHeader>
       <CardContent className="p-0">
-        <Accordion type="multiple" defaultValue={["XAF", "XOF", "CDF"]} className="divide-y">
+        <Accordion type="multiple" defaultValue={[]} className="divide-y">
           {COUNTRY_GROUPS.map((group) => (
             <AccordionItem key={group.currency} value={group.currency} className="border-0">
               <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-muted/20 [&[data-state=open]]:bg-muted/30">
@@ -749,7 +681,7 @@ export default function AdminUserDetail() {
       {/* Wallets + Actions */}
       <div className="grid grid-cols-2 gap-4">
         {/* Wallets with editable balances */}
-        <Card>
+        <Card className="min-w-0">
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
               <Wallet className="h-4 w-4 text-muted-foreground" />
@@ -762,7 +694,7 @@ export default function AdminUserDetail() {
             ) : (
               <div className="space-y-2">
                 {wallets.map((w) => (
-                  <WalletBalanceEditor key={w.currency} wallet={w} userId={userId} onSaved={refresh} />
+                  <WalletBalanceEditor key={w.id} wallet={w} userId={userId} onSaved={refresh} />
                 ))}
               </div>
             )}
@@ -872,8 +804,19 @@ export default function AdminUserDetail() {
                     }
                   />
                 </div>
+                <Button asChild variant="outline" className="h-auto min-h-9 w-full gap-2 py-2">
+                  <Link href={`/admin/kyc?userId=${userId}`} data-testid="button-view-user-documents">
+                    <FileText className="h-4 w-4 shrink-0" />
+                    <span className="whitespace-normal">Voir les documents</span>
+                  </Link>
+                </Button>
               </div>
             </div>
+            {user.role === "USER" && (
+              <div className="border-t pt-4">
+                <DeleteUserDialog userId={userId} email={user.email} />
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

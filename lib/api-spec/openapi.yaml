@@ -21,6 +21,90 @@ tags:
   - name: dashboard
     description: Dashboard summary endpoints
 paths:
+  /admin/users/{id}:
+    delete:
+      operationId: deleteAdminUser
+      security:
+        - bearerAuth: []
+      summary: Permanently delete a user and associated data
+      description: Administrator only. Self-deletion and deletion of administrator accounts are forbidden. Pending transactions block deletion.
+      tags: [admin]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmEmail]
+              properties:
+                confirmEmail:
+                  type: string
+                  format: email
+      responses:
+        "200":
+          description: User and associated data permanently deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message]
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+        "400":
+          description: Invalid identifier or confirmation email
+        "401":
+          description: Authentication required
+        "403":
+          description: Administrator access required or protected account
+        "404":
+          description: User not found
+        "409":
+          description: User has a pending transaction
+        "500":
+          description: Deletion failed and was rolled back
+  /admin/kyc:
+    get:
+      operationId: getAdminKycSubmissions
+      security:
+        - bearerAuth: []
+      summary: List KYC and KYB submissions, optionally for one user
+      tags: [admin]
+      parameters:
+        - in: query
+          name: userId
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Submissions and document metadata, without file contents
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [submissions]
+                properties:
+                  submissions:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        "400":
+          description: Invalid user identifier
+        "401":
+          description: Authentication required
+        "403":
+          description: Administrator access required
   /healthz:
     get:
       operationId: healthCheck
