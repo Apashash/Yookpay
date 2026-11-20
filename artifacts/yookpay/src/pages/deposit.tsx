@@ -727,9 +727,6 @@ export default function Deposit() {
       {depositMode === "mobile" && <Card>
         <CardHeader>
           <CardTitle>Dépôt de fonds</CardTitle>
-          <CardDescription>
-            Alimentez votre portefeuille via Mobile Money. Les fonds seront crédités dans la devise correspondante.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -762,11 +759,11 @@ export default function Deposit() {
                     Destinataire (moi)
                   </button>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1.5">
-                  {feeBearer === "SENDER"
-                    ? "L'envoyeur paie les frais. Vous recevez le montant net."
-                    : "Vous payez les frais. L'envoyeur envoie le montant indiqué."}
-                </p>
+                {feeBearer === "RECIPIENT" && (
+                  <p className="text-xs text-muted-foreground mt-1.5">
+                    Vous payez les frais. L'envoyeur envoie le montant indiqué.
+                  </p>
+                )}
               </div>
 
               {/* Pays */}
@@ -778,8 +775,15 @@ export default function Deposit() {
                     <FormLabel>Pays</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger data-testid="select-country">
-                          <SelectValue placeholder="Sélectionner un pays" />
+                        <SelectTrigger data-testid="select-country" className="[&>span]:!line-clamp-none">
+                          <SelectValue placeholder="Sélectionner un pays" className="min-w-0">
+                            {selectedCountry && (
+                              <span>
+                                {selectedCountry.flag} {selectedCountry.name}{" "}
+                                <span className="text-xs text-muted-foreground">{selectedCountry.currency}</span>
+                              </span>
+                            )}
+                          </SelectValue>
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -833,16 +837,6 @@ export default function Deposit() {
                   <AlertTitle className="text-foreground">Paiement Wave</AlertTitle>
                   <AlertDescription className="text-muted-foreground text-sm mt-1">
                     Après validation, vous serez redirigé vers un lien de paiement Wave. Assurez-vous que l'application Wave est installée sur votre téléphone.
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {flow === "STANDARD" && operator && (
-                <Alert className="border-muted bg-muted/30">
-                  <Info className="h-4 w-4 text-muted-foreground" />
-                  <AlertTitle className="text-sm">Confirmation par SMS</AlertTitle>
-                  <AlertDescription className="text-muted-foreground text-sm mt-1">
-                    Après validation, vous recevrez une invitation SMS ou USSD de {OPERATOR_LABELS[operator] ?? operator} pour confirmer le paiement.
                   </AlertDescription>
                 </Alert>
               )}

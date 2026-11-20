@@ -527,8 +527,15 @@ export default function Withdraw() {
                     <FormLabel>Pays</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger data-testid="select-country">
-                          <SelectValue placeholder="Sélectionner un pays" />
+                        <SelectTrigger data-testid="select-country" className="[&>span]:!line-clamp-none">
+                          <SelectValue placeholder="Sélectionner un pays" className="min-w-0">
+                            {selectedCountry && (
+                              <span>
+                                {selectedCountry.flag} {selectedCountry.name}{" "}
+                                <span className="text-xs text-muted-foreground">{selectedCountry.currency}</span>
+                              </span>
+                            )}
+                          </SelectValue>
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
