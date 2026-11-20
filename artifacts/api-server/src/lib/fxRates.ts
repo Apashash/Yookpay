@@ -37,6 +37,20 @@ export async function convertCurrency(amount: number, from: string, to: string):
   return inUsd * toRate;
 }
 
+// Convert only when both currencies have a real or explicitly configured fallback rate.
+// Unlike convertCurrency, this avoids silently treating an unknown currency as 1:1.
+export async function convertCurrencyIfAvailable(amount: number, from: string, to: string): Promise<number | null> {
+  if (!Number.isFinite(amount)) return null;
+  if (from === to) return amount;
+
+  const rates = await fetchRates();
+  const fromRate = rates[from] ?? FALLBACK_RATES[from];
+  const toRate = rates[to] ?? FALLBACK_RATES[to];
+  if (!fromRate || !toRate || !Number.isFinite(fromRate) || !Number.isFinite(toRate)) return null;
+
+  return (amount / fromRate) * toRate;
+}
+
 // Get rate: 1 USD = N (currency)
 export async function getRateFromUsd(currency: string): Promise<number> {
   const rates = await fetchRates();

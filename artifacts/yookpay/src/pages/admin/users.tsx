@@ -21,6 +21,8 @@ interface AdminUser {
   status: string;
   createdAt: string;
   wallets: Array<{ currency: string; balance: string }>;
+  totalBalanceXaf: number | null;
+  totalBalanceXafEstimated: boolean;
   kycStatus: "NONE" | "PENDING" | "PARTIAL";
   effectiveRates: { DEPOSIT: number; WITHDRAWAL: number; TRANSFER: number };
   hasCustomFees: boolean;
@@ -44,10 +46,10 @@ function totalBalance(wallets: Array<{ currency: string; balance: string }>) {
   return wallets.filter((w) => parseFloat(w.balance) > 0);
 }
 
-const KYC_CONFIG: Record<string, { label: string; dot: string }> = {
-  PENDING: { label: "KYC en attente", dot: "bg-amber-400" },
-  PARTIAL:  { label: "KYC partiel",    dot: "bg-blue-400" },
-  NONE:     { label: "Non vérifié",    dot: "bg-gray-300" },
+const KYC_CONFIG: Record<string, { label: string; dot: string; tone: string }> = {
+  PENDING: { label: "KYC en attente", dot: "bg-amber-500", tone: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200" },
+  PARTIAL: { label: "KYC partiel", dot: "bg-blue-500", tone: "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900/70 dark:bg-blue-950/40 dark:text-blue-200" },
+  NONE: { label: "Non vérifié", dot: "bg-muted-foreground/50", tone: "border-border bg-muted/70 text-muted-foreground" },
 };
 
 function UserAvatar({ name, isAdmin }: { name: string; isAdmin: boolean }) {
@@ -89,11 +91,11 @@ export default function AdminUsers() {
   const customFeeCount = data?.users.filter((u) => u.hasCustomFees).length ?? 0;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="mx-auto max-w-5xl space-y-5 sm:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Utilisateurs</h1>
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Utilisateurs</h1>
           <p className="text-muted-foreground text-sm mt-0.5">
             {isLoading ? "Chargement…" : `${totalUsers} compte${totalUsers > 1 ? "s" : ""} enregistré${totalUsers > 1 ? "s" : ""}`}
           </p>
@@ -101,33 +103,43 @@ export default function AdminUsers() {
       </div>
 
       {/* Stats bar */}
-      {!isLoading && totalUsers > 0 && (
+      {isLoading ? (
+        <div className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Chargement des statistiques" aria-hidden="true">
+          {[0, 1, 2].map((item) => (
+            <div key={item} className="min-w-0 rounded-xl border bg-card p-2.5 sm:p-3">
+              <Skeleton className="mb-2 h-7 w-7 rounded-lg bg-muted-foreground/15 sm:h-9 sm:w-9" />
+              <Skeleton className="mb-1 h-3 w-12 max-w-full bg-muted-foreground/15" />
+              <Skeleton className="h-5 w-8 bg-muted-foreground/20" />
+            </div>
+          ))}
+        </div>
+      ) : totalUsers > 0 && (
         <div className="grid grid-cols-3 gap-3">
-          <div className="flex items-center gap-3 bg-card border rounded-xl p-3">
-            <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+          <div className="flex min-w-0 items-center gap-2 rounded-xl border bg-card p-2.5 sm:gap-3 sm:p-3">
+            <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 sm:flex">
               <Users className="h-4 w-4 text-primary" />
             </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Total</p>
-              <p className="text-lg font-bold leading-tight">{totalUsers}</p>
+            <div className="min-w-0">
+              <p className="truncate text-[10px] text-muted-foreground sm:text-xs">Total</p>
+              <p className="text-base font-bold leading-tight sm:text-lg">{totalUsers}</p>
             </div>
           </div>
-          <div className="flex items-center gap-3 bg-card border rounded-xl p-3">
-            <div className="h-9 w-9 rounded-lg bg-green-50 flex items-center justify-center flex-shrink-0">
-              <Wallet className="h-4 w-4 text-green-600" />
+          <div className="flex min-w-0 items-center gap-2 rounded-xl border bg-card p-2.5 sm:gap-3 sm:p-3">
+            <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-green-50 sm:flex">
+              <Wallet className="h-4 w-4 text-green-600 dark:text-green-300" />
             </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Avec solde</p>
-              <p className="text-lg font-bold leading-tight">{withBalanceCount}</p>
+            <div className="min-w-0">
+              <p className="truncate text-[10px] text-muted-foreground sm:text-xs">Avec solde</p>
+              <p className="text-base font-bold leading-tight sm:text-lg">{withBalanceCount}</p>
             </div>
           </div>
-          <div className="flex items-center gap-3 bg-card border rounded-xl p-3">
-            <div className="h-9 w-9 rounded-lg bg-amber-50 flex items-center justify-center flex-shrink-0">
-              <TrendingUp className="h-4 w-4 text-amber-600" />
+          <div className="flex min-w-0 items-center gap-2 rounded-xl border bg-card p-2.5 sm:gap-3 sm:p-3">
+            <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 sm:flex">
+              <TrendingUp className="h-4 w-4 text-amber-600 dark:text-amber-300" />
             </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Frais perso</p>
-              <p className="text-lg font-bold leading-tight">{customFeeCount}</p>
+            <div className="min-w-0">
+              <p className="truncate text-[10px] text-muted-foreground sm:text-xs">Frais perso</p>
+              <p className="text-base font-bold leading-tight sm:text-lg">{customFeeCount}</p>
             </div>
           </div>
         </div>
@@ -140,20 +152,22 @@ export default function AdminUsers() {
           placeholder="Rechercher par nom, email ou téléphone…"
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          className="pl-9 bg-card"
+          className="h-11 rounded-xl bg-card pl-9 text-sm sm:text-base"
         />
       </div>
 
       {/* List */}
       {isLoading ? (
-        <div className="space-y-2">
+        <div className="space-y-2.5" aria-label="Chargement des utilisateurs" aria-hidden="true">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="flex items-center gap-4 p-4 bg-card border rounded-xl">
-              <Skeleton className="h-11 w-11 rounded-full" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-3 w-56" />
+            <div key={i} className="flex items-center gap-3 rounded-xl border bg-card p-3.5 sm:gap-4 sm:p-4">
+              <Skeleton className="h-10 w-10 shrink-0 rounded-full bg-muted-foreground/15 sm:h-11 sm:w-11" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton className="h-4 w-40 max-w-[75%] bg-muted-foreground/20" />
+                <Skeleton className="h-3 w-56 max-w-[95%] bg-muted-foreground/15" />
+                <Skeleton className="h-2.5 w-32 max-w-[60%] bg-muted-foreground/10" />
               </div>
+              <Skeleton className="h-4 w-4 shrink-0 rounded-full bg-muted-foreground/15" />
             </div>
           ))}
         </div>
@@ -164,61 +178,60 @@ export default function AdminUsers() {
           {search && <p className="text-sm mt-1">Essayez un autre terme de recherche.</p>}
         </div>
       ) : (
-        <div className="bg-card border rounded-xl overflow-hidden divide-y">
+        <div className="space-y-2.5">
           {paginated.map((user) => {
             const kyc = KYC_CONFIG[user.kycStatus];
             const activeWallets = totalBalance(user.wallets);
             const countryName = getCountryName(user.country);
 
             return (
-              <Link key={user.id} href={`/admin/users/${user.id}`}>
-                <div className="flex items-center gap-4 px-4 py-3.5 hover:bg-muted/40 transition-colors cursor-pointer group">
+              <Link
+                key={user.id}
+                href={`/admin/users/${user.id}`}
+                className="group block min-w-0 rounded-2xl border border-card-border bg-card px-3.5 py-3.5 transition-colors hover:border-primary/45 hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4 sm:py-4"
+              >
+                <div className="flex min-w-0 items-start gap-3">
                   {/* Avatar */}
                   <UserAvatar name={user.name} isAdmin={user.role === "ADMIN"} />
 
                   {/* Main info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`font-semibold text-sm leading-tight ${user.status === "BANNED" ? "text-red-600" : ""}`}>{user.name}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <span className={`break-words text-[13px] font-semibold leading-tight sm:text-sm ${user.status === "BANNED" ? "text-red-600 dark:text-red-400" : ""}`}>{user.name}</span>
                       {user.role === "ADMIN" && (
                         <Badge variant="outline" className="text-[10px] h-4 px-1.5 text-primary-ink border-primary/30 bg-primary/15 font-medium">
                           Admin
                         </Badge>
                       )}
                       {user.status === "BANNED" && (
-                        <Badge variant="outline" className="text-[10px] h-4 px-1.5 text-red-700 border-red-200 bg-red-50 font-medium gap-0.5">
+                        <Badge variant="outline" className="text-[10px] h-4 px-1.5 text-red-700 border-red-200 bg-red-50 font-medium gap-0.5 dark:text-red-300 dark:border-red-900/70 dark:bg-red-950/40">
                           <Ban className="h-2.5 w-2.5" />Banni
                         </Badge>
                       )}
                       {user.hasCustomFees && (
-                        <Badge variant="outline" className="text-[10px] h-4 px-1.5 text-amber-700 border-amber-200 bg-amber-50 font-medium">
+                        <Badge variant="outline" className="text-[10px] h-4 px-1.5 text-amber-700 border-amber-200 bg-amber-50 font-medium dark:text-amber-200 dark:border-amber-900/70 dark:bg-amber-950/40">
                           Frais perso
                         </Badge>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground truncate mt-0.5">{user.email}</p>
-                    <div className="flex items-center gap-2 mt-1 flex-wrap">
-                      {/* KYC dot + label */}
-                      <div className="flex items-center gap-1">
-                        <span className={`h-1.5 w-1.5 rounded-full ${kyc.dot} flex-shrink-0`} />
-                        <span className="text-[10px] text-muted-foreground">{kyc.label}</span>
-                      </div>
+                    <p className="mt-0.5 truncate text-[11px] text-muted-foreground sm:text-xs">{user.email}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                      <span className={`inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-full border px-2 text-[10px] font-medium leading-none ${kyc.tone}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${kyc.dot}`} />
+                        {kyc.label}
+                      </span>
                       {countryName && (
-                        <>
-                          <span className="text-muted-foreground/30 text-[10px]">·</span>
-                          <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
-                            <span>{getCountryFlag(user.country)}</span>
-                            <span>{countryName}</span>
-                          </span>
-                        </>
+                        <span className="inline-flex min-w-0 items-center gap-1 text-[10px] leading-tight text-muted-foreground sm:text-[11px]">
+                          <span>{getCountryFlag(user.country)}</span>
+                          <span className="truncate">{countryName}</span>
+                        </span>
                       )}
-                      <span className="text-muted-foreground/30 text-[10px]">·</span>
-                      <span className="text-[10px] text-muted-foreground">{fmtDate(user.createdAt)}</span>
+                      <span className="text-[10px] leading-tight text-muted-foreground sm:text-[11px]">{fmtDate(user.createdAt)}</span>
                     </div>
                   </div>
 
                   {/* Wallets summary (right side) */}
-                  <div className="hidden sm:flex flex-col items-end gap-1 flex-shrink-0 text-right">
+                  <div className="hidden shrink-0 flex-col items-end gap-1 text-right sm:flex">
                     {activeWallets.length > 0 ? (
                       activeWallets.map((w) => (
                         <span key={w.currency} className="text-xs font-semibold tabular-nums text-foreground">
@@ -231,7 +244,22 @@ export default function AdminUsers() {
                   </div>
 
                   {/* Arrow */}
-                  <ChevronRight className="h-4 w-4 text-muted-foreground/50 group-hover:text-muted-foreground flex-shrink-0 transition-colors" />
+                  <ChevronRight className="mt-3 h-4 w-4 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-muted-foreground" />
+                </div>
+
+                <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-border/60 pt-2.5 pl-[52px] sm:hidden">
+                  {user.phone && <span className="min-w-0 truncate text-[10px] text-muted-foreground">{user.phone}</span>}
+                  <div className="flex min-w-0 items-center gap-1.5 text-right">
+                    <Wallet className="h-3 w-3 shrink-0 text-muted-foreground/75" />
+                    {user.totalBalanceXaf == null ? (
+                      <span className="text-[10px] text-muted-foreground">Taux indisponible</span>
+                    ) : (
+                      <span className="whitespace-nowrap text-[10px] font-semibold tabular-nums text-foreground">
+                        {user.totalBalanceXafEstimated && <span aria-hidden="true">≈ </span>}
+                        {Math.round(user.totalBalanceXaf).toLocaleString("fr-FR")} <span className="font-medium text-muted-foreground">FCFA</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
               </Link>
             );

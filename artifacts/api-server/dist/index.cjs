@@ -80390,6 +80390,15 @@ async function convertCurrency(amount, from, to) {
   const inUsd = amount / fromRate;
   return inUsd * toRate;
 }
+async function convertCurrencyIfAvailable(amount, from, to) {
+  if (!Number.isFinite(amount)) return null;
+  if (from === to) return amount;
+  const rates = await fetchRates();
+  const fromRate = rates[from] ?? FALLBACK_RATES[from];
+  const toRate = rates[to] ?? FALLBACK_RATES[to];
+  if (!fromRate || !toRate || !Number.isFinite(fromRate) || !Number.isFinite(toRate)) return null;
+  return amount / fromRate * toRate;
+}
 async function getRateFromUsd(currency) {
   const rates = await fetchRates();
   return rates[currency] ?? FALLBACK_RATES[currency] ?? 1;
@@ -83838,6 +83847,19 @@ router10.get("/users", async (req, res) => {
       if (!walletMap[w.userId]) walletMap[w.userId] = [];
       walletMap[w.userId].push(w);
     }
+    const currenciesWithBalance = [...new Set(wallets.filter((w) => Number(w.balance) !== 0).map((w) => w.currency.toUpperCase()))];
+    const configuredUsdtRates = currenciesWithBalance.includes("USDT") ? await getAllUsdtRates() : {};
+    const conversionRateToXaf = {};
+    for (const currency of currenciesWithBalance) {
+      if (currency === "XAF" || currency === "XOF") {
+        conversionRateToXaf[currency] = 1;
+      } else if (currency === "USDT") {
+        const configuredRate = Number(configuredUsdtRates.USDT_XAF) > 0 ? Number(configuredUsdtRates.USDT_XAF) : Number(configuredUsdtRates.USDT_XOF) > 0 ? Number(configuredUsdtRates.USDT_XOF) : null;
+        conversionRateToXaf[currency] = configuredRate ?? await convertCurrencyIfAvailable(1, currency, "XAF");
+      } else {
+        conversionRateToXaf[currency] = await convertCurrencyIfAvailable(1, currency, "XAF");
+      }
+    }
     const kycCounts = await db.select({ userId: kycDocumentsTable.userId, status: kycDocumentsTable.status, count: sql`count(*)` }).from(kycDocumentsTable).groupBy(kycDocumentsTable.userId, kycDocumentsTable.status);
     const kycMap = {};
     for (const k of kycCounts) {
@@ -83853,9 +83875,29 @@ router10.get("/users", async (req, res) => {
     res.json({
       users: users.map((u) => {
         const userFees = feeMap[u.id] ?? {};
+        const userWallets = walletMap[u.id] ?? [];
+        let totalBalanceXaf = 0;
+        for (const wallet of userWallets) {
+          const amount = Number(wallet.balance);
+          if (!Number.isFinite(amount)) {
+            totalBalanceXaf = null;
+            break;
+          }
+          if (amount === 0) continue;
+          const rate = conversionRateToXaf[wallet.currency.toUpperCase()];
+          if (rate == null) {
+            totalBalanceXaf = null;
+            break;
+          }
+          totalBalanceXaf += amount * rate;
+        }
         return {
           ...u,
-          wallets: walletMap[u.id] ?? [],
+          wallets: userWallets,
+          totalBalanceXaf,
+          totalBalanceXafEstimated: userWallets.some(
+            (wallet) => Number(wallet.balance) !== 0 && !["XAF", "XOF"].includes(wallet.currency.toUpperCase())
+          ),
           kycStatus: (kycMap[u.id]?.PENDING ?? 0) > 0 ? "PENDING" : (kycMap[u.id]?.VERIFIED ?? 0) > 0 ? "PARTIAL" : "NONE",
           effectiveRates: {
             DEPOSIT: userFees.DEPOSIT ?? DEFAULT_RATES.DEPOSIT,

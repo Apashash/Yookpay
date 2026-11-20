@@ -10,6 +10,7 @@ import { FEE_TABLE, CURRENCY_MAP, DEFAULT_MARGIN } from "../services/feeService"
 import { getServiceList, getPayItems } from "../lib/maviance";
 import { getDefaultMargin, invalidateMarginCache } from "../lib/marginCache";
 import { getAllUsdtRates, setUsdtRate, USDT_PAIRS, getEffectiveRate, getExchangeFeeRate } from "../lib/adminRates";
+import { convertCurrencyIfAvailable } from "../lib/fxRates";
 import { getOrCreateWallet } from "../lib/wallets";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
 import adminUserDeletionRouter from "./admin-user-deletion";
@@ -132,6 +133,28 @@ router.get("/users", async (req: AuthRequest, res) => {
       walletMap[w.userId].push(w);
     }
 
+    const currenciesWithBalance = [...new Set(wallets
+      .filter((w) => Number(w.balance) !== 0)
+      .map((w) => w.currency.toUpperCase()))];
+    const configuredUsdtRates = currenciesWithBalance.includes("USDT") ? await getAllUsdtRates() : {};
+    const conversionRateToXaf: Record<string, number | null> = {};
+
+    for (const currency of currenciesWithBalance) {
+      if (currency === "XAF" || currency === "XOF") {
+        // XAF and XOF are both CFA francs and have the same nominal value.
+        conversionRateToXaf[currency] = 1;
+      } else if (currency === "USDT") {
+        const configuredRate = Number(configuredUsdtRates.USDT_XAF) > 0
+          ? Number(configuredUsdtRates.USDT_XAF)
+          : Number(configuredUsdtRates.USDT_XOF) > 0
+            ? Number(configuredUsdtRates.USDT_XOF)
+            : null;
+        conversionRateToXaf[currency] = configuredRate ?? await convertCurrencyIfAvailable(1, currency, "XAF");
+      } else {
+        conversionRateToXaf[currency] = await convertCurrencyIfAvailable(1, currency, "XAF");
+      }
+    }
+
     const kycCounts = await db
       .select({ userId: kycDocumentsTable.userId, status: kycDocumentsTable.status, count: sql<number>`count(*)` })
       .from(kycDocumentsTable)
@@ -156,9 +179,30 @@ router.get("/users", async (req: AuthRequest, res) => {
     res.json({
       users: users.map((u) => {
         const userFees = feeMap[u.id] ?? {};
+        const userWallets = walletMap[u.id] ?? [];
+        let totalBalanceXaf: number | null = 0;
+        for (const wallet of userWallets) {
+          const amount = Number(wallet.balance);
+          if (!Number.isFinite(amount)) {
+            totalBalanceXaf = null;
+            break;
+          }
+          if (amount === 0) continue;
+          const rate = conversionRateToXaf[wallet.currency.toUpperCase()];
+          if (rate == null) {
+            totalBalanceXaf = null;
+            break;
+          }
+          totalBalanceXaf += amount * rate;
+        }
+
         return {
           ...u,
-          wallets: walletMap[u.id] ?? [],
+          wallets: userWallets,
+          totalBalanceXaf,
+          totalBalanceXafEstimated: userWallets.some((wallet) =>
+            Number(wallet.balance) !== 0 && !["XAF", "XOF"].includes(wallet.currency.toUpperCase()),
+          ),
           kycStatus:
             (kycMap[u.id]?.PENDING ?? 0) > 0 ? "PENDING" :
             (kycMap[u.id]?.VERIFIED ?? 0) > 0 ? "PARTIAL" :
