@@ -11,7 +11,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Info } from "lucide-react";
 
 interface FeeEntry {
   rate: number;
@@ -180,13 +179,6 @@ export default function Services() {
         </Accordion>
       )}
 
-      {/* Legend */}
-      <div className="flex items-start gap-2 p-3 bg-muted/30 rounded-lg text-xs text-muted-foreground">
-        <Info className="h-4 w-4 flex-shrink-0 mt-0.5" />
-        <span>
-          Les frais indiqués (frais fournisseur + marge YookPay) sont calculés sur le montant brut de la transaction.
-        </span>
-      </div>
     </div>
   );
 }
