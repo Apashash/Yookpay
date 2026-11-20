@@ -18,6 +18,7 @@ import {
   TrendingUp,
   Phone,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface SupportLinks {
   whatsapp_url: string;
@@ -67,43 +68,43 @@ const FEATURES = [
     icon: Smartphone,
     title: "Comptes Mobile Money",
     desc: "Gérez vos comptes Orange, MTN, Wave, Moov et Free depuis une seule plateforme.",
-    color: "text-cyan-400",
-    bg: "bg-cyan-400/10",
+    color: "text-primary",
+    bg: "bg-primary/10",
   },
   {
     icon: Globe,
     title: "Paiements multidevises",
     desc: "XAF, XOF, CDF et USDT. Convertissez instantanément entre devises africaines et crypto.",
-    color: "text-emerald-400",
-    bg: "bg-emerald-400/10",
+    color: "text-primary",
+    bg: "bg-primary/10",
   },
   {
     icon: Zap,
     title: "Suivi des transactions",
     desc: "Dépôts et retraits traités en moins de 5 minutes. Notifications en temps réel.",
-    color: "text-yellow-400",
-    bg: "bg-yellow-400/10",
+    color: "text-primary",
+    bg: "bg-primary/10",
   },
   {
     icon: Shield,
     title: "Sécurité et conformité",
     desc: "Vérification KYC, chiffrement de bout en bout, et conformité aux réglementations locales.",
-    color: "text-purple-400",
-    bg: "bg-purple-400/10",
+    color: "text-primary",
+    bg: "bg-primary/10",
   },
   {
     icon: RefreshCw,
     title: "Conversion de devises",
     desc: "Taux de change compétitifs mis à jour en temps réel. Convertissez USDT ↔ XOF/XAF/CDF facilement.",
-    color: "text-pink-400",
-    bg: "bg-pink-400/10",
+    color: "text-primary",
+    bg: "bg-primary/10",
   },
   {
     icon: Bitcoin,
     title: "Dépôts et retraits USDT",
     desc: "Déposez et retirez en USDT via TRC-20. Passerelle entre crypto et mobile money.",
-    color: "text-orange-400",
-    bg: "bg-orange-400/10",
+    color: "text-primary",
+    bg: "bg-primary/10",
   },
 ];
 
@@ -141,11 +142,12 @@ export default function Landing() {
             <Link href="/docs" className="hover:text-foreground transition-colors">API</Link>
           </nav>
           <div className="flex items-center gap-3">
+            <ThemeToggle />
             <Link href="/login">
               <Button variant="ghost" size="sm">Connexion</Button>
             </Link>
             <Link href="/register">
-              <Button size="sm" className="bg-cyan-500 hover:bg-cyan-400 text-black font-semibold">
+              <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
                 Créer un compte
               </Button>
             </Link>
@@ -157,13 +159,13 @@ export default function Landing() {
       <section className="relative overflow-hidden pt-20 pb-32 px-4">
         {/* background glow */}
         <div className="absolute inset-0 -z-10">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full bg-cyan-500/10 blur-3xl" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full bg-primary/10 blur-3xl" />
           <div className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-emerald-500/8 blur-3xl" />
         </div>
 
         <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-sm font-medium mb-8">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-8">
+            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
             Plateforme de paiement africaine
           </div>
 
@@ -182,7 +184,7 @@ export default function Landing() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/register">
-              <Button size="lg" className="bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-base px-8 h-12 gap-2">
+              <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base px-8 h-12 gap-2">
                 Ouvrir un compte gratuit
                 <ArrowRight className="w-4 h-4" />
               </Button>
@@ -200,7 +202,7 @@ export default function Landing() {
         <div className="max-w-4xl mx-auto mt-20 grid grid-cols-2 sm:grid-cols-4 gap-4">
           {STATS.map(({ value, label, icon: Icon }) => (
             <div key={label} className="rounded-2xl bg-card border border-border p-5 text-center">
-              <Icon className="w-5 h-5 text-cyan-400 mx-auto mb-2" />
+              <Icon className="w-5 h-5 text-primary mx-auto mb-2" />
               <div className="text-2xl font-extrabold text-foreground">{value}</div>
               <div className="text-xs text-muted-foreground mt-1">{label}</div>
             </div>
@@ -279,7 +281,7 @@ export default function Landing() {
           <div className="absolute inset-0 -z-10">
             <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-emerald-500/5" />
           </div>
-          <Users className="w-12 h-12 text-cyan-400 mx-auto mb-6" />
+          <Users className="w-12 h-12 text-primary mx-auto mb-6" />
           <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">
             Créez votre compte YookPay
           </h2>
@@ -287,7 +289,7 @@ export default function Landing() {
             L’inscription est gratuite. Utilisez votre compte pour envoyer et recevoir de l’argent via YookPay.
           </p>
           <Link href="/register">
-            <Button size="lg" className="bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-base px-10 h-12 gap-2">
+            <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base px-10 h-12 gap-2">
               Créer mon compte gratuitement
               <ArrowRight className="w-4 h-4" />
             </Button>

@@ -17,6 +17,7 @@ import { Link, useLocation } from "wouter";
 import { useEffect } from "react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { useToast } from "@/hooks/use-toast";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -74,6 +75,9 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center bg-background sm:px-6 lg:px-8">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center mb-6">
           <YookPayLogo size="lg" />

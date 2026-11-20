@@ -77,40 +77,40 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  --background: 0 0% 100%;
-  --foreground: 221 39% 11%;
-  --border: 217 33% 90%;
+  --background: 72 20% 98%;
+  --foreground: 80 18% 9%;
+  --border: 80 10% 88%;
   --card: 0 0% 100%;
-  --card-foreground: 221 39% 11%;
-  --card-border: 217 33% 90%;
-  --sidebar: 210 40% 98%;
-  --sidebar-foreground: 221 39% 11%;
-  --sidebar-border: 217 33% 90%;
-  --sidebar-primary: 251 91% 63%;
-  --sidebar-primary-foreground: 210 40% 98%;
-  --sidebar-accent: 217 33% 95%;
-  --sidebar-accent-foreground: 221 39% 11%;
-  --sidebar-ring: 251 91% 63%;
+  --card-foreground: 80 18% 9%;
+  --card-border: 80 10% 88%;
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 80 18% 9%;
+  --sidebar-border: 80 10% 88%;
+  --sidebar-primary: 76 86% 52%;
+  --sidebar-primary-foreground: 80 18% 9%;
+  --sidebar-accent: 76 65% 94%;
+  --sidebar-accent-foreground: 80 18% 9%;
+  --sidebar-ring: 76 86% 52%;
   --popover: 0 0% 100%;
-  --popover-foreground: 221 39% 11%;
-  --popover-border: 217 33% 90%;
-  --primary: 251 91% 63%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 217 33% 95%;
-  --secondary-foreground: 221 39% 11%;
-  --muted: 217 33% 95%;
-  --muted-foreground: 217 33% 40%;
-  --accent: 217 33% 95%;
-  --accent-foreground: 221 39% 11%;
+  --popover-foreground: 80 18% 9%;
+  --popover-border: 80 10% 88%;
+  --primary: 76 86% 52%;
+  --primary-foreground: 80 18% 9%;
+  --secondary: 76 22% 94%;
+  --secondary-foreground: 80 18% 9%;
+  --muted: 76 18% 95%;
+  --muted-foreground: 80 8% 42%;
+  --accent: 76 22% 94%;
+  --accent-foreground: 80 18% 9%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 210 40% 98%;
-  --input: 217 33% 90%;
-  --ring: 251 91% 63%;
-  --chart-1: 251 91% 63%;
-  --chart-2: 217 33% 25%;
-  --chart-3: 160 60% 45%;
-  --chart-4: 43 74% 66%;
-  --chart-5: 27 87% 67%;
+  --input: 80 10% 88%;
+  --ring: 76 86% 52%;
+  --chart-1: 76 86% 52%;
+  --chart-2: 142 42% 47%;
+  --chart-3: 47 90% 58%;
+  --chart-4: 80 18% 26%;
+  --chart-5: 27 87% 60%;
 
   --app-font-sans: 'Inter', sans-serif;
   --app-font-serif: Georgia, serif;
@@ -153,39 +153,39 @@
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  --background: 221 39% 11%;
-  --foreground: 210 40% 98%;
-  --border: 217 33% 20%;
-  --card: 221 35% 15%;
-  --card-foreground: 210 40% 98%;
-  --card-border: 217 33% 20%;
-  --sidebar: 221 39% 9%;
-  --sidebar-foreground: 210 40% 98%;
-  --sidebar-border: 217 33% 20%;
-  --sidebar-primary: 251 91% 63%;
-  --sidebar-primary-foreground: 210 40% 98%;
-  --sidebar-accent: 217 33% 20%;
-  --sidebar-accent-foreground: 210 40% 98%;
-  --sidebar-ring: 251 91% 63%;
-  --popover: 221 35% 15%;
-  --popover-foreground: 210 40% 98%;
-  --popover-border: 217 33% 20%;
-  --primary: 251 91% 63%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 217 33% 20%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 217 33% 25%;
-  --muted-foreground: 217 33% 70%;
-  --accent: 217 33% 20%;
-  --accent-foreground: 210 40% 98%;
+  --background: 80 18% 5%;
+  --foreground: 70 15% 96%;
+  --border: 80 8% 20%;
+  --card: 80 12% 10%;
+  --card-foreground: 70 15% 96%;
+  --card-border: 80 8% 20%;
+  --sidebar: 80 20% 4%;
+  --sidebar-foreground: 70 15% 96%;
+  --sidebar-border: 80 8% 20%;
+  --sidebar-primary: 76 88% 62%;
+  --sidebar-primary-foreground: 80 18% 8%;
+  --sidebar-accent: 80 10% 15%;
+  --sidebar-accent-foreground: 70 15% 96%;
+  --sidebar-ring: 76 88% 62%;
+  --popover: 80 12% 10%;
+  --popover-foreground: 70 15% 96%;
+  --popover-border: 80 8% 20%;
+  --primary: 76 88% 62%;
+  --primary-foreground: 80 18% 8%;
+  --secondary: 80 10% 15%;
+  --secondary-foreground: 70 15% 96%;
+  --muted: 80 10% 15%;
+  --muted-foreground: 75 8% 68%;
+  --accent: 80 10% 15%;
+  --accent-foreground: 70 15% 96%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 210 40% 98%;
-  --input: 217 33% 20%;
-  --ring: 251 91% 63%;
-  --chart-1: 251 91% 63%;
-  --chart-2: 217 33% 25%;
-  --chart-3: 160 60% 45%;
-  --chart-4: 43 74% 66%;
+  --input: 80 8% 20%;
+  --ring: 76 88% 62%;
+  --chart-1: 76 88% 62%;
+  --chart-2: 142 48% 58%;
+  --chart-3: 47 90% 64%;
+  --chart-4: 80 16% 78%;
   --chart-5: 27 87% 67%;
 }
 
@@ -197,6 +197,66 @@
   body {
     @apply font-sans antialiased bg-background text-foreground;
   }
+
+  svg.lucide {
+    flex-shrink: 0;
+    stroke-width: 1.8;
+  }
+}
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+/* The API guide previously forced a dark palette even when the rest of the
+   application was in light mode. Keep code samples dark, but theme the guide. */
+.api-docs {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+.api-docs [class*="text-indigo-"] {
+  color: hsl(var(--primary)) !important;
+}
+
+.api-docs [class*="bg-indigo-"] {
+  background-color: hsl(var(--primary) / 0.12) !important;
+}
+
+.api-docs [class*="border-indigo-"] {
+  border-color: hsl(var(--primary) / 0.32) !important;
+}
+
+html:not(.dark) .api-docs [class*="text-white"] {
+  color: hsl(var(--foreground)) !important;
+}
+
+html:not(.dark) .api-docs [class*="text-white/"] {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+html:not(.dark) .api-docs [class*="border-white"] {
+  border-color: hsl(var(--border)) !important;
+}
+
+html:not(.dark) .api-docs [class*="bg-white/"] {
+  background-color: hsl(var(--muted) / 0.7) !important;
+}
+
+html:not(.dark) .api-docs [class*="bg-black/"] {
+  background-color: hsl(var(--muted)) !important;
+}
+
+html:not(.dark) .api-docs .api-docs-code [class*="text-white"] {
+  color: rgb(255 255 255 / 0.8) !important;
+}
+
+html:not(.dark) .api-docs .api-docs-code [class*="text-white/"] {
+  color: rgb(255 255 255 / 0.8) !important;
 }
 
 /**

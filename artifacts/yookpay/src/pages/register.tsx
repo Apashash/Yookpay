@@ -27,6 +27,7 @@ import { useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 import { COUNTRIES, type CountryCode } from "@/lib/countries";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const registerSchema = z
   .object({
@@ -100,6 +101,9 @@ export default function Register() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center bg-background py-8 sm:px-6 lg:px-8">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
       {/* Header */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center mb-4">

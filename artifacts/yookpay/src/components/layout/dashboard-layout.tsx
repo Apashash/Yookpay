@@ -31,6 +31,7 @@ import { YookPayLogo } from "@/components/yookpay-logo";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/notification-bell";
 import { SupportFloat } from "@/components/support-float";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -242,6 +243,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <h1 className="hidden sm:block text-sm font-medium text-muted-foreground capitalize">
               {pageTitle}
             </h1>
+            <ThemeToggle />
             {user?.role === "ADMIN" && (
               <Button asChild variant={isAdminPanel ? "outline" : "default"} size="sm" className="ml-2">
                 <Link href={isAdminPanel ? "/dashboard" : "/admin"} data-testid="button-switch-panel">

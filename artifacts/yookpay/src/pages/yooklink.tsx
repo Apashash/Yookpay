@@ -112,7 +112,7 @@ export default function YookLink() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Link2 className="w-6 h-6 text-cyan-400" />
+            <Link2 className="w-6 h-6 text-primary" />
             YookLink
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
@@ -120,7 +120,7 @@ export default function YookLink() {
           </p>
         </div>
         <Button
-          className="bg-cyan-500 hover:bg-cyan-400 text-black font-semibold gap-2"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2"
           onClick={() => setShowCreate(true)}
         >
           <Plus className="w-4 h-4" />
@@ -144,7 +144,7 @@ export default function YookLink() {
               </p>
             </div>
             <Button
-              className="bg-cyan-500 hover:bg-cyan-400 text-black font-semibold gap-2 mt-2"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2 mt-2"
               onClick={() => setShowCreate(true)}
             >
               <Plus className="w-4 h-4" />
@@ -157,7 +157,7 @@ export default function YookLink() {
           {links.map((link) => (
             <Card
               key={link.id}
-              className="hover:border-cyan-500/40 transition-colors cursor-pointer"
+              className="hover:border-primary/50 transition-colors cursor-pointer"
               onClick={() => navigate(`/yooklink/${link.id}`)}
             >
               <CardContent className="p-4 space-y-3">
@@ -225,7 +225,7 @@ export default function YookLink() {
                 {/* Stats bar */}
                 <div className="flex items-center gap-4 pt-1 border-t border-border/50">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <MousePointerClick className="w-3.5 h-3.5 text-cyan-400" />
+                    <MousePointerClick className="w-3.5 h-3.5 text-primary" />
                     <span className="font-medium text-foreground">{link.clickCount.toLocaleString("fr-FR")}</span>
                     <span>clics</span>
                   </div>
@@ -406,7 +406,7 @@ export function LinkFormDialog({
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Link2 className="w-5 h-5 text-cyan-400" />
+            <Link2 className="w-5 h-5 text-primary" />
             {mode === "edit" ? "Modifier le lien YookLink" : "Créer un lien YookLink"}
           </DialogTitle>
           <DialogDescription>
@@ -451,7 +451,7 @@ export function LinkFormDialog({
             ) : (
               <button
                 onClick={() => fileRef.current?.click()}
-                className="w-28 h-28 rounded-lg border-2 border-dashed border-border hover:border-cyan-500/50 flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+                className="w-28 h-28 rounded-lg border-2 border-dashed border-border hover:border-primary/50 flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
               >
                 <Image className="w-6 h-6" />
                 <span className="text-xs">Ajouter</span>
@@ -474,7 +474,7 @@ export function LinkFormDialog({
                   onClick={() => setPriceType(value as "FREE" | "FIXED")}
                   className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium border transition-colors ${
                     priceType === value
-                      ? "bg-cyan-500/10 border-cyan-500 text-cyan-400"
+                      ? "bg-primary/10 border-primary text-primary"
                       : "border-border text-muted-foreground hover:border-muted-foreground"
                   }`}
                 >
@@ -525,7 +525,7 @@ export function LinkFormDialog({
                   onClick={() => toggleCountry(c.code)}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm border transition-colors text-left ${
                     selectedCountries.includes(c.code)
-                      ? "bg-cyan-500/10 border-cyan-500 text-foreground"
+                      ? "bg-primary/10 border-primary text-foreground"
                       : "border-border text-muted-foreground hover:border-muted-foreground"
                   }`}
                 >
@@ -535,7 +535,7 @@ export function LinkFormDialog({
               ))}
             </div>
             {selectedCountries.length > 0 && (
-              <p className="text-xs text-cyan-400">{selectedCountries.length} pays sélectionné(s)</p>
+              <p className="text-xs text-primary">{selectedCountries.length} pays sélectionné(s)</p>
             )}
           </div>
 
@@ -548,7 +548,7 @@ export function LinkFormDialog({
             <Button
               onClick={handleSubmit}
               disabled={loading}
-              className="flex-1 bg-cyan-500 hover:bg-cyan-400 text-black font-semibold"
+              className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
             >
               {loading ? (
                 <><Loader2 className="w-4 h-4 animate-spin mr-2" />{mode === "edit" ? "Sauvegarde..." : "Création..."}</>

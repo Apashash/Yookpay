@@ -83,7 +83,7 @@ export default function YookLinkDetail() {
 
   const statCards = [
     {
-      icon: <MousePointerClick className="w-5 h-5 text-cyan-400" />,
+      icon: <MousePointerClick className="w-5 h-5 text-primary" />,
       label: "Clics",
       value: (stats?.clickCount ?? link.clickCount).toLocaleString("fr-FR"),
       sub: "visites sur le lien",
@@ -214,7 +214,7 @@ export default function YookLinkDetail() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
-            <Globe className="w-4 h-4 text-cyan-400" />
+            <Globe className="w-4 h-4 text-primary" />
             Pays acceptés
           </CardTitle>
         </CardHeader>

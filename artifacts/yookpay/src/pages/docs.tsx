@@ -10,6 +10,7 @@ import {
   BookOpen, Lock, CircleDot, ArrowRight,
   Smartphone, Link2, Bell, ExternalLink, RefreshCw, Search,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 /* ═══════════════════════════════════════════════════════════
    PRIMITIVES
@@ -32,7 +33,7 @@ function CopyButton({ text, className = "" }: { text: string; className?: string
 
 function CodeBlock({ code, lang = "bash", title }: { code: string; lang?: string; title?: string }) {
   return (
-    <div className="rounded-lg bg-[#0d1117] border border-white/10 overflow-hidden text-[13px] font-mono">
+    <div className="api-docs-code rounded-lg bg-[#0d1117] border border-white/10 overflow-hidden text-[13px] font-mono">
       <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 bg-white/[0.03]">
         <div className="flex items-center gap-2">
           <div className="flex gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500/60" /><span className="w-2.5 h-2.5 rounded-full bg-yellow-500/60" /><span className="w-2.5 h-2.5 rounded-full bg-green-500/60" /></div>
@@ -657,10 +658,10 @@ export default function Docs() {
   const cdfCountries = COUNTRIES.filter(c => c.zone === "CDF");
 
   return (
-    <div className="min-h-screen bg-[#060b18] text-white font-sans">
+    <div className="api-docs min-h-screen bg-background text-foreground font-sans">
 
       {/* ── TOP NAV ── */}
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#060b18]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link href="/">
@@ -676,6 +677,7 @@ export default function Docs() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link href="/login"><Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs h-8">Connexion</Button></Link>
             <Link href="/register"><Button size="sm" className="bg-indigo-600 hover:bg-indigo-500 text-white h-8 text-xs px-3">Créer un compte</Button></Link>
           </div>

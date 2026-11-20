@@ -23,6 +23,7 @@ import {
   AlertTriangle, Copy, Check, Info, ExternalLink,
   Smartphone, CreditCard, Bitcoin, Search, ChevronDown,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -602,21 +603,24 @@ export default function Pay() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-10 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-4 h-14 flex items-center gap-3">
-          <Link2 className="w-4 h-4 text-cyan-400" />
+          <Link2 className="w-4 h-4 text-primary" />
           <YookPayLogo size="sm" />
-          {linkData.merchantFirstName && (
-            <span className="ml-auto max-w-[40%] truncate text-sm font-semibold text-foreground">
-              {linkData.merchantFirstName}
-            </span>
-          )}
+          <div className="ml-auto flex items-center gap-2">
+            {linkData.merchantFirstName && (
+              <span className="max-w-[40%] truncate text-sm font-semibold text-foreground">
+                {linkData.merchantFirstName}
+              </span>
+            )}
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
 
         {/* Product card */}
-        <div className="relative overflow-hidden rounded-2xl border border-cyan-100 bg-[linear-gradient(135deg,#d8f8f9_0%,#eefcfc_58%,#d9f2ff_100%)] p-5">
-          <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-10 h-40 w-40 rounded-full bg-sky-300/20 blur-sm" />
+        <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-primary/10 p-5">
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-10 h-40 w-40 rounded-full bg-primary/10 blur-sm" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-14 h-32 w-32 rounded-full bg-white/35" />
           <div className={`relative flex gap-4 ${linkData.photoData ? "" : "flex-col"}`}>
             {linkData.photoData && (
@@ -624,16 +628,16 @@ export default function Pay() {
                 className="w-20 h-20 rounded-xl object-cover border border-white/70 shadow-sm flex-shrink-0" />
             )}
             <div className="min-w-0">
-              <h1 className="font-bold text-lg leading-tight text-slate-950">{linkData.title}</h1>
+              <h1 className="font-bold text-lg leading-tight text-foreground">{linkData.title}</h1>
             </div>
           </div>
         </div>
 
         {linkData.description && (
-          <div className="relative overflow-hidden rounded-2xl border border-cyan-100 bg-[linear-gradient(135deg,#d8f8f9_0%,#eefcfc_58%,#d9f2ff_100%)] p-5">
-            <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-10 h-40 w-40 rounded-full bg-sky-300/20 blur-sm" />
+          <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-primary/10 p-5">
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-10 h-40 w-40 rounded-full bg-primary/10 blur-sm" />
             <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-14 h-32 w-32 rounded-full bg-white/35" />
-            <p className="relative text-sm text-slate-600 leading-relaxed">{linkData.description}</p>
+            <p className="relative text-sm text-muted-foreground leading-relaxed">{linkData.description}</p>
           </div>
         )}
 
@@ -779,7 +783,7 @@ export default function Pay() {
               )}
 
               <Button type="submit"
-                className="w-full bg-violet-600 hover:bg-violet-500 text-white font-bold"
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                 disabled={cardLoading || !country}>
                 {cardLoading ? (
                   <><Loader2 className="w-4 h-4 animate-spin mr-2" />Redirection...</>
@@ -881,7 +885,7 @@ export default function Pay() {
 
 
               <Button type="submit"
-                className="w-full bg-cyan-500 hover:bg-cyan-400 text-black font-bold"
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                 disabled={submitting || !country || !operator || !phone || !amount || (flow === "OTP" && country !== "CM" && !omOtp)}>
                 {submitting ? (
                   <><Loader2 className="w-4 h-4 animate-spin mr-2" />Traitement...</>
@@ -932,7 +936,7 @@ export default function Pay() {
                     </AlertDescription>
                   </Alert>
 
-                  <Button className="w-full bg-cyan-600 hover:bg-cyan-700 font-bold"
+                  <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                     onClick={handleCryptoSubmit}
                     disabled={cryptoLoading || !customerName.trim() || !email.trim()}>
                     {cryptoLoading ? (
