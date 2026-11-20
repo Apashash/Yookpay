@@ -889,8 +889,8 @@ router.post("/transactions/:id/refund-crypto", async (req: AuthRequest, res) => 
 
 // PUT /admin/users/:id/wallets/:currency — update a user's wallet balance
 router.put("/users/:id/wallets/:currency", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.id);
-  const currency = req.params.currency.toUpperCase();
+  const userId = Number(req.params.id);
+  const currency = String(req.params.currency).toUpperCase();
 
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
@@ -898,9 +898,13 @@ router.put("/users/:id/wallets/:currency", async (req: AuthRequest, res) => {
   }
 
   const schema = z.object({
-    balance: z.number().finite().min(0, "Le solde ne peut pas être négatif")
-      .max(Number.MAX_SAFE_INTEGER, "Le montant est trop élevé"),
+    balance: z.union([
+      z.string().regex(/^\d{1,16}(?:\.\d{1,2})?$/, "Montant invalide (maximum deux décimales)"),
+      z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER)
+        .transform((amount) => amount.toFixed(2)),
+    ]),
     walletId: z.number().int().positive().optional(),
+    operation: z.enum(["SET", "ADD", "SUBTRACT"]).default("SET"),
     reason: z.string().max(200).optional(),
   });
 
@@ -910,49 +914,80 @@ router.put("/users/:id/wallets/:currency", async (req: AuthRequest, res) => {
     return;
   }
 
+  const parseCents = (amount: string): bigint => {
+    const [whole, fraction = ""] = amount.split(".");
+    return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0") || "0");
+  };
+  const formatCents = (cents: bigint): string =>
+    `${cents / 100n}.${(cents % 100n).toString().padStart(2, "0")}`;
+  const maxBalanceCents = 999_999_999_999_999_999n;
+
   try {
-    const matchingWallets = await db
-      .select()
-      .from(walletsTable)
-      .where(and(
-        eq(walletsTable.userId, userId),
-        eq(walletsTable.currency, currency),
-        parse.data.walletId ? eq(walletsTable.id, parse.data.walletId) : undefined,
-      ))
-      .limit(2);
-    if (matchingWallets.length > 1) {
-      res.status(409).json({ error: "AmbiguousWallet", message: "Précisez le portefeuille à modifier." });
-      return;
-    }
-    const wallet = matchingWallets[0];
+    const { oldBalance, newBalance, updatedWalletId } = await db.transaction(async (tx) => {
+      const matchingWallets = await tx
+        .select()
+        .from(walletsTable)
+        .where(and(
+          eq(walletsTable.userId, userId),
+          eq(walletsTable.currency, currency),
+          parse.data.walletId ? eq(walletsTable.id, parse.data.walletId) : undefined,
+        ))
+        .limit(2)
+        .for("update");
+      if (matchingWallets.length > 1) {
+        throw Object.assign(new Error("Précisez le portefeuille à modifier."), { status: 409 });
+      }
+      const wallet = matchingWallets[0];
+      if (!wallet) {
+        throw Object.assign(new Error(`Aucun portefeuille ${currency} pour cet utilisateur`), { status: 404 });
+      }
 
-    if (!wallet) {
-      res.status(404).json({ error: "NotFound", message: `Aucun portefeuille ${currency} pour cet utilisateur` });
-      return;
-    }
+      const oldCents = parseCents(wallet.balance);
+      const inputCents = parseCents(parse.data.balance);
+      const nextCents = parse.data.operation === "ADD"
+        ? oldCents + inputCents
+        : parse.data.operation === "SUBTRACT"
+          ? oldCents - inputCents
+          : inputCents;
 
-    const oldBalance = wallet.balance;
-    const newBalance = parse.data.balance;
+      if (nextCents < 0n) {
+        throw Object.assign(new Error("La réduction dépasse le solde disponible."), { status: 400 });
+      }
+      if (nextCents > maxBalanceCents) {
+        throw Object.assign(new Error("Le solde final dépasse le montant maximal autorisé."), { status: 400 });
+      }
 
-    await db
-      .update(walletsTable)
-      .set({ balance: newBalance.toString(), updatedAt: new Date() })
-      .where(eq(walletsTable.id, wallet.id));
+      const newBalance = formatCents(nextCents);
+      await tx
+        .update(walletsTable)
+        .set({ balance: newBalance, updatedAt: new Date() })
+        .where(eq(walletsTable.id, wallet.id));
+      return { oldBalance: wallet.balance, newBalance, updatedWalletId: wallet.id };
+    });
 
     req.log.info(
-      { adminId: req.userId, targetUserId: userId, walletId: wallet.id, currency, oldBalance, newBalance, reason: parse.data.reason },
+      { adminId: req.userId, targetUserId: userId, walletId: updatedWalletId, currency, oldBalance, newBalance, operation: parse.data.operation, reason: parse.data.reason },
       "Admin wallet balance updated"
     );
 
     res.json({
       success: true,
-      walletId: wallet.id,
+      walletId: updatedWalletId,
       currency,
       oldBalance,
       newBalance,
-      message: `Solde ${currency} mis à jour : ${newBalance.toLocaleString("fr-FR")} ${currency}`,
+      operation: parse.data.operation,
+      message: `Solde ${currency} mis à jour : ${newBalance} ${currency}`,
     });
   } catch (err) {
+    const updateError = err as { status?: unknown; message?: unknown };
+    if (typeof updateError?.status === "number") {
+      res.status(updateError.status).json({
+        error: "BalanceUpdateError",
+        message: typeof updateError.message === "string" ? updateError.message : "Échec de la mise à jour du solde.",
+      });
+      return;
+    }
     req.log.error({ err }, "Admin update wallet error");
     res.status(500).json({ error: "InternalError", message: "Impossible de modifier le solde" });
   }

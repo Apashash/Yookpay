@@ -205,9 +205,14 @@ export default function Dashboard() {
           const label = walletLabels[wallet.currency] ?? (wallet.country ? `${wallet.country} · ${wallet.currency}` : wallet.currency);
           const featured = index === 0;
           return (
-            <div
+            <Link
               key={wallet.id}
-              className={`rounded-2xl border p-5 ${featured ? "bg-primary text-primary-foreground border-primary-border" : "bg-card text-card-foreground border-card-border"}`}
+              href={`/wallets/${wallet.id}`}
+              aria-label={`Voir les soldes ${wallet.country ? `${wallet.country} ${wallet.currency}` : wallet.currency}`}
+              className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+            <div
+              className={`rounded-2xl border p-5 transition-colors hover:border-primary/50 ${featured ? "bg-primary text-primary-foreground border-primary-border" : "bg-card text-card-foreground border-card-border"}`}
               data-testid={`wallet-card-${wallet.country ?? "global"}-${wallet.currency}-${wallet.id}`}
             >
               <IconTile icon={WalletIcon} tone={featured ? "inverse" : "neutral"} className="mb-4" />
@@ -246,6 +251,7 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
+            </Link>
           );
         })}
       </div>

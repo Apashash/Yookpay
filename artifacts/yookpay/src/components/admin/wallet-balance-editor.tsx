@@ -1,13 +1,26 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
-import { Pencil, Loader2 } from "lucide-react";
+import { Pencil, Loader2, Equal, Plus, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import {
+  amountToCents, applyBalanceOperation, centsToAmount, type BalanceOperation,
+} from "@/lib/balance-operation";
+
+function formatBalance(value: string, currency: string) {
+  const cents = amountToCents(value);
+  if (cents === null) return `${value} ${currency}`;
+  const [whole, fraction] = centsToAmount(cents).split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const minimumDecimals = currency === "USDT" ? 4 : 2;
+  const decimals = fraction.padEnd(minimumDecimals, "0");
+  return `${grouped}.${decimals} ${currency}`;
+}
 
 interface Wallet {
   id: number;
@@ -24,13 +37,19 @@ export function WalletBalanceEditor({
     : wallet.currency;
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(wallet.balance);
+  const [operation, setOperation] = useState<BalanceOperation>("SET");
   const { toast } = useToast();
   const qc = useQueryClient();
   const mutation = useMutation({
-    mutationFn: (balance: number) =>
+    mutationFn: (payload: { balance: string; operation: BalanceOperation }) =>
       customFetch(`/api/admin/users/${userId}/wallets/${wallet.currency}`, {
         method: "PUT",
-        body: JSON.stringify({ walletId: wallet.id, balance, reason: "Ajustement admin" }),
+        body: JSON.stringify({
+          walletId: wallet.id,
+          balance: payload.balance,
+          operation: payload.operation,
+          reason: "Ajustement admin",
+        }),
       }),
     onSuccess: () => {
       toast({ title: `Solde ${identity} mis à jour` });
@@ -40,9 +59,17 @@ export function WalletBalanceEditor({
       void qc.invalidateQueries({ queryKey: ["admin-stats"] });
     },
   });
-  const numericValue = Number(value);
-  const valid = value.trim() !== "" && Number.isFinite(numericValue) &&
-    numericValue >= 0 && numericValue <= Number.MAX_SAFE_INTEGER;
+  const resultBalance = applyBalanceOperation(wallet.balance, value, operation);
+  const valid = resultBalance !== null;
+  const operationOptions: Array<{
+    value: BalanceOperation;
+    label: string;
+    icon: typeof Equal;
+  }> = [
+    { value: "SET", label: "Remplacer", icon: Equal },
+    { value: "ADD", label: "Ajouter", icon: Plus },
+    { value: "SUBTRACT", label: "Réduire", icon: Minus },
+  ];
   const error = mutation.error as { data?: { message?: string }; message?: string } | null;
   const [integer, fraction = ""] = wallet.balance.split(".");
   const groupedInteger = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -65,7 +92,12 @@ export function WalletBalanceEditor({
           className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
           aria-label={`Modifier le solde ${identity}`}
           data-testid={`button-edit-wallet-${wallet.id}`}
-          onClick={() => { setValue(wallet.balance); mutation.reset(); setOpen(true); }}>
+          onClick={() => {
+            setValue(wallet.balance);
+            setOperation("SET");
+            mutation.reset();
+            setOpen(true);
+          }}>
           <Pencil className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -75,7 +107,9 @@ export function WalletBalanceEditor({
         <DialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-2xl max-h-[85dvh] overflow-y-auto">
           <form className="min-w-0 space-y-5" onSubmit={(event) => {
             event.preventDefault();
-            if (valid && !mutation.isPending) mutation.mutate(numericValue);
+            if (resultBalance && !mutation.isPending) {
+              mutation.mutate({ balance: value, operation });
+            }
           }}>
             <DialogHeader>
               <DialogTitle>Modifier le solde</DialogTitle>
@@ -90,15 +124,50 @@ export function WalletBalanceEditor({
               </p>
             </div>
             <div className="space-y-2">
+              <p className="text-sm font-medium">Action sur le solde</p>
+              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Action sur le solde">
+                {operationOptions.map(({ value: nextOperation, label, icon: Icon }) => (
+                  <Button
+                    key={nextOperation}
+                    type="button"
+                    size="sm"
+                    variant={operation === nextOperation ? "default" : "outline"}
+                    className="h-auto min-h-14 min-w-0 flex-col gap-1 whitespace-normal px-1.5 py-2 text-[11px] leading-tight"
+                    aria-pressed={operation === nextOperation}
+                    data-testid={`button-wallet-operation-${nextOperation.toLowerCase()}`}
+                    disabled={mutation.isPending}
+                    onClick={() => {
+                      setOperation(nextOperation);
+                      setValue(nextOperation === "SET" ? wallet.balance : "0.00");
+                      mutation.reset();
+                    }}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{label}</span>
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
               <label htmlFor={`wallet-balance-${wallet.id}`} className="text-sm font-medium">
-                Nouveau solde ({wallet.currency})
+                {operation === "SET" ? "Nouveau solde" : operation === "ADD" ? "Montant à ajouter" : "Montant à réduire"} ({wallet.currency})
               </label>
               <Input id={`wallet-balance-${wallet.id}`} type="number" inputMode="decimal"
-                min="0" max={Number.MAX_SAFE_INTEGER} step="0.01" required
+                min="0" max="9999999999999999.99" step="0.01" required
                 className="w-full min-w-0 font-mono" value={value}
                 disabled={mutation.isPending} autoFocus
                 data-testid="input-wallet-balance"
                 onChange={(event) => setValue(event.target.value)} />
+            </div>
+            <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-muted/30 p-3">
+              <span className="text-sm text-muted-foreground">Solde après l’opération</span>
+              <span className={`max-w-[60%] break-all text-right font-semibold tabular-nums ${valid ? "text-foreground" : "text-destructive"}`}>
+                {resultBalance
+                  ? formatBalance(resultBalance, wallet.currency)
+                  : operation === "SUBTRACT" && value.trim() !== ""
+                    ? "Le montant dépasse le solde disponible"
+                    : "Montant invalide ou trop élevé"}
+              </span>
             </div>
             {mutation.isError && (
               <p role="alert" className="text-sm text-destructive">

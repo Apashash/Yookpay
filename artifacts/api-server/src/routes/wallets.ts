@@ -19,6 +19,7 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
         userId: w.userId,
         currency: w.currency,
         balance: parseFloat(w.balance),
+        lockedBalance: parseFloat(w.lockedBalance ?? "0"),
         country: w.country,
         updatedAt: w.updatedAt,
       }))

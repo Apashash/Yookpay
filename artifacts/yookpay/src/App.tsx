@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
 import Dashboard from "@/pages/dashboard";
+import WalletDetail from "@/pages/wallet-detail";
 import Deposit from "@/pages/deposit";
 import Withdraw from "@/pages/withdraw";
 import Transfer from "@/pages/transfer";
@@ -85,6 +86,7 @@ function Router() {
       
       {/* Protected Routes */}
       <Route path="/dashboard" component={() => <ProtectedRoute component={Dashboard} />} />
+      <Route path="/wallets/:id" component={() => <ProtectedRoute component={WalletDetail} />} />
       <Route path="/deposit" component={() => <ProtectedRoute component={Deposit} />} />
       <Route path="/withdraw" component={() => <ProtectedRoute component={Withdraw} />} />
       <Route path="/transfer" component={() => <ProtectedRoute component={Transfer} />} />
