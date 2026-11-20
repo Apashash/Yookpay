@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/notification-bell";
 import { SupportFloat } from "@/components/support-float";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { recordLogoTap, type LogoTapState } from "@/lib/logo-taps";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -43,7 +44,8 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { user, logout } = useAuth();
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
+  const logoTaps = useRef<LogoTapState | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isAdminPanel = user?.role === "ADMIN" &&
     (location === "/admin" || location.startsWith("/admin/"));
@@ -71,7 +73,21 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   // Close sidebar on route change
   useEffect(() => {
     setSidebarOpen(false);
+    logoTaps.current = null;
   }, [location]);
+
+  useEffect(() => {
+    logoTaps.current = null;
+  }, [user?.id, user?.role]);
+
+  const handleLogoClick = () => {
+    logoTaps.current = recordLogoTap(logoTaps.current, user?.role, performance.now());
+    if (logoTaps.current.openPanel) {
+      logoTaps.current = null;
+      setSidebarOpen(false);
+      navigate("/admin");
+    }
+  };
 
   // Close sidebar on Escape key
   useEffect(() => {
@@ -138,7 +154,18 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       >
         {/* Sidebar header with logo + bell + close button */}
         <div className="h-16 flex items-center justify-between px-5 flex-shrink-0">
-          <YookPayLogo size="md" />
+          {user?.role === "ADMIN" ? (
+            <button
+              type="button"
+              onClick={handleLogoClick}
+              aria-label="YookPay"
+              className="rounded-xl select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <YookPayLogo size="md" />
+            </button>
+          ) : (
+            <YookPayLogo size="md" />
+          )}
           <div className="flex items-center gap-1">
             <NotificationBell />
             <button
@@ -177,13 +204,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             );
           })}
 
-          {/* Switch spaces without mixing their navigation menus. */}
-          {user?.role === "ADMIN" && (
+          {isAdminPanel && (
             <div className="pt-4 mt-4 border-t border-border">
               <Button asChild variant="outline" className="w-full justify-start">
-                <Link href={isAdminPanel ? "/dashboard" : "/admin"}>
-                  {isAdminPanel ? <LayoutDashboard className="h-4 w-4 mr-2" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
-                  {isAdminPanel ? "Espace utilisateur" : "Administration"}
+                <Link href="/dashboard">
+                  <LayoutDashboard className="h-4 w-4 mr-2" />
+                  Espace utilisateur
                 </Link>
               </Button>
             </div>
