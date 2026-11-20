@@ -201,9 +201,8 @@ export default function Dashboard() {
 
       {/* ── Wallet Balance Cards ── */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {sortedWallets.map((wallet, index) => {
+        {sortedWallets.map((wallet) => {
           const label = walletLabels[wallet.currency] ?? (wallet.country ? `${wallet.country} · ${wallet.currency}` : wallet.currency);
-          const featured = index === 0;
           return (
             <Link
               key={wallet.id}
@@ -212,17 +211,17 @@ export default function Dashboard() {
               className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
             <div
-              className={`rounded-2xl border p-5 transition-colors hover:border-primary/50 ${featured ? "bg-primary text-primary-foreground border-primary-border" : "bg-card text-card-foreground border-card-border"}`}
+              className="rounded-2xl border border-primary-border bg-primary p-5 text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
               data-testid={`wallet-card-${wallet.country ?? "global"}-${wallet.currency}-${wallet.id}`}
             >
-              <IconTile icon={WalletIcon} tone={featured ? "inverse" : "neutral"} className="mb-4" />
+              <IconTile icon={WalletIcon} tone="inverse" className="mb-4" />
               <div className="flex items-center justify-between mb-5">
-                <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${featured ? "bg-foreground text-background" : "bg-muted text-foreground"}`}>
+                <span className="rounded-full bg-foreground px-2.5 py-1 text-xs font-medium text-background">
                   {wallet.country ? `${wallet.country} · ${wallet.currency}` : wallet.currency}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span className={`text-xs ${featured ? "text-primary-foreground/70" : "text-muted-foreground"}`}>Actif</span>
+                  <span className="text-xs text-primary-foreground/70">Actif</span>
                 </div>
               </div>
               <div
@@ -231,7 +230,7 @@ export default function Dashboard() {
               >
                 {formatCurrency(wallet.balance, wallet.currency)}
               </div>
-              <p className={`text-xs mt-1 ${featured ? "text-primary-foreground/70" : "text-muted-foreground"}`}>{label}</p>
+              <p className="mt-1 text-xs text-primary-foreground/70">{label}</p>
 
               {wallet.currency === "USDT" && (wallet as any).lockedBalance > 0 ? (
                 <div className="mt-3 space-y-1 text-xs">
@@ -245,7 +244,7 @@ export default function Dashboard() {
                   </div>
                 </div>
               ) : (
-                <div className={`mt-4 flex items-center gap-1 text-xs ${featured ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
+                <div className="mt-4 flex items-center gap-1 text-xs text-primary-foreground/70">
                   <TrendingUp className="w-3.5 h-3.5" />
                   <span>Solde disponible</span>
                 </div>
