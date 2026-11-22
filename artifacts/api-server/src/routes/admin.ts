@@ -2251,6 +2251,7 @@ router.get("/env-check", (req: AuthRequest, res) => {
     { name: "PIXPAY_IPN_BASE_URL",    value: process.env.PIXPAY_IPN_BASE_URL,    required: false },
     { name: "IZIPAY_API_KEY",         value: process.env.IZIPAY_API_KEY,         required: false },
     { name: "IZIPAY_API_KEY_SANDBOX", value: process.env.IZIPAY_API_KEY_SANDBOX, required: false },
+    { name: "IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT", value: process.env.IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT, required: false },
     { name: "IZIPAY_WEBHOOK_SECRET",  value: process.env.IZIPAY_WEBHOOK_SECRET,  required: false },
     { name: "IZIPAY_API_BASE_URL",    value: process.env.IZIPAY_API_BASE_URL,    required: false },
     { name: "APP_URL",                value: process.env.APP_URL,                required: false },
@@ -2278,9 +2279,12 @@ router.get("/env-check", (req: AuthRequest, res) => {
     ? "https://s3pv2cm.smobilpay.com/v2"
     : "https://s3p.smobilpay.staging.maviance.info/v2";
   const productionIziPayKey = process.env.IZIPAY_API_KEY?.trim() ?? "";
+  const allowLiveInDevelopment = process.env.NODE_ENV !== "production"
+    && process.env.IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT === "true";
   const izipayApiKey = process.env.NODE_ENV === "production"
     ? productionIziPayKey
-    : process.env.IZIPAY_API_KEY_SANDBOX?.trim() || (productionIziPayKey.startsWith("sk_test_") ? productionIziPayKey : "");
+    : process.env.IZIPAY_API_KEY_SANDBOX?.trim()
+      || (productionIziPayKey.startsWith("sk_test_") ? productionIziPayKey : allowLiveInDevelopment ? productionIziPayKey : "");
   const izipayReady = /^sk_(live|test)_[a-f0-9]{64}$/i.test(izipayApiKey);
   const izipayMode = izipayReady ? (izipayApiKey.startsWith("sk_test_") ? "sandbox" : "production") : "non configuré";
 
@@ -2294,6 +2298,7 @@ router.get("/env-check", (req: AuthRequest, res) => {
       izichange: {
         ready: izipayReady,
         apiKeySet: Boolean(izipayApiKey),
+        liveKeyEnabledInDevelopment: allowLiveInDevelopment && izipayApiKey.startsWith("sk_live_"),
         webhookSecretSet: Boolean(process.env.IZIPAY_WEBHOOK_SECRET?.trim()),
         apiBaseUrl: process.env.IZIPAY_API_BASE_URL ?? (izipayMode === "sandbox"
           ? "https://api.sandbox-pay.izichange.com"

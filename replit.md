@@ -92,7 +92,8 @@ vite.config.ts    ← Vite config → dist/public/
 - `PIXPAY_API_KEY_XAF` — PixPay API key for XAF
 - `PIXPAY_API_KEY_XOF` — PixPay API key for XOF
 - `IZIPAY_API_KEY` — IziChangePay API key (`sk_test_` or `sk_live_`)
-- `IZIPAY_API_KEY_SANDBOX` — optional sandbox key for non-production environments; live keys are blocked there
+- `IZIPAY_API_KEY_SANDBOX` — optional sandbox key for non-production environments
+- `IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT` — set to `true` only when explicitly authorizing real IziChange operations from the development preview
 - `IZIPAY_WEBHOOK_SECRET` — HMAC secret for IziChangePay webhooks
 - `IZIPAY_API_BASE_URL` — optional IziChangePay API URL override
 - `APP_URL` — Public URL for IPN callbacks

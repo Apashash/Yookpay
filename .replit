@@ -82,6 +82,7 @@ PIXPAY_IPN_BASE_URL = "https://b.o.p.ashtechpay.top"
 PAWAPAY_ENV = "production"
 
 [userenv.development]
+IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT = "true"
 
 [[ports]]
 localPort = 5000

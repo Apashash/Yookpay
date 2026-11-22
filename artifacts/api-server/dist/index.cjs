@@ -80259,10 +80259,12 @@ var IziPayApiError = class extends Error {
 function getApiKey() {
   const productionKey = process.env.IZIPAY_API_KEY?.trim() ?? "";
   const testKey = process.env.IZIPAY_API_KEY_SANDBOX?.trim() || (productionKey.startsWith("sk_test_") ? productionKey : "");
-  const key = process.env.NODE_ENV === "production" ? productionKey : testKey;
+  const isProduction2 = process.env.NODE_ENV === "production";
+  const allowLiveInDevelopment = !isProduction2 && process.env.IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT === "true";
+  const key = isProduction2 ? productionKey : testKey || (allowLiveInDevelopment ? productionKey : "");
   if (!key) {
     throw new IziPayApiError(
-      process.env.NODE_ENV === "production" ? "IZIPAY_API_KEY n\u2019est pas configur\xE9e." : "Aucune cl\xE9 IziChange sandbox n\u2019est configur\xE9e pour cet environnement.",
+      isProduction2 ? "IZIPAY_API_KEY n\u2019est pas configur\xE9e." : "Aucune cl\xE9 IziChange sandbox n\u2019est configur\xE9e pour cet environnement.",
       503,
       "CONFIGURATION_ERROR"
     );
@@ -80270,7 +80272,7 @@ function getApiKey() {
   if (!/^sk_(live|test)_[a-f0-9]{64}$/i.test(key)) {
     throw new IziPayApiError("IZIPAY_API_KEY a un format invalide.", 503, "CONFIGURATION_ERROR");
   }
-  if (process.env.NODE_ENV !== "production" && key.startsWith("sk_live_")) {
+  if (!isProduction2 && key.startsWith("sk_live_") && !allowLiveInDevelopment) {
     throw new IziPayApiError("Une cl\xE9 IziChange de production est bloqu\xE9e hors de l\u2019environnement production.", 503, "CONFIGURATION_ERROR");
   }
   return key;
@@ -86120,6 +86122,7 @@ router10.get("/env-check", (req, res) => {
     { name: "PIXPAY_IPN_BASE_URL", value: process.env.PIXPAY_IPN_BASE_URL, required: false },
     { name: "IZIPAY_API_KEY", value: process.env.IZIPAY_API_KEY, required: false },
     { name: "IZIPAY_API_KEY_SANDBOX", value: process.env.IZIPAY_API_KEY_SANDBOX, required: false },
+    { name: "IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT", value: process.env.IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT, required: false },
     { name: "IZIPAY_WEBHOOK_SECRET", value: process.env.IZIPAY_WEBHOOK_SECRET, required: false },
     { name: "IZIPAY_API_BASE_URL", value: process.env.IZIPAY_API_BASE_URL, required: false },
     { name: "APP_URL", value: process.env.APP_URL, required: false },
@@ -86141,7 +86144,8 @@ router10.get("/env-check", (req, res) => {
   );
   const mavianceBaseUrl = process.env.MAVIANCE_ENV === "production" ? "https://s3pv2cm.smobilpay.com/v2" : "https://s3p.smobilpay.staging.maviance.info/v2";
   const productionIziPayKey = process.env.IZIPAY_API_KEY?.trim() ?? "";
-  const izipayApiKey = process.env.NODE_ENV === "production" ? productionIziPayKey : process.env.IZIPAY_API_KEY_SANDBOX?.trim() || (productionIziPayKey.startsWith("sk_test_") ? productionIziPayKey : "");
+  const allowLiveInDevelopment = process.env.NODE_ENV !== "production" && process.env.IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT === "true";
+  const izipayApiKey = process.env.NODE_ENV === "production" ? productionIziPayKey : process.env.IZIPAY_API_KEY_SANDBOX?.trim() || (productionIziPayKey.startsWith("sk_test_") ? productionIziPayKey : allowLiveInDevelopment ? productionIziPayKey : "");
   const izipayReady = /^sk_(live|test)_[a-f0-9]{64}$/i.test(izipayApiKey);
   const izipayMode = izipayReady ? izipayApiKey.startsWith("sk_test_") ? "sandbox" : "production" : "non configur\xE9";
   res.json({
@@ -86154,6 +86158,7 @@ router10.get("/env-check", (req, res) => {
       izichange: {
         ready: izipayReady,
         apiKeySet: Boolean(izipayApiKey),
+        liveKeyEnabledInDevelopment: allowLiveInDevelopment && izipayApiKey.startsWith("sk_live_"),
         webhookSecretSet: Boolean(process.env.IZIPAY_WEBHOOK_SECRET?.trim()),
         apiBaseUrl: process.env.IZIPAY_API_BASE_URL ?? (izipayMode === "sandbox" ? "https://api.sandbox-pay.izichange.com" : "https://api.pay.izichange.com"),
         webhookPath: "/api/izipay/webhook"
@@ -88565,10 +88570,12 @@ async function startServer() {
   logger.info(`[ENV CHECK] PAWAPAY_ENV = ${process.env["PAWAPAY_ENV"] ?? "sandbox (default)"}`);
   logger.info(`[ENV CHECK] PAWAPAY_API_TOKEN = ${process.env["PAWAPAY_API_TOKEN"] ? "SET \u2713" : "NOT SET \u2717"}`);
   const productionKey = process.env["IZIPAY_API_KEY"]?.trim() ?? "";
-  const iziPayKey = process.env.NODE_ENV === "production" ? productionKey : process.env["IZIPAY_API_KEY_SANDBOX"]?.trim() || (productionKey.startsWith("sk_test_") ? productionKey : "");
+  const allowLiveInDevelopment = process.env.NODE_ENV !== "production" && process.env["IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT"] === "true";
+  const iziPayKey = process.env.NODE_ENV === "production" ? productionKey : process.env["IZIPAY_API_KEY_SANDBOX"]?.trim() || (productionKey.startsWith("sk_test_") ? productionKey : allowLiveInDevelopment ? productionKey : "");
   const iziPayMode = iziPayKey.startsWith("sk_test_") ? "sandbox" : iziPayKey.startsWith("sk_live_") ? "production" : "not configured";
   const liveKeyBlocked = process.env.NODE_ENV !== "production" && productionKey.startsWith("sk_live_");
-  logger.info(`[ENV CHECK] IZIPAY_API_KEY = ${iziPayMode === "not configured" ? liveKeyBlocked ? "SANDBOX KEY REQUIRED \u2014 production key is blocked here" : "NOT SET \u2717" : `SET \u2713 (${iziPayMode})`}`);
+  const modeLabel = allowLiveInDevelopment && iziPayMode === "production" ? "production enabled in development" : iziPayMode;
+  logger.info(`[ENV CHECK] IZIPAY_API_KEY = ${iziPayMode === "not configured" ? liveKeyBlocked ? "SANDBOX KEY REQUIRED \u2014 production key is blocked here" : "NOT SET \u2717" : `SET \u2713 (${modeLabel})`}`);
   logger.info(`[ENV CHECK] IZIPAY_WEBHOOK_SECRET = ${process.env["IZIPAY_WEBHOOK_SECRET"]?.trim() ? "SET \u2713" : "NOT SET \u2717"}`);
   const dbUrl = process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
   if (process.env.YOOKPAY_LOCAL_DB_SOCKET) {

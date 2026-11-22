@@ -56,12 +56,18 @@ async function startServer(): Promise<void> {
   logger.info(`[ENV CHECK] PAWAPAY_ENV = ${process.env["PAWAPAY_ENV"] ?? "sandbox (default)"}`);
   logger.info(`[ENV CHECK] PAWAPAY_API_TOKEN = ${process.env["PAWAPAY_API_TOKEN"] ? "SET ✓" : "NOT SET ✗"}`);
   const productionKey = process.env["IZIPAY_API_KEY"]?.trim() ?? "";
+  const allowLiveInDevelopment = process.env.NODE_ENV !== "production"
+    && process.env["IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT"] === "true";
   const iziPayKey = process.env.NODE_ENV === "production"
     ? productionKey
-    : process.env["IZIPAY_API_KEY_SANDBOX"]?.trim() || (productionKey.startsWith("sk_test_") ? productionKey : "");
+    : process.env["IZIPAY_API_KEY_SANDBOX"]?.trim()
+      || (productionKey.startsWith("sk_test_") ? productionKey : allowLiveInDevelopment ? productionKey : "");
   const iziPayMode = iziPayKey.startsWith("sk_test_") ? "sandbox" : iziPayKey.startsWith("sk_live_") ? "production" : "not configured";
   const liveKeyBlocked = process.env.NODE_ENV !== "production" && productionKey.startsWith("sk_live_");
-  logger.info(`[ENV CHECK] IZIPAY_API_KEY = ${iziPayMode === "not configured" ? (liveKeyBlocked ? "SANDBOX KEY REQUIRED — production key is blocked here" : "NOT SET ✗") : `SET ✓ (${iziPayMode})`}`);
+  const modeLabel = allowLiveInDevelopment && iziPayMode === "production"
+    ? "production enabled in development"
+    : iziPayMode;
+  logger.info(`[ENV CHECK] IZIPAY_API_KEY = ${iziPayMode === "not configured" ? (liveKeyBlocked ? "SANDBOX KEY REQUIRED — production key is blocked here" : "NOT SET ✗") : `SET ✓ (${modeLabel})`}`);
   logger.info(`[ENV CHECK] IZIPAY_WEBHOOK_SECRET = ${process.env["IZIPAY_WEBHOOK_SECRET"]?.trim() ? "SET ✓" : "NOT SET ✗"}`);
 
   const dbUrl = process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
