@@ -138,7 +138,7 @@ function typeLabel(t: string) {
 function richTypeLabel(tx: AdminTx): string {
   const meta = getExchangeMeta(tx);
   if (meta) return `Échange ${meta.from} → ${meta.to}`;
-  if (tx.operator === "NOWPAYMENTS" || tx.currency === "USDT" && tx.type === "DEPOSIT") {
+  if (tx.currency === "USDT" && tx.type === "DEPOSIT") {
     return "Dépôt Crypto (USDT)";
   }
   if (tx.operator === "CRYPTO" || tx.currency === "USDT" && tx.type === "WITHDRAWAL") {
@@ -152,7 +152,7 @@ function richTypeLabel(tx: AdminTx): string {
 
 /** Short sub-label for the row (operator, phone) */
 function richSubLabel(tx: AdminTx): string | null {
-  if (tx.operator && tx.operator !== "EXCHANGE" && tx.operator !== "CRYPTO" && tx.operator !== "NOWPAYMENTS") {
+  if (tx.operator && tx.operator !== "EXCHANGE" && tx.operator !== "CRYPTO") {
     return tx.operator;
   }
   return null;
@@ -188,7 +188,7 @@ function ExpandedDetail({ tx }: { tx: AdminTx }) {
   const netCurrency = exMeta ? exMeta.to : tx.currency;
   const netLabel    = exMeta ? (exMeta.type === "FIAT_TO_USDT" ? "USDT reçus" : "Fiat estimé") : "Net reçu";
 
-  const isCrypto    = tx.operator === "NOWPAYMENTS" || tx.operator === "CRYPTO";
+  const isCrypto    = tx.operator === "CRYPTO" || tx.currency === "USDT";
   const cryptoAddr  = meta?.address as string | undefined;
   const cryptoTxId  = meta?.paymentId ?? meta?.txId as string | undefined;
   const exchangeRate = meta?.exchangeRate as string | undefined;
@@ -246,7 +246,7 @@ function ExpandedDetail({ tx }: { tx: AdminTx }) {
 
           {isCrypto && (
             <DetailRow label="Réseau">
-              <span className="font-semibold">USDT (TRC20 / NowPayments)</span>
+              <span className="font-semibold">USDT (réseau crypto)</span>
             </DetailRow>
           )}
 

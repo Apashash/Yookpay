@@ -47,8 +47,12 @@ startup.js
 | `PIXPAY_API_KEY_XAF`     | Clé PixPay — Cameroun / Gabon / Congo           |
 | `PIXPAY_API_KEY_XOF`     | Clé PixPay — Sénégal / CI / Bénin / BF / Mali… |
 | `PIXPAY_API_KEY_CDF`     | Clé PixPay — RDC                                |
-| `NOWPAYMENTS_API_KEY`    | Clé NOWPayments (USDT)                          |
-| `NOWPAYMENTS_IPN_SECRET` | Secret IPN NOWPayments                          |
+| `IZIPAY_API_KEY`         | Clé API IziChangePay (préfixe sk_test_ ou sk_live_) |
+| `IZIPAY_WEBHOOK_SECRET`  | Secret HMAC webhook IziChangePay                 |
+| `IZIPAY_API_BASE_URL`    | Facultatif — URL API sandbox ou production       |
+
+Configurez l’endpoint webhook IziChangePay sur `https://<votre-domaine>/api/izipay/webhook`.
+IziChangePay doit enregistrer cette URL pour votre compte et fournir le secret HMAC.
 
 > **Ne pas définir `PORT`** — Plesk le gère automatiquement via Passenger.
 

@@ -198,9 +198,9 @@ export default function AdminFees() {
           <div className="flex items-center gap-2">
             <span className="text-lg">💎</span>
             <CardTitle className="text-base">USDT (Crypto TRC-20)</CardTitle>
-            <Badge className="bg-muted text-foreground border-border ml-auto">NowPayments</Badge>
+            <Badge className="bg-muted text-foreground border-border ml-auto">IziChangePay</Badge>
           </div>
-          <CardDescription>Via NowPayments, frais réseau Tron inclus</CardDescription>
+          <CardDescription>Frais appliqués aux dépôts et retraits USDT via IziChangePay.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border overflow-x-auto">

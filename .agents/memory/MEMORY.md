@@ -4,3 +4,4 @@
 - [pawaPay direct production](pawapay-direct-production.md) — use pawaPay’s direct production deposit/payout API; do not route customers through hosted Checkout.
 - [Visual reference](visual-reference.md) — match the user's lime-accented financial-dashboard references in light and dark themes across YookPay.
 - [Account deletion](account-deletion.md) — the user chose permanent erasure, not archival, for administrator-initiated account deletion.
+- [IziChangePay reconciliation](izichange-payments.md) — accept delayed signed retries only with current-resource checks; payouts settle on confirmed, and irregular amounts need special handling.

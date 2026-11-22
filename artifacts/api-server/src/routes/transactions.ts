@@ -6,7 +6,9 @@ import { eq, and, desc, count } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { transactionRateLimit } from "../middlewares/rateLimitMiddleware";
-import { createNpPayment, createNpPayout, getNpMinAmount } from "../lib/nowpayments";
+import { assertIziPayConfigured, createIziDirectCharge, createIziPayout, IziPayApiError } from "../lib/izichangepay";
+import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
+import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
 import { convertCurrency, getRateFromUsd, getMinExchangeAmount } from "../lib/fxRates";
 import { convertWithAdminRate, getEffectiveRate, getExchangeFeeRate } from "../lib/adminRates";
 import {
@@ -220,15 +222,9 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
   }
 });
 
-// GET /transactions/crypto-min-amount — public, no auth needed
+// GET /transactions/crypto-min-amount — YookPay's minimum direct-charge amount
 router.get("/crypto-min-amount", async (_req, res) => {
-  try {
-    const minAmount = await getNpMinAmount("usdttrc20", "usdttrc20");
-    const rounded = Math.ceil(minAmount);
-    res.json({ minAmount: rounded, currency: "USDT", network: "TRC-20" });
-  } catch {
-    res.json({ minAmount: 20, currency: "USDT", network: "TRC-20" });
-  }
+  res.json({ minAmount: 1, currency: "USDT", network: "TRC-20" });
 });
 
 // GET /transactions/fx-rate?from=XAF&to=USDT&amount=1000
@@ -255,7 +251,7 @@ router.get("/fx-rate", authMiddleware, async (req: AuthRequest, res) => {
 // Returns this user's effective USDT deposit and withdrawal fee rates
 router.get("/usdt-fee-rates", authMiddleware, async (req: AuthRequest, res) => {
   res.setHeader("Cache-Control", "no-store");
-  const depositRate  = (await getUserFeeRate(req.userId!, "USDT", "NOWPAYMENTS", "DEPOSIT"))  ?? 0.02;
+  const depositRate  = (await getUserFeeRate(req.userId!, "USDT", "IZICHANGE", "DEPOSIT"))  ?? 0.02;
   const withdrawRate = (await getUserFeeRate(req.userId!, "USDT", "CRYPTO",      "WITHDRAWAL")) ?? 0.02;
   res.json({ depositRate, withdrawRate });
 });
@@ -286,7 +282,26 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
         let   newStatus: "SUCCESS" | "FAILED" | null = null;
         let   syncMeta: Record<string, unknown> = {};
 
-        if (txProv === "MAVIANCE_ENKAP") {
+        if (txProv === "IZICHANGE") {
+          const reconciliation = await reconcileIziPayTransaction(tx);
+          if (reconciliation.finalStatus) {
+            await finalizeIziPayTransaction(
+              tx.id,
+              reconciliation.finalStatus,
+              reconciliation.metadataPatch,
+              reconciliation.depositAmounts,
+            );
+          } else {
+            await updatePendingIziPayMetadata(tx.id, reconciliation.metadataPatch);
+          }
+          const [updated] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, tx.id))
+            .limit(1);
+          if (updated) {
+            res.json(formatTx(updated));
+            return;
+          }
+        } else if (txProv === "MAVIANCE_ENKAP") {
           // e-nkap card payment: query status by merchant reference
           const enkapRes = await enkapStatus(tx.reference);
           if (enkapRes && typeof enkapRes.paymentStatus === "string") {
@@ -1364,50 +1379,54 @@ router.post("/transfer", authMiddleware, transactionRateLimit, async (req: AuthR
 });
 
 // POST /transactions/crypto-deposit
-// Creates a NowPayments USDT deposit address for the user
+// Creates an IziChangePay USDT direct-charge address for the user
 router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
   const schema = z.object({
-    amountUsdt: z.number().min(1, "Minimum 1 USDT"),
+    amountUsdt: z.union([
+      z.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/, "Montant USDT invalide"),
+      z.number().min(1, "Minimum 1 USDT").max(1_000_000_000),
+    ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
     res.status(400).json({ error: "ValidationError", message: "Montant USDT invalide" });
     return;
   }
-  const { amountUsdt } = parse.data;
-
-  // Validate against NowPayments minimum before creating anything
+  const amountUsdt = Number(parse.data.amountUsdt);
+  if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
+    res.status(400).json({ error: "BelowMinimum", message: "Montant minimum de dépôt : 1 USDT" });
+    return;
+  }
   try {
-    const minAmount = await getNpMinAmount("usdttrc20", "usdttrc20");
-    const minRounded = Math.ceil(minAmount);
-    if (amountUsdt < minRounded) {
-      res.status(400).json({
-        error: "BelowMinimum",
-        message: `Montant minimum de dépôt : ${minRounded} USDT`
-      });
-      return;
-    }
-  } catch {
-    // If we can't reach NowPayments min-amount API, apply a safe fallback of 20 USDT
-    if (amountUsdt < 20) {
-      res.status(400).json({
-        error: "BelowMinimum",
-        message: "Montant minimum de dépôt : 20 USDT"
-      });
-      return;
-    }
+    assertIziPayConfigured();
+  } catch (err) {
+    res.status(503).json({
+      error: "ProviderUnavailable",
+      message: err instanceof Error ? err.message : "IziChangePay n’est pas configuré.",
+    });
+    return;
   }
 
-  // Check per-user USDT deposit fee (default: 2%)
-  const customDepositRate = await getUserFeeRate(req.userId!, "USDT", "NOWPAYMENTS", "DEPOSIT");
+  const customDepositRate = await getUserFeeRate(req.userId!, "USDT", "IZICHANGE", "DEPOSIT");
   const depositFeeRate = customDepositRate ?? 0.02;
-  const depositFee = parseFloat((amountUsdt * depositFeeRate).toFixed(8));
-  const depositNet = parseFloat((amountUsdt - depositFee).toFixed(8));
+  const depositFee = Number((amountUsdt * depositFeeRate).toFixed(2));
+  const depositNet = Number((amountUsdt - depositFee).toFixed(2));
 
   const reference = generateReference();
 
   try {
-    const callbackUrl = `${process.env.APP_URL ?? ""}/api/nowpayments/ipn`;
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!)).limit(1);
+    if (!user?.email) {
+      res.status(400).json({ error: "CustomerProfileRequired", message: "Un courriel est requis pour créer le paiement." });
+      return;
+    }
+    const nameParts = (user.name ?? "").trim().split(/\s+/).filter(Boolean);
+    if (!nameParts.length) {
+      res.status(400).json({ error: "CustomerProfileRequired", message: "Ajoutez votre nom au profil avant de créer le paiement." });
+      return;
+    }
+    const firstName = nameParts[0];
+    const lastName = nameParts.slice(1).join(" ") || firstName;
 
     const txUsdtDepInsert = await db
       .insert(transactionsTable)
@@ -1415,68 +1434,113 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
         userId: req.userId!,
         type: "DEPOSIT",
         status: "PENDING",
-        amount: amountUsdt.toString(),
-        fee: depositFee.toFixed(8),
-        netAmount: depositNet.toFixed(8),
+        amount: amountUsdt.toFixed(2),
+        fee: depositFee.toFixed(2),
+        netAmount: depositNet.toFixed(2),
         currency: "USDT",
         country: "ZZ",
         operator: "CRYPTO",
         reference,
         feeRate: depositFeeRate.toString(),
-        metadata: { provider: "NOWPAYMENTS", initiatedAt: new Date().toISOString() },
+        metadata: {
+          provider: "IZICHANGE",
+          merchantReference: reference,
+          idempotencyKey: reference,
+          requestedAmount: amountUsdt.toFixed(2),
+          initiatedAt: new Date().toISOString(),
+        },
       });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txUsdtDepInsert[0].insertId)).limit(1);
 
-    let payAddress = null;
-    let npPaymentId = null;
-    let payAmount = amountUsdt;
-
     try {
-      const npResult = await createNpPayment({
-        priceAmount: amountUsdt,
-        priceCurrency: "usdttrc20",
-        payCurrency: "usdttrc20",
-        orderId: reference,
-        orderDescription: `YookPay USDT deposit - user ${req.userId}`,
-        ipnCallbackUrl: callbackUrl,
+      const result = await createIziDirectCharge({
+        requestedCoin: "USDT.TRC20",
+        amount: amountUsdt.toFixed(2),
+        customer: { firstName, lastName, email: user.email },
+        merchantReference: reference,
+        metadata: { transactionId: tx.id, userId: req.userId, source: "yookpay_wallet_deposit" },
       });
-      payAddress = npResult.pay_address;
-      npPaymentId = npResult.payment_id;
-      payAmount = npResult.pay_amount;
+      if (!result.id || !result.depositAddress) {
+        await updatePendingIziPayMetadata(tx.id, {
+          provider: "IZICHANGE",
+          creationOutcomeUnknown: true,
+          providerResponseMissingAddress: true,
+          merchantReference: reference,
+        });
+        res.status(502).json({ error: "ProviderResponseInvalid", message: "IziChangePay n’a pas retourné l’adresse de dépôt. La demande reste en vérification." });
+        return;
+      }
 
       await db.update(transactionsTable).set({
-        providerReference: npPaymentId,
+        providerReference: result.id,
         metadata: {
-          provider: "NOWPAYMENTS",
-          nowpaymentsPaymentId: npPaymentId,
-          payAddress,
-          payCurrency: "usdttrc20",
-          payAmount,
+          provider: "IZICHANGE",
+          izipayPaymentIntentId: result.id,
+          merchantReference: reference,
+          idempotencyKey: reference,
+          payAddress: result.depositAddress,
+          payMemo: result.depositMemo ?? result.memo ?? null,
+          payCurrency: result.assetCode ?? "USDT.TRC20",
+          payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
+          expiresAt: result.expiresAt ?? null,
           initiatedAt: new Date().toISOString(),
         },
       }).where(eq(transactionsTable.id, tx.id));
-    } catch (npErr: any) {
-      req.log.error({ err: npErr }, "NowPayments API error");
-      // Clean up the pending transaction since NowPayments failed
-      await db.delete(transactionsTable).where(eq(transactionsTable.id, tx.id));
-      // Extract the meaningful part of the NowPayments error (strip "NowPayments API error 4xx: " prefix)
-      const rawMsg: string = npErr?.message ?? "Erreur NowPayments inconnue";
-      const detail = rawMsg.replace(/^NowPayments API error \d+:\s*/i, "");
-      res.status(400).json({ error: "NowPaymentsError", message: detail });
+      const [updatedTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+      res.status(201).json({
+        transaction: formatTx(updatedTx ?? tx),
+        payAddress: result.depositAddress,
+        payMemo: result.depositMemo ?? result.memo ?? null,
+        paymentIntentId: result.id,
+        payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
+        payCurrency: result.assetCode ?? "USDT.TRC20",
+        network: "Tron (TRC-20)",
+        expiresAt: result.expiresAt ?? null,
+        paymentLink: result.paymentLink ?? null,
+        message: "Envoyez le montant USDT indiqué à l’adresse. La confirmation sera mise à jour automatiquement.",
+      });
+    } catch (providerError) {
+      const definiteRejection = providerError instanceof IziPayApiError &&
+        providerError.statusCode >= 400 &&
+        providerError.statusCode < 500 &&
+        providerError.statusCode !== 408 &&
+        providerError.statusCode !== 409;
+      req.log.error({ err: providerError, reference }, "IziChangePay direct-charge request failed");
+      if (definiteRejection) {
+        await db.update(transactionsTable).set({
+          status: "FAILED",
+          metadata: {
+            provider: "IZICHANGE",
+            merchantReference: reference,
+            creationRejected: true,
+            providerErrorCode: providerError.code ?? null,
+            initiatedAt: new Date().toISOString(),
+          },
+          updatedAt: new Date(),
+        }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        res.status(400).json({
+          error: "IziChangePayError",
+          message: providerError.message,
+          transactionId: tx.id,
+        });
+        return;
+      }
+      await updatePendingIziPayMetadata(tx.id, {
+        provider: "IZICHANGE",
+        merchantReference: reference,
+        creationOutcomeUnknown: true,
+        lastProviderError: providerError instanceof Error ? providerError.message : "unknown",
+      });
+      res.status(503).json({
+        error: "ProviderConfirmationPending",
+        message: "La réponse d’IziChangePay est incertaine. La demande est conservée pour vérification; ne la relancez pas tout de suite.",
+        transactionId: tx.id,
+        reference,
+      });
       return;
     }
-
-    res.status(201).json({
-      transaction: formatTx(tx),
-      payAddress,
-      npPaymentId,
-      payAmount,
-      payCurrency: "USDTTRC20",
-      network: "Tron (TRC-20)",
-      message: "Envoyez exactement le montant USDT indiqué à l'adresse ci-dessous. La transaction sera confirmée sous 10-20 minutes.",
-    });
   } catch (err) {
-    req.log.error({ err }, "Crypto deposit error");
+    req.log.error({ err, reference }, "IziChangePay crypto deposit error");
     res.status(500).json({ error: "InternalError", message: "Erreur lors de la création du dépôt crypto" });
   }
 });
@@ -1485,7 +1549,10 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
 // Request a USDT withdrawal to an external crypto address
 router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
   const schema = z.object({
-    amountUsdt: z.number().min(1, "Minimum 1 USDT"),
+    amountUsdt: z.union([
+      z.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/, "Montant USDT invalide"),
+      z.number().min(1, "Minimum 1 USDT").max(1_000_000_000),
+    ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     address: z.string().min(20, "Adresse crypto invalide"),
     network: z.enum(["TRC20", "ERC20"]).default("TRC20"),
   });
@@ -1494,22 +1561,40 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
     res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Paramètres invalides" });
     return;
   }
-  const { amountUsdt, address, network } = parse.data;
+  const amountUsdt = Number(parse.data.amountUsdt);
+  const { address, network } = parse.data;
+  if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
+    res.status(400).json({ error: "BelowMinimum", message: "Montant minimum de retrait : 1 USDT" });
+    return;
+  }
+  try {
+    assertIziPayConfigured();
+  } catch (err) {
+    res.status(503).json({
+      error: "ProviderUnavailable",
+      message: err instanceof Error ? err.message : "IziChangePay n’est pas configuré.",
+    });
+    return;
+  }
 
   // Fee on crypto withdrawals: check per-user override, fallback to 2%
   const customWithdrawRate = await getUserFeeRate(req.userId!, "USDT", "CRYPTO", "WITHDRAWAL");
   const feeRate = customWithdrawRate ?? 0.02;
-  const fee = parseFloat((amountUsdt * feeRate).toFixed(8));
-  const netAmount = parseFloat((amountUsdt - fee).toFixed(8));
+  const fee = Number((amountUsdt * feeRate).toFixed(2));
+  const netAmount = Number((amountUsdt - fee).toFixed(2));
 
   try {
     const [usdtWallet] = await db
       .select()
       .from(walletsTable)
-      .where(and(eq(walletsTable.userId, req.userId!), eq(walletsTable.currency, "USDT")))
+      .where(and(
+        eq(walletsTable.userId, req.userId!),
+        eq(walletsTable.currency, "USDT"),
+        eq(walletsTable.country, "ZZ"),
+      ))
       .limit(1);
 
-    const lockedUsdtBal = parseFloat((usdtWallet as any)?.locked_balance ?? "0");
+    const lockedUsdtBal = parseFloat((usdtWallet as any)?.lockedBalance ?? "0");
     const available = usdtWallet
       ? parseFloat(usdtWallet.balance) - lockedUsdtBal
       : 0;
@@ -1524,7 +1609,7 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
 
     // Deduct from wallet immediately (lock funds)
     await db.update(walletsTable).set({
-      balance: (parseFloat(usdtWallet.balance) - amountUsdt).toFixed(8),
+      balance: (parseFloat(usdtWallet.balance) - amountUsdt).toFixed(2),
       updatedAt: new Date(),
     }).where(eq(walletsTable.id, usdtWallet.id));
 
@@ -1534,88 +1619,99 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
         userId: req.userId!,
         type: "WITHDRAWAL",
         status: "PENDING",
-        amount: amountUsdt.toString(),
-        fee: fee.toString(),
-        netAmount: netAmount.toString(),
+        amount: amountUsdt.toFixed(2),
+        fee: fee.toFixed(2),
+        netAmount: netAmount.toFixed(2),
         currency: "USDT",
         country: "ZZ",
         operator: "CRYPTO",
         reference,
         feeRate: feeRate.toString(),
         metadata: {
-          provider: "NOWPAYMENTS",
+          provider: "IZICHANGE",
           address,
           network,
+          assetCode: network === "TRC20" ? "USDT.TRC20" : "USDT.ERC20",
+          merchantReference: reference,
+          idempotencyKey: reference,
           initiatedAt: new Date().toISOString(),
         },
       });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txUsdtWdInsert[0].insertId)).limit(1);
 
-    let npPayoutId = null;
     try {
-      const payCurrency = network === "TRC20" ? "usdttrc20" : "usdterc20";
-      const callbackUrl = `${process.env.APP_URL ?? ""}/api/nowpayments/ipn`;
-      const npResult = await createNpPayout({
-        address,
-        amount: netAmount,
-        currency: payCurrency,
-        ipnCallbackUrl: callbackUrl,
-        extraId: reference,
+      const assetCode = network === "TRC20" ? "USDT.TRC20" : "USDT.ERC20";
+      const result = await createIziPayout({
+        assetCode,
+        amount: netAmount.toFixed(2),
+        destinationAddress: address,
+        merchantReference: reference,
+        feeBearer: "merchant",
       });
-      npPayoutId = npResult.id;
-      const withdrawal = npResult.withdrawals?.[0];
 
       await db.update(transactionsTable).set({
-        providerReference: npPayoutId,
+        providerReference: result.id,
         metadata: {
-          provider: "NOWPAYMENTS",
+          provider: "IZICHANGE",
           address,
           network,
-          npPayoutId,
-          npWithdrawalId: withdrawal?.id ?? null,
-          initiatedAt: new Date().toISOString(),
-        },
-        status: "SUCCESS",
-        updatedAt: new Date(),
-      }).where(eq(transactionsTable.id, tx.id));
-    } catch (npErr) {
-      const errMsg = npErr instanceof Error ? npErr.message : String(npErr);
-      req.log.error({ err: npErr }, "NowPayments payout failed");
-
-      // Refund the wallet and mark transaction FAILED
-      await db.update(walletsTable).set({
-        balance: usdtWallet.balance, // restore original balance
-        updatedAt: new Date(),
-      }).where(eq(walletsTable.id, usdtWallet.id));
-      await db.update(transactionsTable).set({
-        status: "FAILED",
-        metadata: {
-          provider: "NOWPAYMENTS",
-          address,
-          network,
-          error: errMsg,
+          assetCode,
+          merchantReference: reference,
+          idempotencyKey: reference,
+          izipayPayoutId: result.id,
+          izipayStatus: result.status,
           initiatedAt: new Date().toISOString(),
         },
         updatedAt: new Date(),
       }).where(eq(transactionsTable.id, tx.id));
-
+      const [updatedTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+      res.status(201).json({
+        transaction: formatTx(updatedTx ?? tx),
+        address,
+        network,
+        assetCode,
+        netAmount: netAmount.toFixed(2),
+        fee: fee.toFixed(2),
+        message: "Votre retrait IziChangePay est en attente de confirmation. Le solde sera rétabli si le paiement échoue.",
+      });
+    } catch (providerError) {
+      const definiteRejection = providerError instanceof IziPayApiError &&
+        providerError.statusCode >= 400 &&
+        providerError.statusCode < 500 &&
+        providerError.statusCode !== 408 &&
+        providerError.statusCode !== 409;
+      req.log.error({ err: providerError, reference }, "IziChangePay payout request failed");
+      if (definiteRejection) {
+        await finalizeIziPayTransaction(tx.id, "FAILED", {
+          provider: "IZICHANGE",
+          merchantReference: reference,
+          creationRejected: true,
+          providerErrorCode: providerError.code ?? null,
+          providerError: providerError.message,
+        });
+        res.status(400).json({
+          error: "IziChangePayPayoutRejected",
+          message: providerError.message,
+          transactionId: tx.id,
+        });
+        return;
+      }
+      await updatePendingIziPayMetadata(tx.id, {
+        provider: "IZICHANGE",
+        merchantReference: reference,
+        creationOutcomeUnknown: true,
+        lastProviderError: providerError instanceof Error ? providerError.message : "unknown",
+      });
       res.status(503).json({
-        error: "PayoutFailed",
-        message: "Le retrait crypto est temporairement indisponible. Vos fonds ont été remboursés sur votre portefeuille. Veuillez réessayer plus tard ou contacter le support.",
+        error: "PayoutConfirmationPending",
+        message: "La réponse d’IziChangePay est incertaine. Le montant reste réservé pour vérification; ne relancez pas le retrait.",
+        transactionId: tx.id,
+        reference,
       });
       return;
     }
-
-    res.status(201).json({
-      transaction: formatTx(tx),
-      address,
-      network,
-      netAmount,
-      fee,
-      message: "Votre retrait crypto est en cours de traitement.",
-    });
   } catch (err) {
-    req.log.error({ err }, "Crypto withdraw error");
+    req.log.error({ err }, "IziChangePay crypto withdraw error");
     res.status(500).json({ error: "InternalError", message: "Erreur lors du retrait crypto" });
   }
 });

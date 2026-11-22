@@ -115,7 +115,7 @@ function RectificationBadge() {
 function richTypeLabel(tx: Tx): string {
   const meta = getExchangeMeta(tx);
   if (meta) return `Échange ${meta.from} → ${meta.to}`;
-  if (tx.operator === "NOWPAYMENTS" || (tx.currency === "USDT" && tx.type === "DEPOSIT")) {
+  if (tx.currency === "USDT" && tx.type === "DEPOSIT") {
     return "Dépôt Crypto (USDT)";
   }
   if (tx.operator === "CRYPTO" || (tx.currency === "USDT" && tx.type === "WITHDRAWAL")) {
@@ -243,7 +243,7 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
     ? (exMeta.type === "FIAT_TO_USDT" ? "USDT reçus" : "Fiat estimé")
     : (isWithdraw ? "Total débité" : "Montant reçu");
 
-  const isCrypto    = tx.operator === "NOWPAYMENTS" || tx.operator === "CRYPTO";
+  const isCrypto    = tx.operator === "CRYPTO" || tx.currency === "USDT";
   const cryptoAddr  = meta?.address as string | undefined;
   const cryptoTxId  = meta?.paymentId ?? meta?.txId as string | undefined;
   const exchRate    = meta?.exchangeRate as string | undefined;
@@ -360,7 +360,7 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
               <DetailRow label="Opérateur" value={<span className="font-semibold">{tx.operator}</span>} />
             )}
             {isCrypto && (
-              <DetailRow label="Réseau" value="USDT (TRC20 / NowPayments)" />
+              <DetailRow label="Réseau" value="USDT (réseau crypto)" />
             )}
             {country && (
               <DetailRow label="Pays" value={
@@ -537,7 +537,7 @@ export default function Transactions() {
                       const exMeta = getExchangeMeta(tx);
                       const isWithdraw = tx.type === "WITHDRAWAL";
                       const netCur = exMeta ? exMeta.to : tx.currency;
-                      const sub = tx.operator && tx.operator !== "EXCHANGE" && tx.operator !== "CRYPTO" && tx.operator !== "NOWPAYMENTS"
+                      const sub = tx.operator && tx.operator !== "EXCHANGE" && tx.operator !== "CRYPTO"
                         ? tx.operator
                         : tx.phone ?? null;
 

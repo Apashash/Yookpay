@@ -18,8 +18,16 @@ type EnvCheckResult = {
   nodeEnv: string;
   pixpayEnv: string;
   mavianceEnv: string;
+  izipayEnv?: string;
   pawapayEnv?: string;
   providers: {
+    izichange?: {
+      ready: boolean;
+      apiKeySet: boolean;
+      webhookSecretSet: boolean;
+      apiBaseUrl: string;
+      webhookPath: string;
+    };
     maviance: {
       ready: boolean;
       publicKeySet: boolean;
@@ -83,7 +91,7 @@ export default function EnvCheck() {
                   : `${missing.length} clé(s) manquante(s) · ${withWarnings.length} avertissement(s)`}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                 NODE_ENV : <strong>{data.nodeEnv}</strong> · PixPay env : <strong>{data.pixpayEnv}</strong> · Maviance env : <strong>{data.mavianceEnv}</strong>{data.pawapayEnv ? <> · pawaPay env : <strong>{data.pawapayEnv}</strong></> : ""}
+                 NODE_ENV : <strong>{data.nodeEnv}</strong> · PixPay env : <strong>{data.pixpayEnv}</strong> · Maviance env : <strong>{data.mavianceEnv}</strong>{data.izipayEnv ? <> · IziChangePay : <strong>{data.izipayEnv}</strong></> : ""}{data.pawapayEnv ? <> · pawaPay env : <strong>{data.pawapayEnv}</strong></> : ""}
                 {dataUpdatedAt ? ` · vérifié à ${new Date(dataUpdatedAt).toLocaleTimeString("fr-FR")}` : ""}
               </p>
             </div>
@@ -136,6 +144,38 @@ export default function EnvCheck() {
               )}
             </CardContent>
           </Card>
+          {data.providers.izichange && (
+            <Card className={data.providers.izichange.ready ? "border-green-500/40 bg-green-500/5" : "border-amber-500/40 bg-amber-500/5"}>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  {data.providers.izichange.ready ? <CheckCircle2 className="h-5 w-5 text-green-600" /> : <AlertTriangle className="h-5 w-5 text-amber-600" />}
+                  IziChangePay
+                </CardTitle>
+                <CardDescription>Clé API et webhook reçus par le serveur.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground">Clé API</span>
+                  <Badge variant={data.providers.izichange.apiKeySet ? "default" : "outline"}>{data.providers.izichange.apiKeySet ? "Détectée" : "Manquante"}</Badge>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground">Secret webhook</span>
+                  <Badge variant={data.providers.izichange.webhookSecretSet ? "default" : "outline"}>{data.providers.izichange.webhookSecretSet ? "Détecté" : "Manquant"}</Badge>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-xs text-muted-foreground">API utilisée</span>
+                  <code className="block break-all rounded bg-muted px-2 py-1 text-[11px]">{data.providers.izichange.apiBaseUrl}</code>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-xs text-muted-foreground">Endpoint webhook</span>
+                  <code className="block break-all rounded bg-muted px-2 py-1 text-[11px]">{data.providers.izichange.webhookPath}</code>
+                </div>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Demandez à IziChangePay d’enregistrer cette URL publique et de vous fournir le secret HMAC.
+                </p>
+              </CardContent>
+            </Card>
+          )}
           <Card className={data.providers.pawapay?.ready ? "border-primary/30 bg-primary/10" : "border-amber-500/40 bg-amber-500/5"}>
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
@@ -169,6 +209,12 @@ export default function EnvCheck() {
               <div className="space-y-1">
                 <span className="text-xs text-muted-foreground">pawaPay</span>
                 <code className="block break-all rounded bg-muted px-2 py-1 text-[11px]">{data.providers.pawapay?.callbackUrl ?? "Non configuré"}</code>
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs text-muted-foreground">IziChangePay</span>
+                <code className="block break-all rounded bg-muted px-2 py-1 text-[11px]">
+                  {data.providers.izichange?.webhookPath ?? "Non configuré"}
+                </code>
               </div>
               <div className="space-y-1">
                 <span className="text-xs text-muted-foreground">PixPay</span>

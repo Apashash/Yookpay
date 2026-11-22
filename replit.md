@@ -33,7 +33,7 @@ server/           ← Backend Express (source)
   index.ts        ← Entry point (reads PORT, runs migrations)
   app.ts          ← Express app (routes + static frontend serving)
   routes/         ← API routes (auth, wallets, transactions, admin...)
-  lib/            ← logger, migrations, pixpay, nowpayments, fxRates
+  lib/            ← logger, migrations, pixpay, izichangepay, fxRates
   middlewares/    ← authMiddleware, adminMiddleware, rateLimitMiddleware
   services/       ← feeService, providerService
 
@@ -56,10 +56,10 @@ vite.config.ts    ← Vite config → dist/public/
 - **Rate limiting**: Global (200/15min), Auth (10/15min), Transactions (5/min per user)
 - **Dynamic fee system**: Per-country, per-operator, per-type fee table
 - **PixPay Innov API**: Real payment processing
-- **NowPayments API**: USDT crypto deposits (TRC-20) and withdrawals
+- **IziChangePay API**: USDT direct-charge deposits (TRC-20) and confirmed payouts
 - **USDT Exchange**: Fiat→USDT (instant, 2% fee) and USDT→Fiat (admin approval)
 - **FX Rates**: open.er-api.com (1h cache) with fallback rates
-- **Webhook/IPN support**: POST /api/transactions/webhook + POST /api/nowpayments/ipn
+- **Webhook support**: POST /api/transactions/webhook + POST /api/izipay/webhook
 - **Admin panel**: User management, KYC queue, PixPay config, Conversion rates, Exchanges
 - **Static file serving**: Express serves `dist/public/` in production
 
@@ -91,8 +91,9 @@ vite.config.ts    ← Vite config → dist/public/
 - `PIXPAY_API_KEY_CDF` — PixPay API key for CDF
 - `PIXPAY_API_KEY_XAF` — PixPay API key for XAF
 - `PIXPAY_API_KEY_XOF` — PixPay API key for XOF
-- `NOWPAYMENTS_API_KEY` — NowPayments API key
-- `NOWPAYMENTS_IPN_SECRET` — NowPayments IPN secret
+- `IZIPAY_API_KEY` — IziChangePay API key (`sk_test_` or `sk_live_`)
+- `IZIPAY_WEBHOOK_SECRET` — HMAC secret for IziChangePay webhooks
+- `IZIPAY_API_BASE_URL` — optional IziChangePay API URL override
 - `APP_URL` — Public URL for IPN callbacks
 
 ## Demo / Admin Credentials

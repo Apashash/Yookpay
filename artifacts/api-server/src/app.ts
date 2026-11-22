@@ -34,7 +34,15 @@ app.use(
   }),
 );
 app.use(cors());
-app.use(express.json({ limit: "50mb" }));
+app.use(express.json({
+  limit: "50mb",
+  verify: (req, _res, body) => {
+    const request = req as express.Request & { rawBody?: Buffer };
+    if (request.originalUrl?.startsWith("/api/izipay/webhook")) {
+      request.rawBody = body;
+    }
+  },
+}));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
 app.get("/healthz", (_req, res) => {

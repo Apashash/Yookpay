@@ -506,7 +506,7 @@ function UsdtFeesSection({ userId }: { userId: number }) {
             <div className="flex items-center gap-4 p-3 rounded-lg border border-border bg-muted/20">
               <div className="flex-1">
                 <p className="text-sm font-semibold">Frais de dépôt USDT</p>
-                <p className="text-xs text-muted-foreground">Appliqué au dépôt crypto (NowPayments)</p>
+                <p className="text-xs text-muted-foreground">Appliqué au dépôt crypto via IziChangePay</p>
               </div>
               <div className="flex items-center gap-2">
                 <div className="relative w-28">

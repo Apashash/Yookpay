@@ -2150,10 +2150,10 @@ router.put("/support-links", async (req: AuthRequest, res) => {
 
 // ── Per-user USDT fees ────────────────────────────────────────────────────────
 // Stored in user_fees table:
-//   DEPOSIT  → country='USDT', operator='NOWPAYMENTS'
+//   DEPOSIT  → country='USDT', operator='IZICHANGE'
 //   WITHDRAWAL → country='USDT', operator='CRYPTO'
 const USDT_COUNTRY = "USDT";
-const USDT_OP_DEPOSIT = "NOWPAYMENTS";
+const USDT_OP_DEPOSIT = "IZICHANGE";
 const USDT_OP_WITHDRAW = "CRYPTO";
 
 // GET /admin/users/:id/usdt-fees
@@ -2230,9 +2230,7 @@ router.put("/users/:id/usdt-fees", async (req: AuthRequest, res) => {
 router.get("/env-check", (req: AuthRequest, res) => {
   function maskKey(val: string | undefined): { set: boolean; hint: string } {
     if (!val || !val.trim()) return { set: false, hint: "—" };
-    const v = val.trim();
-    if (v.length <= 8) return { set: true, hint: "****" };
-    return { set: true, hint: `${v.slice(0, 6)}...${v.slice(-4)}` };
+    return { set: true, hint: "Configuré" };
   }
 
   const keys = [
@@ -2251,8 +2249,9 @@ router.get("/env-check", (req: AuthRequest, res) => {
     { name: "PAWAPAY_API_TOKEN",      value: process.env.PAWAPAY_API_TOKEN,      required: false },
     { name: "PAWAPAY_ENV",            value: process.env.PAWAPAY_ENV,            required: false },
     { name: "PIXPAY_IPN_BASE_URL",    value: process.env.PIXPAY_IPN_BASE_URL,    required: false },
-    { name: "NOWPAYMENTS_API_KEY",    value: process.env.NOWPAYMENTS_API_KEY,    required: false },
-    { name: "NOWPAYMENTS_IPN_SECRET", value: process.env.NOWPAYMENTS_IPN_SECRET, required: false },
+    { name: "IZIPAY_API_KEY",         value: process.env.IZIPAY_API_KEY,         required: false },
+    { name: "IZIPAY_WEBHOOK_SECRET",  value: process.env.IZIPAY_WEBHOOK_SECRET,  required: false },
+    { name: "IZIPAY_API_BASE_URL",    value: process.env.IZIPAY_API_BASE_URL,    required: false },
     { name: "APP_URL",                value: process.env.APP_URL,                required: false },
     { name: "PORT",                   value: process.env.PORT,                   required: false },
     { name: "NODE_ENV",               value: process.env.NODE_ENV,               required: false },
@@ -2277,13 +2276,26 @@ router.get("/env-check", (req: AuthRequest, res) => {
   const mavianceBaseUrl = process.env.MAVIANCE_ENV === "production"
     ? "https://s3pv2cm.smobilpay.com/v2"
     : "https://s3p.smobilpay.staging.maviance.info/v2";
+  const izipayApiKey = process.env.IZIPAY_API_KEY?.trim() ?? "";
+  const izipayReady = /^sk_(live|test)_[a-f0-9]{64}$/i.test(izipayApiKey);
+  const izipayMode = izipayReady ? (izipayApiKey.startsWith("sk_test_") ? "sandbox" : "production") : "non configuré";
 
   res.json({
     timestamp: new Date().toISOString(),
     nodeEnv: process.env.NODE_ENV ?? "non défini",
     pixpayEnv: process.env.PIXPAY_ENV ?? "sandbox (défaut)",
     mavianceEnv: process.env.MAVIANCE_ENV ?? "staging (défaut)",
+    izipayEnv: izipayMode,
     providers: {
+      izichange: {
+        ready: izipayReady,
+        apiKeySet: Boolean(izipayApiKey),
+        webhookSecretSet: Boolean(process.env.IZIPAY_WEBHOOK_SECRET?.trim()),
+        apiBaseUrl: process.env.IZIPAY_API_BASE_URL ?? (izipayMode === "sandbox"
+          ? "https://api.sandbox-pay.izichange.com"
+          : "https://api.pay.izichange.com"),
+        webhookPath: "/api/izipay/webhook",
+      },
       maviance: {
         ready: mavianceReady,
         publicKeySet: Boolean(process.env.MAVIANCE_PUBLIC_KEY?.trim()),

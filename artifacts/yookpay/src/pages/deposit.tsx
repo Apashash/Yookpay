@@ -144,28 +144,15 @@ export default function Deposit() {
       setCardLoading(false);
     }
   };
-  const [cryptoMinAmount, setCryptoMinAmount] = useState<number>(20);
-  const [cryptoAmountUsdt, setCryptoAmountUsdt] = useState("20");
+  const [cryptoMinAmount] = useState<number>(1);
+  const [cryptoAmountUsdt, setCryptoAmountUsdt] = useState("1");
   const [cryptoResult, setCryptoResult] = useState<{
-    payAddress: string | null; npPaymentId: string | null; payAmount: number; payCurrency: string; network: string; message: string;
-    transaction?: { id: number; status: string };
+    payAddress: string | null; payMemo?: string | null; paymentIntentId: string; payAmount: string; payCurrency: string; network: string; expiresAt?: string | null; message: string;
+    transaction?: { id: number; status: string; netAmount?: string };
   } | null>(null);
   const [cryptoLoading, setCryptoLoading] = useState(false);
   const [cryptoPollStatus, setCryptoPollStatus] = useState<"waiting" | "success" | "failed">("waiting");
   const [copied, setCopied] = useState(false);
-
-  // Fetch minimum deposit amount from NowPayments (public endpoint, no auth needed)
-  useEffect(() => {
-    fetch("/api/transactions/crypto-min-amount")
-      .then((r) => r.json())
-      .then((data: { minAmount: number }) => {
-        if (data.minAmount) {
-          setCryptoMinAmount(data.minAmount);
-          setCryptoAmountUsdt(data.minAmount.toString());
-        }
-      })
-      .catch(console.error);
-  }, []);
 
   const handleCopyAddress = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -174,16 +161,20 @@ export default function Deposit() {
   };
 
   const handleCryptoDeposit = async () => {
-    const amt = parseFloat(cryptoAmountUsdt);
-    if (!amt || amt < cryptoMinAmount) {
+    const amt = Number(cryptoAmountUsdt);
+    if (!Number.isFinite(amt) || amt < cryptoMinAmount) {
       toast({ variant: "destructive", title: "Montant invalide", description: `Minimum ${cryptoMinAmount} USDT` });
       return;
     }
     setCryptoLoading(true);
     try {
-      const res = await customFetch<{ payAddress: string | null; npPaymentId: string | null; payAmount: number; payCurrency: string; network: string; message: string }>(
+      const res = await customFetch<{
+        payAddress: string | null; payMemo?: string | null; paymentIntentId: string;
+        payAmount: string; payCurrency: string; network: string; expiresAt?: string | null;
+        message: string; transaction?: { id: number; status: string; netAmount?: string };
+      }>(
         "/api/transactions/crypto-deposit",
-        { method: "POST", body: JSON.stringify({ amountUsdt: amt }) }
+        { method: "POST", body: JSON.stringify({ amountUsdt: cryptoAmountUsdt }) }
       );
       setCryptoResult(res);
       toast({ title: "Adresse générée", description: "Envoyez vos USDT à l'adresse ci-dessous." });
@@ -641,7 +632,7 @@ export default function Deposit() {
                 <div className="text-center">
                   <p className="text-lg font-bold text-emerald-700 dark:text-emerald-400">Dépôt réussi !</p>
                   <p className="text-sm text-muted-foreground mt-1">
-                    {cryptoResult.payAmount} USDT ont été crédités sur votre wallet YookPay.
+                    Le dépôt est confirmé et votre solde USDT a été mis à jour.
                   </p>
                 </div>
                 <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => setLocation("/dashboard")}>
@@ -687,10 +678,21 @@ export default function Deposit() {
                         <span className="text-muted-foreground">Montant exact à envoyer</span>
                         <span className="font-bold font-mono">{cryptoResult.payAmount} {cryptoResult.payCurrency}</span>
                       </div>
+                      {cryptoResult.payMemo && (
+                        <div className="flex justify-between gap-3 text-sm mb-1">
+                          <span className="text-muted-foreground">Mémo requis</span>
+                          <span className="font-mono font-bold break-all">{cryptoResult.payMemo}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Réseau</span>
                         <span className="font-medium">{cryptoResult.network}</span>
                       </div>
+                      {cryptoResult.expiresAt && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          Expire le {new Date(cryptoResult.expiresAt).toLocaleString()}
+                        </p>
+                      )}
                     </>
                   ) : (
                     <p className="text-sm text-muted-foreground">{cryptoResult.message}</p>

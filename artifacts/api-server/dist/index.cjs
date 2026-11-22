@@ -18759,14 +18759,14 @@ var require_etag = __commonJS({
   "../../node_modules/.pnpm/etag@1.8.1/node_modules/etag/index.js"(exports2, module2) {
     "use strict";
     module2.exports = etag;
-    var crypto6 = require("crypto");
+    var crypto5 = require("crypto");
     var Stats = require("fs").Stats;
     var toString = Object.prototype.toString;
     function entitytag(entity) {
       if (entity.length === 0) {
         return '"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"';
       }
-      var hash2 = crypto6.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
+      var hash2 = crypto5.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
       var len = typeof entity === "string" ? Buffer.byteLength(entity, "utf8") : entity.length;
       return '"' + len.toString(16) + "-" + hash2 + '"';
     }
@@ -22181,17 +22181,17 @@ var require_content_disposition = __commonJS({
 // ../../node_modules/.pnpm/cookie-signature@1.2.2/node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
   "../../node_modules/.pnpm/cookie-signature@1.2.2/node_modules/cookie-signature/index.js"(exports2) {
-    var crypto6 = require("crypto");
+    var crypto5 = require("crypto");
     exports2.sign = function(val, secret) {
       if ("string" != typeof val) throw new TypeError("Cookie value must be provided as a string.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
-      return val + "." + crypto6.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
+      return val + "." + crypto5.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports2.unsign = function(input, secret) {
       if ("string" != typeof input) throw new TypeError("Signed cookie string must be provided.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
       var tentativeValue = input.slice(0, input.lastIndexOf(".")), expectedInput = exports2.sign(tentativeValue, secret), expectedBuffer = Buffer.from(expectedInput), inputBuffer = Buffer.from(input);
-      return expectedBuffer.length === inputBuffer.length && crypto6.timingSafeEqual(expectedBuffer, inputBuffer) ? tentativeValue : false;
+      return expectedBuffer.length === inputBuffer.length && crypto5.timingSafeEqual(expectedBuffer, inputBuffer) ? tentativeValue : false;
     };
   }
 });
@@ -28010,7 +28010,7 @@ var require_pino = __commonJS({
     };
     var normalize = createArgsNormalizer(defaultOptions);
     var serializers = Object.assign(/* @__PURE__ */ Object.create(null), stdSerializers);
-    function pino4(...args) {
+    function pino3(...args) {
       const instance = {};
       const { opts, stream } = normalize(instance, caller(), ...args);
       if (opts.level && typeof opts.level === "string" && DEFAULT_LEVELS[opts.level.toLowerCase()] !== void 0) opts.level = opts.level.toLowerCase();
@@ -28112,7 +28112,7 @@ var require_pino = __commonJS({
       instance[setLevelSym](level);
       return instance;
     }
-    module2.exports = pino4;
+    module2.exports = pino3;
     module2.exports.destination = (dest = process.stdout.fd) => {
       if (typeof dest === "object") {
         dest.dest = normalizeDestFileDescriptor(dest.dest || process.stdout.fd);
@@ -28128,8 +28128,8 @@ var require_pino = __commonJS({
     module2.exports.stdTimeFunctions = Object.assign({}, time4);
     module2.exports.symbols = symbols;
     module2.exports.version = version3;
-    module2.exports.default = pino4;
-    module2.exports.pino = pino4;
+    module2.exports.default = pino3;
+    module2.exports.pino = pino3;
   }
 });
 
@@ -28161,7 +28161,7 @@ var require_get_caller_file = __commonJS({
 var require_logger = __commonJS({
   "../../node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js"(exports2, module2) {
     "use strict";
-    var { pino: pino4, symbols: { stringifySym, chindingsSym } } = require_pino();
+    var { pino: pino3, symbols: { stringifySym, chindingsSym } } = require_pino();
     var serializers = require_pino_std_serializers();
     var getCallerFile = require_get_caller_file();
     var startTime = /* @__PURE__ */ Symbol("startTime");
@@ -28223,18 +28223,18 @@ var require_logger = __commonJS({
       delete opts.customErroredMessage;
       const quietReqLogger = !!opts.quietReqLogger;
       const quietResLogger = !!opts.quietResLogger;
-      const logger4 = wrapChild(opts, theStream);
-      const validLogLevels = Object.keys(logger4.levels.values).concat("silent");
+      const logger3 = wrapChild(opts, theStream);
+      const validLogLevels = Object.keys(logger3.levels.values).concat("silent");
       const useLevel = getValidLogLevel(opts.useLevel);
       delete opts.useLevel;
       const genReqId = reqIdGenFactory(opts.genReqId);
       const result = (req, res, next) => {
-        return loggingMiddleware(logger4, req, res, next);
+        return loggingMiddleware(logger3, req, res, next);
       };
-      result.logger = logger4;
+      result.logger = logger3;
       return result;
-      function onResFinished(res, logger5, err) {
-        let log = logger5;
+      function onResFinished(res, logger4, err) {
+        let log = logger4;
         const responseTime = Date.now() - res[startTime];
         const req = res[reqObject];
         const level = getLogLevelFromCustomLogLevel(customLogLevel, useLevel, res, err, req);
@@ -28243,10 +28243,10 @@ var require_logger = __commonJS({
         }
         const customPropBindings = typeof customProps === "function" ? customProps(req, res) : customProps;
         if (customPropBindings) {
-          const customPropBindingStr = logger5[stringifySym](customPropBindings).replace(/[{}]/g, "");
-          const customPropBindingsStr = logger5[chindingsSym];
+          const customPropBindingStr = logger4[stringifySym](customPropBindings).replace(/[{}]/g, "");
+          const customPropBindingsStr = logger4[chindingsSym];
           if (!customPropBindingsStr.includes(customPropBindingStr)) {
-            log = logger5.child(customPropBindings);
+            log = logger4.child(customPropBindings);
           }
         }
         if (err || res.err || res.statusCode >= 500) {
@@ -28269,10 +28269,10 @@ var require_logger = __commonJS({
           successMessage(req, res, responseTime)
         );
       }
-      function loggingMiddleware(logger5, req, res, next) {
+      function loggingMiddleware(logger4, req, res, next) {
         let shouldLogSuccess = true;
         req.id = req.id || genReqId(req, res);
-        const log = quietReqLogger ? logger5.child({ [requestIdKey]: req.id }) : logger5;
+        const log = quietReqLogger ? logger4.child({ [requestIdKey]: req.id }) : logger4;
         let fullReqLogger = log.child({ [reqKey]: req });
         const customPropBindings = typeof customProps === "function" ? customProps(req, res) : customProps;
         if (customPropBindings) {
@@ -28328,20 +28328,20 @@ var require_logger = __commonJS({
     function wrapChild(opts, stream) {
       const prevLogger = opts.logger;
       const prevGenReqId = opts.genReqId;
-      let logger4 = null;
+      let logger3 = null;
       if (prevLogger) {
         opts.logger = void 0;
         opts.genReqId = void 0;
-        logger4 = prevLogger.child({}, opts);
+        logger3 = prevLogger.child({}, opts);
         opts.logger = prevLogger;
         opts.genReqId = prevGenReqId;
       } else {
         if (opts.transport && !opts.transport.caller) {
           opts.transport.caller = getCallerFile();
         }
-        logger4 = pino4(opts, stream);
+        logger3 = pino3(opts, stream);
       }
-      return logger4;
+      return logger3;
     }
     function reqIdGenFactory(func) {
       if (typeof func === "function") return func;
@@ -40446,9 +40446,9 @@ var require_binlog_dump = __commonJS({
 var require_auth_41 = __commonJS({
   "../../node_modules/.pnpm/mysql2@3.23.3_@types+node@25.3.5/node_modules/mysql2/lib/auth_41.js"(exports2) {
     "use strict";
-    var crypto6 = require("crypto");
+    var crypto5 = require("crypto");
     function sha1(msg, msg1, msg2) {
-      const hash2 = crypto6.createHash("sha1");
+      const hash2 = crypto5.createHash("sha1");
       hash2.update(msg);
       if (msg1) {
         hash2.update(msg1);
@@ -42400,7 +42400,7 @@ var require_sha256_password = __commonJS({
   "../../node_modules/.pnpm/mysql2@3.23.3_@types+node@25.3.5/node_modules/mysql2/lib/auth_plugins/sha256_password.js"(exports2, module2) {
     "use strict";
     var PLUGIN_NAME = "sha256_password";
-    var crypto6 = require("crypto");
+    var crypto5 = require("crypto");
     var { xorRotating } = require_auth_41();
     var Tls = require("tls");
     var REQUEST_SERVER_KEY_PACKET = Buffer.from([1]);
@@ -42409,7 +42409,7 @@ var require_sha256_password = __commonJS({
     var STATE_FINAL = -1;
     function encrypt(password, scramble, key) {
       const stage1 = xorRotating(Buffer.from(`${password}\0`, "utf8"), scramble);
-      return crypto6.publicEncrypt(
+      return crypto5.publicEncrypt(
         {
           key,
           oaepHash: "sha1"
@@ -42461,7 +42461,7 @@ var require_caching_sha2_password = __commonJS({
   "../../node_modules/.pnpm/mysql2@3.23.3_@types+node@25.3.5/node_modules/mysql2/lib/auth_plugins/caching_sha2_password.js"(exports2, module2) {
     "use strict";
     var PLUGIN_NAME = "caching_sha2_password";
-    var crypto6 = require("crypto");
+    var crypto5 = require("crypto");
     var { xor, xorRotating } = require_auth_41();
     var REQUEST_SERVER_KEY_PACKET = Buffer.from([2]);
     var FAST_AUTH_SUCCESS_PACKET = Buffer.from([3]);
@@ -42471,7 +42471,7 @@ var require_caching_sha2_password = __commonJS({
     var STATE_WAIT_SERVER_KEY = 2;
     var STATE_FINAL = -1;
     function sha256(msg) {
-      const hash2 = crypto6.createHash("sha256");
+      const hash2 = crypto5.createHash("sha256");
       hash2.update(msg);
       return hash2.digest();
     }
@@ -42486,11 +42486,11 @@ var require_caching_sha2_password = __commonJS({
     }
     function encrypt(password, scramble, key) {
       const stage1 = xorRotating(Buffer.from(`${password}\0`, "utf8"), scramble);
-      return crypto6.publicEncrypt(
+      return crypto5.publicEncrypt(
         {
           key,
           oaepHash: "sha1",
-          padding: crypto6.constants.RSA_PKCS1_OAEP_PADDING
+          padding: crypto5.constants.RSA_PKCS1_OAEP_PADDING
         },
         stage1
       );
@@ -67653,14 +67653,14 @@ var require_buffer_equal_constant_time = __commonJS({
 var require_jwa = __commonJS({
   "../../node_modules/.pnpm/jwa@2.0.1/node_modules/jwa/index.js"(exports2, module2) {
     var Buffer3 = require_safe_buffer().Buffer;
-    var crypto6 = require("crypto");
+    var crypto5 = require("crypto");
     var formatEcdsa = require_ecdsa_sig_formatter();
     var util2 = require("util");
     var MSG_INVALID_ALGORITHM = '"%s" is not a valid algorithm.\n  Supported algorithms are:\n  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".';
     var MSG_INVALID_SECRET = "secret must be a string or buffer";
     var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
     var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
-    var supportsKeyObjects = typeof crypto6.createPublicKey === "function";
+    var supportsKeyObjects = typeof crypto5.createPublicKey === "function";
     if (supportsKeyObjects) {
       MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
       MSG_INVALID_SECRET += "or a KeyObject";
@@ -67750,18 +67750,18 @@ var require_jwa = __commonJS({
       return function sign(thing, secret) {
         checkIsSecretKey(secret);
         thing = normalizeInput(thing);
-        var hmac = crypto6.createHmac("sha" + bits, secret);
+        var hmac = crypto5.createHmac("sha" + bits, secret);
         var sig = (hmac.update(thing), hmac.digest("base64"));
         return fromBase64(sig);
       };
     }
     var bufferEqual;
-    var timingSafeEqual = "timingSafeEqual" in crypto6 ? function timingSafeEqual2(a, b) {
+    var timingSafeEqual2 = "timingSafeEqual" in crypto5 ? function timingSafeEqual3(a, b) {
       if (a.byteLength !== b.byteLength) {
         return false;
       }
-      return crypto6.timingSafeEqual(a, b);
-    } : function timingSafeEqual2(a, b) {
+      return crypto5.timingSafeEqual(a, b);
+    } : function timingSafeEqual3(a, b) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
       }
@@ -67770,14 +67770,14 @@ var require_jwa = __commonJS({
     function createHmacVerifier(bits) {
       return function verify(thing, signature, secret) {
         var computedSig = createHmacSigner(bits)(thing, secret);
-        return timingSafeEqual(Buffer3.from(signature), Buffer3.from(computedSig));
+        return timingSafeEqual2(Buffer3.from(signature), Buffer3.from(computedSig));
       };
     }
     function createKeySigner(bits) {
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto6.createSign("RSA-SHA" + bits);
+        var signer = crypto5.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign(privateKey, "base64"));
         return fromBase64(sig);
       };
@@ -67787,7 +67787,7 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase64(signature);
-        var verifier = crypto6.createVerify("RSA-SHA" + bits);
+        var verifier = crypto5.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify(publicKey, signature, "base64");
       };
@@ -67796,11 +67796,11 @@ var require_jwa = __commonJS({
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto6.createSign("RSA-SHA" + bits);
+        var signer = crypto5.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign({
           key: privateKey,
-          padding: crypto6.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto6.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto5.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto5.constants.RSA_PSS_SALTLEN_DIGEST
         }, "base64"));
         return fromBase64(sig);
       };
@@ -67810,12 +67810,12 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase64(signature);
-        var verifier = crypto6.createVerify("RSA-SHA" + bits);
+        var verifier = crypto5.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify({
           key: publicKey,
-          padding: crypto6.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto6.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto5.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto5.constants.RSA_PSS_SALTLEN_DIGEST
         }, signature, "base64");
       };
     }
@@ -78646,11 +78646,11 @@ init_session();
 init_sql();
 init_utils();
 var MySql2PreparedQuery = class extends MySqlPreparedQuery {
-  constructor(client, queryString, params, logger4, cache, queryMetadata, cacheConfig, fields, customResultMapper, generatedIds, returningIds) {
+  constructor(client, queryString, params, logger3, cache, queryMetadata, cacheConfig, fields, customResultMapper, generatedIds, returningIds) {
     super(cache, queryMetadata, cacheConfig);
     this.client = client;
     this.params = params;
-    this.logger = logger4;
+    this.logger = logger3;
     this.fields = fields;
     this.customResultMapper = customResultMapper;
     this.generatedIds = generatedIds;
@@ -78899,11 +78899,11 @@ var MySql2Database = class extends MySqlDatabase {
 };
 function construct(client, config2 = {}) {
   const dialect = new MySqlDialect({ casing: config2.casing });
-  let logger4;
+  let logger3;
   if (config2.logger === true) {
-    logger4 = new DefaultLogger();
+    logger3 = new DefaultLogger();
   } else if (config2.logger !== false) {
-    logger4 = config2.logger;
+    logger3 = config2.logger;
   }
   const clientForInstance = isCallbackClient(client) ? client.promise() : client;
   let schema;
@@ -78924,7 +78924,7 @@ function construct(client, config2 = {}) {
     };
   }
   const mode = config2.mode ?? "default";
-  const driver = new MySql2Driver(clientForInstance, dialect, { logger: logger4, cache: config2.cache });
+  const driver = new MySql2Driver(clientForInstance, dialect, { logger: logger3, cache: config2.cache });
   const session = driver.createSession(schema, mode);
   const db2 = new MySql2Database(dialect, session, schema, mode);
   db2.$client = client;
@@ -80243,120 +80243,489 @@ init_schema2();
 init_drizzle_orm();
 init_drizzle_orm();
 
-// src/lib/nowpayments.ts
-var import_crypto2 = __toESM(require("crypto"), 1);
-var BASE_URL = "https://api.nowpayments.io/v1";
-function apiKey() {
-  return process.env.NOWPAYMENTS_API_KEY ?? "";
-}
-async function getNpJwt() {
-  const email3 = process.env.NOWPAYMENTS_EMAIL ?? "";
-  const password = process.env.NOWPAYMENTS_PASSWORD ?? "";
-  if (!email3 || !password) {
-    throw new Error(
-      "NOWPAYMENTS_EMAIL et NOWPAYMENTS_PASSWORD sont requis pour les retraits crypto. Configurez ces secrets dans les param\xE8tres."
-    );
+// src/lib/izichangepay.ts
+var import_node_crypto2 = require("node:crypto");
+var PRODUCTION_API_URL = "https://api.pay.izichange.com";
+var SANDBOX_API_URL = "https://api.sandbox-pay.izichange.com";
+var REQUEST_TIMEOUT_MS = 2e4;
+var IziPayApiError = class extends Error {
+  constructor(message, statusCode, code) {
+    super(message);
+    this.statusCode = statusCode;
+    this.code = code;
+    this.name = "IziPayApiError";
   }
-  const res = await fetch(`${BASE_URL}/auth`, {
+};
+function getApiKey() {
+  const key = process.env.IZIPAY_API_KEY?.trim() ?? "";
+  if (!key) throw new IziPayApiError("IZIPAY_API_KEY n\u2019est pas configur\xE9e.", 503, "CONFIGURATION_ERROR");
+  if (!/^sk_(live|test)_[a-f0-9]{64}$/i.test(key)) {
+    throw new IziPayApiError("IZIPAY_API_KEY a un format invalide.", 503, "CONFIGURATION_ERROR");
+  }
+  return key;
+}
+function assertIziPayConfigured() {
+  getApiKey();
+}
+function getBaseUrl(key) {
+  const configured = process.env.IZIPAY_API_BASE_URL?.trim();
+  if (configured) {
+    let url2;
+    try {
+      url2 = new URL(configured);
+    } catch {
+      throw new IziPayApiError("IZIPAY_API_BASE_URL est invalide.", 503, "CONFIGURATION_ERROR");
+    }
+    if (url2.protocol !== "https:") {
+      throw new IziPayApiError("IZIPAY_API_BASE_URL doit utiliser HTTPS.", 503, "CONFIGURATION_ERROR");
+    }
+    return url2.toString().replace(/\/+$/, "");
+  }
+  return key.startsWith("sk_test_") ? SANDBOX_API_URL : PRODUCTION_API_URL;
+}
+async function requestIziPay(path3, options = {}) {
+  const key = getApiKey();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${getBaseUrl(key)}${path3}`, {
+      method: options.method ?? "GET",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        Accept: "application/json",
+        ...options.body ? { "Content-Type": "application/json" } : {},
+        ...options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}
+      },
+      ...options.body ? { body: JSON.stringify(options.body) } : {},
+      signal: controller.signal
+    });
+    const text2 = await response.text();
+    let payload = null;
+    if (text2) {
+      try {
+        payload = JSON.parse(text2);
+      } catch {
+        payload = null;
+      }
+    }
+    if (!response.ok) {
+      const error40 = payload && typeof payload === "object" ? payload : {};
+      const message = typeof error40.message === "string" ? error40.message : `IziChange API a r\xE9pondu avec le code ${response.status}.`;
+      const code = typeof error40.code === "string" ? error40.code : void 0;
+      throw new IziPayApiError(message, response.status, code);
+    }
+    if (payload === null) {
+      throw new IziPayApiError("R\xE9ponse JSON IziChange vide ou invalide.", 502, "INVALID_RESPONSE");
+    }
+    return payload;
+  } catch (error40) {
+    if (error40 instanceof IziPayApiError) throw error40;
+    if (controller.signal.aborted) {
+      throw new IziPayApiError("D\xE9lai d\xE9pass\xE9 lors de l\u2019appel \xE0 IziChange.", 504, "TIMEOUT");
+    }
+    throw new IziPayApiError("Impossible de joindre l\u2019API IziChange.", 503, "NETWORK_ERROR");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+function createIziDirectCharge(params) {
+  return requestIziPay("/v1/payment-intents/direct", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: email3, password })
-  });
-  const body = await res.json();
-  if (!res.ok || !body.token) {
-    throw new Error(
-      `NowPayments auth failed ${res.status}: ${body.message ?? JSON.stringify(body)}`
-    );
-  }
-  return body.token;
-}
-async function npFetch(path3, options) {
-  const key = apiKey();
-  if (!key) throw new Error("NOWPAYMENTS_API_KEY non configur\xE9e");
-  const res = await fetch(`${BASE_URL}${path3}`, {
-    ...options,
-    headers: {
-      "x-api-key": key,
-      "Content-Type": "application/json",
-      ...options?.headers ?? {}
+    idempotencyKey: params.merchantReference,
+    body: {
+      ...params,
+      idempotencyKey: params.merchantReference,
+      requestedCurrencyType: "crypto",
+      currencyRequested: params.requestedCoin
     }
   });
-  const body = await res.json();
-  if (!res.ok) {
-    const msg = body?.message ?? body?.error ?? JSON.stringify(body);
-    throw new Error(`NowPayments API error ${res.status}: ${msg}`);
-  }
-  return body;
 }
-async function npPayoutFetch(path3, options) {
-  const key = apiKey();
-  if (!key) throw new Error("NOWPAYMENTS_API_KEY non configur\xE9e");
-  const jwt3 = await getNpJwt();
-  const res = await fetch(`${BASE_URL}${path3}`, {
-    ...options,
-    headers: {
-      "x-api-key": key,
-      "Authorization": `Bearer ${jwt3}`,
-      "Content-Type": "application/json",
-      ...options?.headers ?? {}
-    }
-  });
-  const body = await res.json();
-  if (!res.ok) {
-    const msg = body?.message ?? body?.error ?? JSON.stringify(body);
-    throw new Error(`NowPayments Payout error ${res.status}: ${msg}`);
-  }
-  return body;
+function getIziPaymentIntent(id) {
+  return requestIziPay(`/v1/payment-intents/${encodeURIComponent(id)}`);
 }
-async function createNpPayment(params) {
-  return npFetch("/payment", {
+function createIziPayout(params) {
+  return requestIziPay("/v1/payouts", {
     method: "POST",
-    body: JSON.stringify({
-      price_amount: params.priceAmount,
-      price_currency: params.priceCurrency,
-      pay_currency: params.payCurrency,
-      order_id: params.orderId,
-      order_description: params.orderDescription,
-      ipn_callback_url: params.ipnCallbackUrl
-    })
+    idempotencyKey: params.merchantReference,
+    body: { ...params, idempotencyKey: params.merchantReference }
   });
 }
-async function getNpMinAmount(currencyFrom, currencyTo) {
-  const data = await npFetch(
-    `/min-amount?currency_from=${currencyFrom}&currency_to=${currencyTo}`
-  );
-  return data.min_amount;
+function getIziPayout(id) {
+  return requestIziPay(`/v1/payouts/${encodeURIComponent(id)}`);
 }
-async function createNpPayout(params) {
-  const withdrawal = {
-    address: params.address,
-    currency: params.currency,
-    amount: params.amount,
-    ipn_callback_url: params.ipnCallbackUrl
+function verifyIziPayWebhook(rawBody, signatureHeader, timestampHeader) {
+  const secret = process.env.IZIPAY_WEBHOOK_SECRET?.trim() ?? "";
+  if (!secret) throw new IziPayApiError("IZIPAY_WEBHOOK_SECRET n\u2019est pas configur\xE9.", 503, "CONFIGURATION_ERROR");
+  if (!rawBody?.length) throw new IziPayApiError("Corps brut du webhook manquant.", 400, "INVALID_WEBHOOK");
+  if (Array.isArray(signatureHeader) || typeof signatureHeader !== "string") {
+    throw new IziPayApiError("Signature du webhook manquante ou ambigu\xEB.", 400, "INVALID_WEBHOOK");
+  }
+  const match = /^sha256=([a-f0-9]{64})$/i.exec(signatureHeader);
+  if (!match) throw new IziPayApiError("Format de signature du webhook invalide.", 400, "INVALID_WEBHOOK");
+  const expected = (0, import_node_crypto2.createHmac)("sha256", secret).update(rawBody).digest();
+  const provided = Buffer.from(match[1], "hex");
+  if (provided.length !== expected.length || !(0, import_node_crypto2.timingSafeEqual)(provided, expected)) {
+    throw new IziPayApiError("Signature du webhook invalide.", 403, "INVALID_SIGNATURE");
+  }
+  let payload;
+  try {
+    payload = JSON.parse(rawBody.toString("utf8"));
+  } catch {
+    throw new IziPayApiError("Le corps sign\xE9 du webhook n\u2019est pas un JSON valide.", 400, "INVALID_WEBHOOK");
+  }
+  if (!payload || typeof payload !== "object") {
+    throw new IziPayApiError("Enveloppe du webhook invalide.", 400, "INVALID_WEBHOOK");
+  }
+  const event = payload;
+  if (typeof event.event !== "string" || !event.event || typeof event.timestamp !== "number" || !Number.isFinite(event.timestamp)) {
+    throw new IziPayApiError("\xC9v\xE9nement ou horodatage du webhook invalide.", 400, "INVALID_WEBHOOK");
+  }
+  if (Array.isArray(timestampHeader)) {
+    throw new IziPayApiError("Horodatage webhook ambigu.", 400, "INVALID_WEBHOOK");
+  }
+  if (typeof timestampHeader === "string" && timestampHeader.trim() !== String(event.timestamp)) {
+    throw new IziPayApiError("Horodatage du webhook incoh\xE9rent.", 400, "INVALID_WEBHOOK");
+  }
+  if (event.timestamp - Math.floor(Date.now() / 1e3) > 60) {
+    throw new IziPayApiError("Horodatage du webhook trop \xE9loign\xE9 dans le futur.", 400, "INVALID_WEBHOOK");
+  }
+  if (!event.data || typeof event.data !== "object" || Array.isArray(event.data)) {
+    throw new IziPayApiError("Donn\xE9es du webhook invalides.", 400, "INVALID_WEBHOOK");
+  }
+  return event;
+}
+
+// src/lib/izipayReconciliation.ts
+function metadataRecord(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+function amount(value) {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+function money(value) {
+  return (Math.round((value + Number.EPSILON) * 100) / 100).toFixed(2);
+}
+function depositAmountsFor(intent, tx) {
+  const received = amount(intent.totalAmountReceived) ?? amount(tx.amount);
+  if (received === null || received <= 0) return void 0;
+  const providerNet = amount(intent.amountNetMerchant);
+  if (providerNet === null) return void 0;
+  const rate = amount(tx.feeRate) ?? 0.02;
+  const yookPayFee = received * Math.min(Math.max(rate, 0), 1);
+  const appNet = Math.max(received - yookPayFee, 0);
+  const credited = Math.min(providerNet, appNet);
+  return {
+    amount: money(received),
+    fee: money(received - credited),
+    netAmount: money(credited)
   };
-  if (params.extraId) withdrawal["extra_id"] = params.extraId;
-  return npPayoutFetch("/payout", {
-    method: "POST",
-    body: JSON.stringify({
-      ipn_callback_url: params.ipnCallbackUrl,
-      withdrawals: [withdrawal]
-    })
-  });
 }
-function verifyNpIpnSignature(body, signature) {
-  const secret = process.env.NOWPAYMENTS_IPN_SECRET ?? "";
-  if (!secret) return false;
-  function sortObject(obj) {
-    return Object.keys(obj).sort().reduce((acc, key) => {
-      acc[key] = obj[key] && typeof obj[key] === "object" && !Array.isArray(obj[key]) ? sortObject(obj[key]) : obj[key];
-      return acc;
-    }, {});
+function encashedAmountsFor(intent, tx) {
+  const encashedNet = amount(intent.amountEncashed);
+  if (encashedNet === null || encashedNet <= 0) return void 0;
+  const rate = amount(tx.feeRate) ?? 0.02;
+  const yookPayFee = encashedNet * Math.min(Math.max(rate, 0), 1);
+  const credited = Math.max(encashedNet - yookPayFee, 0);
+  return {
+    amount: money(encashedNet),
+    fee: money(encashedNet - credited),
+    netAmount: money(credited)
+  };
+}
+async function reconcileIziPayTransaction(tx) {
+  const metadata = metadataRecord(tx.metadata);
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  if (!tx.providerReference) {
+    return {
+      finalStatus: null,
+      metadataPatch: { reconciliationRequired: true, reconciliationReason: "missing_provider_reference", lastIziPayCheckAt: now }
+    };
   }
-  const sorted = sortObject(body);
-  const hmac = import_crypto2.default.createHmac("sha512", secret);
-  hmac.update(JSON.stringify(sorted));
-  const computed = hmac.digest("hex");
-  return computed === signature;
+  if (tx.type === "WITHDRAWAL") {
+    const payout = await getIziPayout(tx.providerReference);
+    const providerStatus2 = payout.status.toLowerCase();
+    const finalStatus = providerStatus2 === "confirmed" ? "SUCCESS" : providerStatus2 === "failed" ? "FAILED" : null;
+    return {
+      finalStatus,
+      metadataPatch: {
+        izipayStatus: payout.status,
+        izipayTxHash: payout.txHash ?? null,
+        izipayFailureReason: payout.failureReason ?? null,
+        lastIziPayCheckAt: now
+      }
+    };
+  }
+  const intent = await getIziPaymentIntent(tx.providerReference);
+  const providerStatus = intent.status.toLowerCase();
+  const irregularStatus = String(intent.irregularStatus ?? "none").toLowerCase();
+  const totalReceived = amount(intent.totalAmountReceived) ?? 0;
+  const baseMetadata = {
+    izipayStatus: intent.status,
+    izipayIrregularStatus: irregularStatus,
+    izipayPaymentResult: intent.paymentResult ?? null,
+    izipayTotalAmountReceived: intent.totalAmountReceived ?? null,
+    izipayAmountNetMerchant: intent.amountNetMerchant ?? null,
+    lastIziPayCheckAt: now
+  };
+  if (irregularStatus === "pending_decision") {
+    return {
+      finalStatus: null,
+      metadataPatch: { ...baseMetadata, reconciliationRequired: true, reconciliationReason: "provider_dispute_pending" }
+    };
+  }
+  if (irregularStatus === "refunded") {
+    const refundPayoutId = typeof intent.irregularRefundPayoutId === "string" ? intent.irregularRefundPayoutId : null;
+    if (refundPayoutId) {
+      const refund = await getIziPayout(refundPayoutId);
+      if (refund.status.toLowerCase() === "confirmed") {
+        return { finalStatus: "FAILED", metadataPatch: { ...baseMetadata, izipayRefundPayoutId: refundPayoutId } };
+      }
+      return {
+        finalStatus: null,
+        metadataPatch: {
+          ...baseMetadata,
+          izipayRefundPayoutId: refundPayoutId,
+          izipayRefundStatus: refund.status,
+          reconciliationRequired: true,
+          reconciliationReason: "provider_refund_not_confirmed"
+        }
+      };
+    }
+    return {
+      finalStatus: null,
+      metadataPatch: { ...baseMetadata, reconciliationRequired: true, reconciliationReason: "provider_refund_reference_missing" }
+    };
+  }
+  if (irregularStatus === "encashed") {
+    const amounts = encashedAmountsFor(intent, tx);
+    if (!amounts) {
+      return {
+        finalStatus: null,
+        metadataPatch: { ...baseMetadata, reconciliationRequired: true, reconciliationReason: "encashed_amount_missing" }
+      };
+    }
+    return {
+      finalStatus: "SUCCESS",
+      metadataPatch: { ...baseMetadata, izipayAmountEncashed: intent.amountEncashed },
+      depositAmounts: amounts
+    };
+  }
+  if (providerStatus === "completed") {
+    const amounts = depositAmountsFor(intent, tx);
+    if (!amounts) {
+      return {
+        finalStatus: null,
+        metadataPatch: { ...baseMetadata, reconciliationRequired: true, reconciliationReason: "provider_amount_missing" }
+      };
+    }
+    return { finalStatus: "SUCCESS", metadataPatch: baseMetadata, depositAmounts: amounts };
+  }
+  if (providerStatus === "expired" && totalReceived > 0) {
+    return {
+      finalStatus: null,
+      metadataPatch: {
+        ...baseMetadata,
+        reconciliationRequired: true,
+        reconciliationReason: "expired_with_funds"
+      }
+    };
+  }
+  if (providerStatus === "expired" || providerStatus === "cancelled") {
+    return { finalStatus: "FAILED", metadataPatch: baseMetadata };
+  }
+  return { finalStatus: null, metadataPatch: baseMetadata };
+}
+
+// src/lib/izipaySettlement.ts
+init_schema2();
+init_drizzle_orm();
+
+// src/lib/webhookDispatch.ts
+var import_crypto2 = __toESM(require("crypto"), 1);
+init_schema2();
+init_drizzle_orm();
+
+// src/lib/logger.ts
+var import_pino = __toESM(require_pino(), 1);
+var isProduction = process.env.NODE_ENV === "production";
+var logger = (0, import_pino.default)({
+  level: process.env.LOG_LEVEL ?? "info",
+  redact: [
+    "req.headers.authorization",
+    "req.headers.cookie",
+    "res.headers['set-cookie']"
+  ],
+  ...isProduction ? {} : {
+    transport: {
+      target: "pino-pretty",
+      options: { colorize: true }
+    }
+  }
+});
+
+// src/lib/webhookDispatch.ts
+function dispatchWebhook(userId, payload, notificationUrl) {
+  void (async () => {
+    try {
+      let url2 = notificationUrl ?? null;
+      if (!url2) {
+        const [user] = await db.select({ webhookUrl: usersTable.webhookUrl }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+        url2 = user?.webhookUrl ?? null;
+      }
+      if (!url2) return;
+      const body = JSON.stringify(payload);
+      const secret = process.env.SESSION_SECRET ?? "yookpay-secret-key";
+      const sig = import_crypto2.default.createHmac("sha256", secret).update(body).digest("hex");
+      const resp = await fetch(url2, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-YookPay-Event": payload.event,
+          "X-YookPay-Signature": `sha256=${sig}`
+        },
+        body,
+        signal: AbortSignal.timeout(1e4)
+      });
+      logger.info(
+        { userId, url: url2, httpStatus: resp.status, event: payload.event },
+        "Webhook dispatched"
+      );
+    } catch (err) {
+      logger.warn({ err, userId }, "Webhook dispatch failed (non-fatal)");
+    }
+  })();
+}
+function buildTxPayload(tx) {
+  return {
+    event: "transaction.status_update",
+    sentAt: (/* @__PURE__ */ new Date()).toISOString(),
+    data: {
+      reference: tx.reference,
+      status: tx.status,
+      type: tx.type,
+      amount: tx.amount,
+      netAmount: tx.netAmount,
+      fee: tx.fee,
+      currency: tx.currency,
+      country: tx.country ?? null,
+      operator: tx.operator ?? null,
+      phone: tx.phone ?? null,
+      createdAt: tx.createdAt.toISOString(),
+      updatedAt: tx.updatedAt.toISOString()
+    }
+  };
+}
+function getNotificationUrl(metadata) {
+  if (!metadata || typeof metadata !== "object") return null;
+  const url2 = metadata.notificationUrl;
+  return typeof url2 === "string" && url2 ? url2 : null;
+}
+
+// src/lib/wallets.ts
+init_schema2();
+init_drizzle_orm();
+init_drizzle_orm();
+function walletCountry(currency, country) {
+  return currency.toUpperCase() === "USDT" ? "ZZ" : (country ?? "").toUpperCase();
+}
+async function getOrCreateWallet(userId, currency, country) {
+  const normalizedCurrency = currency.toUpperCase();
+  const normalizedCountry = walletCountry(normalizedCurrency, country);
+  if (!normalizedCountry) throw new Error("A country is required for a fiat wallet");
+  await db.execute(sql`
+    INSERT IGNORE INTO wallets (user_id, currency, country, balance, locked_balance)
+    VALUES (${userId}, ${normalizedCurrency}, ${normalizedCountry}, 0, 0)
+  `);
+  const [wallet] = await db.select().from(walletsTable).where(and(
+    eq(walletsTable.userId, userId),
+    eq(walletsTable.currency, normalizedCurrency),
+    eq(walletsTable.country, normalizedCountry)
+  )).limit(1);
+  if (!wallet) throw new Error("Unable to create country wallet");
+  return wallet;
+}
+
+// src/lib/izipaySettlement.ts
+function metadataRecord2(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+async function finalizeIziPayTransaction(transactionId, status, metadataPatch, depositAmounts) {
+  const [before] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).limit(1);
+  if (!before || before.status !== "PENDING") return false;
+  if (status === "SUCCESS" && (before.type === "DEPOSIT" || before.type === "CARD_DEPOSIT") || status === "FAILED" && before.type === "WITHDRAWAL") {
+    await getOrCreateWallet(before.userId, before.currency, before.country);
+  }
+  const settled = await db.transaction(async (txdb) => {
+    const [tx] = await txdb.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).for("update").limit(1);
+    if (!tx || tx.status !== "PENDING") return null;
+    const now = /* @__PURE__ */ new Date();
+    const metadata = {
+      ...metadataRecord2(tx.metadata),
+      ...metadataPatch,
+      settledAt: now.toISOString()
+    };
+    if (status === "SUCCESS" && (tx.type === "DEPOSIT" || tx.type === "CARD_DEPOSIT")) {
+      const [wallet] = await txdb.select().from(walletsTable).where(and(
+        eq(walletsTable.userId, tx.userId),
+        eq(walletsTable.currency, tx.currency),
+        eq(walletsTable.country, tx.currency === "USDT" ? "ZZ" : tx.country ?? "")
+      )).for("update").limit(1);
+      if (!wallet) throw new Error("Wallet not found while finalizing IziChange deposit");
+      const credit = Number(depositAmounts?.netAmount ?? tx.netAmount);
+      await txdb.update(walletsTable).set({
+        balance: (Number(wallet.balance) + credit).toFixed(2),
+        updatedAt: now
+      }).where(eq(walletsTable.id, wallet.id));
+    } else if (status === "FAILED" && tx.type === "WITHDRAWAL") {
+      const [wallet] = await txdb.select().from(walletsTable).where(and(
+        eq(walletsTable.userId, tx.userId),
+        eq(walletsTable.currency, tx.currency),
+        eq(walletsTable.country, tx.currency === "USDT" ? "ZZ" : tx.country ?? "")
+      )).for("update").limit(1);
+      if (!wallet) throw new Error("Wallet not found while refunding IziChange withdrawal");
+      await txdb.update(walletsTable).set({
+        balance: (Number(wallet.balance) + Number(tx.amount)).toFixed(2),
+        updatedAt: now
+      }).where(eq(walletsTable.id, wallet.id));
+    }
+    await txdb.update(transactionsTable).set({
+      status,
+      metadata,
+      ...depositAmounts && tx.type === "DEPOSIT" ? {
+        amount: depositAmounts.amount,
+        fee: depositAmounts.fee,
+        netAmount: depositAmounts.netAmount
+      } : {},
+      updatedAt: now
+    }).where(eq(transactionsTable.id, transactionId));
+    return {
+      ...tx,
+      status,
+      metadata,
+      ...depositAmounts && tx.type === "DEPOSIT" ? depositAmounts : {},
+      updatedAt: now
+    };
+  });
+  if (!settled) return false;
+  void dispatchWebhook(
+    settled.userId,
+    buildTxPayload(settled),
+    getNotificationUrl(settled.metadata)
+  );
+  return true;
+}
+async function updatePendingIziPayMetadata(transactionId, metadataPatch) {
+  const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).limit(1);
+  if (!tx || tx.status !== "PENDING") return;
+  await db.update(transactionsTable).set({
+    metadata: { ...metadataRecord2(tx.metadata), ...metadataPatch },
+    updatedAt: /* @__PURE__ */ new Date()
+  }).where(and(
+    eq(transactionsTable.id, transactionId),
+    eq(transactionsTable.status, "PENDING")
+  ));
 }
 
 // src/lib/fxRates.ts
@@ -80383,21 +80752,21 @@ async function fetchRates() {
     return FALLBACK_RATES;
   }
 }
-async function convertCurrency(amount, from, to) {
+async function convertCurrency(amount2, from, to) {
   const rates = await fetchRates();
   const fromRate = rates[from] ?? FALLBACK_RATES[from] ?? 1;
   const toRate = rates[to] ?? FALLBACK_RATES[to] ?? 1;
-  const inUsd = amount / fromRate;
+  const inUsd = amount2 / fromRate;
   return inUsd * toRate;
 }
-async function convertCurrencyIfAvailable(amount, from, to) {
-  if (!Number.isFinite(amount)) return null;
-  if (from === to) return amount;
+async function convertCurrencyIfAvailable(amount2, from, to) {
+  if (!Number.isFinite(amount2)) return null;
+  if (from === to) return amount2;
   const rates = await fetchRates();
   const fromRate = rates[from] ?? FALLBACK_RATES[from];
   const toRate = rates[to] ?? FALLBACK_RATES[to];
   if (!fromRate || !toRate || !Number.isFinite(fromRate) || !Number.isFinite(toRate)) return null;
-  return amount / fromRate * toRate;
+  return amount2 / fromRate * toRate;
 }
 async function getRateFromUsd(currency) {
   const rates = await fetchRates();
@@ -80434,10 +80803,10 @@ async function setUsdtRate(pair, rate) {
     ON DUPLICATE KEY UPDATE rate = ${rate}, updated_at = NOW()
   `);
 }
-async function convertWithAdminRate(amount, from, to) {
+async function convertWithAdminRate(amount2, from, to) {
   const adminRate = await getAdminRate(`${from}_${to}`);
-  if (adminRate !== null) return amount * adminRate;
-  return convertCurrency(amount, from, to);
+  if (adminRate !== null) return amount2 * adminRate;
+  return convertCurrency(amount2, from, to);
 }
 async function getEffectiveRate(from, to) {
   const adminRate = await getAdminRate(`${from}_${to}`);
@@ -80533,19 +80902,19 @@ var CURRENCY_MAP = {
   GB: "GBP",
   CA: "CAD"
 };
-function calculateFee(amount, country, operator, type) {
+function calculateFee(amount2, country, operator, type) {
   const config2 = FEE_TABLE[country]?.[operator]?.[type];
   if (!config2) {
     throw new Error(`No fee config for ${country}/${operator}/${type}`);
   }
-  let feeAmount = Math.round(amount * config2.rate);
+  let feeAmount = Math.round(amount2 * config2.rate);
   feeAmount = Math.max(feeAmount, config2.minFee);
   if (config2.maxFee !== null) {
     feeAmount = Math.min(feeAmount, config2.maxFee);
   }
-  const netAmount = type === "DEPOSIT" ? amount - feeAmount : amount + feeAmount;
+  const netAmount = type === "DEPOSIT" ? amount2 - feeAmount : amount2 + feeAmount;
   return {
-    grossAmount: amount,
+    grossAmount: amount2,
     feeRate: config2.rate,
     feeAmount,
     netAmount: Math.max(netAmount, 0),
@@ -80554,20 +80923,20 @@ function calculateFee(amount, country, operator, type) {
     country
   };
 }
-function calculateFeeWithRate(amount, country, operator, type, overrideRate) {
+function calculateFeeWithRate(amount2, country, operator, type, overrideRate) {
   const config2 = FEE_TABLE[country]?.[operator]?.[type];
   if (!config2) {
     throw new Error(`No fee config for ${country}/${operator}/${type}`);
   }
   const rate = overrideRate ?? config2.rate;
-  let feeAmount = Math.round(amount * rate);
+  let feeAmount = Math.round(amount2 * rate);
   feeAmount = Math.max(feeAmount, config2.minFee);
   if (config2.maxFee !== null) {
     feeAmount = Math.min(feeAmount, config2.maxFee);
   }
-  const netAmount = type === "DEPOSIT" ? amount - feeAmount : amount + feeAmount;
+  const netAmount = type === "DEPOSIT" ? amount2 - feeAmount : amount2 + feeAmount;
   return {
-    grossAmount: amount,
+    grossAmount: amount2,
     feeRate: rate,
     feeAmount,
     netAmount: Math.max(netAmount, 0),
@@ -80613,28 +80982,10 @@ function invalidateMarginCache() {
   cacheExpiry2 = 0;
 }
 
-// src/lib/logger.ts
-var import_pino = __toESM(require_pino(), 1);
-var isProduction = process.env.NODE_ENV === "production";
-var logger = (0, import_pino.default)({
-  level: process.env.LOG_LEVEL ?? "info",
-  redact: [
-    "req.headers.authorization",
-    "req.headers.cookie",
-    "res.headers['set-cookie']"
-  ],
-  ...isProduction ? {} : {
-    transport: {
-      target: "pino-pretty",
-      options: { colorize: true }
-    }
-  }
-});
-
 // src/lib/pixpay.ts
 var PROD_BASE = "https://proxy-coreapi.pixelinnov.net/api_v1/transaction";
 var SANDBOX_BASE = "https://standbox-api.pixelinnov.net/api_v1/transaction";
-function getBaseUrl() {
+function getBaseUrl2() {
   return process.env["PIXPAY_ENV"] === "production" ? PROD_BASE : SANDBOX_BASE;
 }
 function getOperatorFlow(operator) {
@@ -80644,7 +80995,7 @@ function getOperatorFlow(operator) {
   if (op === "ORANGE") return "OTP";
   return "STANDARD";
 }
-function getApiKey(currency) {
+function getApiKey2(currency) {
   const specific = process.env[`PIXPAY_API_KEY_${currency.toUpperCase()}`];
   if (specific) return specific.trim();
   const universal = process.env["PIXPAY_API_KEY"];
@@ -80656,11 +81007,11 @@ function getIpnUrl() {
   return `${base}/api/ipn/pixpay`;
 }
 async function callPixPayAirtime(params) {
-  const apiKey2 = getApiKey(params.currency);
+  const apiKey = getApiKey2(params.currency);
   const ipnUrl = getIpnUrl();
   const body = {
     amount: params.amount,
-    api_key: apiKey2,
+    api_key: apiKey,
     destination: params.phone,
     ipn_url: ipnUrl,
     service_id: params.serviceId,
@@ -80675,8 +81026,8 @@ async function callPixPayAirtime(params) {
     body["redirect_error_url"] = params.redirectErrorUrl ?? "";
   }
   const pixpayEnv = process.env["PIXPAY_ENV"] ?? "sandbox (d\xE9faut)";
-  const baseUrl2 = getBaseUrl();
-  const apiKeyHint = apiKey2.length > 8 ? `${apiKey2.slice(0, 4)}...${apiKey2.slice(-4)}` : "***";
+  const baseUrl2 = getBaseUrl2();
+  const apiKeyHint = apiKey.length > 8 ? `${apiKey.slice(0, 4)}...${apiKey.slice(-4)}` : "***";
   logger.info(
     { serviceId: params.serviceId, currency: params.currency, amount: params.amount, destination: params.phone, apiKeyHint, customData: params.customData, pixpayEnv, baseUrl: baseUrl2 },
     "PixPay airtime call initiated"
@@ -80726,9 +81077,9 @@ async function callPixPayAirtime(params) {
   };
 }
 async function getPixPayTransactionStatus(pixTransactionId, currency) {
-  const apiKey2 = getApiKey(currency);
-  const baseUrl2 = getBaseUrl().replace("/transaction", "");
-  const url2 = `${baseUrl2}/transaction/status?transaction_id=${encodeURIComponent(pixTransactionId)}&api_key=${encodeURIComponent(apiKey2)}`;
+  const apiKey = getApiKey2(currency);
+  const baseUrl2 = getBaseUrl2().replace("/transaction", "");
+  const url2 = `${baseUrl2}/transaction/status?transaction_id=${encodeURIComponent(pixTransactionId)}&api_key=${encodeURIComponent(apiKey)}`;
   try {
     const res = await fetch(url2, { signal: AbortSignal.timeout(15e3) });
     const json3 = await res.json();
@@ -80963,10 +81314,10 @@ async function getPayItemId(serviceId, operation) {
   }
   return String(payItemId);
 }
-async function createQuote(serviceId, amount, currency, operation = "CASHOUT") {
+async function createQuote(serviceId, amount2, currency, operation = "CASHOUT") {
   const response = await s3pRequest("POST", "/quotestd", {
     payItemId: await getPayItemId(serviceId, operation),
-    amount
+    amount: amount2
   });
   const quoteId = String(response.quoteId ?? response.payToken ?? response.ptn ?? "");
   if (!quoteId) {
@@ -80976,7 +81327,7 @@ async function createQuote(serviceId, amount, currency, operation = "CASHOUT") {
     ...response,
     quoteId,
     payToken: response.payToken ? String(response.payToken) : void 0,
-    amount: Number(response.amount ?? response.amountLocalCur ?? response.priceLocalCur ?? amount),
+    amount: Number(response.amount ?? response.amountLocalCur ?? response.priceLocalCur ?? amount2),
     fees: Number(response.fees ?? response.fee ?? 0),
     currency: String(response.currency ?? response.localCur ?? currency),
     expiry: response.expiry ? String(response.expiry) : response.expiresAt ? String(response.expiresAt) : void 0
@@ -81203,7 +81554,7 @@ init_schema2();
 var import_crypto5 = require("crypto");
 
 // src/lib/walletSettlement.ts
-async function reserveWithdrawal(transactionId, walletId, amount) {
+async function reserveWithdrawal(transactionId, walletId, amount2) {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -81217,7 +81568,7 @@ async function reserveWithdrawal(transactionId, walletId, amount) {
     }
     const [ledger] = await conn.query(
       "INSERT IGNORE INTO wallet_ledger (transaction_id, wallet_id, movement_type, amount) VALUES (?,?,?,?)",
-      [transactionId, walletId, "RESERVATION", amount]
+      [transactionId, walletId, "RESERVATION", amount2]
     );
     if (ledger.affectedRows === 0) {
       await conn.commit();
@@ -81225,7 +81576,7 @@ async function reserveWithdrawal(transactionId, walletId, amount) {
     }
     const [debit] = await conn.query(
       "UPDATE wallets SET balance=balance-?, updated_at=NOW() WHERE id=? AND balance>=?",
-      [amount, walletId, amount]
+      [amount2, walletId, amount2]
     );
     if (debit.affectedRows === 0) {
       throw new Error("Insufficient country-wallet balance");
@@ -81255,9 +81606,9 @@ async function settleProviderTransaction(transactionId, status) {
     if (movement) {
       const [wallets] = await conn.query("SELECT id FROM wallets WHERE user_id=? AND currency=? AND country=? FOR UPDATE", [tx.user_id, tx.currency, country]);
       if (!wallets[0]) throw new Error("Country wallet missing during settlement");
-      const amount = movement === "CREDIT" ? Number(tx.net_amount) : Number(tx.net_amount) + Number(tx.fee);
-      const [ledger] = await conn.query("INSERT IGNORE INTO wallet_ledger (transaction_id, wallet_id, movement_type, amount) VALUES (?,?,?,?)", [tx.id, wallets[0].id, movement, amount]);
-      if (ledger.affectedRows > 0) await conn.query("UPDATE wallets SET balance=balance+?, updated_at=NOW() WHERE id=?", [amount, wallets[0].id]);
+      const amount2 = movement === "CREDIT" ? Number(tx.net_amount) : Number(tx.net_amount) + Number(tx.fee);
+      const [ledger] = await conn.query("INSERT IGNORE INTO wallet_ledger (transaction_id, wallet_id, movement_type, amount) VALUES (?,?,?,?)", [tx.id, wallets[0].id, movement, amount2]);
+      if (ledger.affectedRows > 0) await conn.query("UPDATE wallets SET balance=balance+?, updated_at=NOW() WHERE id=?", [amount2, wallets[0].id]);
     }
     await conn.query("UPDATE transactions SET status=?, updated_at=NOW() WHERE id=? AND status='PENDING'", [status, tx.id]);
     await conn.commit();
@@ -81268,30 +81619,6 @@ async function settleProviderTransaction(transactionId, status) {
   } finally {
     conn.release();
   }
-}
-
-// src/lib/wallets.ts
-init_schema2();
-init_drizzle_orm();
-init_drizzle_orm();
-function walletCountry(currency, country) {
-  return currency.toUpperCase() === "USDT" ? "ZZ" : (country ?? "").toUpperCase();
-}
-async function getOrCreateWallet(userId, currency, country) {
-  const normalizedCurrency = currency.toUpperCase();
-  const normalizedCountry = walletCountry(normalizedCurrency, country);
-  if (!normalizedCountry) throw new Error("A country is required for a fiat wallet");
-  await db.execute(sql`
-    INSERT IGNORE INTO wallets (user_id, currency, country, balance, locked_balance)
-    VALUES (${userId}, ${normalizedCurrency}, ${normalizedCountry}, 0, 0)
-  `);
-  const [wallet] = await db.select().from(walletsTable).where(and(
-    eq(walletsTable.userId, userId),
-    eq(walletsTable.currency, normalizedCurrency),
-    eq(walletsTable.country, normalizedCountry)
-  )).limit(1);
-  if (!wallet) throw new Error("Unable to create country wallet");
-  return wallet;
 }
 
 // src/lib/pawapay.ts
@@ -81493,22 +81820,16 @@ router4.get("/", authMiddleware, async (req, res) => {
   }
 });
 router4.get("/crypto-min-amount", async (_req, res) => {
-  try {
-    const minAmount = await getNpMinAmount("usdttrc20", "usdttrc20");
-    const rounded = Math.ceil(minAmount);
-    res.json({ minAmount: rounded, currency: "USDT", network: "TRC-20" });
-  } catch {
-    res.json({ minAmount: 20, currency: "USDT", network: "TRC-20" });
-  }
+  res.json({ minAmount: 1, currency: "USDT", network: "TRC-20" });
 });
 router4.get("/fx-rate", authMiddleware, async (req, res) => {
-  const { from, to, amount } = req.query;
+  const { from, to, amount: amount2 } = req.query;
   if (!from || !to) {
     res.status(400).json({ error: "ValidationError", message: "from and to required" });
     return;
   }
   try {
-    const amt = parseFloat(amount ?? "1");
+    const amt = parseFloat(amount2 ?? "1");
     const converted = await convertWithAdminRate(amt, from, to);
     const usdRate = await getRateFromUsd(from);
     const minAmount = await getMinExchangeAmount(from);
@@ -81521,7 +81842,7 @@ router4.get("/fx-rate", authMiddleware, async (req, res) => {
 });
 router4.get("/usdt-fee-rates", authMiddleware, async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  const depositRate = await getUserFeeRate(req.userId, "USDT", "NOWPAYMENTS", "DEPOSIT") ?? 0.02;
+  const depositRate = await getUserFeeRate(req.userId, "USDT", "IZICHANGE", "DEPOSIT") ?? 0.02;
   const withdrawRate = await getUserFeeRate(req.userId, "USDT", "CRYPTO", "WITHDRAWAL") ?? 0.02;
   res.json({ depositRate, withdrawRate });
 });
@@ -81543,7 +81864,24 @@ router4.get("/:id", authMiddleware, async (req, res) => {
         const txProv = String(meta["provider"] ?? "PIXPAY").toUpperCase();
         let newStatus = null;
         let syncMeta = {};
-        if (txProv === "MAVIANCE_ENKAP") {
+        if (txProv === "IZICHANGE") {
+          const reconciliation = await reconcileIziPayTransaction(tx);
+          if (reconciliation.finalStatus) {
+            await finalizeIziPayTransaction(
+              tx.id,
+              reconciliation.finalStatus,
+              reconciliation.metadataPatch,
+              reconciliation.depositAmounts
+            );
+          } else {
+            await updatePendingIziPayMetadata(tx.id, reconciliation.metadataPatch);
+          }
+          const [updated] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+          if (updated) {
+            res.json(formatTx(updated));
+            return;
+          }
+        } else if (txProv === "MAVIANCE_ENKAP") {
           const enkapRes = await getOrderStatusByReference(tx.reference);
           if (enkapRes && typeof enkapRes.paymentStatus === "string") {
             if (isEnkapSuccess(enkapRes.paymentStatus)) {
@@ -81648,12 +81986,12 @@ router4.post("/fee-preview", authMiddleware, async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: "Invalid fee preview parameters" });
     return;
   }
-  const { amount, country, operator, type } = parse3.data;
+  const { amount: amount2, country, operator, type } = parse3.data;
   try {
     const opBreakdown = type === "DEPOSIT" || type === "WITHDRAWAL" ? await getUserOperatorFeeRate(req.userId, country, operator, type) : void 0;
     const legacyRate = opBreakdown !== void 0 ? void 0 : await getUserFeeRate(req.userId, country, operator, type);
     const userRate = opBreakdown?.total ?? legacyRate;
-    const breakdown = userRate !== void 0 ? calculateFeeWithRate(amount, country, operator, type, userRate) : calculateFee(amount, country, operator, type);
+    const breakdown = userRate !== void 0 ? calculateFeeWithRate(amount2, country, operator, type, userRate) : calculateFee(amount2, country, operator, type);
     res.json(breakdown);
   } catch (err) {
     req.log.error({ err }, "Fee preview error");
@@ -81770,10 +82108,10 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     res.status(400).json({ error: "ValidationError", message: "Invalid deposit parameters" });
     return;
   }
-  const { amount, country, operator, phone, feeBearer, omOtp } = parse3.data;
+  const { amount: amount2, country, operator, phone, feeBearer, omOtp } = parse3.data;
   const currency = CURRENCY_MAP[country];
   const countryMin = COUNTRY_MIN_AMOUNTS[country];
-  if (countryMin !== void 0 && amount < countryMin) {
+  if (countryMin !== void 0 && amount2 < countryMin) {
     res.status(400).json({
       error: "AmountTooLow",
       message: `Le montant minimum pour ${country} est de ${countryMin.toLocaleString("fr-FR")} ${currency ?? ""}. Veuillez augmenter le montant.`
@@ -81793,8 +82131,8 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     const opBreakdown = await getUserOperatorFeeRate(req.userId, country, operator, "DEPOSIT");
     const legacyRate = opBreakdown !== void 0 ? void 0 : await getUserFeeRate(req.userId, country, operator, "DEPOSIT");
     const userRate = opBreakdown?.total ?? legacyRate;
-    const feeBreakdown = userRate !== void 0 ? calculateFeeWithRate(amount, country, operator, "DEPOSIT", userRate) : calculateFee(amount, country, operator, "DEPOSIT");
-    const yookpayMarginAmount = Math.round(amount * (opBreakdown?.margin ?? await getDefaultMargin()));
+    const feeBreakdown = userRate !== void 0 ? calculateFeeWithRate(amount2, country, operator, "DEPOSIT", userRate) : calculateFee(amount2, country, operator, "DEPOSIT");
+    const yookpayMarginAmount = Math.round(amount2 * (opBreakdown?.margin ?? await getDefaultMargin()));
     const provider = await getProviderForRoute(country, operator, "DEPOSIT");
     const serviceId = provider === "PAWAPAY" ? await getPawaPayProviderCode(operator, currency, "DEPOSIT", country) : provider === "MAVIANCE" ? await getMavianceServiceId(operator, currency, "DEPOSIT", country) : await getPixPayServiceId(operator, currency, "DEPOSIT", country);
     if (serviceId === null) {
@@ -81805,13 +82143,13 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
       return;
     }
     const feeAmt = feeBreakdown.feeAmount;
-    const providerAmount = feeBearer === "SENDER" ? amount + feeAmt : amount;
-    const walletNetAmount = feeBearer === "SENDER" ? amount : Math.max(amount - feeAmt, 0);
+    const providerAmount = feeBearer === "SENDER" ? amount2 + feeAmt : amount2;
+    const walletNetAmount = feeBearer === "SENDER" ? amount2 : Math.max(amount2 - feeAmt, 0);
     const txDepInsert = await db.insert(transactionsTable).values({
       userId: req.userId,
       type: "DEPOSIT",
       status: "PENDING",
-      amount: amount.toString(),
+      amount: amount2.toString(),
       fee: feeAmt.toString(),
       netAmount: walletNetAmount.toString(),
       currency,
@@ -81825,7 +82163,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txDepInsert[0].insertId)).limit(1);
     req.log.info(
-      { txId: tx.id, reference, userId: req.userId, amount, providerAmount, walletNetAmount, currency, operator, country, flow, feeBearer, provider },
+      { txId: tx.id, reference, userId: req.userId, amount: amount2, providerAmount, walletNetAmount, currency, operator, country, flow, feeBearer, provider },
       `Deposit transaction created \u2014 calling ${provider}`
     );
     if (provider === "PAWAPAY") {
@@ -81998,9 +82336,9 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
     res.status(400).json({ error: "ValidationError", message: "Invalid withdrawal parameters" });
     return;
   }
-  const { amount, currency, country, phone, operator, feeBearer } = parse3.data;
+  const { amount: amount2, currency, country, phone, operator, feeBearer } = parse3.data;
   const countryMinWd = COUNTRY_MIN_AMOUNTS[country];
-  if (countryMinWd !== void 0 && amount < countryMinWd) {
+  if (countryMinWd !== void 0 && amount2 < countryMinWd) {
     res.status(400).json({
       error: "AmountTooLow",
       message: `Le montant minimum pour ${country} est de ${countryMinWd.toLocaleString("fr-FR")} ${currency}. Veuillez augmenter le montant.`
@@ -82011,7 +82349,7 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
   try {
     const wallet = await getOrCreateWallet(req.userId, currency, country);
     const balance = wallet ? parseFloat(wallet.balance) : 0;
-    if (!wallet || balance < amount) {
+    if (!wallet || balance < amount2) {
       res.status(400).json({
         error: "InsufficientFunds",
         message: `Solde du portefeuille ${currency} insuffisant (solde actuel : ${balance.toLocaleString("fr-FR")} ${currency})`
@@ -82024,15 +82362,15 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
       const opBreakdown = await getUserOperatorFeeRate(req.userId, country, operator, "WITHDRAWAL");
       const legacyRate = opBreakdown !== void 0 ? void 0 : await getUserFeeRate(req.userId, country, operator, "WITHDRAWAL");
       const userRate = opBreakdown?.total ?? legacyRate;
-      feeBreakdown = userRate !== void 0 ? calculateFeeWithRate(amount, country, operator, "WITHDRAWAL", userRate) : calculateFee(amount, country, operator, "WITHDRAWAL");
-      yookpayMarginAmount = Math.round(amount * (opBreakdown?.margin ?? await getDefaultMargin()));
+      feeBreakdown = userRate !== void 0 ? calculateFeeWithRate(amount2, country, operator, "WITHDRAWAL", userRate) : calculateFee(amount2, country, operator, "WITHDRAWAL");
+      yookpayMarginAmount = Math.round(amount2 * (opBreakdown?.margin ?? await getDefaultMargin()));
     } catch {
       res.status(400).json({ error: "BadRequest", message: "Impossible de calculer les frais pour cet op\xE9rateur." });
       return;
     }
     const wdFeeAmt = feeBreakdown.feeAmount;
-    const walletDebit = feeBearer === "SENDER" ? amount + wdFeeAmt : amount;
-    const pixPayAmount = feeBearer === "SENDER" ? amount : Math.max(amount - wdFeeAmt, 0);
+    const walletDebit = feeBearer === "SENDER" ? amount2 + wdFeeAmt : amount2;
+    const pixPayAmount = feeBearer === "SENDER" ? amount2 : Math.max(amount2 - wdFeeAmt, 0);
     const phoneNetAmount = pixPayAmount;
     if (balance < walletDebit) {
       res.status(400).json({
@@ -82057,7 +82395,7 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
       userId: req.userId,
       type: "WITHDRAWAL",
       status: "PENDING",
-      amount: amount.toString(),
+      amount: amount2.toString(),
       fee: wdFeeAmt.toString(),
       netAmount: phoneNetAmount.toString(),
       currency,
@@ -82080,7 +82418,7 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
       }
     }
     req.log.info(
-      { txId: tx.id, reference, userId: req.userId, amount, providerAmount: pixPayAmount, walletDebit, currency, operator, flow, feeBearer, provider },
+      { txId: tx.id, reference, userId: req.userId, amount: amount2, providerAmount: pixPayAmount, walletDebit, currency, operator, flow, feeBearer, provider },
       `Withdrawal transaction created \u2014 wallet reserved \u2014 calling ${provider}`
     );
     if (provider === "PAWAPAY") {
@@ -82266,12 +82604,12 @@ router4.post("/card-deposit", authMiddleware, transactionRateLimit, async (req, 
     res.status(400).json({ error: "ValidationError", message: "Param\xE8tres invalides pour le d\xE9p\xF4t par carte" });
     return;
   }
-  const { amount, currency, country, redirectUrl, cancelUrl } = parse3.data;
+  const { amount: amount2, currency, country, redirectUrl, cancelUrl } = parse3.data;
   const reference = generateReference();
   try {
     const defMargin = await getDefaultMargin();
-    const feeAmt = Math.round(amount * defMargin);
-    const netAmount = amount - feeAmt;
+    const feeAmt = Math.round(amount2 * defMargin);
+    const netAmount = amount2 - feeAmt;
     const ipnBase = getMavianceIpnUrl("/api/ipn/enkap");
     const successUrl = redirectUrl ?? (process.env["APP_URL"] ? `${process.env["APP_URL"]}/dashboard?ref=${reference}` : `http://localhost:5000/dashboard?ref=${reference}`);
     const failUrl = cancelUrl ?? successUrl;
@@ -82279,7 +82617,7 @@ router4.post("/card-deposit", authMiddleware, transactionRateLimit, async (req, 
       userId: req.userId,
       type: "DEPOSIT",
       status: "PENDING",
-      amount: amount.toString(),
+      amount: amount2.toString(),
       fee: feeAmt.toString(),
       netAmount: netAmount.toString(),
       currency,
@@ -82299,12 +82637,12 @@ router4.post("/card-deposit", authMiddleware, transactionRateLimit, async (req, 
       }
     });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txCardInsert[0].insertId)).limit(1);
-    req.log.info({ txId: tx.id, reference, amount, currency, country }, "Card deposit created \u2014 calling Maviance e-nkap");
+    req.log.info({ txId: tx.id, reference, amount: amount2, currency, country }, "Card deposit created \u2014 calling Maviance e-nkap");
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
     let order;
     try {
       order = await placeOrder({
-        amount,
+        amount: amount2,
         currency,
         merchantReference: reference,
         description: "D\xE9p\xF4t YookPay par carte",
@@ -82364,7 +82702,7 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
     res.status(400).json({ error: "ValidationError", message: "Invalid transfer parameters" });
     return;
   }
-  const { amount, fromCurrency, toCurrency } = parse3.data;
+  const { amount: amount2, fromCurrency, toCurrency } = parse3.data;
   if (fromCurrency === toCurrency) {
     res.status(400).json({ error: "BadRequest", message: "From and to currency must be different" });
     return;
@@ -82382,11 +82720,11 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
   } catch {
   }
   const globalTransferRate = await getUserFeeRate(req.userId, GLOBAL_COUNTRY, GLOBAL_OPERATOR, "TRANSFER") ?? platformRate;
-  const fee = Math.round(amount * globalTransferRate);
-  const netAmount = amount - fee;
+  const fee = Math.round(amount2 * globalTransferRate);
+  const netAmount = amount2 - fee;
   try {
     const [fromWallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, req.userId), eq(walletsTable.currency, fromCurrency))).limit(1);
-    if (!fromWallet || parseFloat(fromWallet.balance) < amount) {
+    if (!fromWallet || parseFloat(fromWallet.balance) < amount2) {
       res.status(400).json({ error: "InsufficientFunds", message: "Insufficient wallet balance" });
       return;
     }
@@ -82399,7 +82737,7 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
       userId: req.userId,
       type: "TRANSFER",
       status: "PENDING",
-      amount: amount.toString(),
+      amount: amount2.toString(),
       fee: fee.toString(),
       netAmount: netAmount.toString(),
       currency: fromCurrency,
@@ -82410,7 +82748,7 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
     });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txTrfInsert[0].insertId)).limit(1);
     await db.update(walletsTable).set({
-      balance: (parseFloat(fromWallet.balance) - amount).toString(),
+      balance: (parseFloat(fromWallet.balance) - amount2).toString(),
       updatedAt: /* @__PURE__ */ new Date()
     }).where(eq(walletsTable.id, fromWallet.id));
     await db.update(walletsTable).set({
@@ -82420,13 +82758,13 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
     await db.update(transactionsTable).set({ status: "SUCCESS", updatedAt: /* @__PURE__ */ new Date() }).where(eq(transactionsTable.id, tx.id));
     const [updatedTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
     req.log.info(
-      { txId: tx.id, reference, userId: req.userId, amount, fromCurrency, toCurrency, fee, netAmount },
+      { txId: tx.id, reference, userId: req.userId, amount: amount2, fromCurrency, toCurrency, fee, netAmount },
       "Transfer SUCCESS"
     );
     res.status(201).json({
       transaction: formatTx(updatedTx),
       feeBreakdown: {
-        grossAmount: amount,
+        grossAmount: amount2,
         feeRate: globalTransferRate,
         feeAmount: fee,
         netAmount,
@@ -82434,7 +82772,7 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
         operator: "INTERNAL",
         country: fromCountry
       },
-      message: `Transfer of ${amount} ${fromCurrency} \u2192 ${toCurrency} completed`
+      message: `Transfer of ${amount2} ${fromCurrency} \u2192 ${toCurrency} completed`
     });
   } catch (err) {
     req.log.error({ err, reference }, "Transfer error");
@@ -82443,106 +82781,162 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
 });
 router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req, res) => {
   const schema = external_exports.object({
-    amountUsdt: external_exports.number().min(1, "Minimum 1 USDT")
+    amountUsdt: external_exports.union([
+      external_exports.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/, "Montant USDT invalide"),
+      external_exports.number().min(1, "Minimum 1 USDT").max(1e9)
+    ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value)
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
     res.status(400).json({ error: "ValidationError", message: "Montant USDT invalide" });
     return;
   }
-  const { amountUsdt } = parse3.data;
-  try {
-    const minAmount = await getNpMinAmount("usdttrc20", "usdttrc20");
-    const minRounded = Math.ceil(minAmount);
-    if (amountUsdt < minRounded) {
-      res.status(400).json({
-        error: "BelowMinimum",
-        message: `Montant minimum de d\xE9p\xF4t : ${minRounded} USDT`
-      });
-      return;
-    }
-  } catch {
-    if (amountUsdt < 20) {
-      res.status(400).json({
-        error: "BelowMinimum",
-        message: "Montant minimum de d\xE9p\xF4t : 20 USDT"
-      });
-      return;
-    }
+  const amountUsdt = Number(parse3.data.amountUsdt);
+  if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
+    res.status(400).json({ error: "BelowMinimum", message: "Montant minimum de d\xE9p\xF4t : 1 USDT" });
+    return;
   }
-  const customDepositRate = await getUserFeeRate(req.userId, "USDT", "NOWPAYMENTS", "DEPOSIT");
+  try {
+    assertIziPayConfigured();
+  } catch (err) {
+    res.status(503).json({
+      error: "ProviderUnavailable",
+      message: err instanceof Error ? err.message : "IziChangePay n\u2019est pas configur\xE9."
+    });
+    return;
+  }
+  const customDepositRate = await getUserFeeRate(req.userId, "USDT", "IZICHANGE", "DEPOSIT");
   const depositFeeRate = customDepositRate ?? 0.02;
-  const depositFee = parseFloat((amountUsdt * depositFeeRate).toFixed(8));
-  const depositNet = parseFloat((amountUsdt - depositFee).toFixed(8));
+  const depositFee = Number((amountUsdt * depositFeeRate).toFixed(2));
+  const depositNet = Number((amountUsdt - depositFee).toFixed(2));
   const reference = generateReference();
   try {
-    const callbackUrl = `${process.env.APP_URL ?? ""}/api/nowpayments/ipn`;
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+    if (!user?.email) {
+      res.status(400).json({ error: "CustomerProfileRequired", message: "Un courriel est requis pour cr\xE9er le paiement." });
+      return;
+    }
+    const nameParts = (user.name ?? "").trim().split(/\s+/).filter(Boolean);
+    if (!nameParts.length) {
+      res.status(400).json({ error: "CustomerProfileRequired", message: "Ajoutez votre nom au profil avant de cr\xE9er le paiement." });
+      return;
+    }
+    const firstName = nameParts[0];
+    const lastName = nameParts.slice(1).join(" ") || firstName;
     const txUsdtDepInsert = await db.insert(transactionsTable).values({
       userId: req.userId,
       type: "DEPOSIT",
       status: "PENDING",
-      amount: amountUsdt.toString(),
-      fee: depositFee.toFixed(8),
-      netAmount: depositNet.toFixed(8),
+      amount: amountUsdt.toFixed(2),
+      fee: depositFee.toFixed(2),
+      netAmount: depositNet.toFixed(2),
       currency: "USDT",
       country: "ZZ",
       operator: "CRYPTO",
       reference,
       feeRate: depositFeeRate.toString(),
-      metadata: { provider: "NOWPAYMENTS", initiatedAt: (/* @__PURE__ */ new Date()).toISOString() }
+      metadata: {
+        provider: "IZICHANGE",
+        merchantReference: reference,
+        idempotencyKey: reference,
+        requestedAmount: amountUsdt.toFixed(2),
+        initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      }
     });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txUsdtDepInsert[0].insertId)).limit(1);
-    let payAddress = null;
-    let npPaymentId = null;
-    let payAmount = amountUsdt;
     try {
-      const npResult = await createNpPayment({
-        priceAmount: amountUsdt,
-        priceCurrency: "usdttrc20",
-        payCurrency: "usdttrc20",
-        orderId: reference,
-        orderDescription: `YookPay USDT deposit - user ${req.userId}`,
-        ipnCallbackUrl: callbackUrl
+      const result = await createIziDirectCharge({
+        requestedCoin: "USDT.TRC20",
+        amount: amountUsdt.toFixed(2),
+        customer: { firstName, lastName, email: user.email },
+        merchantReference: reference,
+        metadata: { transactionId: tx.id, userId: req.userId, source: "yookpay_wallet_deposit" }
       });
-      payAddress = npResult.pay_address;
-      npPaymentId = npResult.payment_id;
-      payAmount = npResult.pay_amount;
+      if (!result.id || !result.depositAddress) {
+        await updatePendingIziPayMetadata(tx.id, {
+          provider: "IZICHANGE",
+          creationOutcomeUnknown: true,
+          providerResponseMissingAddress: true,
+          merchantReference: reference
+        });
+        res.status(502).json({ error: "ProviderResponseInvalid", message: "IziChangePay n\u2019a pas retourn\xE9 l\u2019adresse de d\xE9p\xF4t. La demande reste en v\xE9rification." });
+        return;
+      }
       await db.update(transactionsTable).set({
-        providerReference: npPaymentId,
+        providerReference: result.id,
         metadata: {
-          provider: "NOWPAYMENTS",
-          nowpaymentsPaymentId: npPaymentId,
-          payAddress,
-          payCurrency: "usdttrc20",
-          payAmount,
+          provider: "IZICHANGE",
+          izipayPaymentIntentId: result.id,
+          merchantReference: reference,
+          idempotencyKey: reference,
+          payAddress: result.depositAddress,
+          payMemo: result.depositMemo ?? result.memo ?? null,
+          payCurrency: result.assetCode ?? "USDT.TRC20",
+          payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
+          expiresAt: result.expiresAt ?? null,
           initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
         }
       }).where(eq(transactionsTable.id, tx.id));
-    } catch (npErr) {
-      req.log.error({ err: npErr }, "NowPayments API error");
-      await db.delete(transactionsTable).where(eq(transactionsTable.id, tx.id));
-      const rawMsg = npErr?.message ?? "Erreur NowPayments inconnue";
-      const detail = rawMsg.replace(/^NowPayments API error \d+:\s*/i, "");
-      res.status(400).json({ error: "NowPaymentsError", message: detail });
+      const [updatedTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+      res.status(201).json({
+        transaction: formatTx(updatedTx ?? tx),
+        payAddress: result.depositAddress,
+        payMemo: result.depositMemo ?? result.memo ?? null,
+        paymentIntentId: result.id,
+        payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
+        payCurrency: result.assetCode ?? "USDT.TRC20",
+        network: "Tron (TRC-20)",
+        expiresAt: result.expiresAt ?? null,
+        paymentLink: result.paymentLink ?? null,
+        message: "Envoyez le montant USDT indiqu\xE9 \xE0 l\u2019adresse. La confirmation sera mise \xE0 jour automatiquement."
+      });
+    } catch (providerError) {
+      const definiteRejection = providerError instanceof IziPayApiError && providerError.statusCode >= 400 && providerError.statusCode < 500 && providerError.statusCode !== 408 && providerError.statusCode !== 409;
+      req.log.error({ err: providerError, reference }, "IziChangePay direct-charge request failed");
+      if (definiteRejection) {
+        await db.update(transactionsTable).set({
+          status: "FAILED",
+          metadata: {
+            provider: "IZICHANGE",
+            merchantReference: reference,
+            creationRejected: true,
+            providerErrorCode: providerError.code ?? null,
+            initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
+          },
+          updatedAt: /* @__PURE__ */ new Date()
+        }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        res.status(400).json({
+          error: "IziChangePayError",
+          message: providerError.message,
+          transactionId: tx.id
+        });
+        return;
+      }
+      await updatePendingIziPayMetadata(tx.id, {
+        provider: "IZICHANGE",
+        merchantReference: reference,
+        creationOutcomeUnknown: true,
+        lastProviderError: providerError instanceof Error ? providerError.message : "unknown"
+      });
+      res.status(503).json({
+        error: "ProviderConfirmationPending",
+        message: "La r\xE9ponse d\u2019IziChangePay est incertaine. La demande est conserv\xE9e pour v\xE9rification; ne la relancez pas tout de suite.",
+        transactionId: tx.id,
+        reference
+      });
       return;
     }
-    res.status(201).json({
-      transaction: formatTx(tx),
-      payAddress,
-      npPaymentId,
-      payAmount,
-      payCurrency: "USDTTRC20",
-      network: "Tron (TRC-20)",
-      message: "Envoyez exactement le montant USDT indiqu\xE9 \xE0 l'adresse ci-dessous. La transaction sera confirm\xE9e sous 10-20 minutes."
-    });
   } catch (err) {
-    req.log.error({ err }, "Crypto deposit error");
+    req.log.error({ err, reference }, "IziChangePay crypto deposit error");
     res.status(500).json({ error: "InternalError", message: "Erreur lors de la cr\xE9ation du d\xE9p\xF4t crypto" });
   }
 });
 router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req, res) => {
   const schema = external_exports.object({
-    amountUsdt: external_exports.number().min(1, "Minimum 1 USDT"),
+    amountUsdt: external_exports.union([
+      external_exports.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/, "Montant USDT invalide"),
+      external_exports.number().min(1, "Minimum 1 USDT").max(1e9)
+    ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     address: external_exports.string().min(20, "Adresse crypto invalide"),
     network: external_exports.enum(["TRC20", "ERC20"]).default("TRC20")
   });
@@ -82551,14 +82945,32 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
     res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Param\xE8tres invalides" });
     return;
   }
-  const { amountUsdt, address, network } = parse3.data;
+  const amountUsdt = Number(parse3.data.amountUsdt);
+  const { address, network } = parse3.data;
+  if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
+    res.status(400).json({ error: "BelowMinimum", message: "Montant minimum de retrait : 1 USDT" });
+    return;
+  }
+  try {
+    assertIziPayConfigured();
+  } catch (err) {
+    res.status(503).json({
+      error: "ProviderUnavailable",
+      message: err instanceof Error ? err.message : "IziChangePay n\u2019est pas configur\xE9."
+    });
+    return;
+  }
   const customWithdrawRate = await getUserFeeRate(req.userId, "USDT", "CRYPTO", "WITHDRAWAL");
   const feeRate = customWithdrawRate ?? 0.02;
-  const fee = parseFloat((amountUsdt * feeRate).toFixed(8));
-  const netAmount = parseFloat((amountUsdt - fee).toFixed(8));
+  const fee = Number((amountUsdt * feeRate).toFixed(2));
+  const netAmount = Number((amountUsdt - fee).toFixed(2));
   try {
-    const [usdtWallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, req.userId), eq(walletsTable.currency, "USDT"))).limit(1);
-    const lockedUsdtBal = parseFloat(usdtWallet?.locked_balance ?? "0");
+    const [usdtWallet] = await db.select().from(walletsTable).where(and(
+      eq(walletsTable.userId, req.userId),
+      eq(walletsTable.currency, "USDT"),
+      eq(walletsTable.country, "ZZ")
+    )).limit(1);
+    const lockedUsdtBal = parseFloat(usdtWallet?.lockedBalance ?? "0");
     const available = usdtWallet ? parseFloat(usdtWallet.balance) - lockedUsdtBal : 0;
     if (available < amountUsdt) {
       const lockedMsg = lockedUsdtBal > 0 ? ` (${lockedUsdtBal.toFixed(4)} USDT verrouill\xE9s en \xE9change en attente d'admin)` : "";
@@ -82567,90 +82979,100 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
     }
     const reference = generateReference();
     await db.update(walletsTable).set({
-      balance: (parseFloat(usdtWallet.balance) - amountUsdt).toFixed(8),
+      balance: (parseFloat(usdtWallet.balance) - amountUsdt).toFixed(2),
       updatedAt: /* @__PURE__ */ new Date()
     }).where(eq(walletsTable.id, usdtWallet.id));
     const txUsdtWdInsert = await db.insert(transactionsTable).values({
       userId: req.userId,
       type: "WITHDRAWAL",
       status: "PENDING",
-      amount: amountUsdt.toString(),
-      fee: fee.toString(),
-      netAmount: netAmount.toString(),
+      amount: amountUsdt.toFixed(2),
+      fee: fee.toFixed(2),
+      netAmount: netAmount.toFixed(2),
       currency: "USDT",
       country: "ZZ",
       operator: "CRYPTO",
       reference,
       feeRate: feeRate.toString(),
       metadata: {
-        provider: "NOWPAYMENTS",
+        provider: "IZICHANGE",
         address,
         network,
+        assetCode: network === "TRC20" ? "USDT.TRC20" : "USDT.ERC20",
+        merchantReference: reference,
+        idempotencyKey: reference,
         initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
       }
     });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txUsdtWdInsert[0].insertId)).limit(1);
-    let npPayoutId = null;
     try {
-      const payCurrency = network === "TRC20" ? "usdttrc20" : "usdterc20";
-      const callbackUrl = `${process.env.APP_URL ?? ""}/api/nowpayments/ipn`;
-      const npResult = await createNpPayout({
-        address,
-        amount: netAmount,
-        currency: payCurrency,
-        ipnCallbackUrl: callbackUrl,
-        extraId: reference
+      const assetCode = network === "TRC20" ? "USDT.TRC20" : "USDT.ERC20";
+      const result = await createIziPayout({
+        assetCode,
+        amount: netAmount.toFixed(2),
+        destinationAddress: address,
+        merchantReference: reference,
+        feeBearer: "merchant"
       });
-      npPayoutId = npResult.id;
-      const withdrawal = npResult.withdrawals?.[0];
       await db.update(transactionsTable).set({
-        providerReference: npPayoutId,
+        providerReference: result.id,
         metadata: {
-          provider: "NOWPAYMENTS",
+          provider: "IZICHANGE",
           address,
           network,
-          npPayoutId,
-          npWithdrawalId: withdrawal?.id ?? null,
-          initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        },
-        status: "SUCCESS",
-        updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(transactionsTable.id, tx.id));
-    } catch (npErr) {
-      const errMsg = npErr instanceof Error ? npErr.message : String(npErr);
-      req.log.error({ err: npErr }, "NowPayments payout failed");
-      await db.update(walletsTable).set({
-        balance: usdtWallet.balance,
-        // restore original balance
-        updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(walletsTable.id, usdtWallet.id));
-      await db.update(transactionsTable).set({
-        status: "FAILED",
-        metadata: {
-          provider: "NOWPAYMENTS",
-          address,
-          network,
-          error: errMsg,
+          assetCode,
+          merchantReference: reference,
+          idempotencyKey: reference,
+          izipayPayoutId: result.id,
+          izipayStatus: result.status,
           initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
         },
         updatedAt: /* @__PURE__ */ new Date()
       }).where(eq(transactionsTable.id, tx.id));
+      const [updatedTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+      res.status(201).json({
+        transaction: formatTx(updatedTx ?? tx),
+        address,
+        network,
+        assetCode,
+        netAmount: netAmount.toFixed(2),
+        fee: fee.toFixed(2),
+        message: "Votre retrait IziChangePay est en attente de confirmation. Le solde sera r\xE9tabli si le paiement \xE9choue."
+      });
+    } catch (providerError) {
+      const definiteRejection = providerError instanceof IziPayApiError && providerError.statusCode >= 400 && providerError.statusCode < 500 && providerError.statusCode !== 408 && providerError.statusCode !== 409;
+      req.log.error({ err: providerError, reference }, "IziChangePay payout request failed");
+      if (definiteRejection) {
+        await finalizeIziPayTransaction(tx.id, "FAILED", {
+          provider: "IZICHANGE",
+          merchantReference: reference,
+          creationRejected: true,
+          providerErrorCode: providerError.code ?? null,
+          providerError: providerError.message
+        });
+        res.status(400).json({
+          error: "IziChangePayPayoutRejected",
+          message: providerError.message,
+          transactionId: tx.id
+        });
+        return;
+      }
+      await updatePendingIziPayMetadata(tx.id, {
+        provider: "IZICHANGE",
+        merchantReference: reference,
+        creationOutcomeUnknown: true,
+        lastProviderError: providerError instanceof Error ? providerError.message : "unknown"
+      });
       res.status(503).json({
-        error: "PayoutFailed",
-        message: "Le retrait crypto est temporairement indisponible. Vos fonds ont \xE9t\xE9 rembours\xE9s sur votre portefeuille. Veuillez r\xE9essayer plus tard ou contacter le support."
+        error: "PayoutConfirmationPending",
+        message: "La r\xE9ponse d\u2019IziChangePay est incertaine. Le montant reste r\xE9serv\xE9 pour v\xE9rification; ne relancez pas le retrait.",
+        transactionId: tx.id,
+        reference
       });
       return;
     }
-    res.status(201).json({
-      transaction: formatTx(tx),
-      address,
-      network,
-      netAmount,
-      fee,
-      message: "Votre retrait crypto est en cours de traitement."
-    });
   } catch (err) {
-    req.log.error({ err }, "Crypto withdraw error");
+    req.log.error({ err }, "IziChangePay crypto withdraw error");
     res.status(500).json({ error: "InternalError", message: "Erreur lors du retrait crypto" });
   }
 });
@@ -82664,15 +83086,15 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
     res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Param\xE8tres invalides" });
     return;
   }
-  const { fromCurrency, amount } = parse3.data;
+  const { fromCurrency, amount: amount2 } = parse3.data;
   try {
     const minAmount = await getMinExchangeAmount(fromCurrency);
-    if (amount < minAmount) {
+    if (amount2 < minAmount) {
       res.status(400).json({ error: "MinimumAmount", message: `Montant minimum : ${minAmount.toLocaleString("fr")} ${fromCurrency} (\xE9quivalent \xE0 16 000 XAF)` });
       return;
     }
     const [fromWallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, req.userId), eq(walletsTable.currency, fromCurrency))).limit(1);
-    if (!fromWallet || parseFloat(fromWallet.balance) < amount) {
+    if (!fromWallet || parseFloat(fromWallet.balance) < amount2) {
       res.status(400).json({ error: "InsufficientFunds", message: `Solde ${fromCurrency} insuffisant` });
       return;
     }
@@ -82682,14 +83104,14 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
       return;
     }
     const feeRate = await getExchangeFeeRate();
-    const fee = Math.round(amount * feeRate);
-    const netAmount = amount - fee;
+    const fee = Math.round(amount2 * feeRate);
+    const netAmount = amount2 - fee;
     const usdtAmount = await convertWithAdminRate(netAmount, fromCurrency, "USDT");
     const rate = await getEffectiveRate(fromCurrency, "USDT");
     const reference = generateReference();
     const countryMap = { XAF: "CM", XOF: "SN", CDF: "CD" };
     await db.update(walletsTable).set({
-      balance: (parseFloat(fromWallet.balance) - amount).toFixed(2),
+      balance: (parseFloat(fromWallet.balance) - amount2).toFixed(2),
       updatedAt: /* @__PURE__ */ new Date()
     }).where(eq(walletsTable.id, fromWallet.id));
     await db.update(walletsTable).set({
@@ -82700,7 +83122,7 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
       userId: req.userId,
       type: "TRANSFER",
       status: "SUCCESS",
-      amount: amount.toString(),
+      amount: amount2.toString(),
       fee: fee.toString(),
       netAmount: usdtAmount.toFixed(8),
       currency: fromCurrency,
@@ -82712,7 +83134,7 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
         exchangeType: "FIAT_TO_USDT",
         fromCurrency,
         toCurrency: "USDT",
-        fromAmount: amount,
+        fromAmount: amount2,
         usdtAmount,
         rate,
         completedAt: (/* @__PURE__ */ new Date()).toISOString()
@@ -82721,16 +83143,16 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txEx1Insert[0].insertId)).limit(1);
     await db.execute(sql`
       INSERT INTO crypto_exchanges (user_id, from_currency, to_currency, from_amount, usdt_amount, exchange_rate, fee_amount, status, tx_step1_id)
-      VALUES (${req.userId}, ${fromCurrency}, 'USDT', ${amount}, ${usdtAmount}, ${rate}, ${fee}, 'STEP1_DONE', ${tx.id})
+      VALUES (${req.userId}, ${fromCurrency}, 'USDT', ${amount2}, ${usdtAmount}, ${rate}, ${fee}, 'STEP1_DONE', ${tx.id})
     `);
     res.status(201).json({
       transaction: formatTx(tx),
       fromCurrency,
-      fromAmount: amount,
+      fromAmount: amount2,
       usdtAmount: parseFloat(usdtAmount.toFixed(8)),
       rate,
       fee,
-      message: `${amount.toLocaleString("fr")} ${fromCurrency} ont \xE9t\xE9 convertis en ${usdtAmount.toFixed(6)} USDT et cr\xE9dit\xE9s sur votre wallet.`
+      message: `${amount2.toLocaleString("fr")} ${fromCurrency} ont \xE9t\xE9 convertis en ${usdtAmount.toFixed(6)} USDT et cr\xE9dit\xE9s sur votre wallet.`
     });
   } catch (err) {
     req.log.error({ err }, "Exchange step1 error");
@@ -82970,14 +83392,14 @@ router5.get("/summary", authMiddleware, async (req, res) => {
     let totalCount = 0;
     let successCount = 0;
     for (const row of statsRows) {
-      const amount = parseFloat(row.totalAmount ?? "0");
+      const amount2 = parseFloat(row.totalAmount ?? "0");
       const fees = parseFloat(row.totalFees ?? "0");
       const cnt = row.txCount;
       totalCount += cnt;
       totalFeesPaid += fees;
       if (row.status === "SUCCESS") successCount += cnt;
-      if (row.type === "DEPOSIT" && row.status === "SUCCESS") totalDeposited += amount;
-      if (row.type === "WITHDRAWAL" && row.status === "SUCCESS") totalWithdrawn += amount;
+      if (row.type === "DEPOSIT" && row.status === "SUCCESS") totalDeposited += amount2;
+      if (row.type === "WITHDRAWAL" && row.status === "SUCCESS") totalWithdrawn += amount2;
     }
     res.json({
       totalDeposited,
@@ -83073,10 +83495,10 @@ router5.get("/volume-chart", authMiddleware, async (req, res) => {
     for (const row of rows) {
       const key = row.date;
       if (!dateMap[key]) dateMap[key] = { deposits: 0, withdrawals: 0, transfers: 0 };
-      const amount = parseFloat(row.total ?? "0");
-      if (row.type === "DEPOSIT") dateMap[key].deposits += amount;
-      else if (row.type === "WITHDRAWAL") dateMap[key].withdrawals += amount;
-      else if (row.type === "TRANSFER") dateMap[key].transfers += amount;
+      const amount2 = parseFloat(row.total ?? "0");
+      if (row.type === "DEPOSIT") dateMap[key].deposits += amount2;
+      else if (row.type === "WITHDRAWAL") dateMap[key].withdrawals += amount2;
+      else if (row.type === "TRANSFER") dateMap[key].transfers += amount2;
     }
     const result = Object.entries(dateMap).map(([date6, values]) => ({ date: date6, ...values }));
     res.json(result);
@@ -83773,12 +84195,12 @@ async function getXafConversionRates(currencies) {
 function sumInXaf(entries, rates) {
   let total = 0;
   for (const entry of entries) {
-    const amount = Number(entry.amount);
-    if (!Number.isFinite(amount)) return null;
-    if (amount === 0) continue;
+    const amount2 = Number(entry.amount);
+    if (!Number.isFinite(amount2)) return null;
+    if (amount2 === 0) continue;
     const rate = rates[entry.currency.toUpperCase()];
     if (rate == null) return null;
-    total += amount * rate;
+    total += amount2 * rate;
   }
   return total;
 }
@@ -83926,18 +84348,18 @@ router10.get("/users", async (req, res) => {
         const userWallets = walletMap[u.id] ?? [];
         let totalBalanceXaf = 0;
         for (const wallet of userWallets) {
-          const amount = Number(wallet.balance);
-          if (!Number.isFinite(amount)) {
+          const amount2 = Number(wallet.balance);
+          if (!Number.isFinite(amount2)) {
             totalBalanceXaf = null;
             break;
           }
-          if (amount === 0) continue;
+          if (amount2 === 0) continue;
           const rate = conversionRateToXaf[wallet.currency.toUpperCase()];
           if (rate == null) {
             totalBalanceXaf = null;
             break;
           }
-          totalBalanceXaf += amount * rate;
+          totalBalanceXaf += amount2 * rate;
         }
         return {
           ...u,
@@ -84580,7 +85002,7 @@ router10.put("/users/:id/wallets/:currency", async (req, res) => {
   const schema = external_exports.object({
     balance: external_exports.union([
       external_exports.string().regex(/^\d{1,16}(?:\.\d{1,2})?$/, "Montant invalide (maximum deux d\xE9cimales)"),
-      external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER).transform((amount) => amount.toFixed(2))
+      external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER).transform((amount2) => amount2.toFixed(2))
     ]),
     walletId: external_exports.number().int().positive().optional(),
     operation: external_exports.enum(["SET", "ADD", "SUBTRACT"]).default("SET"),
@@ -84591,8 +85013,8 @@ router10.put("/users/:id/wallets/:currency", async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Solde invalide" });
     return;
   }
-  const parseCents = (amount) => {
-    const [whole, fraction = ""] = amount.split(".");
+  const parseCents = (amount2) => {
+    const [whole, fraction = ""] = amount2.split(".");
     return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0") || "0");
   };
   const formatCents = (cents) => `${cents / 100n}.${(cents % 100n).toString().padStart(2, "0")}`;
@@ -85592,7 +86014,7 @@ router10.put("/support-links", async (req, res) => {
   }
 });
 var USDT_COUNTRY = "USDT";
-var USDT_OP_DEPOSIT = "NOWPAYMENTS";
+var USDT_OP_DEPOSIT = "IZICHANGE";
 var USDT_OP_WITHDRAW = "CRYPTO";
 router10.get("/users/:id/usdt-fees", async (req, res) => {
   const userId = parseInt(req.params.id);
@@ -85667,9 +86089,7 @@ router10.put("/users/:id/usdt-fees", async (req, res) => {
 router10.get("/env-check", (req, res) => {
   function maskKey(val) {
     if (!val || !val.trim()) return { set: false, hint: "\u2014" };
-    const v = val.trim();
-    if (v.length <= 8) return { set: true, hint: "****" };
-    return { set: true, hint: `${v.slice(0, 6)}...${v.slice(-4)}` };
+    return { set: true, hint: "Configur\xE9" };
   }
   const keys = [
     { name: "SESSION_SECRET", value: process.env.SESSION_SECRET, required: true },
@@ -85687,8 +86107,9 @@ router10.get("/env-check", (req, res) => {
     { name: "PAWAPAY_API_TOKEN", value: process.env.PAWAPAY_API_TOKEN, required: false },
     { name: "PAWAPAY_ENV", value: process.env.PAWAPAY_ENV, required: false },
     { name: "PIXPAY_IPN_BASE_URL", value: process.env.PIXPAY_IPN_BASE_URL, required: false },
-    { name: "NOWPAYMENTS_API_KEY", value: process.env.NOWPAYMENTS_API_KEY, required: false },
-    { name: "NOWPAYMENTS_IPN_SECRET", value: process.env.NOWPAYMENTS_IPN_SECRET, required: false },
+    { name: "IZIPAY_API_KEY", value: process.env.IZIPAY_API_KEY, required: false },
+    { name: "IZIPAY_WEBHOOK_SECRET", value: process.env.IZIPAY_WEBHOOK_SECRET, required: false },
+    { name: "IZIPAY_API_BASE_URL", value: process.env.IZIPAY_API_BASE_URL, required: false },
     { name: "APP_URL", value: process.env.APP_URL, required: false },
     { name: "PORT", value: process.env.PORT, required: false },
     { name: "NODE_ENV", value: process.env.NODE_ENV, required: false }
@@ -85707,12 +86128,23 @@ router10.get("/env-check", (req, res) => {
     process.env.MAVIANCE_PUBLIC_KEY?.trim() && process.env.MAVIANCE_SECRET?.trim()
   );
   const mavianceBaseUrl = process.env.MAVIANCE_ENV === "production" ? "https://s3pv2cm.smobilpay.com/v2" : "https://s3p.smobilpay.staging.maviance.info/v2";
+  const izipayApiKey = process.env.IZIPAY_API_KEY?.trim() ?? "";
+  const izipayReady = /^sk_(live|test)_[a-f0-9]{64}$/i.test(izipayApiKey);
+  const izipayMode = izipayReady ? izipayApiKey.startsWith("sk_test_") ? "sandbox" : "production" : "non configur\xE9";
   res.json({
     timestamp: (/* @__PURE__ */ new Date()).toISOString(),
     nodeEnv: process.env.NODE_ENV ?? "non d\xE9fini",
     pixpayEnv: process.env.PIXPAY_ENV ?? "sandbox (d\xE9faut)",
     mavianceEnv: process.env.MAVIANCE_ENV ?? "staging (d\xE9faut)",
+    izipayEnv: izipayMode,
     providers: {
+      izichange: {
+        ready: izipayReady,
+        apiKeySet: Boolean(izipayApiKey),
+        webhookSecretSet: Boolean(process.env.IZIPAY_WEBHOOK_SECRET?.trim()),
+        apiBaseUrl: process.env.IZIPAY_API_BASE_URL ?? (izipayMode === "sandbox" ? "https://api.sandbox-pay.izichange.com" : "https://api.pay.izichange.com"),
+        webhookPath: "/api/izipay/webhook"
+      },
       maviance: {
         ready: mavianceReady,
         publicKeySet: Boolean(process.env.MAVIANCE_PUBLIC_KEY?.trim()),
@@ -85744,67 +86176,6 @@ async function createNotification(userId, type, title, body, transactionId) {
     );
   } catch {
   }
-}
-
-// src/lib/webhookDispatch.ts
-var import_crypto7 = __toESM(require("crypto"), 1);
-init_schema2();
-init_drizzle_orm();
-function dispatchWebhook(userId, payload, notificationUrl) {
-  void (async () => {
-    try {
-      let url2 = notificationUrl ?? null;
-      if (!url2) {
-        const [user] = await db.select({ webhookUrl: usersTable.webhookUrl }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
-        url2 = user?.webhookUrl ?? null;
-      }
-      if (!url2) return;
-      const body = JSON.stringify(payload);
-      const secret = process.env.SESSION_SECRET ?? "yookpay-secret-key";
-      const sig = import_crypto7.default.createHmac("sha256", secret).update(body).digest("hex");
-      const resp = await fetch(url2, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-YookPay-Event": payload.event,
-          "X-YookPay-Signature": `sha256=${sig}`
-        },
-        body,
-        signal: AbortSignal.timeout(1e4)
-      });
-      logger.info(
-        { userId, url: url2, httpStatus: resp.status, event: payload.event },
-        "Webhook dispatched"
-      );
-    } catch (err) {
-      logger.warn({ err, userId }, "Webhook dispatch failed (non-fatal)");
-    }
-  })();
-}
-function buildTxPayload(tx) {
-  return {
-    event: "transaction.status_update",
-    sentAt: (/* @__PURE__ */ new Date()).toISOString(),
-    data: {
-      reference: tx.reference,
-      status: tx.status,
-      type: tx.type,
-      amount: tx.amount,
-      netAmount: tx.netAmount,
-      fee: tx.fee,
-      currency: tx.currency,
-      country: tx.country ?? null,
-      operator: tx.operator ?? null,
-      phone: tx.phone ?? null,
-      createdAt: tx.createdAt.toISOString(),
-      updatedAt: tx.updatedAt.toISOString()
-    }
-  };
-}
-function getNotificationUrl(metadata) {
-  if (!metadata || typeof metadata !== "object") return null;
-  const url2 = metadata.notificationUrl;
-  return typeof url2 === "string" && url2 ? url2 : null;
 }
 
 // src/routes/ipn.ts
@@ -86079,84 +86450,89 @@ async function handleWalletAndNotify(tx, newStatus, isSuccess, isFailed, log) {
 }
 var ipn_default = router11;
 
-// src/routes/nowpayments-ipn.ts
+// src/routes/izipay-webhook.ts
 var import_express12 = __toESM(require_express2(), 1);
 init_schema2();
 init_drizzle_orm();
-var import_pino2 = __toESM(require_pino(), 1);
 var router12 = (0, import_express12.Router)();
-var logger2 = (0, import_pino2.default)({ level: "info" });
-router12.post("/ipn", async (req, res) => {
-  const sig = req.headers["x-nowpayments-sig"];
-  const body = req.body;
-  if (sig && !verifyNpIpnSignature(body, sig)) {
-    logger2.warn({ sig }, "NowPayments IPN: invalid signature");
-    res.status(403).json({ error: "InvalidSignature" });
+router12.post("/webhook", async (req, res) => {
+  let event;
+  try {
+    event = verifyIziPayWebhook(
+      req.rawBody,
+      req.headers["x-izipay-signature"],
+      req.headers["x-izipay-timestamp"]
+    );
+  } catch (error40) {
+    const status = error40 instanceof IziPayApiError ? error40.statusCode : 400;
+    req.log?.warn({ status, error: error40 }, "Rejected IziChangePay webhook signature or payload");
+    res.status(status >= 500 ? 503 : status).json({ error: "InvalidWebhook" });
     return;
   }
-  const paymentId = String(body.payment_id ?? "");
-  const status = String(body.payment_status ?? "");
-  const orderId = String(body.order_id ?? "");
-  const actuallyPaid = parseFloat(String(body.actually_paid ?? "0"));
-  logger2.info({ paymentId, status, orderId, actuallyPaid }, "NowPayments IPN received");
+  if (!event.event.startsWith("payment_intent.") && !event.event.startsWith("dispute.") && !event.event.startsWith("payout.")) {
+    res.status(200).json({ received: true, ignored: true });
+    return;
+  }
+  const data = event.data;
+  const object2 = data.object && typeof data.object === "object" ? data.object : {};
+  const providerId = [
+    data.intentId,
+    data.payoutId,
+    object2.id
+  ].find((value) => typeof value === "string" && value.length > 0);
+  const merchantReference = [
+    object2.merchantReference,
+    data.merchantReference
+  ].find((value) => typeof value === "string" && value.length > 0);
+  const lookups = [
+    ...providerId ? [eq(transactionsTable.providerReference, providerId)] : [],
+    ...merchantReference ? [eq(transactionsTable.reference, merchantReference)] : []
+  ];
+  if (!lookups.length) {
+    req.log?.warn({ event: event.event }, "IziChangePay webhook has no transaction reference");
+    res.status(400).json({ error: "MissingTransactionReference" });
+    return;
+  }
   try {
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.reference, orderId)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where(lookups.length === 1 ? lookups[0] : or(...lookups)).limit(1);
     if (!tx) {
-      logger2.warn({ orderId }, "NowPayments IPN: transaction not found");
-      res.json({ success: true });
+      req.log?.warn({ event: event.event, providerId, merchantReference }, "IziChangePay transaction not found yet");
+      res.status(503).json({ error: "TransactionNotReady" });
       return;
     }
     if (tx.status !== "PENDING") {
-      res.json({ success: true, message: "Already processed" });
+      res.status(200).json({ received: true, alreadyFinal: true });
       return;
     }
-    const isSuccess = ["finished", "confirmed", "partially_paid"].includes(status);
-    const isFailed = ["failed", "expired", "refunded"].includes(status);
-    if (isSuccess) {
-      const [wallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, tx.userId), eq(walletsTable.currency, "USDT"))).limit(1);
-      if (wallet) {
-        await db.update(walletsTable).set({
-          balance: (parseFloat(wallet.balance) + parseFloat(tx.netAmount)).toFixed(8),
-          updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq(walletsTable.id, wallet.id));
-      }
-      const successUpdatedAt = /* @__PURE__ */ new Date();
-      await db.update(transactionsTable).set({
-        status: "SUCCESS",
-        providerReference: paymentId,
-        metadata: { ...tx.metadata, nowpaymentsStatus: status, actuallyPaid, completedAt: successUpdatedAt.toISOString() },
-        updatedAt: successUpdatedAt
-      }).where(eq(transactionsTable.id, tx.id));
-      dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: "SUCCESS", updatedAt: successUpdatedAt }), getNotificationUrl(tx.metadata));
-      logger2.info({ txId: tx.id, paymentId, actuallyPaid }, "NowPayments IPN: USDT credited");
-    } else if (isFailed) {
-      const failedUpdatedAt = /* @__PURE__ */ new Date();
-      await db.update(transactionsTable).set({
-        status: "FAILED",
-        providerReference: paymentId,
-        metadata: { ...tx.metadata, nowpaymentsStatus: status, failedAt: failedUpdatedAt.toISOString() },
-        updatedAt: failedUpdatedAt
-      }).where(eq(transactionsTable.id, tx.id));
-      dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: "FAILED", updatedAt: failedUpdatedAt }), getNotificationUrl(tx.metadata));
-      logger2.info({ txId: tx.id, paymentId }, "NowPayments IPN: payment failed");
+    const reconciliation = await reconcileIziPayTransaction(tx);
+    const metadataPatch = {
+      ...reconciliation.metadataPatch,
+      izipayWebhookLastEvent: event.event,
+      izipayWebhookTimestamp: event.timestamp
+    };
+    if (reconciliation.finalStatus) {
+      await finalizeIziPayTransaction(
+        tx.id,
+        reconciliation.finalStatus,
+        metadataPatch,
+        reconciliation.depositAmounts
+      );
     } else {
-      await db.update(transactionsTable).set({
-        providerReference: paymentId,
-        metadata: { ...tx.metadata, nowpaymentsStatus: status },
-        updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(transactionsTable.id, tx.id));
+      await updatePendingIziPayMetadata(tx.id, metadataPatch);
     }
-    res.json({ success: true });
-  } catch (err) {
-    logger2.error({ err, paymentId, orderId }, "NowPayments IPN error");
-    res.status(500).json({ error: "InternalError" });
+    res.status(200).json({ received: true });
+  } catch (error40) {
+    req.log?.error({ error: error40, event: event.event, providerId, merchantReference }, "IziChangePay webhook reconciliation failed");
+    res.status(503).json({ error: "WebhookReconciliationFailed" });
   }
 });
-var nowpayments_ipn_default = router12;
+var izipay_webhook_default = router12;
 
 // src/routes/payment-links.ts
 var import_express13 = __toESM(require_express2(), 1);
-var import_crypto8 = __toESM(require("crypto"), 1);
+init_schema2();
+init_drizzle_orm();
+var import_crypto7 = __toESM(require("crypto"), 1);
 var router13 = (0, import_express13.Router)();
 var DIAL_CODES2 = {
   BJ: "229",
@@ -86272,7 +86648,7 @@ router13.post("/", authMiddleware, async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: "Montant et devise requis pour un prix fixe" });
     return;
   }
-  const token = import_crypto8.default.randomBytes(5).toString("hex");
+  const token = import_crypto7.default.randomBytes(5).toString("hex");
   try {
     const ins = await pgQuery(
       `INSERT INTO payment_links (user_id, token, title, description, photo_data, price_type, price_amount, currency, countries)
@@ -86479,7 +86855,7 @@ router13.post("/public/:token/pay", async (req, res) => {
     return;
   }
   const { token } = req.params;
-  const { amount, country, operator, phone, customerName, email: email3, feeBearer, omOtp } = parse3.data;
+  const { amount: amount2, country, operator, phone, customerName, email: email3, feeBearer, omOtp } = parse3.data;
   const linkRes = await pgQuery(
     "SELECT id, user_id, title, price_type, price_amount, currency, countries, is_active FROM payment_links WHERE token = $1",
     [token]
@@ -86497,7 +86873,7 @@ router13.post("/public/:token/pay", async (req, res) => {
   }
   if (link.price_type === "FIXED" && link.price_amount) {
     const fixedAmount = parseFloat(link.price_amount);
-    if (Math.abs(amount - fixedAmount) > 1) {
+    if (Math.abs(amount2 - fixedAmount) > 1) {
       res.status(400).json({ error: "InvalidAmount", message: `Le montant doit \xEAtre exactement ${fixedAmount}` });
       return;
     }
@@ -86508,7 +86884,7 @@ router13.post("/public/:token/pay", async (req, res) => {
     return;
   }
   const LINK_MIN_AMOUNT = 50;
-  if (amount < LINK_MIN_AMOUNT) {
+  if (amount2 < LINK_MIN_AMOUNT) {
     res.status(400).json({ error: "AmountTooLow", message: `Le montant minimum est de ${LINK_MIN_AMOUNT} ${currency}` });
     return;
   }
@@ -86529,19 +86905,19 @@ router13.post("/public/:token/pay", async (req, res) => {
   const opBreakdown = await getUserOperatorFeeRate2(merchantId, country, operator, "DEPOSIT");
   const legacyRate = opBreakdown !== void 0 ? void 0 : await getUserFeeRate2(merchantId, country, operator, "DEPOSIT");
   const userRate = opBreakdown?.total ?? legacyRate;
-  const feeBreakdown = userRate !== void 0 ? calculateFeeWithRate(amount, country, operator, "DEPOSIT", userRate) : calculateFee(amount, country, operator, "DEPOSIT");
+  const feeBreakdown = userRate !== void 0 ? calculateFeeWithRate(amount2, country, operator, "DEPOSIT", userRate) : calculateFee(amount2, country, operator, "DEPOSIT");
   const feeAmt = feeBreakdown.feeAmount;
-  const providerAmount = feeBearer === "SENDER" ? amount + feeAmt : amount;
-  const walletNetAmount = feeBearer === "SENDER" ? amount : Math.max(amount - feeAmt, 0);
+  const providerAmount = feeBearer === "SENDER" ? amount2 + feeAmt : amount2;
+  const walletNetAmount = feeBearer === "SENDER" ? amount2 : Math.max(amount2 - feeAmt, 0);
   const reference = generateReference();
-  const yookpayMarginAmount = Math.round(amount * (opBreakdown?.margin ?? await getDefaultMargin()));
+  const yookpayMarginAmount = Math.round(amount2 * (opBreakdown?.margin ?? await getDefaultMargin()));
   try {
     const txIns = await pgQuery(
       `INSERT INTO transactions (user_id, type, status, amount, fee, net_amount, currency, country, operator, phone, reference, fee_rate, yookpay_margin, metadata)
        VALUES ($1, 'DEPOSIT', 'PENDING', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
       [
         merchantId,
-        amount.toString(),
+        amount2.toString(),
         feeAmt.toString(),
         walletNetAmount.toString(),
         currency,
@@ -86570,7 +86946,7 @@ router13.post("/public/:token/pay", async (req, res) => {
     );
     const tx = txSel.rows[0];
     if (provider === "PAWAPAY") {
-      const pawaId = import_crypto8.default.randomUUID();
+      const pawaId = import_crypto7.default.randomUUID();
       await pgQuery("UPDATE transactions SET provider_reference=$1, updated_at=NOW() WHERE id=$2 AND status='PENDING'", [pawaId, tx.id]);
       try {
         const result = await initiateDeposit2({ amount: providerAmount, currency, phone: normalizePawaPayPhone(phone, country), provider: String(serviceId), depositId: pawaId });
@@ -86706,7 +87082,7 @@ router13.post("/public/:token/pay-card", async (req, res) => {
     return;
   }
   const { token } = req.params;
-  const { amount, country, customerName, email: email3, phone } = parse3.data;
+  const { amount: amount2, country, customerName, email: email3, phone } = parse3.data;
   const linkRes = await pgQuery(
     "SELECT id, user_id, title, price_type, price_amount, currency, countries, is_active FROM payment_links WHERE token = $1",
     [token]
@@ -86719,7 +87095,7 @@ router13.post("/public/:token/pay-card", async (req, res) => {
   const merchantId = link.user_id;
   if (link.price_type === "FIXED" && link.price_amount) {
     const fixedAmount = parseFloat(link.price_amount);
-    if (amount !== fixedAmount) {
+    if (amount2 !== fixedAmount) {
       res.status(400).json({ error: "InvalidAmount", message: `Le montant doit \xEAtre exactement ${fixedAmount}` });
       return;
     }
@@ -86738,13 +87114,13 @@ router13.post("/public/:token/pay-card", async (req, res) => {
     res.status(400).json({ error: "CurrencyMismatch", message: `Ce lien est factur\xE9 en ${link.currency} \u2014 choisissez un pays correspondant` });
     return;
   }
-  if (amount < 100) {
+  if (amount2 < 100) {
     res.status(400).json({ error: "AmountTooLow", message: `Le montant minimum par carte est de 100 ${currency}` });
     return;
   }
   const defMargin = await getDefaultMargin();
-  const feeAmt = Math.round(amount * defMargin);
-  const walletNetAmount = Math.max(amount - feeAmt, 0);
+  const feeAmt = Math.round(amount2 * defMargin);
+  const walletNetAmount = Math.max(amount2 - feeAmt, 0);
   const reference = generateReference();
   try {
     const txIns = await pgQuery(
@@ -86752,7 +87128,7 @@ router13.post("/public/:token/pay-card", async (req, res) => {
        VALUES ($1, 'DEPOSIT', 'PENDING', $2, $3, $4, $5, $6, 'CARD', $7, $8, $9, $10, $11)`,
       [
         merchantId,
-        amount.toString(),
+        amount2.toString(),
         feeAmt.toString(),
         walletNetAmount.toString(),
         currency,
@@ -86782,7 +87158,7 @@ router13.post("/public/:token/pay-card", async (req, res) => {
     let order;
     try {
       order = await placeOrder({
-        amount,
+        amount: amount2,
         currency,
         merchantReference: reference,
         description: (link.title ?? "Paiement YookPay").slice(0, 50),
@@ -86842,11 +87218,11 @@ router13.post("/public/fee-preview", async (req, res) => {
     res.status(400).json({ error: "ValidationError" });
     return;
   }
-  const { amount, country, operator } = parse3.data;
+  const { amount: amount2, country, operator } = parse3.data;
   try {
-    const breakdown = calculateFee(amount, country, operator, "DEPOSIT");
+    const breakdown = calculateFee(amount2, country, operator, "DEPOSIT");
     res.json({
-      grossAmount: amount,
+      grossAmount: amount2,
       feeRate: breakdown.feeRate,
       feeAmount: breakdown.feeAmount,
       netAmount: breakdown.netAmount,
@@ -86878,6 +87254,32 @@ router13.get("/public/tx/:txId", async (req, res) => {
     const meta = row.metadata ?? {};
     let status = row.status;
     let failureReason = typeof meta.pixMessage === "string" ? meta.pixMessage : typeof meta.providerError === "string" ? meta.providerError : typeof meta.mavMessage === "string" ? meta.mavMessage : typeof meta.mavErrorCode === "string" ? meta.mavErrorCode : typeof meta.expireReason === "string" ? meta.expireReason : null;
+    if (status === "PENDING" && meta.provider === "IZICHANGE") {
+      try {
+        const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, row.id)).limit(1);
+        if (tx) {
+          const reconciliation = await reconcileIziPayTransaction(tx);
+          if (reconciliation.finalStatus) {
+            await finalizeIziPayTransaction(
+              tx.id,
+              reconciliation.finalStatus,
+              reconciliation.metadataPatch,
+              reconciliation.depositAmounts
+            );
+          } else {
+            await updatePendingIziPayMetadata(tx.id, reconciliation.metadataPatch);
+          }
+          const [fresh] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, row.id)).limit(1);
+          if (fresh) {
+            status = fresh.status;
+            const freshMeta = fresh.metadata ?? {};
+            failureReason = typeof freshMeta.izipayFailureReason === "string" ? freshMeta.izipayFailureReason : failureReason;
+          }
+        }
+      } catch (err) {
+        req.log?.warn({ err, txId }, "Payment-link IziChangePay status check failed");
+      }
+    }
     if (status === "PENDING" && meta.provider === "MAVIANCE_ENKAP") {
       try {
         const enkapRes = await getOrderStatusByReference(row.reference);
@@ -86976,7 +87378,10 @@ router13.get("/public/tx/:txId", async (req, res) => {
 });
 router13.post("/public/:token/pay-crypto", async (req, res) => {
   const schema = external_exports.object({
-    amountUsdt: external_exports.number().min(1),
+    amountUsdt: external_exports.union([
+      external_exports.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/),
+      external_exports.number().min(1).max(1e9)
+    ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     customerName: external_exports.string().trim().min(1).max(50),
     email: external_exports.string().email()
   });
@@ -86986,7 +87391,21 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
     return;
   }
   const { token } = req.params;
-  const { amountUsdt, customerName, email: email3 } = parse3.data;
+  const amountUsdt = Number(parse3.data.amountUsdt);
+  const { customerName, email: email3 } = parse3.data;
+  if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
+    res.status(400).json({ error: "BelowMinimum", message: "Montant minimum : 1 USDT" });
+    return;
+  }
+  try {
+    assertIziPayConfigured();
+  } catch (err) {
+    res.status(503).json({
+      error: "ProviderUnavailable",
+      message: err instanceof Error ? err.message : "IziChangePay n\u2019est pas configur\xE9."
+    });
+    return;
+  }
   const linkRes = await pgQuery(
     "SELECT id, user_id, is_active FROM payment_links WHERE token = $1",
     [token]
@@ -86997,72 +87416,110 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
   }
   const link = linkRes.rows[0];
   const merchantId = link.user_id;
-  let minUsdt = 20;
-  try {
-    const m = await getNpMinAmount("usdttrc20", "usdttrc20");
-    minUsdt = Math.ceil(m);
-  } catch {
-  }
-  if (amountUsdt < minUsdt) {
-    res.status(400).json({ error: "BelowMinimum", message: `Montant minimum : ${minUsdt} USDT` });
-    return;
-  }
   const reference = generateReference();
-  const callbackUrl = `${process.env.APP_URL ?? ""}/api/nowpayments/ipn`;
   try {
     const txRes = await pgQuery(
       `INSERT INTO transactions (user_id, type, status, amount, fee, net_amount, currency, country, operator, phone, reference, fee_rate, yookpay_margin, metadata)
        VALUES ($1,'DEPOSIT','PENDING',$2,'0',$3,'USDT','ZZ','CRYPTO','',$4,'0','0',$5)`,
       [
         merchantId,
-        amountUsdt.toString(),
-        amountUsdt.toFixed(8),
+        amountUsdt.toFixed(2),
+        amountUsdt.toFixed(2),
         reference,
         JSON.stringify({
-          provider: "NOWPAYMENTS",
+          provider: "IZICHANGE",
           paymentLinkId: link.id,
           paymentLinkToken: token,
           customerName,
           customerEmail: email3,
+          merchantReference: reference,
+          idempotencyKey: reference,
+          requestedAmount: amountUsdt.toFixed(2),
           initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
         })
       ]
     );
     const txId = txRes.insertId;
-    const npResult = await createNpPayment({
-      priceAmount: amountUsdt,
-      priceCurrency: "usdttrc20",
-      payCurrency: "usdttrc20",
-      orderId: reference,
-      orderDescription: `YookLink USDT payment - link ${link.id}`,
-      ipnCallbackUrl: callbackUrl
-    });
-    await pgQuery(
-      `UPDATE transactions SET metadata = $1 WHERE id = $2`,
-      [JSON.stringify({
-        provider: "NOWPAYMENTS",
-        paymentLinkId: link.id,
-        paymentLinkToken: token,
-        nowpaymentsPaymentId: npResult.payment_id,
-        payAddress: npResult.pay_address,
-        payCurrency: "usdttrc20",
-        payAmount: npResult.pay_amount,
-        initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
-      }), txId]
-    );
-    res.status(201).json({
-      txId,
-      payAddress: npResult.pay_address,
-      payAmount: npResult.pay_amount,
-      payCurrency: "USDTTRC20",
-      network: "TRC-20 (Tron)",
-      npPaymentId: npResult.payment_id,
-      message: "Envoyez exactement le montant USDT indiqu\xE9 \xE0 l'adresse ci-dessous. La transaction sera confirm\xE9e sous 10-20 minutes."
-    });
+    const nameParts = customerName.trim().split(/\s+/).filter(Boolean);
+    try {
+      const result = await createIziDirectCharge({
+        requestedCoin: "USDT.TRC20",
+        amount: amountUsdt.toFixed(2),
+        customer: {
+          firstName: nameParts[0],
+          lastName: nameParts.slice(1).join(" ") || nameParts[0],
+          email: email3
+        },
+        merchantReference: reference,
+        metadata: { paymentLinkId: link.id, paymentLinkToken: token, transactionId: txId }
+      });
+      if (!result.id || !result.depositAddress) {
+        await pgQuery(
+          `UPDATE transactions SET metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1) WHERE id = $2`,
+          [JSON.stringify({ creationOutcomeUnknown: true, providerResponseMissingAddress: true }), txId]
+        );
+        res.status(502).json({
+          error: "ProviderResponseInvalid",
+          message: "IziChangePay n\u2019a pas retourn\xE9 l\u2019adresse de d\xE9p\xF4t. La demande reste en v\xE9rification.",
+          txId
+        });
+        return;
+      }
+      await pgQuery(
+        `UPDATE transactions
+         SET provider_reference = $1, metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2)
+         WHERE id = $3`,
+        [
+          result.id,
+          JSON.stringify({
+            provider: "IZICHANGE",
+            izipayPaymentIntentId: result.id,
+            payAddress: result.depositAddress,
+            payMemo: result.depositMemo ?? result.memo ?? null,
+            payCurrency: result.assetCode ?? "USDT.TRC20",
+            payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
+            expiresAt: result.expiresAt ?? null
+          }),
+          txId
+        ]
+      );
+      res.status(201).json({
+        txId,
+        payAddress: result.depositAddress,
+        payMemo: result.depositMemo ?? result.memo ?? null,
+        payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
+        payCurrency: result.assetCode ?? "USDT.TRC20",
+        network: "TRC-20 (Tron)",
+        paymentIntentId: result.id,
+        expiresAt: result.expiresAt ?? null,
+        message: "Envoyez le montant USDT indiqu\xE9 \xE0 l\u2019adresse. La confirmation sera mise \xE0 jour automatiquement."
+      });
+    } catch (providerError) {
+      const definiteRejection = providerError instanceof IziPayApiError && providerError.statusCode >= 400 && providerError.statusCode < 500 && providerError.statusCode !== 408 && providerError.statusCode !== 409;
+      if (definiteRejection) {
+        await pgQuery(
+          `UPDATE transactions SET status = 'FAILED',
+             metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1)
+           WHERE id = $2 AND status = 'PENDING'`,
+          [JSON.stringify({ creationRejected: true, providerError: providerError.message }), txId]
+        );
+        res.status(400).json({ error: "IziChangePayError", message: providerError.message, txId });
+        return;
+      }
+      await pgQuery(
+        `UPDATE transactions SET metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1) WHERE id = $2`,
+        [JSON.stringify({ creationOutcomeUnknown: true, lastProviderError: providerError instanceof Error ? providerError.message : "unknown" }), txId]
+      );
+      res.status(503).json({
+        error: "ProviderConfirmationPending",
+        message: "La r\xE9ponse d\u2019IziChangePay est incertaine. La demande est conserv\xE9e pour v\xE9rification; ne la relancez pas tout de suite.",
+        txId,
+        reference
+      });
+    }
   } catch (err) {
-    const raw = err?.message ?? "Erreur NowPayments";
-    const detail = raw.replace(/^NowPayments API error \d+:\s*/i, "");
-    res.status(400).json({ error: "NowPaymentsError", message: detail });
+    req.log?.error({ err, reference }, "IziChangePay payment-link charge failed");
+    res.status(500).json({ error: "InternalError", message: "Impossible de cr\xE9er le paiement crypto." });
   }
 });
 function serializeCountries(countries) {
@@ -87197,17 +87654,17 @@ var support_default = router15;
 var import_express16 = __toESM(require_express2(), 1);
 init_schema2();
 init_drizzle_orm();
-var import_crypto9 = require("crypto");
+var import_crypto8 = require("crypto");
 var router16 = (0, import_express16.Router)();
 async function resolveMerchantFromKey(rawKey) {
-  const hash2 = (0, import_crypto9.createHash)("sha256").update(rawKey).digest("hex");
+  const hash2 = (0, import_crypto8.createHash)("sha256").update(rawKey).digest("hex");
   const [key] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where(and(eq(apiKeysTable.keyHash, hash2), eq(apiKeysTable.active, true))).limit(1);
   if (!key || key.keyType !== "payin") return null;
   await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where(eq(apiKeysTable.id, key.id));
   return { userId: key.userId, keyId: key.id };
 }
 async function resolveMerchantFromAnyKey(rawKey) {
-  const hash2 = (0, import_crypto9.createHash)("sha256").update(rawKey).digest("hex");
+  const hash2 = (0, import_crypto8.createHash)("sha256").update(rawKey).digest("hex");
   const [key] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where(and(eq(apiKeysTable.keyHash, hash2), eq(apiKeysTable.active, true))).limit(1);
   if (!key) return null;
   await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where(eq(apiKeysTable.id, key.id));
@@ -87238,7 +87695,7 @@ router16.post("/v1/payin", async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message });
     return;
   }
-  const { country, operator, phone, amount, omOtp, notificationUrl, metadata } = parse3.data;
+  const { country, operator, phone, amount: amount2, omOtp, notificationUrl, metadata } = parse3.data;
   const currency = CURRENCY_MAP[country];
   if (!currency) {
     res.status(400).json({ error: "ValidationError", message: `Pays non support\xE9 : ${country}` });
@@ -87262,13 +87719,13 @@ router16.post("/v1/payin", async (req, res) => {
       )
     ).limit(1);
     const overrideRate = userFee?.rate != null ? Number(userFee.rate) : void 0;
-    const fee = calculateFeeWithRate(amount, country, operator, "DEPOSIT", overrideRate);
+    const fee = calculateFeeWithRate(amount2, country, operator, "DEPOSIT", overrideRate);
     const reference = generateReference();
-    const pixResult = await callPixPayAirtime({ currency, serviceId: 1, amount, phone, customData: reference, omOtp });
+    const pixResult = await callPixPayAirtime({ currency, serviceId: 1, amount: amount2, phone, customData: reference, omOtp });
     const txInsert1 = await db.insert(transactionsTable).values({
       userId: merchant.userId,
       type: "DEPOSIT",
-      amount: String(amount),
+      amount: String(amount2),
       fee: String(fee.feeAmount),
       netAmount: String(fee.netAmount),
       feeRate: String(fee.feeRate),
@@ -87282,14 +87739,14 @@ router16.post("/v1/payin", async (req, res) => {
       metadata: { ...metadata ?? {}, ...notificationUrl ? { notificationUrl } : {} }
     });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txInsert1[0].insertId)).limit(1);
-    logger.info({ merchantUserId: merchant.userId, ref: reference, amount, flow }, "Merchant payin initiated");
+    logger.info({ merchantUserId: merchant.userId, ref: reference, amount: amount2, flow }, "Merchant payin initiated");
     const resp = {
       success: true,
       reference,
       providerReference: pixResult.pixTransactionId,
       status: "PENDING",
       flow,
-      amount,
+      amount: amount2,
       netAmount: fee.netAmount,
       feeAmount: fee.feeAmount,
       feeRate: fee.feeRate,
@@ -87319,7 +87776,7 @@ router16.post("/v1/payout", async (req, res) => {
     res.status(401).json({ error: "Unauthorized", message: "En-t\xEAte x-api-key manquant." });
     return;
   }
-  const hash2 = (0, import_crypto9.createHash)("sha256").update(rawKey).digest("hex");
+  const hash2 = (0, import_crypto8.createHash)("sha256").update(rawKey).digest("hex");
   const [keyRow] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where(and(eq(apiKeysTable.keyHash, hash2), eq(apiKeysTable.active, true))).limit(1);
   if (!keyRow || keyRow.keyType !== "payout") {
     res.status(401).json({ error: "Unauthorized", message: "Cl\xE9 API invalide, r\xE9voqu\xE9e ou de type incorrect (payout requis)." });
@@ -87332,7 +87789,7 @@ router16.post("/v1/payout", async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message });
     return;
   }
-  const { country, operator, phone, amount, feeBearer, notificationUrl, metadata } = parse3.data;
+  const { country, operator, phone, amount: amount2, feeBearer, notificationUrl, metadata } = parse3.data;
   const currency = CURRENCY_MAP[country];
   if (!currency) {
     res.status(400).json({ error: "ValidationError", message: `Pays non support\xE9 : ${country}` });
@@ -87354,10 +87811,10 @@ router16.post("/v1/payout", async (req, res) => {
       )
     ).limit(1);
     const overrideRate = userFee?.rate != null ? Number(userFee.rate) : void 0;
-    const fee = calculateFeeWithRate(amount, country, operator, "WITHDRAWAL", overrideRate);
+    const fee = calculateFeeWithRate(amount2, country, operator, "WITHDRAWAL", overrideRate);
     const feeAmt = fee.feeAmount;
-    const walletDebit = feeBearer === "SENDER" ? amount + feeAmt : amount;
-    const phoneAmount = feeBearer === "SENDER" ? amount : Math.max(amount - feeAmt, 0);
+    const walletDebit = feeBearer === "SENDER" ? amount2 + feeAmt : amount2;
+    const phoneAmount = feeBearer === "SENDER" ? amount2 : Math.max(amount2 - feeAmt, 0);
     if (balance < walletDebit) {
       res.status(400).json({
         error: "InsufficientFunds",
@@ -87493,7 +87950,7 @@ router17.use("/api-keys", apikeys_default);
 router17.use("/kyc", kyc_default);
 router17.use("/admin", admin_default);
 router17.use("/ipn", ipn_default);
-router17.use("/nowpayments", nowpayments_ipn_default);
+router17.use("/izipay", izipay_webhook_default);
 router17.use("/payment-links", payment_links_default);
 router17.use("/notifications", notifications_default);
 router17.use("/support-links", support_default);
@@ -87524,7 +87981,15 @@ app.use(
   })
 );
 app.use((0, import_cors.default)());
-app.use(import_express18.default.json({ limit: "50mb" }));
+app.use(import_express18.default.json({
+  limit: "50mb",
+  verify: (req, _res, body) => {
+    const request2 = req;
+    if (request2.originalUrl?.startsWith("/api/izipay/webhook")) {
+      request2.rawBody = body;
+    }
+  }
+}));
 app.use(import_express18.default.urlencoded({ extended: true, limit: "50mb" }));
 app.get("/healthz", (_req, res) => {
   res.status(200).json({ status: "ok" });
@@ -87553,8 +88018,8 @@ app.get(/^(?!\/api).*/, (_req, res) => {
 var app_default = app;
 
 // src/lib/migrations.ts
-var import_pino3 = __toESM(require_pino(), 1);
-var logger3 = (0, import_pino3.default)({ level: "info" });
+var import_pino2 = __toESM(require_pino(), 1);
+var logger2 = (0, import_pino2.default)({ level: "info" });
 var ADMIN_EMAILS = ["Mfouapon0237@gmail.com"];
 async function runStartupMigrations() {
   const conn = await pool.getConnection();
@@ -87797,7 +88262,7 @@ async function runStartupMigrations() {
         [email3]
       );
       if (result.affectedRows && result.affectedRows > 0) {
-        logger3.info({ email: email3 }, "Admin role assigned via startup migration");
+        logger2.info({ email: email3 }, "Admin role assigned via startup migration");
       }
     }
     await conn.execute(`
@@ -87945,9 +88410,9 @@ async function runStartupMigrations() {
         KEY wallet_ledger_wallet_idx(wallet_id)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
-    logger3.info("Startup migrations completed successfully");
+    logger2.info("Startup migrations completed successfully");
   } catch (err) {
-    logger3.error({ err }, "Startup migration error");
+    logger2.error({ err }, "Startup migration error");
   } finally {
     conn.release();
   }

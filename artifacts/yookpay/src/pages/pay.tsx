@@ -58,10 +58,12 @@ function isInsufficientBalance(msg: string): boolean {
 type CryptoResult = {
   txId:       number;
   payAddress: string;
-  payAmount:  number;
+  payMemo?:   string | null;
+  payAmount:  string;
   payCurrency: string;
   network:    string;
-  npPaymentId: string;
+  paymentIntentId: string;
+  expiresAt?: string | null;
   message:    string;
 };
 
@@ -204,8 +206,8 @@ export default function Pay() {
   const [cardLoading, setCardLoading] = useState(false);
 
   // ── Crypto form ──
-  const [cryptoMinUsdt,  setCryptoMinUsdt]  = useState(20);
-  const [cryptoAmount,   setCryptoAmount]   = useState("20");
+  const [cryptoMinUsdt]  = useState(1);
+  const [cryptoAmount,   setCryptoAmount]   = useState("1");
   const [cryptoResult,   setCryptoResult]   = useState<CryptoResult | null>(null);
   const [cryptoLoading,  setCryptoLoading]  = useState(false);
   const [cryptoPoll,     setCryptoPoll]     = useState<"waiting" | "success" | "failed">("waiting");
@@ -290,16 +292,6 @@ export default function Pay() {
       .catch((e: Error) => setLinkError(e.message))
       .finally(() => setLinkLoading(false));
   }, [token]);
-
-  // ── Fetch NowPayments minimum ──
-  useEffect(() => {
-    fetch("/api/transactions/crypto-min-amount")
-      .then((r) => r.json())
-      .then((d: { minAmount: number }) => {
-        if (d.minAmount) { const m = Math.ceil(d.minAmount); setCryptoMinUsdt(m); setCryptoAmount(String(m)); }
-      })
-      .catch(() => {});
-  }, []);
 
   // ── Reset operator on country change ──
   useEffect(() => { setOperator(""); setOmOtp(""); }, [country]);
@@ -403,7 +395,7 @@ export default function Pay() {
 
   // ── Submit crypto ──
   const handleCryptoSubmit = async () => {
-    const amt = parseFloat(cryptoAmount);
+    const amt = Number(cryptoAmount);
     if (!customerName.trim() || !email.trim()) {
       toast({ variant: "destructive", title: "Formulaire incomplet", description: "Le nom et l’e-mail sont obligatoires." });
       return;
@@ -418,14 +410,14 @@ export default function Pay() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          amountUsdt: amt,
+          amountUsdt: cryptoAmount,
           customerName: customerName.trim(),
           email: email.trim(),
         }),
       });
       const data = await r.json();
       if (!r.ok) {
-        const msg = (data.message ?? "Erreur inconnue").replace(/^NowPayments API error \d+:\s*/i, "");
+        const msg = data.message ?? "Erreur inconnue";
         toast({ variant: "destructive", title: "Erreur", description: msg });
         return;
       }
@@ -978,12 +970,23 @@ export default function Pay() {
                         </div>
                         <div className="flex justify-between text-sm mb-1">
                           <span className="text-muted-foreground">Montant exact à envoyer</span>
-                          <span className="font-bold font-mono">{cryptoResult.payAmount} USDT</span>
+                          <span className="font-bold font-mono">{cryptoResult.payAmount} {cryptoResult.payCurrency}</span>
                         </div>
+                        {cryptoResult.payMemo && (
+                          <div className="flex justify-between gap-3 text-sm mb-1">
+                            <span className="text-muted-foreground">Mémo requis</span>
+                            <span className="font-mono font-bold break-all">{cryptoResult.payMemo}</span>
+                          </div>
+                        )}
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">Réseau</span>
                           <span className="font-medium">{cryptoResult.network}</span>
                         </div>
+                        {cryptoResult.expiresAt && (
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            Expire le {new Date(cryptoResult.expiresAt).toLocaleString()}
+                          </p>
+                        )}
                       </>
                     ) : (
                       <p className="text-sm text-muted-foreground">{cryptoResult.message}</p>

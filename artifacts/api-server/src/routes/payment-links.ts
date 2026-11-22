@@ -1,5 +1,7 @@
 import { Router } from "express";
-import { pool, pgQuery } from "@workspace/db";
+import { db, pool, pgQuery } from "@workspace/db";
+import { transactionsTable } from "@workspace/db/schema";
+import { eq } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { z } from "zod";
 import crypto from "crypto";
@@ -29,7 +31,9 @@ import {
   isEnkapSuccess,
   isEnkapFailed,
 } from "../lib/enkap";
-import { createNpPayment, getNpMinAmount } from "../lib/nowpayments";
+import { assertIziPayConfigured, createIziDirectCharge, IziPayApiError } from "../lib/izichangepay";
+import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
+import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
 import { getDefaultMargin } from "../lib/marginCache";
 import { initiateDeposit as pawaDeposit, normalizePawaPayPhone, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
 import { settleProviderTransaction } from "../lib/walletSettlement";
@@ -798,6 +802,39 @@ router.get("/public/tx/:txId", async (req, res) => {
       typeof meta.mavErrorCode === "string" ? meta.mavErrorCode :
       typeof meta.expireReason === "string" ? meta.expireReason : null;
 
+    if (status === "PENDING" && meta.provider === "IZICHANGE") {
+      try {
+        const [tx] = await db.select().from(transactionsTable)
+          .where(eq(transactionsTable.id, row.id))
+          .limit(1);
+        if (tx) {
+          const reconciliation = await reconcileIziPayTransaction(tx);
+          if (reconciliation.finalStatus) {
+            await finalizeIziPayTransaction(
+              tx.id,
+              reconciliation.finalStatus,
+              reconciliation.metadataPatch,
+              reconciliation.depositAmounts,
+            );
+          } else {
+            await updatePendingIziPayMetadata(tx.id, reconciliation.metadataPatch);
+          }
+          const [fresh] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, row.id))
+            .limit(1);
+          if (fresh) {
+            status = fresh.status;
+            const freshMeta = (fresh.metadata ?? {}) as Record<string, unknown>;
+            failureReason = typeof freshMeta.izipayFailureReason === "string"
+              ? freshMeta.izipayFailureReason
+              : failureReason;
+          }
+        }
+      } catch (err) {
+        req.log?.warn({ err, txId }, "Payment-link IziChangePay status check failed");
+      }
+    }
+
     if (status === "PENDING" && meta.provider === "MAVIANCE_ENKAP") {
       try {
         const enkapRes = await enkapStatusByRef(row.reference);
@@ -906,10 +943,13 @@ router.get("/public/tx/:txId", async (req, res) => {
   }
 });
 
-// POST /api/payment-links/public/:token/pay-crypto — public: USDT payment via NowPayments
+// POST /api/payment-links/public/:token/pay-crypto — public: USDT payment via IziChangePay
 router.post("/public/:token/pay-crypto", async (req, res) => {
   const schema = z.object({
-    amountUsdt: z.number().min(1),
+    amountUsdt: z.union([
+      z.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/),
+      z.number().min(1).max(1_000_000_000),
+    ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     customerName: z.string().trim().min(1).max(50),
     email: z.string().email(),
   });
@@ -919,7 +959,21 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
     return;
   }
   const { token } = req.params;
-  const { amountUsdt, customerName, email } = parse.data;
+  const amountUsdt = Number(parse.data.amountUsdt);
+  const { customerName, email } = parse.data;
+  if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
+    res.status(400).json({ error: "BelowMinimum", message: "Montant minimum : 1 USDT" });
+    return;
+  }
+  try {
+    assertIziPayConfigured();
+  } catch (err) {
+    res.status(503).json({
+      error: "ProviderUnavailable",
+      message: err instanceof Error ? err.message : "IziChangePay n’est pas configuré.",
+    });
+    return;
+  }
 
   // Load the payment link
   const linkRes = await pgQuery<{ id: number; user_id: number; is_active: boolean | number }>(
@@ -933,71 +987,113 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
   const link = linkRes.rows[0];
   const merchantId = link.user_id;
 
-  // Validate minimum (NowPayments or fallback)
-  let minUsdt = 20;
-  try { const m = await getNpMinAmount("usdttrc20", "usdttrc20"); minUsdt = Math.ceil(m); } catch { /* fallback 20 */ }
-  if (amountUsdt < minUsdt) {
-    res.status(400).json({ error: "BelowMinimum", message: `Montant minimum : ${minUsdt} USDT` });
-    return;
-  }
-
   const reference = generateReference();
-  const callbackUrl = `${process.env.APP_URL ?? ""}/api/nowpayments/ipn`;
 
   try {
     // Create pending transaction in merchant's wallet
     const txRes = await pgQuery(
       `INSERT INTO transactions (user_id, type, status, amount, fee, net_amount, currency, country, operator, phone, reference, fee_rate, yookpay_margin, metadata)
        VALUES ($1,'DEPOSIT','PENDING',$2,'0',$3,'USDT','ZZ','CRYPTO','',$4,'0','0',$5)`,
-      [merchantId, amountUsdt.toString(), amountUsdt.toFixed(8), reference,
+      [merchantId, amountUsdt.toFixed(2), amountUsdt.toFixed(2), reference,
         JSON.stringify({
-          provider: "NOWPAYMENTS",
+          provider: "IZICHANGE",
           paymentLinkId: link.id,
           paymentLinkToken: token,
           customerName,
           customerEmail: email,
+          merchantReference: reference,
+          idempotencyKey: reference,
+          requestedAmount: amountUsdt.toFixed(2),
           initiatedAt: new Date().toISOString(),
         })]
     );
     const txId = txRes.insertId;
 
-    // Create NowPayments payment address
-    const npResult = await createNpPayment({
-      priceAmount: amountUsdt,
-      priceCurrency: "usdttrc20",
-      payCurrency: "usdttrc20",
-      orderId: reference,
-      orderDescription: `YookLink USDT payment - link ${link.id}`,
-      ipnCallbackUrl: callbackUrl,
-    });
+    const nameParts = customerName.trim().split(/\s+/).filter(Boolean);
+    try {
+      const result = await createIziDirectCharge({
+        requestedCoin: "USDT.TRC20",
+        amount: amountUsdt.toFixed(2),
+        customer: {
+          firstName: nameParts[0],
+          lastName: nameParts.slice(1).join(" ") || nameParts[0],
+          email,
+        },
+        merchantReference: reference,
+        metadata: { paymentLinkId: link.id, paymentLinkToken: token, transactionId: txId },
+      });
+      if (!result.id || !result.depositAddress) {
+        await pgQuery(
+          `UPDATE transactions SET metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1) WHERE id = $2`,
+          [JSON.stringify({ creationOutcomeUnknown: true, providerResponseMissingAddress: true }), txId],
+        );
+        res.status(502).json({
+          error: "ProviderResponseInvalid",
+          message: "IziChangePay n’a pas retourné l’adresse de dépôt. La demande reste en vérification.",
+          txId,
+        });
+        return;
+      }
 
-    // Store NowPayments details in metadata
-    await pgQuery(
-      `UPDATE transactions SET metadata = $1 WHERE id = $2`,
-      [JSON.stringify({
-        provider: "NOWPAYMENTS",
-        paymentLinkId: link.id, paymentLinkToken: token,
-        nowpaymentsPaymentId: npResult.payment_id,
-        payAddress: npResult.pay_address,
-        payCurrency: "usdttrc20",
-        payAmount: npResult.pay_amount,
-        initiatedAt: new Date().toISOString(),
-      }), txId]
-    );
-
-    res.status(201).json({
-      txId,
-      payAddress: npResult.pay_address,
-      payAmount: npResult.pay_amount,
-      payCurrency: "USDTTRC20",
-      network: "TRC-20 (Tron)",
-      npPaymentId: npResult.payment_id,
-      message: "Envoyez exactement le montant USDT indiqué à l'adresse ci-dessous. La transaction sera confirmée sous 10-20 minutes.",
-    });
-  } catch (err: any) {
-    const raw = err?.message ?? "Erreur NowPayments";
-    const detail = raw.replace(/^NowPayments API error \d+:\s*/i, "");
-    res.status(400).json({ error: "NowPaymentsError", message: detail });
+      await pgQuery(
+        `UPDATE transactions
+         SET provider_reference = $1, metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2)
+         WHERE id = $3`,
+        [
+          result.id,
+          JSON.stringify({
+            provider: "IZICHANGE",
+            izipayPaymentIntentId: result.id,
+            payAddress: result.depositAddress,
+            payMemo: result.depositMemo ?? result.memo ?? null,
+            payCurrency: result.assetCode ?? "USDT.TRC20",
+            payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
+            expiresAt: result.expiresAt ?? null,
+          }),
+          txId,
+        ],
+      );
+      res.status(201).json({
+        txId,
+        payAddress: result.depositAddress,
+        payMemo: result.depositMemo ?? result.memo ?? null,
+        payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
+        payCurrency: result.assetCode ?? "USDT.TRC20",
+        network: "TRC-20 (Tron)",
+        paymentIntentId: result.id,
+        expiresAt: result.expiresAt ?? null,
+        message: "Envoyez le montant USDT indiqué à l’adresse. La confirmation sera mise à jour automatiquement.",
+      });
+    } catch (providerError) {
+      const definiteRejection = providerError instanceof IziPayApiError &&
+        providerError.statusCode >= 400 &&
+        providerError.statusCode < 500 &&
+        providerError.statusCode !== 408 &&
+        providerError.statusCode !== 409;
+      if (definiteRejection) {
+        await pgQuery(
+          `UPDATE transactions SET status = 'FAILED',
+             metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1)
+           WHERE id = $2 AND status = 'PENDING'`,
+          [JSON.stringify({ creationRejected: true, providerError: providerError.message }), txId],
+        );
+        res.status(400).json({ error: "IziChangePayError", message: providerError.message, txId });
+        return;
+      }
+      await pgQuery(
+        `UPDATE transactions SET metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1) WHERE id = $2`,
+        [JSON.stringify({ creationOutcomeUnknown: true, lastProviderError: providerError instanceof Error ? providerError.message : "unknown" }), txId],
+      );
+      res.status(503).json({
+        error: "ProviderConfirmationPending",
+        message: "La réponse d’IziChangePay est incertaine. La demande est conservée pour vérification; ne la relancez pas tout de suite.",
+        txId,
+        reference,
+      });
+    }
+  } catch (err) {
+    req.log?.error({ err, reference }, "IziChangePay payment-link charge failed");
+    res.status(500).json({ error: "InternalError", message: "Impossible de créer le paiement crypto." });
   }
 });
 
