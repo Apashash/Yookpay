@@ -7,6 +7,7 @@ import { formatCurrency } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
+import { QRCodeSVG } from "qrcode.react";
 import { COUNTRIES, OPERATOR_LABELS, normalizePhone } from "@/lib/countries";
 import { getOperatorFlow } from "@/lib/operator-flow";
 import { Badge } from "@/components/ui/badge";
@@ -666,6 +667,28 @@ export default function Deposit() {
                   <p className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold uppercase mb-3">Adresse de dépôt USDT TRC-20</p>
                   {cryptoResult.payAddress ? (
                     <>
+                      <div className="flex flex-col items-center gap-2 mb-4">
+                        <div className="rounded-xl border border-emerald-100 bg-white p-3 shadow-sm">
+                          <QRCodeSVG
+                            value={cryptoResult.payAddress}
+                            size={208}
+                            level="H"
+                            marginSize={4}
+                            bgColor="#ffffff"
+                            fgColor="#111827"
+                            title="QR code de l’adresse de dépôt USDT"
+                            imageSettings={{
+                              src: "/logo.png",
+                              width: 42,
+                              height: 42,
+                              excavate: true,
+                            }}
+                          />
+                        </div>
+                        <p className="text-center text-xs text-emerald-800 dark:text-emerald-200">
+                          Scannez avec votre portefeuille USDT, puis vérifiez le réseau et le montant.
+                        </p>
+                      </div>
                       <div className="flex items-center gap-2 mb-3">
                         <code className="flex-1 text-xs font-mono bg-background border rounded px-3 py-2 break-all">
                           {cryptoResult.payAddress}
@@ -678,6 +701,9 @@ export default function Deposit() {
                         <span className="text-muted-foreground">Montant exact à envoyer</span>
                         <span className="font-bold font-mono">{cryptoResult.payAmount} {cryptoResult.payCurrency}</span>
                       </div>
+                      <p className="text-xs text-muted-foreground mb-2">
+                        Le QR code contient l’adresse uniquement. Saisissez le montant exact affiché ci-dessus dans votre portefeuille.
+                      </p>
                       {cryptoResult.payMemo && (
                         <div className="flex justify-between gap-3 text-sm mb-1">
                           <span className="text-muted-foreground">Mémo requis</span>
