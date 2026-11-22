@@ -2250,6 +2250,7 @@ router.get("/env-check", (req: AuthRequest, res) => {
     { name: "PAWAPAY_ENV",            value: process.env.PAWAPAY_ENV,            required: false },
     { name: "PIXPAY_IPN_BASE_URL",    value: process.env.PIXPAY_IPN_BASE_URL,    required: false },
     { name: "IZIPAY_API_KEY",         value: process.env.IZIPAY_API_KEY,         required: false },
+    { name: "IZIPAY_API_KEY_SANDBOX", value: process.env.IZIPAY_API_KEY_SANDBOX, required: false },
     { name: "IZIPAY_WEBHOOK_SECRET",  value: process.env.IZIPAY_WEBHOOK_SECRET,  required: false },
     { name: "IZIPAY_API_BASE_URL",    value: process.env.IZIPAY_API_BASE_URL,    required: false },
     { name: "APP_URL",                value: process.env.APP_URL,                required: false },
@@ -2276,7 +2277,10 @@ router.get("/env-check", (req: AuthRequest, res) => {
   const mavianceBaseUrl = process.env.MAVIANCE_ENV === "production"
     ? "https://s3pv2cm.smobilpay.com/v2"
     : "https://s3p.smobilpay.staging.maviance.info/v2";
-  const izipayApiKey = process.env.IZIPAY_API_KEY?.trim() ?? "";
+  const productionIziPayKey = process.env.IZIPAY_API_KEY?.trim() ?? "";
+  const izipayApiKey = process.env.NODE_ENV === "production"
+    ? productionIziPayKey
+    : process.env.IZIPAY_API_KEY_SANDBOX?.trim() || (productionIziPayKey.startsWith("sk_test_") ? productionIziPayKey : "");
   const izipayReady = /^sk_(live|test)_[a-f0-9]{64}$/i.test(izipayApiKey);
   const izipayMode = izipayReady ? (izipayApiKey.startsWith("sk_test_") ? "sandbox" : "production") : "non configuré";
 

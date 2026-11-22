@@ -7,6 +7,8 @@ Verify IziChangePay webhooks against the exact raw body with HMAC-SHA256. The do
 
 Treat only `payout.confirmed` as a completed payout; `payout.failed` must release the reserved wallet amount once. An expired payment with `irregularStatus: pending_decision` is not a simple failure. For `irregularStatus: encashed`, credit `amountEncashed` (net of provider fees), not the rejected gross amount. A refund is complete only when its associated payout is confirmed.
 
-**Why:** Provider retries and irregular-payment decisions can arrive late or out of order; trusting webhook snapshots or treating every expired intent as unpaid can duplicate credits or lose track of funds.
+Use a sandbox key for non-production environments and never let a live key create payments or payouts there. Keep the production key scoped to the production environment.
 
-**How to apply:** For every webhook, verify raw bytes, retrieve the current intent/payout, and guard wallet changes with a single final-state transition. Keep unresolved irregular payments pending for reconciliation.
+**Why:** Provider retries and irregular-payment decisions can arrive late or out of order; trusting webhook snapshots or treating every expired intent as unpaid can duplicate credits or lose track of funds. A production key in development can create real transfers during testing.
+
+**How to apply:** For every webhook, verify raw bytes, retrieve the current intent/payout, and guard wallet changes with a single final-state transition. Keep unresolved irregular payments pending for reconciliation, and block live-key calls outside production.

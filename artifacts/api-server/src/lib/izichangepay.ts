@@ -60,10 +60,24 @@ export type IziWebhookEvent = {
 };
 
 function getApiKey(): string {
-  const key = process.env.IZIPAY_API_KEY?.trim() ?? "";
-  if (!key) throw new IziPayApiError("IZIPAY_API_KEY n’est pas configurée.", 503, "CONFIGURATION_ERROR");
+  const productionKey = process.env.IZIPAY_API_KEY?.trim() ?? "";
+  const testKey = process.env.IZIPAY_API_KEY_SANDBOX?.trim()
+    || (productionKey.startsWith("sk_test_") ? productionKey : "");
+  const key = process.env.NODE_ENV === "production" ? productionKey : testKey;
+  if (!key) {
+    throw new IziPayApiError(
+      process.env.NODE_ENV === "production"
+        ? "IZIPAY_API_KEY n’est pas configurée."
+        : "Aucune clé IziChange sandbox n’est configurée pour cet environnement.",
+      503,
+      "CONFIGURATION_ERROR",
+    );
+  }
   if (!/^sk_(live|test)_[a-f0-9]{64}$/i.test(key)) {
     throw new IziPayApiError("IZIPAY_API_KEY a un format invalide.", 503, "CONFIGURATION_ERROR");
+  }
+  if (process.env.NODE_ENV !== "production" && key.startsWith("sk_live_")) {
+    throw new IziPayApiError("Une clé IziChange de production est bloquée hors de l’environnement production.", 503, "CONFIGURATION_ERROR");
   }
   return key;
 }

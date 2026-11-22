@@ -80257,10 +80257,21 @@ var IziPayApiError = class extends Error {
   }
 };
 function getApiKey() {
-  const key = process.env.IZIPAY_API_KEY?.trim() ?? "";
-  if (!key) throw new IziPayApiError("IZIPAY_API_KEY n\u2019est pas configur\xE9e.", 503, "CONFIGURATION_ERROR");
+  const productionKey = process.env.IZIPAY_API_KEY?.trim() ?? "";
+  const testKey = process.env.IZIPAY_API_KEY_SANDBOX?.trim() || (productionKey.startsWith("sk_test_") ? productionKey : "");
+  const key = process.env.NODE_ENV === "production" ? productionKey : testKey;
+  if (!key) {
+    throw new IziPayApiError(
+      process.env.NODE_ENV === "production" ? "IZIPAY_API_KEY n\u2019est pas configur\xE9e." : "Aucune cl\xE9 IziChange sandbox n\u2019est configur\xE9e pour cet environnement.",
+      503,
+      "CONFIGURATION_ERROR"
+    );
+  }
   if (!/^sk_(live|test)_[a-f0-9]{64}$/i.test(key)) {
     throw new IziPayApiError("IZIPAY_API_KEY a un format invalide.", 503, "CONFIGURATION_ERROR");
+  }
+  if (process.env.NODE_ENV !== "production" && key.startsWith("sk_live_")) {
+    throw new IziPayApiError("Une cl\xE9 IziChange de production est bloqu\xE9e hors de l\u2019environnement production.", 503, "CONFIGURATION_ERROR");
   }
   return key;
 }
@@ -86108,6 +86119,7 @@ router10.get("/env-check", (req, res) => {
     { name: "PAWAPAY_ENV", value: process.env.PAWAPAY_ENV, required: false },
     { name: "PIXPAY_IPN_BASE_URL", value: process.env.PIXPAY_IPN_BASE_URL, required: false },
     { name: "IZIPAY_API_KEY", value: process.env.IZIPAY_API_KEY, required: false },
+    { name: "IZIPAY_API_KEY_SANDBOX", value: process.env.IZIPAY_API_KEY_SANDBOX, required: false },
     { name: "IZIPAY_WEBHOOK_SECRET", value: process.env.IZIPAY_WEBHOOK_SECRET, required: false },
     { name: "IZIPAY_API_BASE_URL", value: process.env.IZIPAY_API_BASE_URL, required: false },
     { name: "APP_URL", value: process.env.APP_URL, required: false },
@@ -86128,7 +86140,8 @@ router10.get("/env-check", (req, res) => {
     process.env.MAVIANCE_PUBLIC_KEY?.trim() && process.env.MAVIANCE_SECRET?.trim()
   );
   const mavianceBaseUrl = process.env.MAVIANCE_ENV === "production" ? "https://s3pv2cm.smobilpay.com/v2" : "https://s3p.smobilpay.staging.maviance.info/v2";
-  const izipayApiKey = process.env.IZIPAY_API_KEY?.trim() ?? "";
+  const productionIziPayKey = process.env.IZIPAY_API_KEY?.trim() ?? "";
+  const izipayApiKey = process.env.NODE_ENV === "production" ? productionIziPayKey : process.env.IZIPAY_API_KEY_SANDBOX?.trim() || (productionIziPayKey.startsWith("sk_test_") ? productionIziPayKey : "");
   const izipayReady = /^sk_(live|test)_[a-f0-9]{64}$/i.test(izipayApiKey);
   const izipayMode = izipayReady ? izipayApiKey.startsWith("sk_test_") ? "sandbox" : "production" : "non configur\xE9";
   res.json({
@@ -88551,6 +88564,12 @@ async function startServer() {
   logger.info(`[ENV CHECK] MAVIANCE_SECRET     = ${process.env["MAVIANCE_SECRET"] ? "SET \u2713" : "NOT SET \u2717"}`);
   logger.info(`[ENV CHECK] PAWAPAY_ENV = ${process.env["PAWAPAY_ENV"] ?? "sandbox (default)"}`);
   logger.info(`[ENV CHECK] PAWAPAY_API_TOKEN = ${process.env["PAWAPAY_API_TOKEN"] ? "SET \u2713" : "NOT SET \u2717"}`);
+  const productionKey = process.env["IZIPAY_API_KEY"]?.trim() ?? "";
+  const iziPayKey = process.env.NODE_ENV === "production" ? productionKey : process.env["IZIPAY_API_KEY_SANDBOX"]?.trim() || (productionKey.startsWith("sk_test_") ? productionKey : "");
+  const iziPayMode = iziPayKey.startsWith("sk_test_") ? "sandbox" : iziPayKey.startsWith("sk_live_") ? "production" : "not configured";
+  const liveKeyBlocked = process.env.NODE_ENV !== "production" && productionKey.startsWith("sk_live_");
+  logger.info(`[ENV CHECK] IZIPAY_API_KEY = ${iziPayMode === "not configured" ? liveKeyBlocked ? "SANDBOX KEY REQUIRED \u2014 production key is blocked here" : "NOT SET \u2717" : `SET \u2713 (${iziPayMode})`}`);
+  logger.info(`[ENV CHECK] IZIPAY_WEBHOOK_SECRET = ${process.env["IZIPAY_WEBHOOK_SECRET"]?.trim() ? "SET \u2713" : "NOT SET \u2717"}`);
   const dbUrl = process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
   if (process.env.YOOKPAY_LOCAL_DB_SOCKET) {
     logger.info("Using local development MariaDB (Unix socket)");

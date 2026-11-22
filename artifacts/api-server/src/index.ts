@@ -55,6 +55,14 @@ async function startServer(): Promise<void> {
   logger.info(`[ENV CHECK] MAVIANCE_SECRET     = ${process.env["MAVIANCE_SECRET"]     ? "SET ✓" : "NOT SET ✗"}`);
   logger.info(`[ENV CHECK] PAWAPAY_ENV = ${process.env["PAWAPAY_ENV"] ?? "sandbox (default)"}`);
   logger.info(`[ENV CHECK] PAWAPAY_API_TOKEN = ${process.env["PAWAPAY_API_TOKEN"] ? "SET ✓" : "NOT SET ✗"}`);
+  const productionKey = process.env["IZIPAY_API_KEY"]?.trim() ?? "";
+  const iziPayKey = process.env.NODE_ENV === "production"
+    ? productionKey
+    : process.env["IZIPAY_API_KEY_SANDBOX"]?.trim() || (productionKey.startsWith("sk_test_") ? productionKey : "");
+  const iziPayMode = iziPayKey.startsWith("sk_test_") ? "sandbox" : iziPayKey.startsWith("sk_live_") ? "production" : "not configured";
+  const liveKeyBlocked = process.env.NODE_ENV !== "production" && productionKey.startsWith("sk_live_");
+  logger.info(`[ENV CHECK] IZIPAY_API_KEY = ${iziPayMode === "not configured" ? (liveKeyBlocked ? "SANDBOX KEY REQUIRED — production key is blocked here" : "NOT SET ✗") : `SET ✓ (${iziPayMode})`}`);
+  logger.info(`[ENV CHECK] IZIPAY_WEBHOOK_SECRET = ${process.env["IZIPAY_WEBHOOK_SECRET"]?.trim() ? "SET ✓" : "NOT SET ✗"}`);
 
   const dbUrl = process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
 
