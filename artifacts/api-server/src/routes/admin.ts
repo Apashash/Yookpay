@@ -6,7 +6,7 @@ import { eq, desc, sql, and, count } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { adminMiddleware } from "../middlewares/adminMiddleware";
 import { z } from "zod";
-import { FEE_TABLE, CURRENCY_MAP, DEFAULT_MARGIN } from "../services/feeService";
+import { FEE_TABLE, CURRENCY_MAP, type Country, type Operator } from "../services/feeService";
 import { getServiceList, getPayItems } from "../lib/maviance";
 import { getDefaultMargin, invalidateMarginCache } from "../lib/marginCache";
 import { getAllUsdtRates, setUsdtRate, USDT_PAIRS, getEffectiveRate, getExchangeFeeRate } from "../lib/adminRates";
@@ -607,17 +607,26 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
       [userId]
     );
     const saved = new Map(rows.rows.map((r) => [`${r.country}__${r.operator}`, r]));
+    const globalRows = await pgQuery<{
+      country: string;
+      operator: string;
+      provider_fee: string;
+      yook_margin: string;
+    }>("SELECT country, operator, provider_fee, yook_margin FROM global_operator_fees");
+    const globalFees = new Map(globalRows.rows.map((row) => [`${row.country}__${row.operator}`, row]));
+    const defaultMargin = await getDefaultMargin();
 
     const result = ALL_OPERATOR_FEES.map((def) => {
       const key = `${def.country}__${def.operator}`;
       const row = saved.get(key);
+      const global = globalFees.get(key);
       return {
         country: def.country,
         operator: def.operator,
-        pixpayDeposit:    row ? parseFloat(row.pixpay_deposit)    : def.pixpayDeposit,
-        pixpayWithdrawal: row ? parseFloat(row.pixpay_withdrawal) : def.pixpayWithdrawal,
-        marginDeposit:    row ? parseFloat(row.margin_deposit)    : DEFAULT_MARGIN,
-        marginWithdrawal: row ? parseFloat(row.margin_withdrawal) : DEFAULT_MARGIN,
+        pixpayDeposit:    row ? parseFloat(row.pixpay_deposit)    : global ? Number(global.provider_fee) : def.pixpayDeposit,
+        pixpayWithdrawal: row ? parseFloat(row.pixpay_withdrawal) : global ? Number(global.provider_fee) : def.pixpayWithdrawal,
+        marginDeposit:    row ? parseFloat(row.margin_deposit)    : global ? Number(global.yook_margin) : defaultMargin,
+        marginWithdrawal: row ? parseFloat(row.margin_withdrawal) : global ? Number(global.yook_margin) : defaultMargin,
         isCustom: !!row,
       };
     });
@@ -1466,6 +1475,145 @@ router.get("/pawapay/wallet-balance", async (_req, res) => {
     res.json({ balances });
   }
   catch (err) { res.status(502).json({ error: "ProviderError", message: err instanceof Error ? err.message : "pawaPay wallet balances unavailable" }); }
+});
+
+// GET /admin/operator-fees — global provider and fee settings by operator
+router.get("/operator-fees", async (req: AuthRequest, res) => {
+  try {
+    const [feeResult, providerResult, serviceResult] = await Promise.all([
+      pgQuery<{
+        country: string;
+        operator: string;
+        provider_fee: string;
+        yook_margin: string;
+      }>("SELECT country, operator, provider_fee, yook_margin FROM global_operator_fees"),
+      pgQuery<{
+        country: string;
+        operator: string;
+        type: string;
+        provider: string;
+      }>("SELECT country, operator, type, provider FROM payment_provider_config"),
+      pgQuery<{
+        provider: string;
+        country: string | null;
+        operator: string;
+        type: string;
+      }>(`
+        SELECT 'PIXPAY' AS provider, country, operator, type FROM pixpay_services WHERE active = 1
+        UNION ALL
+        SELECT 'MAVIANCE' AS provider, country, operator, type FROM maviance_services WHERE active = 1
+        UNION ALL
+        SELECT 'PAWAPAY' AS provider, country, operator, type FROM pawapay_services WHERE active = 1
+      `),
+    ]);
+
+    const savedFees = new Map(
+      feeResult.rows.map((row) => [`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`, row]),
+    );
+    const routeProviders = new Map(
+      providerResult.rows.map((row) => [
+        `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
+        row.provider.toUpperCase(),
+      ]),
+    );
+    const defaultMargin = await getDefaultMargin();
+
+    const operators = Object.entries(FEE_TABLE).flatMap(([country, table]) =>
+      Object.entries(table).flatMap(([operator, config]) => {
+        if (!config?.DEPOSIT || !config?.WITHDRAWAL) return [];
+        const key = `${country.toUpperCase()}:${operator.toUpperCase()}`;
+        const saved = savedFees.get(key);
+        const depositProvider = routeProviders.get(`${key}:DEPOSIT`);
+        const withdrawalProvider = routeProviders.get(`${key}:WITHDRAWAL`);
+        const availableProviders = ["PIXPAY", "MAVIANCE", "PAWAPAY"].filter((provider) =>
+          (["DEPOSIT", "WITHDRAWAL"] as const).every((type) =>
+            serviceResult.rows.some((service) =>
+              service.provider.toUpperCase() === provider &&
+              service.operator.toUpperCase() === operator.toUpperCase() &&
+              service.type.toUpperCase() === type &&
+              (!service.country || service.country.toUpperCase() === country.toUpperCase()),
+            ),
+          ),
+        );
+        return [{
+          country: country.toUpperCase(),
+          operator: operator.toUpperCase(),
+          provider: depositProvider ?? withdrawalProvider ?? "PIXPAY",
+          providerMatchesBothRoutes: !depositProvider || !withdrawalProvider || depositProvider === withdrawalProvider,
+          availableProviders,
+          providerFeeDeposit: saved ? Number(saved.provider_fee) : config.DEPOSIT.rate,
+          providerFeeWithdrawal: saved ? Number(saved.provider_fee) : config.WITHDRAWAL.rate,
+          yookMarginDeposit: saved ? Number(saved.yook_margin) : defaultMargin,
+          yookMarginWithdrawal: saved ? Number(saved.yook_margin) : defaultMargin,
+          isCustomized: !!saved,
+        }];
+      }),
+    );
+
+    res.json({ operators, defaultMargin });
+  } catch (err) {
+    req.log.error({ err }, "Admin global operator fee list error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de charger la grille des frais" });
+  }
+});
+
+// PUT /admin/operator-fees — update global settings for every account without a custom override
+router.put("/operator-fees", async (req: AuthRequest, res) => {
+  const schema = z.object({
+    country: z.string().length(2),
+    operator: z.string().min(2).max(30),
+    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY"]),
+    providerFeePercent: z.number().min(0).max(100),
+    yookMarginPercent: z.number().min(0).max(50),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "ValidationError", message: "Les valeurs de frais sont invalides" });
+    return;
+  }
+
+  const { country, operator, provider, providerFeePercent, yookMarginPercent } = parsed.data;
+  const normalizedCountry = country.toUpperCase();
+  const normalizedOperator = operator.toUpperCase();
+  const feeConfig = FEE_TABLE[normalizedCountry as Country]?.[normalizedOperator as Operator];
+  if (!feeConfig?.DEPOSIT || !feeConfig?.WITHDRAWAL) {
+    res.status(400).json({ error: "ValidationError", message: "Pays ou opérateur non pris en charge" });
+    return;
+  }
+
+  try {
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`
+        INSERT INTO global_operator_fees (country, operator, provider_fee, yook_margin)
+        VALUES (
+          ${normalizedCountry},
+          ${normalizedOperator},
+          ${String(providerFeePercent / 100)},
+          ${String(yookMarginPercent / 100)}
+        )
+        ON DUPLICATE KEY UPDATE
+          provider_fee = VALUES(provider_fee),
+          yook_margin = VALUES(yook_margin),
+          updated_at = NOW()
+      `);
+      for (const type of ["DEPOSIT", "WITHDRAWAL"] as const) {
+        await tx.execute(sql`
+          INSERT INTO payment_provider_config (country, operator, type, provider)
+          VALUES (${normalizedCountry}, ${normalizedOperator}, ${type}, ${provider})
+          ON DUPLICATE KEY UPDATE provider = VALUES(provider), updated_at = NOW()
+        `);
+      }
+    });
+
+    req.log.info(
+      { adminId: req.userId, country: normalizedCountry, operator: normalizedOperator, provider },
+      "Global operator fee and provider updated",
+    );
+    res.json({ success: true, message: "Frais et fournisseur globaux mis à jour" });
+  } catch (err) {
+    req.log.error({ err, country: normalizedCountry, operator: normalizedOperator }, "Admin update global operator fee error");
+    res.status(500).json({ error: "InternalError", message: "Impossible d'enregistrer ces frais" });
+  }
 });
 
 // GET /admin/provider-config — list all provider preferences

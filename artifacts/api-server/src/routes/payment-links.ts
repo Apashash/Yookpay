@@ -10,7 +10,6 @@ import {
   calculateFeeWithRate,
   generateReference,
   CURRENCY_MAP,
-  FEE_TABLE,
   type Country,
   type Operator,
 } from "../services/feeService";
@@ -35,6 +34,7 @@ import { assertIziPayConfigured, createIziDirectCharge, IziPayApiError, USDT_NET
 import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
 import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
 import { getDefaultMargin } from "../lib/marginCache";
+import { getGlobalOperatorFeeBreakdown } from "../lib/globalOperatorFees";
 import { initiateDeposit as pawaDeposit, normalizePawaPayPhone, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
 import { settleProviderTransaction } from "../lib/walletSettlement";
 
@@ -115,10 +115,13 @@ async function getProviderForRoute(
       [country.toUpperCase(), operator.toUpperCase(), type],
     );
     const provider = r.rows[0]?.provider?.toUpperCase();
-    return provider === "MAVIANCE" || provider === "PAWAPAY" ? provider : "PIXPAY";
+    if (provider === "MAVIANCE" || provider === "PAWAPAY" || provider === "PIXPAY") return provider;
   } catch {
-    return "PIXPAY";
+    // Use the environment fallback when the route table is unavailable.
   }
+  const envOverride = (process.env["PAYMENT_PROVIDER"] ?? "").toUpperCase();
+  if (envOverride === "MAVIANCE" || envOverride === "PAWAPAY") return envOverride;
+  return "PIXPAY";
 }
 
 async function getUserOperatorFeeRate(
@@ -132,11 +135,16 @@ async function getUserOperatorFeeRate(
       "SELECT pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3",
       [userId, country, operator]
     );
-    if (!r.rows.length) return undefined;
-    const row = r.rows[0];
-    const pixpay = type === "DEPOSIT" ? parseFloat(row.pixpay_deposit) : parseFloat(row.pixpay_withdrawal);
-    const margin = type === "DEPOSIT" ? parseFloat(row.margin_deposit) : parseFloat(row.margin_withdrawal);
-    return { total: pixpay + margin, pixpay, margin };
+    if (r.rows.length) {
+      const row = r.rows[0];
+      const pixpay = type === "DEPOSIT" ? parseFloat(row.pixpay_deposit) : parseFloat(row.pixpay_withdrawal);
+      const margin = type === "DEPOSIT" ? parseFloat(row.margin_deposit) : parseFloat(row.margin_withdrawal);
+      return { total: pixpay + margin, pixpay, margin };
+    }
+    const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type);
+    return globalFee
+      ? { total: globalFee.total, pixpay: globalFee.providerFee, margin: globalFee.margin }
+      : undefined;
   } catch { return undefined; }
 }
 

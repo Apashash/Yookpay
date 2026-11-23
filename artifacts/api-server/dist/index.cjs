@@ -81020,6 +81020,31 @@ function invalidateMarginCache() {
   cacheExpiry2 = 0;
 }
 
+// src/lib/globalOperatorFees.ts
+async function getGlobalOperatorFeeBreakdown(country, operator, type) {
+  try {
+    const result = await pgQuery(
+      `SELECT provider_fee, yook_margin
+       FROM global_operator_fees
+       WHERE country = $1 AND operator = $2
+       LIMIT 1`,
+      [country.toUpperCase(), operator.toUpperCase()]
+    );
+    if (result.rows.length > 0) {
+      const providerFee2 = Number(result.rows[0].provider_fee);
+      const margin2 = Number(result.rows[0].yook_margin);
+      if (Number.isFinite(providerFee2) && Number.isFinite(margin2)) {
+        return { total: providerFee2 + margin2, providerFee: providerFee2, margin: margin2 };
+      }
+    }
+  } catch {
+  }
+  const providerFee = FEE_TABLE[country]?.[operator]?.[type]?.rate;
+  if (providerFee === void 0) return void 0;
+  const margin = await getDefaultMargin();
+  return { total: providerFee + margin, providerFee, margin };
+}
+
 // src/lib/pixpay.ts
 var PROD_BASE = "https://proxy-coreapi.pixelinnov.net/api_v1/transaction";
 var SANDBOX_BASE = "https://standbox-api.pixelinnov.net/api_v1/transaction";
@@ -81786,12 +81811,8 @@ async function getUserOperatorFeeRate(userId, country, operator, type) {
       const margin = parseFloat(type === "DEPOSIT" ? r.margin_deposit : r.margin_withdrawal);
       return { total: pixpay + margin, pixpay, margin };
     }
-    const defaultPixpay = FEE_TABLE[country]?.[operator]?.[type]?.rate;
-    if (defaultPixpay !== void 0) {
-      const defMargin = await getDefaultMargin();
-      return { total: defaultPixpay + defMargin, pixpay: defaultPixpay, margin: defMargin };
-    }
-    return void 0;
+    const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type);
+    return globalFee ? { total: globalFee.total, pixpay: globalFee.providerFee, margin: globalFee.margin } : void 0;
   } catch {
     return void 0;
   }
@@ -82104,10 +82125,6 @@ async function getPawaPayProviderCode(operator, currency, type, country) {
   }
 }
 async function getProviderForRoute(country, operator, type) {
-  const envOverride = (process.env["PAYMENT_PROVIDER"] ?? "").toUpperCase();
-  if (envOverride === "MAVIANCE") return "MAVIANCE";
-  if (envOverride === "PIXPAY") return "PIXPAY";
-  if (envOverride === "PAWAPAY") return "PAWAPAY";
   try {
     const result = await db.execute(
       sql`SELECT provider FROM payment_provider_config
@@ -82120,9 +82137,13 @@ async function getProviderForRoute(country, operator, type) {
       const p = String(result.rows[0].provider).toUpperCase();
       if (p === "MAVIANCE") return "MAVIANCE";
       if (p === "PAWAPAY") return "PAWAPAY";
+      if (p === "PIXPAY") return "PIXPAY";
     }
   } catch {
   }
+  const envOverride = (process.env["PAYMENT_PROVIDER"] ?? "").toUpperCase();
+  if (envOverride === "MAVIANCE") return "MAVIANCE";
+  if (envOverride === "PAWAPAY") return "PAWAPAY";
   return "PIXPAY";
 }
 var COUNTRY_MIN_AMOUNTS = {
@@ -83770,6 +83791,14 @@ router6.get("/fees", authMiddleware, async (req, res) => {
         marginW: parseFloat(r.margin_withdrawal)
       };
     }
+    const globalFeeRows = await pgQuery("SELECT country, operator, provider_fee, yook_margin FROM global_operator_fees");
+    const globalFeeMap = {};
+    for (const row of globalFeeRows.rows) {
+      globalFeeMap[`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`] = {
+        providerFee: Number(row.provider_fee),
+        margin: Number(row.yook_margin)
+      };
+    }
     const hasCustomFees = Object.keys(overrideMap).length > 0;
     const result = {};
     const defMargin = await getDefaultMargin();
@@ -83777,12 +83806,13 @@ router6.get("/fees", authMiddleware, async (req, res) => {
       const operators = [];
       for (const [operator, config2] of Object.entries(table)) {
         const override = overrideMap[`${country}:${operator}`];
+        const globalFee = globalFeeMap[`${country.toUpperCase()}:${operator.toUpperCase()}`];
         const isCustom = !!override;
-        const pixpayD = override ? override.pixpayD : config2.DEPOSIT.rate;
-        const pixpayW = override ? override.pixpayW : config2.WITHDRAWAL.rate;
+        const pixpayD = override ? override.pixpayD : globalFee?.providerFee ?? config2.DEPOSIT.rate;
+        const pixpayW = override ? override.pixpayW : globalFee?.providerFee ?? config2.WITHDRAWAL.rate;
         const pixpayT = config2.TRANSFER.rate;
-        const marginD = override ? override.marginD : defMargin;
-        const marginW = override ? override.marginW : defMargin;
+        const marginD = override ? override.marginD : globalFee?.margin ?? defMargin;
+        const marginW = override ? override.marginW : globalFee?.margin ?? defMargin;
         const marginT = override ? override.marginD : defMargin;
         operators.push({
           name: operator,
@@ -84809,16 +84839,20 @@ router10.get("/users/:id/operator-fees", async (req, res) => {
       [userId]
     );
     const saved = new Map(rows.rows.map((r) => [`${r.country}__${r.operator}`, r]));
+    const globalRows = await pgQuery("SELECT country, operator, provider_fee, yook_margin FROM global_operator_fees");
+    const globalFees = new Map(globalRows.rows.map((row) => [`${row.country}__${row.operator}`, row]));
+    const defaultMargin = await getDefaultMargin();
     const result = ALL_OPERATOR_FEES.map((def) => {
       const key = `${def.country}__${def.operator}`;
       const row = saved.get(key);
+      const global2 = globalFees.get(key);
       return {
         country: def.country,
         operator: def.operator,
-        pixpayDeposit: row ? parseFloat(row.pixpay_deposit) : def.pixpayDeposit,
-        pixpayWithdrawal: row ? parseFloat(row.pixpay_withdrawal) : def.pixpayWithdrawal,
-        marginDeposit: row ? parseFloat(row.margin_deposit) : DEFAULT_MARGIN,
-        marginWithdrawal: row ? parseFloat(row.margin_withdrawal) : DEFAULT_MARGIN,
+        pixpayDeposit: row ? parseFloat(row.pixpay_deposit) : global2 ? Number(global2.provider_fee) : def.pixpayDeposit,
+        pixpayWithdrawal: row ? parseFloat(row.pixpay_withdrawal) : global2 ? Number(global2.provider_fee) : def.pixpayWithdrawal,
+        marginDeposit: row ? parseFloat(row.margin_deposit) : global2 ? Number(global2.yook_margin) : defaultMargin,
+        marginWithdrawal: row ? parseFloat(row.margin_withdrawal) : global2 ? Number(global2.yook_margin) : defaultMargin,
         isCustom: !!row
       };
     });
@@ -85593,6 +85627,117 @@ router10.get("/pawapay/wallet-balance", async (_req, res) => {
     res.json({ balances });
   } catch (err) {
     res.status(502).json({ error: "ProviderError", message: err instanceof Error ? err.message : "pawaPay wallet balances unavailable" });
+  }
+});
+router10.get("/operator-fees", async (req, res) => {
+  try {
+    const [feeResult, providerResult, serviceResult] = await Promise.all([
+      pgQuery("SELECT country, operator, provider_fee, yook_margin FROM global_operator_fees"),
+      pgQuery("SELECT country, operator, type, provider FROM payment_provider_config"),
+      pgQuery(`
+        SELECT 'PIXPAY' AS provider, country, operator, type FROM pixpay_services WHERE active = 1
+        UNION ALL
+        SELECT 'MAVIANCE' AS provider, country, operator, type FROM maviance_services WHERE active = 1
+        UNION ALL
+        SELECT 'PAWAPAY' AS provider, country, operator, type FROM pawapay_services WHERE active = 1
+      `)
+    ]);
+    const savedFees = new Map(
+      feeResult.rows.map((row) => [`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`, row])
+    );
+    const routeProviders = new Map(
+      providerResult.rows.map((row) => [
+        `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
+        row.provider.toUpperCase()
+      ])
+    );
+    const defaultMargin = await getDefaultMargin();
+    const operators = Object.entries(FEE_TABLE).flatMap(
+      ([country, table]) => Object.entries(table).flatMap(([operator, config2]) => {
+        if (!config2?.DEPOSIT || !config2?.WITHDRAWAL) return [];
+        const key = `${country.toUpperCase()}:${operator.toUpperCase()}`;
+        const saved = savedFees.get(key);
+        const depositProvider = routeProviders.get(`${key}:DEPOSIT`);
+        const withdrawalProvider = routeProviders.get(`${key}:WITHDRAWAL`);
+        const availableProviders = ["PIXPAY", "MAVIANCE", "PAWAPAY"].filter(
+          (provider) => ["DEPOSIT", "WITHDRAWAL"].every(
+            (type) => serviceResult.rows.some(
+              (service) => service.provider.toUpperCase() === provider && service.operator.toUpperCase() === operator.toUpperCase() && service.type.toUpperCase() === type && (!service.country || service.country.toUpperCase() === country.toUpperCase())
+            )
+          )
+        );
+        return [{
+          country: country.toUpperCase(),
+          operator: operator.toUpperCase(),
+          provider: depositProvider ?? withdrawalProvider ?? "PIXPAY",
+          providerMatchesBothRoutes: !depositProvider || !withdrawalProvider || depositProvider === withdrawalProvider,
+          availableProviders,
+          providerFeeDeposit: saved ? Number(saved.provider_fee) : config2.DEPOSIT.rate,
+          providerFeeWithdrawal: saved ? Number(saved.provider_fee) : config2.WITHDRAWAL.rate,
+          yookMarginDeposit: saved ? Number(saved.yook_margin) : defaultMargin,
+          yookMarginWithdrawal: saved ? Number(saved.yook_margin) : defaultMargin,
+          isCustomized: !!saved
+        }];
+      })
+    );
+    res.json({ operators, defaultMargin });
+  } catch (err) {
+    req.log.error({ err }, "Admin global operator fee list error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de charger la grille des frais" });
+  }
+});
+router10.put("/operator-fees", async (req, res) => {
+  const schema = external_exports.object({
+    country: external_exports.string().length(2),
+    operator: external_exports.string().min(2).max(30),
+    provider: external_exports.enum(["PIXPAY", "MAVIANCE", "PAWAPAY"]),
+    providerFeePercent: external_exports.number().min(0).max(100),
+    yookMarginPercent: external_exports.number().min(0).max(50)
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "ValidationError", message: "Les valeurs de frais sont invalides" });
+    return;
+  }
+  const { country, operator, provider, providerFeePercent, yookMarginPercent } = parsed.data;
+  const normalizedCountry = country.toUpperCase();
+  const normalizedOperator = operator.toUpperCase();
+  const feeConfig = FEE_TABLE[normalizedCountry]?.[normalizedOperator];
+  if (!feeConfig?.DEPOSIT || !feeConfig?.WITHDRAWAL) {
+    res.status(400).json({ error: "ValidationError", message: "Pays ou op\xE9rateur non pris en charge" });
+    return;
+  }
+  try {
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`
+        INSERT INTO global_operator_fees (country, operator, provider_fee, yook_margin)
+        VALUES (
+          ${normalizedCountry},
+          ${normalizedOperator},
+          ${String(providerFeePercent / 100)},
+          ${String(yookMarginPercent / 100)}
+        )
+        ON DUPLICATE KEY UPDATE
+          provider_fee = VALUES(provider_fee),
+          yook_margin = VALUES(yook_margin),
+          updated_at = NOW()
+      `);
+      for (const type of ["DEPOSIT", "WITHDRAWAL"]) {
+        await tx.execute(sql`
+          INSERT INTO payment_provider_config (country, operator, type, provider)
+          VALUES (${normalizedCountry}, ${normalizedOperator}, ${type}, ${provider})
+          ON DUPLICATE KEY UPDATE provider = VALUES(provider), updated_at = NOW()
+        `);
+      }
+    });
+    req.log.info(
+      { adminId: req.userId, country: normalizedCountry, operator: normalizedOperator, provider },
+      "Global operator fee and provider updated"
+    );
+    res.json({ success: true, message: "Frais et fournisseur globaux mis \xE0 jour" });
+  } catch (err) {
+    req.log.error({ err, country: normalizedCountry, operator: normalizedOperator }, "Admin update global operator fee error");
+    res.status(500).json({ error: "InternalError", message: "Impossible d'enregistrer ces frais" });
   }
 });
 router10.get("/provider-config", async (_req, res) => {
@@ -86783,10 +86928,12 @@ async function getProviderForRoute2(country, operator, type) {
       [country.toUpperCase(), operator.toUpperCase(), type]
     );
     const provider = r.rows[0]?.provider?.toUpperCase();
-    return provider === "MAVIANCE" || provider === "PAWAPAY" ? provider : "PIXPAY";
+    if (provider === "MAVIANCE" || provider === "PAWAPAY" || provider === "PIXPAY") return provider;
   } catch {
-    return "PIXPAY";
   }
+  const envOverride = (process.env["PAYMENT_PROVIDER"] ?? "").toUpperCase();
+  if (envOverride === "MAVIANCE" || envOverride === "PAWAPAY") return envOverride;
+  return "PIXPAY";
 }
 async function getUserOperatorFeeRate2(userId, country, operator, type) {
   try {
@@ -86794,11 +86941,14 @@ async function getUserOperatorFeeRate2(userId, country, operator, type) {
       "SELECT pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3",
       [userId, country, operator]
     );
-    if (!r.rows.length) return void 0;
-    const row = r.rows[0];
-    const pixpay = type === "DEPOSIT" ? parseFloat(row.pixpay_deposit) : parseFloat(row.pixpay_withdrawal);
-    const margin = type === "DEPOSIT" ? parseFloat(row.margin_deposit) : parseFloat(row.margin_withdrawal);
-    return { total: pixpay + margin, pixpay, margin };
+    if (r.rows.length) {
+      const row = r.rows[0];
+      const pixpay = type === "DEPOSIT" ? parseFloat(row.pixpay_deposit) : parseFloat(row.pixpay_withdrawal);
+      const margin = type === "DEPOSIT" ? parseFloat(row.margin_deposit) : parseFloat(row.margin_withdrawal);
+      return { total: pixpay + margin, pixpay, margin };
+    }
+    const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type);
+    return globalFee ? { total: globalFee.total, pixpay: globalFee.providerFee, margin: globalFee.margin } : void 0;
   } catch {
     return void 0;
   }
@@ -87854,6 +88004,64 @@ init_schema2();
 init_drizzle_orm();
 var import_crypto8 = require("crypto");
 var router16 = (0, import_express16.Router)();
+async function getConfiguredProvider(country, operator, type) {
+  try {
+    const result = await pgQuery(
+      "SELECT provider FROM payment_provider_config WHERE country = $1 AND operator = $2 AND type = $3 LIMIT 1",
+      [country.toUpperCase(), operator.toUpperCase(), type]
+    );
+    const provider = result.rows[0]?.provider.toUpperCase();
+    if (provider === "PIXPAY" || provider === "MAVIANCE" || provider === "PAWAPAY") return provider;
+  } catch {
+  }
+  const envProvider = (process.env["PAYMENT_PROVIDER"] ?? "").toUpperCase();
+  return envProvider === "MAVIANCE" || envProvider === "PAWAPAY" ? envProvider : "PIXPAY";
+}
+async function getProviderService(provider, country, operator, currency, type) {
+  if (provider === "PAWAPAY") {
+    const result2 = await pgQuery(
+      "SELECT provider_code FROM pawapay_services WHERE country = $1 AND operator = $2 AND currency = $3 AND type = $4 AND active = 1 LIMIT 1",
+      [country.toUpperCase(), operator.toUpperCase(), currency.toUpperCase(), type]
+    ).catch(() => ({ rows: [] }));
+    return result2.rows[0]?.provider_code ?? null;
+  }
+  const table = provider === "MAVIANCE" ? "maviance_services" : "pixpay_services";
+  const result = await pgQuery(
+    `SELECT service_id FROM ${table}
+     WHERE (country = $1 OR country IS NULL) AND operator = $2 AND currency = $3 AND type = $4 AND active = 1
+     ORDER BY (country IS NOT NULL) DESC
+     LIMIT 1`,
+    [country.toUpperCase(), operator.toUpperCase(), currency.toUpperCase(), type]
+  ).catch(() => ({ rows: [] }));
+  const serviceId = Number(result.rows[0]?.service_id);
+  return Number.isFinite(serviceId) && serviceId > 0 ? serviceId : null;
+}
+async function getMerchantFeeBreakdown(userId, country, operator, type) {
+  try {
+    const custom3 = await pgQuery(
+      "SELECT pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3 LIMIT 1",
+      [userId, country.toUpperCase(), operator.toUpperCase()]
+    );
+    if (custom3.rows.length) {
+      const row = custom3.rows[0];
+      const providerFee = Number(type === "DEPOSIT" ? row.pixpay_deposit : row.pixpay_withdrawal);
+      const margin = Number(type === "DEPOSIT" ? row.margin_deposit : row.margin_withdrawal);
+      return { total: providerFee + margin, providerFee, margin };
+    }
+  } catch {
+  }
+  const [legacyFee] = await db.select().from(userFeesTable).where(and(
+    eq(userFeesTable.userId, userId),
+    eq(userFeesTable.country, country.toUpperCase()),
+    eq(userFeesTable.operator, operator.toUpperCase()),
+    eq(userFeesTable.transactionType, type)
+  )).limit(1);
+  if (legacyFee?.rate != null) {
+    const total = Number(legacyFee.rate);
+    return { total, providerFee: total, margin: 0 };
+  }
+  return getGlobalOperatorFeeBreakdown(country, operator, type);
+}
 async function resolveMerchantFromKey(rawKey) {
   const hash2 = (0, import_crypto8.createHash)("sha256").update(rawKey).digest("hex");
   const [key] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where(and(eq(apiKeysTable.keyHash, hash2), eq(apiKeysTable.active, true))).limit(1);
@@ -87908,18 +88116,22 @@ router16.post("/v1/payin", async (req, res) => {
     return;
   }
   try {
-    const [userFee] = await db.select().from(userFeesTable).where(
-      and(
-        eq(userFeesTable.userId, merchant.userId),
-        eq(userFeesTable.country, country),
-        eq(userFeesTable.operator, operator),
-        eq(userFeesTable.type, "DEPOSIT")
-      )
-    ).limit(1);
-    const overrideRate = userFee?.rate != null ? Number(userFee.rate) : void 0;
-    const fee = calculateFeeWithRate(amount2, country, operator, "DEPOSIT", overrideRate);
+    const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
+    const fee = calculateFeeWithRate(amount2, country, operator, "DEPOSIT", feeConfig?.total);
+    const provider = await getConfiguredProvider(country, operator, "DEPOSIT");
+    const serviceId = await getProviderService(provider, country, operator, currency, "DEPOSIT");
+    if (serviceId === null) {
+      res.status(503).json({ error: "ServiceNotAvailable", message: `Aucun service ${provider} actif pour ${operator} (${country}).` });
+      return;
+    }
     const reference = generateReference();
-    const pixResult = await callPixPayAirtime({ currency, serviceId: 1, amount: amount2, phone, customData: reference, omOtp });
+    const transactionMetadata = {
+      ...metadata ?? {},
+      ...notificationUrl ? { notificationUrl } : {},
+      provider,
+      flow,
+      providerAmount: amount2
+    };
     const txInsert1 = await db.insert(transactionsTable).values({
       userId: merchant.userId,
       type: "DEPOSIT",
@@ -87932,16 +88144,15 @@ router16.post("/v1/payin", async (req, res) => {
       operator,
       phone,
       reference,
-      providerReference: String(pixResult.pixTransactionId ?? ""),
       status: "PENDING",
-      metadata: { ...metadata ?? {}, ...notificationUrl ? { notificationUrl } : {} }
+      yookpayMargin: String(Math.round(amount2 * (feeConfig?.margin ?? 0))),
+      metadata: transactionMetadata
     });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txInsert1[0].insertId)).limit(1);
-    logger.info({ merchantUserId: merchant.userId, ref: reference, amount: amount2, flow }, "Merchant payin initiated");
+    logger.info({ merchantUserId: merchant.userId, ref: reference, amount: amount2, flow, provider }, "Merchant payin initiated");
     const resp = {
       success: true,
       reference,
-      providerReference: pixResult.pixTransactionId,
       status: "PENDING",
       flow,
       amount: amount2,
@@ -87949,8 +88160,103 @@ router16.post("/v1/payin", async (req, res) => {
       feeAmount: fee.feeAmount,
       feeRate: fee.feeRate,
       currency,
-      transactionId: tx.id
+      transactionId: tx.id,
+      provider
     };
+    if (provider === "MAVIANCE") {
+      let result;
+      try {
+        result = await initiateDeposit({
+          serviceId,
+          amount: amount2,
+          currency,
+          phone: normalizeMaviancePhone(phone, country),
+          serviceNumber: getMavianceServiceNumber(country, operator, phone),
+          trid: reference
+        });
+      } catch (error40) {
+        await db.update(transactionsTable).set({
+          status: "FAILED",
+          metadata: { ...transactionMetadata, providerError: error40 instanceof Error ? error40.message : String(error40) },
+          updatedAt: /* @__PURE__ */ new Date()
+        }).where(eq(transactionsTable.id, tx.id));
+        throw error40;
+      }
+      const failed = isMavianceFailed(result.collect.status);
+      await db.update(transactionsTable).set({
+        providerReference: result.payToken,
+        status: failed ? "FAILED" : "PENDING",
+        metadata: {
+          ...transactionMetadata,
+          mavInitiatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          mavPayToken: result.payToken,
+          mavQuoteId: result.quote.quoteId,
+          mavCollectStatus: result.collect.status,
+          mavErrorCode: result.collect.errorCode,
+          mavMessage: result.collect.message,
+          mavQuoteFees: result.quote.fees
+        },
+        updatedAt: /* @__PURE__ */ new Date()
+      }).where(eq(transactionsTable.id, tx.id));
+      if (failed) {
+        res.status(422).json({ error: "ProviderFailed", message: result.collect.message ?? "D\xE9p\xF4t refus\xE9 par l\u2019op\xE9rateur." });
+        return;
+      }
+      res.status(201).json({ ...resp, providerReference: result.payToken });
+      return;
+    }
+    if (provider === "PAWAPAY") {
+      const depositId = (0, import_crypto8.randomUUID)();
+      await db.update(transactionsTable).set({
+        providerReference: depositId,
+        metadata: { ...transactionMetadata, pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() },
+        updatedAt: /* @__PURE__ */ new Date()
+      }).where(eq(transactionsTable.id, tx.id));
+      try {
+        const result = await initiateDeposit2({
+          amount: amount2,
+          currency,
+          phone: normalizePawaPayPhone(phone, country),
+          provider: String(serviceId),
+          depositId
+        });
+        const state = pawaResultStatus(result);
+        const finalStatus = state.status.toUpperCase() === "REJECTED" ? "FAILED" : pawaFinalStatus(state.status);
+        await db.update(transactionsTable).set({
+          providerReference: state.depositId ?? depositId,
+          metadata: { ...transactionMetadata, pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode },
+          updatedAt: /* @__PURE__ */ new Date()
+        }).where(eq(transactionsTable.id, tx.id));
+        if (finalStatus) await settleProviderTransaction(tx.id, finalStatus);
+        if (finalStatus === "FAILED") {
+          res.status(422).json({ error: "ProviderFailed", message: state.failureReason?.failureMessage ?? "D\xE9p\xF4t refus\xE9." });
+          return;
+        }
+        res.status(201).json({ ...resp, providerReference: state.depositId ?? depositId, pending: true });
+        return;
+      } catch (error40) {
+        await db.update(transactionsTable).set({
+          metadata: { ...transactionMetadata, pawaTransportError: error40 instanceof Error ? error40.message : String(error40) },
+          updatedAt: /* @__PURE__ */ new Date()
+        }).where(eq(transactionsTable.id, tx.id));
+        res.status(202).json({ ...resp, pending: true, message: "Demande en cours de r\xE9conciliation." });
+        return;
+      }
+    }
+    const pixResult = await callPixPayAirtime({
+      currency,
+      serviceId,
+      amount: amount2,
+      phone,
+      customData: reference,
+      omOtp
+    });
+    await db.update(transactionsTable).set({
+      providerReference: String(pixResult.pixTransactionId ?? ""),
+      metadata: { ...transactionMetadata, ...pixResult.smsLink ? { smsLink: pixResult.smsLink } : {} },
+      updatedAt: /* @__PURE__ */ new Date()
+    }).where(eq(transactionsTable.id, tx.id));
+    resp["providerReference"] = pixResult.pixTransactionId;
     if (pixResult.smsLink) resp["smsLink"] = pixResult.smsLink;
     res.status(201).json(resp);
   } catch (err) {
@@ -88000,16 +88306,14 @@ router16.post("/v1/payout", async (req, res) => {
       return;
     }
     const balance = parseFloat(wallet.balance);
-    const [userFee] = await db.select().from(userFeesTable).where(
-      and(
-        eq(userFeesTable.userId, merchantUserId),
-        eq(userFeesTable.country, country),
-        eq(userFeesTable.operator, operator),
-        eq(userFeesTable.type, "WITHDRAWAL")
-      )
-    ).limit(1);
-    const overrideRate = userFee?.rate != null ? Number(userFee.rate) : void 0;
-    const fee = calculateFeeWithRate(amount2, country, operator, "WITHDRAWAL", overrideRate);
+    const feeConfig = await getMerchantFeeBreakdown(merchantUserId, country, operator, "WITHDRAWAL");
+    const fee = calculateFeeWithRate(amount2, country, operator, "WITHDRAWAL", feeConfig?.total);
+    const provider = await getConfiguredProvider(country, operator, "WITHDRAWAL");
+    const serviceId = await getProviderService(provider, country, operator, currency, "WITHDRAWAL");
+    if (serviceId === null) {
+      res.status(503).json({ error: "ServiceNotAvailable", message: `Aucun service ${provider} actif pour ${operator} (${country}).` });
+      return;
+    }
     const feeAmt = fee.feeAmount;
     const walletDebit = feeBearer === "SENDER" ? amount2 + feeAmt : amount2;
     const phoneAmount = feeBearer === "SENDER" ? amount2 : Math.max(amount2 - feeAmt, 0);
@@ -88020,8 +88324,18 @@ router16.post("/v1/payout", async (req, res) => {
       });
       return;
     }
-    await db.update(walletsTable).set({ balance: Math.max(balance - walletDebit, 0).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where(eq(walletsTable.id, wallet.id));
     const reference = generateReference();
+    const transactionMetadata = {
+      ...metadata ?? {},
+      ...notificationUrl ? { notificationUrl } : {},
+      provider,
+      providerAmount: phoneAmount,
+      walletDebit,
+      feeBearer
+    };
+    if (provider !== "PAWAPAY") {
+      await db.update(walletsTable).set({ balance: Math.max(balance - walletDebit, 0).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where(eq(walletsTable.id, wallet.id));
+    }
     const txInsert2 = await db.insert(transactionsTable).values({
       userId: merchantUserId,
       type: "WITHDRAWAL",
@@ -88035,30 +88349,130 @@ router16.post("/v1/payout", async (req, res) => {
       operator,
       phone,
       reference,
-      metadata: { ...metadata ?? {}, ...notificationUrl ? { notificationUrl } : {} }
+      yookpayMargin: String(Math.round(amount2 * (feeConfig?.margin ?? 0))),
+      metadata: transactionMetadata
     });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txInsert2[0].insertId)).limit(1);
-    const pixResult = await callPixPayAirtime({
-      currency,
-      serviceId: 1,
-      amount: phoneAmount,
-      phone,
-      customData: reference
-    });
-    await db.update(transactionsTable).set({ providerReference: String(pixResult.pixTransactionId ?? "") }).where(eq(transactionsTable.id, tx.id));
-    logger.info({ merchantUserId, ref: reference, walletDebit, phoneAmount }, "Merchant payout initiated");
-    res.status(201).json({
+    if (provider === "PAWAPAY") {
+      try {
+        await reserveWithdrawal(tx.id, wallet.id, walletDebit);
+      } catch {
+        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where(eq(transactionsTable.id, tx.id));
+        res.status(400).json({ error: "InsufficientFunds", message: "Solde insuffisant ou modifi\xE9 simultan\xE9ment." });
+        return;
+      }
+    }
+    logger.info({ merchantUserId, ref: reference, walletDebit, phoneAmount, provider }, "Merchant payout initiated");
+    const response = {
       success: true,
       reference,
-      providerReference: pixResult.pixTransactionId,
       status: "PENDING",
       amount: walletDebit,
       phoneReceives: phoneAmount,
       feeAmount: feeAmt,
       feeRate: fee.feeRate,
       currency,
-      transactionId: tx.id
-    });
+      transactionId: tx.id,
+      provider
+    };
+    if (provider === "PAWAPAY") {
+      const payoutId = (0, import_crypto8.randomUUID)();
+      await db.update(transactionsTable).set({
+        providerReference: payoutId,
+        metadata: { ...transactionMetadata, pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() },
+        updatedAt: /* @__PURE__ */ new Date()
+      }).where(eq(transactionsTable.id, tx.id));
+      try {
+        const result = await initiatePayout({
+          amount: phoneAmount,
+          currency,
+          phone: normalizePawaPayPhone(phone, country),
+          provider: String(serviceId),
+          payoutId
+        });
+        const state = pawaResultStatus(result);
+        const finalStatus = state.status.toUpperCase() === "REJECTED" ? "FAILED" : pawaFinalStatus(state.status);
+        await db.update(transactionsTable).set({
+          providerReference: state.payoutId ?? payoutId,
+          metadata: { ...transactionMetadata, pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode },
+          updatedAt: /* @__PURE__ */ new Date()
+        }).where(eq(transactionsTable.id, tx.id));
+        if (finalStatus) await settleProviderTransaction(tx.id, finalStatus);
+        if (finalStatus === "FAILED") {
+          res.status(422).json({ error: "ProviderFailed", message: state.failureReason?.failureMessage ?? "Retrait refus\xE9." });
+          return;
+        }
+        response["providerReference"] = state.payoutId ?? payoutId;
+        response["pending"] = true;
+        res.status(201).json(response);
+        return;
+      } catch (error40) {
+        await db.update(transactionsTable).set({
+          metadata: { ...transactionMetadata, pawaTransportError: error40 instanceof Error ? error40.message : String(error40) },
+          updatedAt: /* @__PURE__ */ new Date()
+        }).where(eq(transactionsTable.id, tx.id));
+        response["pending"] = true;
+        response["message"] = "Retrait en cours de r\xE9conciliation.";
+        res.status(202).json(response);
+        return;
+      }
+    }
+    if (provider === "MAVIANCE") {
+      let result;
+      try {
+        result = await initiateWithdrawal({
+          serviceId,
+          amount: phoneAmount,
+          currency,
+          phone: normalizeMaviancePhone(phone, country),
+          serviceNumber: getMavianceServiceNumber(country, operator, phone),
+          trid: reference
+        });
+      } catch (error40) {
+        await settleProviderTransaction(tx.id, "FAILED");
+        throw error40;
+      }
+      const failed = isMavianceFailed(result.collect.status);
+      await db.update(transactionsTable).set({
+        providerReference: result.payToken,
+        metadata: {
+          ...transactionMetadata,
+          mavInitiatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          mavPayToken: result.payToken,
+          mavQuoteId: result.quote.quoteId,
+          mavCollectStatus: result.collect.status,
+          mavErrorCode: result.collect.errorCode,
+          mavMessage: result.collect.message,
+          mavQuoteFees: result.quote.fees
+        },
+        updatedAt: /* @__PURE__ */ new Date()
+      }).where(eq(transactionsTable.id, tx.id));
+      if (failed) {
+        await settleProviderTransaction(tx.id, "FAILED");
+        res.status(422).json({ error: "ProviderFailed", message: "Le retrait a \xE9t\xE9 refus\xE9; le solde a \xE9t\xE9 rembours\xE9." });
+        return;
+      }
+      response["providerReference"] = result.payToken;
+      res.status(201).json(response);
+      return;
+    }
+    try {
+      const pixResult = await callPixPayAirtime({
+        currency,
+        serviceId,
+        amount: phoneAmount,
+        phone,
+        customData: reference
+      });
+      await db.update(transactionsTable).set({
+        providerReference: String(pixResult.pixTransactionId ?? "")
+      }).where(eq(transactionsTable.id, tx.id));
+      response["providerReference"] = pixResult.pixTransactionId;
+      res.status(201).json(response);
+    } catch (error40) {
+      await settleProviderTransaction(tx.id, "FAILED");
+      throw error40;
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : "Erreur interne";
     logger.error({ err, merchantUserId }, "Merchant payout error");
@@ -88601,6 +89015,18 @@ async function runStartupMigrations() {
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
         UNIQUE KEY provider_config_uq (country, operator, type)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    await conn.execute(`
+      CREATE TABLE IF NOT EXISTS global_operator_fees (
+        id INT NOT NULL AUTO_INCREMENT,
+        country VARCHAR(5) NOT NULL,
+        operator VARCHAR(30) NOT NULL,
+        provider_fee DECIMAL(6,4) NOT NULL,
+        yook_margin DECIMAL(6,4) NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        UNIQUE KEY global_operator_fees_uq (country, operator)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
     await conn.execute(`

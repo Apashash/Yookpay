@@ -28,7 +28,7 @@ import AdminPixPayConfig from "@/pages/admin/pixpay-config";
 import AdminTransactions from "@/pages/admin/transactions";
 import AdminTransactionDetail from "@/pages/admin/transaction-detail";
 import AdminExchanges from "@/pages/admin/exchanges";
-import AdminFees from "@/pages/admin/fees";
+import AdminFees from "@/pages/admin/global-fees";
 import AdminSupportLinks from "@/pages/admin/support-links";
 import AdminEnvCheck from "@/pages/admin/env-check";
 import Landing from "@/pages/landing";

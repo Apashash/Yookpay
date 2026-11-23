@@ -16,12 +16,12 @@ import {
   calculateFeeWithRate,
   generateReference,
   CURRENCY_MAP,
-  FEE_TABLE,
   type Country,
   type Operator,
   type TransactionType,
 } from "../services/feeService";
 import { getDefaultMargin } from "../lib/marginCache";
+import { getGlobalOperatorFeeBreakdown } from "../lib/globalOperatorFees";
 
 import { callPixPayAirtime, getOperatorFlow, getPixPayTransactionStatus, type PixPayCallParams } from "../lib/pixpay";
 import {
@@ -84,8 +84,7 @@ const OPERATOR_LABELS: Record<string, string> = {
 const GLOBAL_COUNTRY = "ZZ";
 const GLOBAL_OPERATOR = "GLOBAL";
 
-// Look up the effective fee breakdown for a user (pixpay + margin separately)
-// Returns { total, pixpay, margin } or undefined if country/operator not found in FEE_TABLE
+// A per-account fee override takes precedence over the platform-wide setting.
 async function getUserOperatorFeeRate(
   userId: number,
   country: string,
@@ -106,13 +105,10 @@ async function getUserOperatorFeeRate(
       const margin = parseFloat(type === "DEPOSIT" ? r.margin_deposit : r.margin_withdrawal);
       return { total: pixpay + margin, pixpay, margin };
     }
-    // No custom config → use FEE_TABLE rate + default margin (from DB or fallback)
-    const defaultPixpay = FEE_TABLE[country as Country]?.[operator as Operator]?.[type]?.rate;
-    if (defaultPixpay !== undefined) {
-      const defMargin = await getDefaultMargin();
-      return { total: defaultPixpay + defMargin, pixpay: defaultPixpay, margin: defMargin };
-    }
-    return undefined;
+    const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type);
+    return globalFee
+      ? { total: globalFee.total, pixpay: globalFee.providerFee, margin: globalFee.margin }
+      : undefined;
   } catch {
     return undefined;
   }
@@ -531,15 +527,7 @@ async function getProviderForRoute(
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
 ): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY"> {
-  // 1. Global env-var override — set PAYMENT_PROVIDER=MAVIANCE on Plesk to
-  //    bypass the DB lookup entirely. Useful when DB is unreachable or the
-  //    payment_provider_config table is not yet populated.
-  const envOverride = (process.env["PAYMENT_PROVIDER"] ?? "").toUpperCase();
-  if (envOverride === "MAVIANCE") return "MAVIANCE";
-  if (envOverride === "PIXPAY")   return "PIXPAY";
-  if (envOverride === "PAWAPAY") return "PAWAPAY";
-
-  // 2. Per-route DB config
+  // Saved operator routing applies platform-wide; the environment setting is a fallback.
   try {
     const result = await db.execute(
       sql`SELECT provider FROM payment_provider_config
@@ -552,10 +540,14 @@ async function getProviderForRoute(
       const p = String((result.rows[0] as { provider: unknown }).provider).toUpperCase();
       if (p === "MAVIANCE") return "MAVIANCE";
       if (p === "PAWAPAY") return "PAWAPAY";
+      if (p === "PIXPAY") return "PIXPAY";
     }
   } catch {
-    // table may not exist yet → default PixPay
+    // Use the environment fallback if the routing table is unavailable.
   }
+  const envOverride = (process.env["PAYMENT_PROVIDER"] ?? "").toUpperCase();
+  if (envOverride === "MAVIANCE") return "MAVIANCE";
+  if (envOverride === "PAWAPAY") return "PAWAPAY";
   return "PIXPAY";
 }
 

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { FEE_TABLE, CURRENCY_MAP } from "../services/feeService";
 import { getDefaultMargin } from "../lib/marginCache";
-import { db } from "@workspace/db";
+import { db, pgQuery } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { createQuote, getServiceList } from "../lib/maviance";
 import { z } from "zod";
@@ -132,8 +132,7 @@ router.post("/maviance/quote", async (req, res) => {
   }
 });
 
-// GET /services/fees — fee table for the authenticated user
-// Shows total rate = pixpay_base + yookpay_margin (as configured by admin)
+// GET /services/fees — per-account overrides take precedence over global operator settings.
 router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
   try {
     // Load per-user operator fee overrides from admin-managed table
@@ -163,6 +162,20 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
       };
     }
 
+    const globalFeeRows = await pgQuery<{
+      country: string;
+      operator: string;
+      provider_fee: string;
+      yook_margin: string;
+    }>("SELECT country, operator, provider_fee, yook_margin FROM global_operator_fees");
+    const globalFeeMap: Record<string, { providerFee: number; margin: number }> = {};
+    for (const row of globalFeeRows.rows) {
+      globalFeeMap[`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`] = {
+        providerFee: Number(row.provider_fee),
+        margin: Number(row.yook_margin),
+      };
+    }
+
     const hasCustomFees = Object.keys(overrideMap).length > 0;
 
     const result: Record<string, {
@@ -181,13 +194,14 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
       const operators = [];
       for (const [operator, config] of Object.entries(table)) {
         const override = overrideMap[`${country}:${operator}`];
+        const globalFee = globalFeeMap[`${country.toUpperCase()}:${operator.toUpperCase()}`];
         const isCustom = !!override;
 
-        const pixpayD  = override ? override.pixpayD  : config.DEPOSIT.rate;
-        const pixpayW  = override ? override.pixpayW  : config.WITHDRAWAL.rate;
+        const pixpayD  = override ? override.pixpayD  : globalFee?.providerFee ?? config.DEPOSIT.rate;
+        const pixpayW  = override ? override.pixpayW  : globalFee?.providerFee ?? config.WITHDRAWAL.rate;
         const pixpayT  = config.TRANSFER.rate;
-        const marginD  = override ? override.marginD  : defMargin;
-        const marginW  = override ? override.marginW  : defMargin;
+        const marginD  = override ? override.marginD  : globalFee?.margin ?? defMargin;
+        const marginW  = override ? override.marginW  : globalFee?.margin ?? defMargin;
         const marginT  = override ? override.marginD  : defMargin;
 
         operators.push({
