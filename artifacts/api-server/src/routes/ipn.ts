@@ -11,7 +11,10 @@ import { isEnkapSuccess, isEnkapFailed, getOrderStatusByReference } from "../lib
 import { getOrCreateWallet } from "../lib/wallets";
 import { getDepositStatus, getPayoutStatus, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
 import { settleProviderTransaction } from "../lib/walletSettlement";
-import { verifyAccountPeWebhookSignature } from "../lib/accountpe";
+import {
+  verifyAccountPePayoutWebhookHash,
+  verifyAccountPeWebhookSignature,
+} from "../lib/accountpe";
 
 const router = Router();
 
@@ -50,6 +53,120 @@ router.post("/pawapay", async (req: Request, res: Response) => {
 // idempotent, so provider retries cannot credit a wallet twice.
 router.post("/accountpe", async (req: Request, res: Response) => {
   const request = req as Request & { rawBody?: Buffer };
+  const body = req.body as {
+    event?: string;
+    status?: string;
+    data?: { data?: { attributes?: {
+      id?: number | string;
+      transaction_id?: string;
+      amount?: number | string;
+      currency_code?: string;
+      country_code?: string;
+      status?: number | string;
+      commission?: number | string;
+      payment_method?: string;
+      mobile_no?: string;
+    } } };
+  };
+
+  if (body?.event === "payout_status_updated") {
+    const expectedHash = process.env.ACCOUNTPE_PAYOUT_WEBHOOK_HASH;
+    const validHash = verifyAccountPePayoutWebhookHash({
+      hashHeader: req.headers["webhook-hash"],
+      expectedHash,
+    });
+    if (!validHash) {
+      res.status(expectedHash ? 401 : 503).json({
+        ok: false,
+        error: expectedHash ? "invalid_payout_webhook_hash" : "payout_webhook_hash_not_configured",
+      });
+      return;
+    }
+
+    const attributes = body.data?.data?.attributes;
+    const reference = attributes?.transaction_id;
+    if (!reference) {
+      res.status(200).json({ ok: true, note: "payout_reference_missing" });
+      return;
+    }
+    const statusCode = Number(attributes.status);
+    const statusText = String(body.status ?? attributes.status ?? "").toUpperCase();
+    const finalStatus = statusCode === 1 || statusText === "SUCCESS"
+      ? "SUCCESS"
+      : statusCode === 2 || ["FAILED", "REFUNDED"].includes(statusText)
+        ? "FAILED"
+        : null;
+    if (!finalStatus) {
+      res.status(200).json({ ok: true, note: "payout_non_final_state_ignored" });
+      return;
+    }
+
+    try {
+      const [tx] = await db.select().from(transactionsTable)
+        .where(eq(transactionsTable.reference, reference))
+        .limit(1);
+      if (!tx) {
+        res.status(200).json({ ok: false, reason: "payout_transaction_not_found" });
+        return;
+      }
+      const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+      if (String(metadata.provider ?? "").toUpperCase() !== "ACCOUNTPE" || tx.type !== "WITHDRAWAL") {
+        res.status(200).json({ ok: false, reason: "payout_provider_or_type_mismatch" });
+        return;
+      }
+      const expectedAmount = Number(metadata.providerAmount ?? tx.netAmount);
+      const receivedAmount = Number(attributes.amount);
+      if (!Number.isFinite(receivedAmount) || Math.abs(receivedAmount - expectedAmount) > 0.01 ||
+          (attributes.currency_code && attributes.currency_code.toUpperCase() !== tx.currency.toUpperCase()) ||
+          (attributes.country_code && attributes.country_code.toUpperCase() !== String(tx.country ?? "").toUpperCase())) {
+        req.log?.warn({ reference }, "AccountPe payout webhook amount or currency did not match transaction");
+        res.status(200).json({ ok: false, reason: "payout_transaction_details_mismatch" });
+        return;
+      }
+      if (tx.status !== "PENDING") {
+        res.status(200).json({ ok: true, note: "already_processed" });
+        return;
+      }
+
+      const claimed = await settleProviderTransaction(tx.id, finalStatus);
+      if (!claimed) {
+        res.status(200).json({ ok: true, note: "already_processed" });
+        return;
+      }
+      const updatedAt = new Date();
+      const updatedMetadata = {
+        ...metadata,
+        accountPePayoutStatus: statusText || statusCode,
+        accountPePayoutCommission: attributes.commission,
+        accountPePayoutWebhookReceivedAt: updatedAt.toISOString(),
+      };
+      await db.update(transactionsTable).set({
+        providerReference: attributes.id == null ? tx.providerReference : String(attributes.id),
+        metadata: updatedMetadata,
+        updatedAt,
+      }).where(eq(transactionsTable.id, tx.id));
+      dispatchWebhook(
+        tx.userId,
+        buildTxPayload({ ...tx, status: finalStatus, updatedAt }),
+        getNotificationUrl(updatedMetadata),
+      );
+      await createNotification(
+        tx.userId,
+        "WITHDRAWAL",
+        finalStatus === "SUCCESS" ? "Retrait envoyé ✓" : "Retrait échoué",
+        finalStatus === "SUCCESS"
+          ? `${Number(tx.netAmount).toLocaleString("fr-FR")} ${tx.currency} a été envoyé au numéro Mobile Money indiqué.`
+          : `Le retrait de ${Number(tx.netAmount).toLocaleString("fr-FR")} ${tx.currency} a échoué. Le montant réservé a été recrédité.`,
+        tx.id,
+      );
+      res.status(200).json({ ok: true, processed: finalStatus });
+    } catch (err) {
+      req.log?.error({ err, reference }, "AccountPe payout webhook processing error");
+      res.status(500).json({ ok: false, error: "processing_error" });
+    }
+    return;
+  }
+
   const validSignature = verifyAccountPeWebhookSignature({
     rawBody: request.rawBody,
     timestampHeader: req.headers["x-webhook-timestamp"],
@@ -64,17 +181,6 @@ router.post("/accountpe", async (req: Request, res: Response) => {
     return;
   }
 
-  const body = req.body as {
-    event?: string;
-    data?: { data?: { attributes?: {
-      id?: number | string;
-      transaction_id?: string;
-      amount?: number | string;
-      currency_code?: string;
-      country_code?: string;
-      status?: number | string;
-    } } };
-  };
   const attributes = body?.data?.data?.attributes;
   if (body?.event !== "payment_link_status_updated" || !attributes?.transaction_id) {
     res.status(200).json({ ok: true, note: "unsupported_or_incomplete_event" });

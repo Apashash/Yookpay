@@ -50,7 +50,7 @@ const PROVIDERS: { value: Provider; label: string }[] = [
   { value: "PIXPAY", label: "PixPay" },
   { value: "MAVIANCE", label: "Maviance" },
   { value: "PAWAPAY", label: "pawaPay" },
-  { value: "ACCOUNTPE", label: "AccountPe · encaissement" },
+  { value: "ACCOUNTPE", label: "AccountPe · Mobile Money" },
 ];
 
 const PROVIDER_LABELS: Record<Provider, string> = {
@@ -448,7 +448,7 @@ export default function AdminFees() {
             </DialogTitle>
             <DialogDescription>
               {provider === "ACCOUNTPE"
-                ? "AccountPe traite les encaissements uniquement. Le fournisseur de retrait reste inchangé."
+                ? "AccountPe peut traiter les dépôts et les retraits Mobile Money. Le numéro et le nom du bénéficiaire sont requis pour un retrait."
                 : "Le fournisseur et ces taux s’appliquent aux dépôts et retraits des comptes sans frais personnalisés."}
             </DialogDescription>
           </DialogHeader>

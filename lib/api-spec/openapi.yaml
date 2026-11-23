@@ -669,14 +669,26 @@ components:
         currency:
           type: string
           enum: [XAF, XOF, CDF]
+        country:
+          type: string
+          minLength: 2
+          maxLength: 2
         phone:
           type: string
         operator:
           type: string
           enum: [MTN, ORANGE, MOOV, WAVE]
+        feeBearer:
+          type: string
+          enum: [SENDER, RECIPIENT]
+        beneficiaryName:
+          type: string
+          minLength: 2
+          maxLength: 120
       required:
         - amount
         - currency
+        - country
         - phone
         - operator
 

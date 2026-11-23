@@ -158,6 +158,7 @@ export interface WithdrawBody {
   phone: string;
   operator: string;
   feeBearer?: FeeBearer;
+  beneficiaryName?: string;
 }
 
 export type TransferBodyFromCurrency =

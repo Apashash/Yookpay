@@ -52,6 +52,7 @@ const withdrawSchema = z.object({
   country:  z.string().min(2, "Veuillez sélectionner un pays"),
   operator: z.string().min(2, "Veuillez sélectionner un opérateur"),
   phone:    z.string().min(6, "Numéro de téléphone invalide"),
+  beneficiaryName: z.string().trim().max(120).optional(),
 });
 
 type WithdrawFormValues = z.infer<typeof withdrawSchema>;
@@ -176,7 +177,7 @@ export default function Withdraw() {
 
   const form = useForm<WithdrawFormValues>({
     resolver: zodResolver(withdrawSchema),
-    defaultValues: { amount: 1000, country: "", operator: "", phone: "" },
+    defaultValues: { amount: 1000, country: "", operator: "", phone: "", beneficiaryName: "" },
   });
 
   const amount   = form.watch("amount");
@@ -185,6 +186,9 @@ export default function Withdraw() {
 
   const selectedCountry = COUNTRIES.find((c) => c.code === country);
   const countryWithdrawalOperators = operatorAvailability?.available[country]?.withdrawal;
+  const usesAccountPePayout = Boolean(
+    operatorAvailability?.available[country]?.providers[`${operator}:WITHDRAWAL`]?.includes("ACCOUNTPE"),
+  );
   const operators = selectedCountry?.operators.filter((item) =>
     countryWithdrawalOperators ? countryWithdrawalOperators.includes(item) : !operatorAvailability,
   ) ?? [];
@@ -261,6 +265,10 @@ export default function Withdraw() {
   }, [amount, country, operator]);
 
   const onSubmit = (data: WithdrawFormValues) => {
+    if (usesAccountPePayout && !data.beneficiaryName?.trim()) {
+      form.setError("beneficiaryName", { message: "Le nom complet du bénéficiaire est requis." });
+      return;
+    }
     // Validate against PixPay's per-country minimum amount
     if (data.amount < countryMinAmount) {
       form.setError("amount", {
@@ -278,7 +286,15 @@ export default function Withdraw() {
     const { data, feeBearer: confirmedFeeBearer } = confirmation;
     const currency = COUNTRIES.find((countryItem) => countryItem.code === data.country)?.currency ?? "XAF";
     withdrawMutation.mutate(
-      { data: { amount: data.amount, currency, country: data.country, operator: data.operator, phone: normalizePhone(data.phone, data.country), feeBearer: confirmedFeeBearer } },
+      { data: {
+        amount: data.amount,
+        currency,
+        country: data.country,
+        operator: data.operator,
+        phone: normalizePhone(data.phone, data.country),
+        feeBearer: confirmedFeeBearer,
+        ...(data.beneficiaryName?.trim() ? { beneficiaryName: data.beneficiaryName.trim() } : {}),
+      } },
       {
         onSuccess: (res) => {
           setConfirmationOpen(false);
@@ -656,6 +672,28 @@ export default function Withdraw() {
                 )}
               />
 
+              {usesAccountPePayout && (
+                <FormField
+                  control={form.control}
+                  name="beneficiaryName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nom complet du bénéficiaire</FormLabel>
+                      <FormControl>
+                        <Input
+                          autoComplete="name"
+                          placeholder="Nom figurant sur le compte Mobile Money"
+                          data-testid="input-beneficiary-name"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription>AccountPe exige le nom du titulaire du numéro destinataire.</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
               {/* Montant */}
               <FormField
                 control={form.control}
@@ -738,6 +776,12 @@ export default function Withdraw() {
               <span className="text-muted-foreground">Numéro destinataire</span>
               <span className="text-right font-medium">{confirmation?.data.phone ?? "—"}</span>
             </div>
+            {usesAccountPePayout && confirmation?.data.beneficiaryName && (
+              <div className="flex justify-between gap-4 text-sm">
+                <span className="text-muted-foreground">Bénéficiaire</span>
+                <span className="text-right font-medium">{confirmation.data.beneficiaryName}</span>
+              </div>
+            )}
             {feePreview ? (() => {
               const fee = Math.max(Math.round(confirmationAmount * feePreview.feeRate), 1);
               const currencyCode = confirmationCountry?.currency ?? feePreview.currency;

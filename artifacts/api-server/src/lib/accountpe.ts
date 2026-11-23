@@ -14,6 +14,7 @@ type AccountPeEnvelope<T> = {
   message?: string;
   status?: number;
   payment_link?: string;
+  transaction_id?: string;
 };
 
 type AccountPeMethodsData = {
@@ -59,6 +60,39 @@ export type AccountPePaymentResult = {
   status?: number;
 };
 
+export type AccountPePayoutRequest = {
+  country_code: string;
+  beneficiary_name: string;
+  mobile_no: string;
+  amount: number;
+  transaction_id: string;
+  payment_method: string;
+  type: "TRANSFER";
+  remarks?: string;
+  sender_name?: string;
+  sender_email?: string;
+  payee_email?: string;
+  address?: string;
+};
+
+export type AccountPePayoutData = {
+  id?: string | number;
+  currency?: string;
+  status?: string;
+  entry?: string;
+  transaction_id?: string;
+  type?: string;
+  amount?: string | number;
+  reason?: string;
+  counterparty?: {
+    mobile_no?: string;
+    payment_method?: string;
+    account_name?: string;
+  };
+};
+
+export type AccountPePayoutResult = AccountPeEnvelope<AccountPePayoutData>;
+
 export class AccountPeError extends Error {
   constructor(
     message: string,
@@ -92,13 +126,33 @@ export function verifyAccountPeWebhookSignature(input: {
   return received.length === expected.length && timingSafeEqual(expected, received);
 }
 
+export function verifyAccountPePayoutWebhookHash(input: {
+  hashHeader: string | string[] | undefined;
+  expectedHash: string | undefined;
+}): boolean {
+  const { hashHeader, expectedHash } = input;
+  if (typeof hashHeader !== "string" || !expectedHash?.trim()) return false;
+  const received = Buffer.from(hashHeader.trim(), "utf8");
+  const expected = Buffer.from(expectedHash.trim(), "utf8");
+  return received.length === expected.length && timingSafeEqual(received, expected);
+}
+
 const methodsCache = new Map<string, { expiresAt: number; value: AccountPeMethodsData }>();
 const methodsInFlight = new Map<string, Promise<AccountPeMethodsData>>();
 
 export function isAccountPeConfigured(): boolean {
+  return isAccountPePayinConfigured() && isAccountPePayoutConfigured();
+}
+
+export function isAccountPePayinConfigured(): boolean {
   return isAccountPeApiKeyConfigured() &&
     Boolean(process.env.ACCOUNTPE_WEBHOOK_SECRET?.trim()) &&
     isAccountPeCallbackConfigured();
+}
+
+export function isAccountPePayoutConfigured(): boolean {
+  return isAccountPeApiKeyConfigured() &&
+    Boolean(process.env.ACCOUNTPE_PAYOUT_WEBHOOK_HASH?.trim());
 }
 
 export function isAccountPeApiKeyConfigured(): boolean {
@@ -131,7 +185,10 @@ async function request<T>(path: string, body: unknown): Promise<AccountPeEnvelop
   const payload = await response.json().catch(() => null) as AccountPeEnvelope<T> | null;
   if (!response.ok || !payload || (typeof payload.status === "number" && payload.status >= 400)) {
     const message = typeof payload?.message === "string" ? payload.message : "La requête AccountPe a échoué.";
-    throw new AccountPeError(message, response.status || payload?.status, "PROVIDER_REQUEST_FAILED");
+    const providerStatus = typeof payload?.status === "number" && payload.status >= 400
+      ? payload.status
+      : response.status;
+    throw new AccountPeError(message, providerStatus, "PROVIDER_REQUEST_FAILED");
   }
   return payload;
 }
@@ -213,9 +270,9 @@ export function normalizeAccountPeMobile(
 export async function createAccountPePaymentRequest(
   input: AccountPePaymentRequest,
 ): Promise<AccountPePaymentResult> {
-  if (!isAccountPeConfigured()) {
+  if (!isAccountPePayinConfigured()) {
     throw new AccountPeError(
-      "AccountPe requiert une clé API, un secret webhook et une URL HTTPS publique configurés.",
+      "AccountPe Payin requiert la clé API, le secret du webhook et une URL HTTPS publique configurés.",
       503,
       "NOT_CONFIGURED",
     );
@@ -252,4 +309,56 @@ export async function createAccountPePaymentRequest(
     message: response.message,
     status: response.status,
   };
+}
+
+export async function createAccountPePayout(
+  input: AccountPePayoutRequest,
+): Promise<AccountPePayoutResult> {
+  if (!isAccountPePayoutConfigured()) {
+    throw new AccountPeError(
+      "AccountPe Payout requiert la clé API et le hash du webhook de retrait configurés.",
+      503,
+      "NOT_CONFIGURED",
+    );
+  }
+  if (!input.beneficiary_name.trim() || !input.transaction_id.trim() || !input.payment_method.trim()) {
+    throw new AccountPeError("Le bénéficiaire, la référence et le moyen de paiement sont obligatoires.", 400, "INVALID_PAYOUT");
+  }
+  if (!Number.isFinite(input.amount) || input.amount <= 0) {
+    throw new AccountPeError("Le montant du retrait doit être supérieur à zéro.", 400, "INVALID_AMOUNT");
+  }
+
+  const payload = {
+    ...input,
+    country_code: input.country_code.toUpperCase(),
+    transaction_id: input.transaction_id.trim(),
+    type: "TRANSFER" as const,
+  };
+  const response = await request<AccountPePayoutData>("/api/payout/create_transaction", payload);
+  const returnedId = response.data?.transaction_id ?? response.transaction_id;
+  if (returnedId && returnedId.toUpperCase() !== payload.transaction_id.toUpperCase()) {
+    throw new AccountPeError("La réponse AccountPe ne correspond pas au retrait demandé.", 502, "INVALID_PAYOUT_RESPONSE");
+  }
+  if (!response.data) {
+    throw new AccountPeError("La réponse AccountPe ne contient pas les données du retrait.", 502, "INVALID_PAYOUT_RESPONSE");
+  }
+  return response as AccountPePayoutResult;
+}
+
+export async function getAccountPePayoutStatus(
+  transactionId: string,
+): Promise<AccountPeEnvelope<AccountPePayoutData>> {
+  return request<AccountPePayoutData>("/api/payout/transaction_status", {
+    transaction_id: transactionId,
+  });
+}
+
+export function accountPePayoutFinalStatus(
+  result: AccountPeEnvelope<AccountPePayoutData> | AccountPePayoutData | null | undefined,
+): "SUCCESS" | "FAILED" | null {
+  const data = result && "data" in result ? result.data : result;
+  const status = String(data?.status ?? "").toUpperCase();
+  if (status === "SUCCESS") return "SUCCESS";
+  if (["FAILED", "REFUNDED", "REJECTED", "DECLINED", "EXPIRED"].includes(status)) return "FAILED";
+  return null;
 }

@@ -43,10 +43,15 @@ import { randomInt, randomUUID } from "crypto";
 import { reserveWithdrawal, settleProviderTransaction } from "../lib/walletSettlement";
 import { getOrCreateWallet } from "../lib/wallets";
 import { initiateDeposit as pawaDeposit, initiatePayout as pawaPayout, getDepositStatus as pawaDepositStatus, getPayoutStatus as pawaPayoutStatus, normalizePawaPayPhone, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
+import { buildTxPayload, dispatchWebhook, getNotificationUrl } from "../lib/webhookDispatch";
 import {
+  accountPePayoutFinalStatus,
   AccountPeError,
+  createAccountPePayout,
   createAccountPePaymentRequest,
+  getAccountPePayoutStatus,
   getAccountPeMethod,
+  isAccountPePayoutConfigured,
   normalizeAccountPeMobile,
 } from "../lib/accountpe";
 
@@ -348,6 +353,22 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
           const state = pawaResultStatus(pawaStatus);
           newStatus = pawaFinalStatus(state.status);
           syncMeta = { pawaStatusSynced: state.status, syncedAt: new Date().toISOString() };
+        } else if (txProv === "ACCOUNTPE" && tx.type === "WITHDRAWAL") {
+          const lastSyncedAt = Date.parse(String(meta.accountPePayoutStatusSyncedAt ?? ""));
+          if (!Number.isFinite(lastSyncedAt) || Date.now() - lastSyncedAt >= 60_000) {
+            const accountPeStatus = await getAccountPePayoutStatus(tx.reference);
+            const providerStatus = String(accountPeStatus.data?.status ?? "").toUpperCase();
+            newStatus = accountPePayoutFinalStatus(accountPeStatus);
+            syncMeta = {
+              accountPePayoutStatusSynced: providerStatus,
+              accountPePayoutStatusSyncedAt: new Date().toISOString(),
+            };
+            if (!newStatus) {
+              await db.update(transactionsTable)
+                .set({ metadata: { ...meta, ...syncMeta }, updatedAt: new Date() })
+                .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+            }
+          }
         } else {
           // PixPay: verify by transaction ID
           const pixStatus = await getPixPayTransactionStatus(tx.providerReference, tx.currency);
@@ -360,8 +381,19 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
         }
 
         if (newStatus) {
-          if (txProv === "PAWAPAY") {
-            await settleProviderTransaction(tx.id, newStatus);
+          if (txProv === "PAWAPAY" || (txProv === "ACCOUNTPE" && tx.type === "WITHDRAWAL")) {
+            const settled = await settleProviderTransaction(tx.id, newStatus);
+            if (txProv === "ACCOUNTPE" && settled) {
+              const metadata = { ...meta, ...syncMeta };
+              await db.update(transactionsTable)
+                .set({ metadata, updatedAt: new Date() })
+                .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, newStatus)));
+              dispatchWebhook(
+                tx.userId,
+                buildTxPayload({ ...tx, status: newStatus, updatedAt: new Date() }),
+                getNotificationUrl(metadata),
+              );
+            }
             const [updated] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, id)).limit(1);
             if (updated) { res.json(formatTx(updated)); return; }
           }
@@ -546,7 +578,7 @@ async function getProviderForRoute(
       const p = String((result.rows[0] as { provider: unknown }).provider).toUpperCase();
       if (p === "MAVIANCE") return "MAVIANCE";
       if (p === "PAWAPAY") return "PAWAPAY";
-      if (p === "ACCOUNTPE" && type === "DEPOSIT") return "ACCOUNTPE";
+      if (p === "ACCOUNTPE") return "ACCOUNTPE";
       if (p === "PIXPAY") return "PIXPAY";
     }
   } catch {
@@ -906,6 +938,7 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
     country: z.string().min(2),
     phone: z.string().min(6),
     operator: z.string().min(2),
+    beneficiaryName: z.string().trim().min(2).max(120).optional(),
     feeBearer: z.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
   });
 
@@ -915,7 +948,7 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
     return;
   }
 
-  const { amount, currency, country, phone, operator, feeBearer } = parse.data;
+  const { amount, currency, country, phone, operator, beneficiaryName, feeBearer } = parse.data;
 
   // Validate against PixPay's per-country minimum amount
   const countryMinWd = COUNTRY_MIN_AMOUNTS[country as Country];
@@ -982,13 +1015,29 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
 
     // ─── Provider selection ──────────────────────────────────────────────────
     const provider = await getProviderForRoute(country, operator, "WITHDRAWAL");
+    if (provider === "ACCOUNTPE" && !isAccountPePayoutConfigured()) {
+      res.status(503).json({
+        error: "ProviderNotConfigured",
+        message: "AccountPe Payout requiert la clé API et le hash du webhook de retrait.",
+      });
+      return;
+    }
 
-    const serviceId = provider === "PAWAPAY"
+    const accountPeMethod = provider === "ACCOUNTPE"
+      ? await getAccountPeMethod(country, operator).catch(() => null)
+      : null;
+    const serviceId = provider === "ACCOUNTPE"
+      ? accountPeMethod?.payment_method ?? null
+      : provider === "PAWAPAY"
       ? await getPawaPayProviderCode(operator, currency, "WITHDRAWAL", country)
       : provider === "MAVIANCE"
       ? await getMavianceServiceId(operator, currency, "WITHDRAWAL", country)
       : await getPixPayServiceId(operator, currency, "WITHDRAWAL", country);
 
+    if (provider === "ACCOUNTPE" && !beneficiaryName) {
+      res.status(400).json({ error: "BeneficiaryRequired", message: "Le nom complet du bénéficiaire est requis pour ce retrait." });
+      return;
+    }
     if (serviceId === null) {
       res.status(503).json({
         error: "ServiceNotAvailable",
@@ -996,11 +1045,23 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
       });
       return;
     }
+    let accountPeMobile: string | null = null;
+    if (provider === "ACCOUNTPE" && accountPeMethod) {
+      try {
+        accountPeMobile = normalizeAccountPeMobile(phone, country, accountPeMethod);
+      } catch (error) {
+        res.status(400).json({
+          error: "InvalidPhone",
+          message: error instanceof Error ? error.message : "Le numéro ne respecte pas le format AccountPe.",
+        });
+        return;
+      }
+    }
     // ─────────────────────────────────────────────────────────────────────────
 
     // Deduct wallet BEFORE calling provider (IPN/expiry will refund on FAILED)
     const newBalance = parseFloat(wallet.balance) - walletDebit;
-    if (provider !== "PAWAPAY") await db
+    if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE") await db
       .update(walletsTable)
       .set({ balance: Math.max(newBalance, 0).toFixed(2), updatedAt: new Date() })
       .where(eq(walletsTable.id, wallet.id));
@@ -1024,7 +1085,7 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
         metadata: { initiatedAt: new Date().toISOString(), feeBearer, flow, walletDebit, providerAmount: pixPayAmount, provider },
       });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txWdInsert[0].insertId)).limit(1);
-    if (provider === "PAWAPAY") {
+    if (provider === "PAWAPAY" || provider === "ACCOUNTPE") {
       try {
         await reserveWithdrawal(tx.id, wallet.id, walletDebit);
       } catch {
@@ -1052,6 +1113,86 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
         if (final === "FAILED") { res.status(422).json({ error: "ProviderFailed", message: state.failureReason?.failureMessage ?? "Retrait refusé" }); return; }
         res.status(201).json({ transaction: formatTx(tx), feeBreakdown, feeBearer, provider: "PAWAPAY", pending: true, message: "Retrait en cours." }); return;
       } catch (err) { await db.update(transactionsTable).set({ metadata: { ...(tx.metadata as object), pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" }, updatedAt: new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING"))); res.status(202).json({ transaction: formatTx(tx), provider: "PAWAPAY", pending: true, message: "Retrait en cours de réconciliation." }); return; }
+    }
+    if (provider === "ACCOUNTPE" && accountPeMethod) {
+      const initialMetadata = {
+        ...(tx.metadata as Record<string, unknown>),
+        provider: "ACCOUNTPE",
+        accountPePayoutType: "TRANSFER",
+      };
+      await db.update(transactionsTable)
+        .set({ providerReference: reference, metadata: initialMetadata, updatedAt: new Date() })
+        .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+      try {
+        const result = await createAccountPePayout({
+          country_code: country,
+          beneficiary_name: beneficiaryName!,
+          mobile_no: accountPeMobile!,
+          amount: phoneNetAmount,
+          transaction_id: reference,
+          payment_method: accountPeMethod.payment_method,
+          type: "TRANSFER",
+          ...(phone ? { remarks: `Retrait YookPay ${reference}` } : {}),
+        });
+        const providerStatus = String(result.data?.status ?? "PENDING").toUpperCase();
+        const providerReference = String(result.data?.id ?? result.data?.transaction_id ?? reference);
+        const metadata = { ...initialMetadata, accountPePayoutStatus: providerStatus };
+        await db.update(transactionsTable)
+          .set({ providerReference, metadata, updatedAt: new Date() })
+          .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        const finalStatus = accountPePayoutFinalStatus(result);
+        if (finalStatus) {
+          await settleProviderTransaction(tx.id, finalStatus);
+          if (finalStatus === "FAILED") {
+            res.status(422).json({ error: "ProviderFailed", message: "AccountPe a refusé le retrait." });
+            return;
+          }
+        }
+        const [finalTx] = finalStatus
+          ? await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1)
+          : [];
+        res.status(201).json({
+          transaction: formatTx(finalTx ?? tx),
+          feeBreakdown,
+          feeBearer,
+          provider: "ACCOUNTPE",
+          pending: !finalStatus,
+          message: finalStatus ? "Retrait effectué." : "Retrait Mobile Money en cours de traitement.",
+        });
+        return;
+      } catch (accountPeErr) {
+        const isDefinitiveRejection =
+          accountPeErr instanceof AccountPeError &&
+          typeof accountPeErr.status === "number" &&
+          accountPeErr.status >= 400 &&
+          accountPeErr.status < 500 &&
+          ![408, 425, 429].includes(accountPeErr.status);
+        const errorMessage = accountPeErr instanceof Error ? accountPeErr.message : "Erreur AccountPe";
+        if (isDefinitiveRejection) {
+          const metadata = { ...initialMetadata, accountPePayoutError: errorMessage };
+          await db.update(transactionsTable)
+            .set({ metadata, updatedAt: new Date() })
+            .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+          await settleProviderTransaction(tx.id, "FAILED");
+          req.log.warn({ txId: tx.id, reference, status: (accountPeErr as AccountPeError).status }, "AccountPe rejected Mobile Money payout; wallet reservation released");
+          res.status(422).json({ error: "ProviderFailed", message: errorMessage });
+          return;
+        }
+        await db.update(transactionsTable)
+          .set({
+            metadata: { ...initialMetadata, accountPePayoutTransportError: errorMessage },
+            updatedAt: new Date(),
+          })
+          .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        req.log.warn({ err: accountPeErr, txId: tx.id, reference }, "AccountPe payout outcome is uncertain; keeping wallet reservation");
+        res.status(202).json({
+          transaction: formatTx(tx),
+          provider: "ACCOUNTPE",
+          pending: true,
+          message: "Retrait en cours de vérification. Le solde reste réservé jusqu’à confirmation du fournisseur.",
+        });
+        return;
+      }
     }
     // ─── Maviance withdrawal ─────────────────────────────────────────────────
     if (provider === "MAVIANCE") {

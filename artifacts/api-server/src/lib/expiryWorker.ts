@@ -5,9 +5,68 @@ import { logger } from "./logger";
 import { dispatchWebhook, buildTxPayload, getNotificationUrl } from "./webhookDispatch";
 import { getDepositStatus, getPayoutStatus, pawaFinalStatus, pawaResultStatus } from "./pawapay";
 import { settleProviderTransaction } from "./walletSettlement";
+import { accountPePayoutFinalStatus, AccountPeError, getAccountPePayoutStatus } from "./accountpe";
 
 const EXPIRY_MINUTES = 8;
 const WORKER_INTERVAL_MS = 30_000; // check every 30 seconds
+
+async function reconcileAccountPePayout(tx: typeof transactionsTable.$inferSelect): Promise<void> {
+  const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+  const lastSyncedAt = Date.parse(String(metadata.accountPePayoutStatusSyncedAt ?? ""));
+  if (Number.isFinite(lastSyncedAt) && Date.now() - lastSyncedAt < 60_000) return;
+
+  try {
+    const providerResult = await getAccountPePayoutStatus(tx.reference);
+    const providerStatus = String(providerResult.data?.status ?? "").toUpperCase();
+    const verifiedStatus = accountPePayoutFinalStatus(providerResult);
+    const syncedAt = new Date();
+    const syncedMetadata = {
+      ...metadata,
+      accountPePayoutStatus: providerStatus,
+      accountPePayoutStatusSyncedAt: syncedAt.toISOString(),
+    };
+    if (!verifiedStatus) {
+      await db.update(transactionsTable).set({
+        metadata: syncedMetadata,
+        updatedAt: syncedAt,
+      }).where(and(
+        eq(transactionsTable.id, tx.id),
+        eq(transactionsTable.status, "PENDING"),
+      ));
+      logger.info({ txId: tx.id, providerStatus }, "Expiry worker: AccountPe payout is still non-final");
+      return;
+    }
+    const settled = await settleProviderTransaction(tx.id, verifiedStatus);
+    if (!settled) return;
+    const settledAt = new Date();
+    await db.update(transactionsTable).set({
+      metadata: syncedMetadata,
+      updatedAt: settledAt,
+    }).where(eq(transactionsTable.id, tx.id));
+    dispatchWebhook(
+      tx.userId,
+      buildTxPayload({ ...tx, status: verifiedStatus, updatedAt: settledAt }),
+      getNotificationUrl(syncedMetadata),
+    );
+  } catch (providerErr) {
+    if (providerErr instanceof AccountPeError && providerErr.status === 404) {
+      const settled = await settleProviderTransaction(tx.id, "FAILED");
+      if (settled) {
+        dispatchWebhook(
+          tx.userId,
+          buildTxPayload({ ...tx, status: "FAILED", updatedAt: new Date() }),
+          getNotificationUrl(tx.metadata),
+        );
+      }
+      logger.warn({ txId: tx.id }, "Expiry worker: AccountPe payout was not found; wallet reservation released");
+    } else {
+      logger.warn(
+        { providerErr, txId: tx.id },
+        "Expiry worker: AccountPe payout verification unavailable; keeping transaction pending",
+      );
+    }
+  }
+}
 
 async function expireStaleTransactions(): Promise<void> {
   try {
@@ -44,6 +103,20 @@ async function expireStaleTransactions(): Promise<void> {
       logger.warn({ txId: tx.id }, "Expiry worker: abandoned fiat-to-USDT exchange failed safely");
     }
 
+    // AccountPe does not retry payout webhooks. Start its authoritative status
+    // checks one minute after initiation, then throttle to one request/minute.
+    const accountPePayoutCutoff = new Date(Date.now() - 60_000);
+    const pendingWithdrawals = await db.select().from(transactionsTable).where(and(
+      eq(transactionsTable.status, "PENDING"),
+      eq(transactionsTable.type, "WITHDRAWAL"),
+      lt(transactionsTable.createdAt, accountPePayoutCutoff),
+    ));
+    for (const tx of pendingWithdrawals) {
+      const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+      if (String(metadata.provider ?? "").toUpperCase() !== "ACCOUNTPE") continue;
+      await reconcileAccountPePayout(tx);
+    }
+
     const cutoff = new Date(Date.now() - EXPIRY_MINUTES * 60 * 1000);
 
     // Exclude exchange transactions (operator = 'EXCHANGE') — those stay PENDING
@@ -71,6 +144,11 @@ async function expireStaleTransactions(): Promise<void> {
       try {
         const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
         const isPawaPay = String(metadata.provider ?? "").toUpperCase() === "PAWAPAY";
+        const isAccountPePayout =
+          String(metadata.provider ?? "").toUpperCase() === "ACCOUNTPE" &&
+          tx.type === "WITHDRAWAL";
+
+        if (isAccountPePayout) continue;
 
         // pawaPay may legitimately remain ACCEPTED for longer than our local
         // timeout. Never fail/refund it without an authoritative provider

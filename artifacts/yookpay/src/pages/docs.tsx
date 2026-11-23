@@ -246,6 +246,7 @@ const PAYOUT_BODY = `{
   "country":   "CM",
   "operator":  "MTN",
   "phone":     "237687194830",
+  "beneficiaryName": "Jane Doe", // requis si AccountPe est sélectionné pour le retrait
   "amount":    5000,
   "feeBearer": "SENDER",       // "SENDER" (défaut) | "RECIPIENT"
   "metadata":  { "userId": 99 } // optionnel
@@ -303,7 +304,7 @@ const CURL_PAYIN = `curl -X POST ${BASE}/api/merchant/v1/payin \\
   -H "Content-Type: application/json" \\
   -d '{
     "country": "CM", "operator": "MTN",
-    "phone": "237687194830", "amount": 5000,
+    "phone": "237687194830", "beneficiaryName": "Jane Doe", "amount": 5000,
     "name": "Jane Doe", "email": "jane@example.com"
   }'`;
 
@@ -507,7 +508,7 @@ const CURL_PAYOUT = `curl -X POST ${BASE}/api/merchant/v1/payout \\
   -H "Content-Type: application/json" \\
   -d '{
     "country": "CM", "operator": "MTN",
-    "phone": "237687194830", "amount": 5000,
+    "phone": "237687194830", "beneficiaryName": "Jane Doe", "amount": 5000,
     "feeBearer": "SENDER"
   }'`;
 
@@ -520,6 +521,7 @@ const NODE_PAYOUT = `const res = await fetch("${BASE}/api/merchant/v1/payout", {
   body: JSON.stringify({
     country: "CM", operator: "MTN",
     phone: "237687194830", amount: 5000,
+    beneficiaryName: "Jane Doe", // requis si AccountPe est le fournisseur choisi
     feeBearer: "SENDER",
     metadata: { userId: 99 },
   }),
@@ -1034,6 +1036,7 @@ export default function Docs() {
               { name: "country",   type: "string",  req: true,  desc: "Code pays ISO-3166 en 2 lettres MAJUSCULES.",                                        ex: "CM" },
               { name: "operator",  type: "string",  req: true,  desc: "Opérateur Mobile Money en MAJUSCULES.",                                              ex: "MTN" },
               { name: "phone",     type: "string",  req: true,  desc: "Numéro du destinataire avec indicatif pays, sans le +.",                             ex: "237687194830" },
+              { name: "beneficiaryName", type: "string", req: false, desc: "Nom complet du titulaire du numéro; obligatoire si AccountPe est le fournisseur sélectionné.", ex: "Jane Doe" },
               { name: "amount",    type: "integer", req: true,  desc: "Montant entier à envoyer en devise locale.",                                          ex: "5000" },
               { name: "feeBearer", type: "string",  req: false, desc: '"SENDER" (défaut) : vous payez les frais. "RECIPIENT" : frais déduits du montant reçu.', ex: "SENDER" },
               { name: "metadata",  type: "object",  req: false, desc: "Objet JSON libre pour vos références internes.",                                      ex: '{"userId":99}' },

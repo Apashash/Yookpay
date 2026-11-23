@@ -16,8 +16,9 @@ import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
 import {
   getAccountPeMethod,
   getAccountPePaymentMethods,
-  isAccountPeApiKeyConfigured,
   isAccountPeConfigured,
+  isAccountPePayinConfigured,
+  isAccountPePayoutConfigured,
 } from "../lib/accountpe";
 import adminUserDeletionRouter from "./admin-user-deletion";
 
@@ -1533,7 +1534,7 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
     );
     const defaultMargin = await getDefaultMargin();
     const accountPeMethodsByCountry = new Map<string, Set<string>>();
-    if (isAccountPeApiKeyConfigured()) {
+    if (isAccountPeConfigured()) {
       const supportedCountries = Object.entries(FEE_TABLE)
         .filter(([, table]) => Object.keys(table).length > 0)
         .map(([country]) => country.toUpperCase());
@@ -1574,10 +1575,8 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
           country: country.toUpperCase(),
           operator: operator.toUpperCase(),
           provider: depositProvider ?? withdrawalProvider ?? "PIXPAY",
-          providerMatchesBothRoutes: depositProvider === "ACCOUNTPE"
-            ? false
-            : !depositProvider || !withdrawalProvider || depositProvider === withdrawalProvider,
-          providerIsPayinOnly: depositProvider === "ACCOUNTPE",
+          providerMatchesBothRoutes: !depositProvider || !withdrawalProvider || depositProvider === withdrawalProvider,
+          providerIsPayinOnly: false,
           availableProviders,
           providerFeeDeposit: saved ? Number(saved.provider_fee) : config.DEPOSIT.rate,
           providerFeeWithdrawal: saved ? Number(saved.provider_fee) : config.WITHDRAWAL.rate,
@@ -1623,7 +1622,7 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
   try {
     if (provider === "ACCOUNTPE") {
       if (!isAccountPeConfigured()) {
-        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez la clé API, le secret webhook et l’URL HTTPS publique d’AccountPe avant de le sélectionner." });
+        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez les clés API et webhook ainsi que l’URL HTTPS publique d’AccountPe avant de le sélectionner." });
         return;
       }
       const method = await getAccountPeMethod(normalizedCountry, normalizedOperator);
@@ -1647,7 +1646,7 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
           yook_margin = VALUES(yook_margin),
           updated_at = NOW()
       `);
-      const routeTypes = provider === "ACCOUNTPE" ? ["DEPOSIT"] as const : ["DEPOSIT", "WITHDRAWAL"] as const;
+      const routeTypes = ["DEPOSIT", "WITHDRAWAL"] as const;
       for (const type of routeTypes) {
         await tx.execute(sql`
           INSERT INTO payment_provider_config (country, operator, type, provider)
@@ -1718,7 +1717,12 @@ router.get("/provider-config", async (_req, res) => {
       FROM payment_provider_config
       ORDER BY country, operator, type
     `);
-    res.json({ config: result.rows, accountPeConfigured: isAccountPeConfigured() });
+    res.json({
+      config: result.rows,
+      accountPeConfigured: isAccountPeConfigured(),
+      accountPePayinConfigured: isAccountPePayinConfigured(),
+      accountPePayoutConfigured: isAccountPePayoutConfigured(),
+    });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la configuration des fournisseurs" });
   }
@@ -1742,12 +1746,14 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
   const { country, operator, type, provider } = parse.data;
   try {
     if (provider === "ACCOUNTPE") {
-      if (type !== "DEPOSIT") {
-        res.status(400).json({ error: "UnsupportedRoute", message: "AccountPe prend uniquement en charge les encaissements, pas les retraits." });
-        return;
-      }
-      if (!isAccountPeConfigured()) {
-        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez la clé API, le secret webhook et l’URL HTTPS publique d’AccountPe avant de le sélectionner." });
+      const ready = type === "DEPOSIT" ? isAccountPePayinConfigured() : isAccountPePayoutConfigured();
+      if (!ready) {
+        res.status(503).json({
+          error: "ProviderNotConfigured",
+          message: type === "DEPOSIT"
+            ? "Configurez la clé API, le secret du webhook d’encaissement et l’URL HTTPS publique."
+            : "Configurez la clé API et le hash du webhook de retrait AccountPe.",
+        });
         return;
       }
       const method = await getAccountPeMethod(country, operator);

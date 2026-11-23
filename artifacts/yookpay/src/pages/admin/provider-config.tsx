@@ -125,7 +125,7 @@ const PROVIDER_META: Record<Provider, { label: string; accent: string; mark: str
     mark: "PW",
   },
   ACCOUNTPE: {
-    label: "AccountPe (encaissement)",
+    label: "AccountPe (Mobile Money)",
     accent: "border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-300",
     mark: "AP",
   },
@@ -178,7 +178,12 @@ export default function ProviderConfig() {
 
   const configQuery = useQuery({
     queryKey: CONFIG_QUERY_KEY,
-    queryFn: () => customFetch<{ config: ProviderConfig[]; accountPeConfigured: boolean }>("/api/admin/provider-config"),
+    queryFn: () => customFetch<{
+      config: ProviderConfig[];
+      accountPeConfigured: boolean;
+      accountPePayinConfigured: boolean;
+      accountPePayoutConfigured: boolean;
+    }>("/api/admin/provider-config"),
   });
   const mavianceQuery = useQuery({
     queryKey: MAViance_SERVICES_QUERY_KEY,
@@ -213,9 +218,6 @@ export default function ProviderConfig() {
         if (!routeAvailable) {
           throw new Error(`pawaPay ne propose aucun service ${OPERATION_META[type].label.toLowerCase()} actif pour ${OPERATOR_LABELS[operator] ?? operator} (${country}).`);
         }
-      }
-      if (provider === "ACCOUNTPE" && type !== "DEPOSIT") {
-        throw new Error("AccountPe prend uniquement en charge les encaissements.");
       }
       const body = JSON.stringify({ country, operator, type, provider });
       if (provider === "PIXPAY") {
@@ -317,8 +319,13 @@ export default function ProviderConfig() {
     PIXPAY: hasActiveService(pixpayServices, selectedCountry, selectedOperator, selectedType),
     MAVIANCE: hasActiveService(mavianceServices, selectedCountry, selectedOperator, selectedType),
     PAWAPAY: hasActiveService(pawapayServices, selectedCountry, selectedOperator, selectedType),
-    ACCOUNTPE: selectedType === "DEPOSIT" && Boolean(configQuery.data?.accountPeConfigured),
+    ACCOUNTPE: selectedType === "DEPOSIT"
+      ? Boolean(configQuery.data?.accountPePayinConfigured)
+      : Boolean(configQuery.data?.accountPePayoutConfigured),
   };
+  const accountPeReady = selectedType === "DEPOSIT"
+    ? Boolean(configQuery.data?.accountPePayinConfigured)
+    : Boolean(configQuery.data?.accountPePayoutConfigured);
 
   useEffect(() => {
     setSelectedProvider(getConfiguredProvider(config, selectedCountry, selectedOperator, selectedType));
@@ -662,11 +669,11 @@ export default function ProviderConfig() {
                         <SelectItem
                           key={provider}
                           value={provider}
-                          disabled={provider === "ACCOUNTPE" && (!configQuery.data?.accountPeConfigured || selectedType !== "DEPOSIT")}
+                          disabled={provider === "ACCOUNTPE" && !accountPeReady}
                         >
                           {PROVIDER_META[provider].label}
                           {provider === "ACCOUNTPE"
-                            ? configQuery.data?.accountPeConfigured ? " : encaissements uniquement" : " : configuration requise"
+                            ? accountPeReady ? " : Mobile Money" : " : configuration requise"
                             : providerAvailability[provider] ? " : disponible" : provider === "PAWAPAY" ? " : synchronisation automatique" : " : non synchronisé"}
                         </SelectItem>
                       ))}
@@ -695,7 +702,9 @@ export default function ProviderConfig() {
                     </p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
                       {selectedProvider === "ACCOUNTPE"
-                        ? "AccountPe accepte les encaissements uniquement. Le moyen de paiement du pays sera vérifié à l’enregistrement."
+                        ? selectedType === "WITHDRAWAL"
+                          ? "AccountPe envoie les retraits Mobile Money. Le compte fiat du fournisseur doit être approvisionné et l’IP du serveur autorisée chez AccountPe."
+                          : "AccountPe collecte les dépôts Mobile Money. Le moyen du pays est vérifié à l’enregistrement."
                         : selectedProvider === "PAWAPAY" && !providerAvailability.PAWAPAY
                         ? "Vous pouvez maintenant sélectionner pawaPay. Lors de l’enregistrement, YookPay vérifiera automatiquement que ce service est disponible chez pawaPay."
                         : providerAvailability[selectedProvider]
