@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import {
   Users, FileCheck, ArrowRightLeft, ShieldCheck,
   ChevronRight, TrendingUp, BadgeDollarSign, CheckCircle2, History, Coins,
@@ -97,14 +98,27 @@ function StatCard({
 }
 
 export default function AdminDashboard() {
-  const { data, isLoading } = useQuery<AdminStats>({
+  const { data, isLoading, isFetching, refetch } = useQuery<AdminStats>({
     queryKey: ["admin-stats"],
     queryFn: () => customFetch<AdminStats>("/api/admin/stats"),
+    retry: false,
   });
 
   const marginRate = data && data.totalVolume > 0
     ? ((data.totalMargin / data.totalVolume) * 100).toFixed(2)
     : "—";
+
+  if (!isLoading && !data) {
+    return (
+      <div className="mx-auto max-w-5xl rounded-2xl border bg-card p-6 text-center" role="alert">
+        <h1 className="text-lg font-semibold">Le tableau de bord n’a pas pu charger les données.</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Vérifiez votre connexion, puis réessayez.</p>
+        <Button className="mt-4" onClick={() => refetch()} disabled={isFetching}>
+          {isFetching ? "Chargement…" : "Réessayer"}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 sm:space-y-7" aria-busy={isLoading}>

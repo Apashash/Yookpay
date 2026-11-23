@@ -2,7 +2,7 @@ import { Router } from "express";
 import { affectedRows } from "../lib/dbResult";
 import { db, pool, pgQuery } from "@workspace/db";
 import { usersTable, walletsTable, transactionsTable, kycDocumentsTable, userFeesTable } from "@workspace/db/schema";
-import { eq, desc, sql, and } from "drizzle-orm";
+import { eq, desc, sql, and, count } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { adminMiddleware } from "../middlewares/adminMiddleware";
 import { z } from "zod";
