@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Globe, Search } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { filterCountryOptions, type CountryPickerOption } from "@/lib/countries";
 
@@ -78,7 +78,10 @@ export function CountryPicker({
         >
           <span className="flex min-w-0 items-center gap-2">
             {selectedSpecial ? (
-              <span className="truncate font-medium">🌍 {specialOption?.label}</span>
+              <span className="flex min-w-0 items-center gap-2 truncate font-medium">
+                <Globe className="h-4 w-4 shrink-0 text-primary" />
+                <span className="truncate">{specialOption?.label}</span>
+              </span>
             ) : selectedCountry ? (
               <>
                 {selectedCountry.flag && <span className="shrink-0 text-base leading-none">{selectedCountry.flag}</span>}
@@ -120,7 +123,7 @@ export function CountryPicker({
               onClick={() => choose(specialOption.value)}
               className="flex h-10 w-full items-center gap-2 rounded-md px-3 text-left text-sm hover:bg-muted focus:bg-muted focus:outline-none"
             >
-              <span className="text-base">🌍</span>
+              <Globe className="h-4 w-4 shrink-0 text-primary" />
               <span className="min-w-0 flex-1 truncate font-medium">{specialOption.label}</span>
               {selectedSpecial && <Check className="h-4 w-4 shrink-0 text-primary" />}
             </button>
