@@ -18,7 +18,6 @@ import { CountryPicker } from "@/components/country-picker";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -287,9 +286,6 @@ export default function Transfer() {
               <span className="w-6 h-6 rounded-lg bg-primary text-primary-foreground text-xs flex items-center justify-center font-bold">1</span>
               Convertir Fiat → USDT
             </CardTitle>
-            <CardDescription>
-              Choisissez le portefeuille du pays à débiter. Chaque pays a son propre solde, même lorsque la devise est identique.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...step1Form}>
