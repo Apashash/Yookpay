@@ -221,6 +221,8 @@ const PAYIN_BODY = `{
   "operator": "MTN",
   "phone":    "237687194830",
   "amount":   5000,
+  "name":     "Jane Doe",              // requis si AccountPe est sélectionné
+  "email":    "jane@example.com",      // optionnel
   "metadata": { "orderId": "CMD-42" }  // optionnel
 }`;
 
@@ -301,7 +303,8 @@ const CURL_PAYIN = `curl -X POST ${BASE}/api/merchant/v1/payin \\
   -H "Content-Type: application/json" \\
   -d '{
     "country": "CM", "operator": "MTN",
-    "phone": "237687194830", "amount": 5000
+    "phone": "237687194830", "amount": 5000,
+    "name": "Jane Doe", "email": "jane@example.com"
   }'`;
 
 const NODE_PAYIN = `// npm install node-fetch  (ou fetch natif Node 18+)
@@ -314,6 +317,7 @@ const res = await fetch("${BASE}/api/merchant/v1/payin", {
   body: JSON.stringify({
     country: "CM", operator: "MTN",
     phone: "237687194830", amount: 5000,
+    name: "Jane Doe", email: "jane@example.com",
     metadata: { orderId: "CMD-42" },
   }),
 });
@@ -338,6 +342,7 @@ r = requests.post(
     json={
         "country": "CM", "operator": "MTN",
         "phone": "237687194830", "amount": 5000,
+        "name": "Jane Doe", "email": "jane@example.com",
     },
 )
 r.raise_for_status()
@@ -356,6 +361,7 @@ curl_setopt_array($ch, [
     CURLOPT_POSTFIELDS => json_encode([
         "country" => "CM", "operator" => "MTN",
         "phone"   => "237687194830", "amount" => 5000,
+        "name"    => "Jane Doe", "email" => "jane@example.com",
     ]),
 ]);
 $body = json_decode(curl_exec($ch), true);
@@ -912,6 +918,9 @@ export default function Docs() {
             <Callout type="info">
               La réponse est <strong>immédiate</strong> avec <IC>status: "PENDING"</IC>. La confirmation est asynchrone : en général 30 s à 2 min selon le pays et l'opérateur.
             </Callout>
+            <Callout type="warn">
+              Si AccountPe est configuré pour le pays et l'opérateur, ajoutez le nom complet du payeur dans <IC>name</IC> (obligatoire pour ce fournisseur). <IC>email</IC> reste facultatif. Le statut final doit toujours être confirmé par le webhook.
+            </Callout>
 
             <EndpointHeader method="POST" path="payin" title="Initier un encaissement Mobile Money depuis votre marchand" color="blue" />
 
@@ -921,6 +930,8 @@ export default function Docs() {
               { name: "operator", type: "string",  req: true,  desc: "Opérateur Mobile Money en MAJUSCULES. Voir tableau Pays & Opérateurs.",                                                                        ex: "MTN" },
               { name: "phone",    type: "string",  req: true,  desc: "Numéro du payeur avec indicatif pays, sans le +. Min 6 chiffres, max 20.",                                                                     ex: "237687194830" },
               { name: "amount",   type: "integer", req: true,  desc: "Montant entier en devise locale. Pas de décimales.",                                                                                            ex: "5000" },
+              { name: "name",     type: "string",  req: false, desc: "Nom complet du payeur. Obligatoire uniquement lorsque AccountPe est sélectionné comme fournisseur.",                                              ex: "Jane Doe" },
+              { name: "email",    type: "string",  req: false, desc: "Adresse email du payeur. Transmise à AccountPe lorsqu'elle est fournie.",                                                                         ex: "jane@example.com" },
               { name: "omOtp",   type: "string",  req: false, desc: "Code OTP Orange Money à 6 chiffres. Requis uniquement si operator = \"ORANGE\". Le client le génère en composant *#144*82# sur son téléphone.", ex: "123456" },
               { name: "metadata", type: "object",  req: false, desc: "Objet JSON libre pour vos références internes. Renvoyé dans les réponses.",                                                                     ex: '{"orderId":"CMD-42"}' },
             ]} />

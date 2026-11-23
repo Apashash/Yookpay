@@ -13,7 +13,12 @@ import { getAllUsdtRates, setUsdtRate, USDT_PAIRS, getEffectiveRate, getExchange
 import { convertCurrencyIfAvailable } from "../lib/fxRates";
 import { getOrCreateWallet } from "../lib/wallets";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
-import { getAccountPeMethod, getAccountPePaymentMethods, isAccountPeConfigured } from "../lib/accountpe";
+import {
+  getAccountPeMethod,
+  getAccountPePaymentMethods,
+  isAccountPeApiKeyConfigured,
+  isAccountPeConfigured,
+} from "../lib/accountpe";
 import adminUserDeletionRouter from "./admin-user-deletion";
 
 const router = Router();
@@ -1528,7 +1533,7 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
     );
     const defaultMargin = await getDefaultMargin();
     const accountPeMethodsByCountry = new Map<string, Set<string>>();
-    if (isAccountPeConfigured()) {
+    if (isAccountPeApiKeyConfigured()) {
       const supportedCountries = Object.entries(FEE_TABLE)
         .filter(([, table]) => Object.keys(table).length > 0)
         .map(([country]) => country.toUpperCase());
@@ -1618,7 +1623,7 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
   try {
     if (provider === "ACCOUNTPE") {
       if (!isAccountPeConfigured()) {
-        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez ACCOUNTPE_API_KEY avant de sélectionner AccountPe." });
+        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez la clé API, le secret webhook et l’URL HTTPS publique d’AccountPe avant de le sélectionner." });
         return;
       }
       const method = await getAccountPeMethod(normalizedCountry, normalizedOperator);
@@ -1742,7 +1747,7 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
         return;
       }
       if (!isAccountPeConfigured()) {
-        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez ACCOUNTPE_API_KEY avant de sélectionner AccountPe." });
+        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez la clé API, le secret webhook et l’URL HTTPS publique d’AccountPe avant de le sélectionner." });
         return;
       }
       const method = await getAccountPeMethod(country, operator);

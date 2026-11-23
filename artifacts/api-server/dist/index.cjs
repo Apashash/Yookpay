@@ -81797,7 +81797,14 @@ function verifyAccountPeWebhookSignature(input) {
 var methodsCache = /* @__PURE__ */ new Map();
 var methodsInFlight = /* @__PURE__ */ new Map();
 function isAccountPeConfigured() {
+  return isAccountPeApiKeyConfigured() && Boolean(process.env.ACCOUNTPE_WEBHOOK_SECRET?.trim()) && isAccountPeCallbackConfigured();
+}
+function isAccountPeApiKeyConfigured() {
   return Boolean(process.env.ACCOUNTPE_API_KEY?.trim());
+}
+function isAccountPeCallbackConfigured() {
+  const callbackBase = process.env.ACCOUNTPE_CALLBACK_BASE_URL ?? process.env.APP_URL;
+  return Boolean(callbackBase && /^https:\/\//i.test(callbackBase));
 }
 function apiKey() {
   const key = process.env.ACCOUNTPE_API_KEY?.trim();
@@ -81893,6 +81900,13 @@ function normalizeAccountPeMobile(phone, countryCode, method) {
   return local;
 }
 async function createAccountPePaymentRequest(input) {
+  if (!isAccountPeConfigured()) {
+    throw new AccountPeError(
+      "AccountPe requiert une cl\xE9 API, un secret webhook et une URL HTTPS publique configur\xE9s.",
+      503,
+      "NOT_CONFIGURED"
+    );
+  }
   if (!input.name.trim()) {
     throw new AccountPeError("Le nom complet du payeur est requis par AccountPe.", 400, "CUSTOMER_NAME_REQUIRED");
   }
@@ -81917,7 +81931,7 @@ async function createAccountPePaymentRequest(input) {
     throw new AccountPeError("La r\xE9ponse AccountPe ne correspond pas \xE0 la transaction demand\xE9e.", 502, "INVALID_PAYMENT_RESPONSE");
   }
   return {
-    ...response.data,
+    data: response.data,
     payment_link: response.payment_link,
     message: response.message,
     status: response.status
@@ -85915,7 +85929,7 @@ router10.get("/operator-fees", async (req, res) => {
     );
     const defaultMargin = await getDefaultMargin();
     const accountPeMethodsByCountry = /* @__PURE__ */ new Map();
-    if (isAccountPeConfigured()) {
+    if (isAccountPeApiKeyConfigured()) {
       const supportedCountries = Object.entries(FEE_TABLE).filter(([, table]) => Object.keys(table).length > 0).map(([country]) => country.toUpperCase());
       await Promise.all(supportedCountries.map(async (country) => {
         try {
@@ -85992,7 +86006,7 @@ router10.put("/operator-fees", async (req, res) => {
   try {
     if (provider === "ACCOUNTPE") {
       if (!isAccountPeConfigured()) {
-        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez ACCOUNTPE_API_KEY avant de s\xE9lectionner AccountPe." });
+        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez la cl\xE9 API, le secret webhook et l\u2019URL HTTPS publique d\u2019AccountPe avant de le s\xE9lectionner." });
         return;
       }
       const method = await getAccountPeMethod(normalizedCountry, normalizedOperator);
@@ -86104,7 +86118,7 @@ router10.put("/provider-config", async (req, res) => {
         return;
       }
       if (!isAccountPeConfigured()) {
-        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez ACCOUNTPE_API_KEY avant de s\xE9lectionner AccountPe." });
+        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez la cl\xE9 API, le secret webhook et l\u2019URL HTTPS publique d\u2019AccountPe avant de le s\xE9lectionner." });
         return;
       }
       const method = await getAccountPeMethod(country, operator);
@@ -86943,7 +86957,7 @@ router11.post("/accountpe", async (req, res) => {
     }
     const expectedAmount = Number(metadata.providerAmount ?? tx.amount);
     const receivedAmount = Number(attributes.amount);
-    if (!Number.isFinite(receivedAmount) || Math.abs(receivedAmount - expectedAmount) > 0.01 || attributes.currency_code && attributes.currency_code.toUpperCase() !== tx.currency.toUpperCase() || attributes.country_code && attributes.country_code.toUpperCase() !== tx.country.toUpperCase()) {
+    if (!Number.isFinite(receivedAmount) || Math.abs(receivedAmount - expectedAmount) > 0.01 || attributes.currency_code && attributes.currency_code.toUpperCase() !== tx.currency.toUpperCase() || attributes.country_code && attributes.country_code.toUpperCase() !== String(tx.country ?? "").toUpperCase()) {
       req.log?.warn({ reference }, "AccountPe webhook amount or currency did not match transaction");
       res.status(200).json({ ok: false, reason: "transaction_details_mismatch" });
       return;
@@ -86960,7 +86974,25 @@ router11.post("/accountpe", async (req, res) => {
       updatedAt
     }).where(eq(transactionsTable.id, tx.id));
     dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: finalStatus, updatedAt }), getNotificationUrl(tx.metadata));
-    await handleWalletAndNotify(tx, finalStatus, finalStatus === "SUCCESS", finalStatus === "FAILED", req.log);
+    const isPaymentLink = Boolean(metadata.paymentLinkId);
+    const linkTitle = typeof metadata.paymentLinkTitle === "string" ? metadata.paymentLinkTitle : "";
+    if (finalStatus === "SUCCESS") {
+      await createNotification(
+        tx.userId,
+        isPaymentLink ? "PAYMENT_LINK" : "DEPOSIT",
+        isPaymentLink ? "Paiement YookLink re\xE7u \u2713" : "D\xE9p\xF4t confirm\xE9 \u2713",
+        isPaymentLink ? `Vous avez re\xE7u ${Number(tx.netAmount).toLocaleString("fr-FR")} ${tx.currency} via le lien${linkTitle ? ` \xAB ${linkTitle} \xBB` : ""}.` : `Votre d\xE9p\xF4t de ${Number(tx.netAmount).toLocaleString("fr-FR")} ${tx.currency} a bien \xE9t\xE9 re\xE7u.`,
+        tx.id
+      );
+    } else {
+      await createNotification(
+        tx.userId,
+        "DEPOSIT",
+        "D\xE9p\xF4t \xE9chou\xE9",
+        `Votre d\xE9p\xF4t de ${Number(tx.amount).toLocaleString("fr-FR")} ${tx.currency} n\u2019a pas pu \xEAtre trait\xE9.`,
+        tx.id
+      );
+    }
     res.status(200).json({ ok: true, processed: finalStatus });
   } catch (err) {
     req.log?.error({ err, reference }, "AccountPe webhook processing error");

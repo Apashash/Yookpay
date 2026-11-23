@@ -490,14 +490,14 @@ export default function AdminFees() {
                   <SelectContent>
                     {PROVIDERS.map((item) => {
                       const available = editingRow.availableProviders.includes(item.value);
-                      const accountPeMissingKey = item.value === "ACCOUNTPE" && !feesQuery.data?.accountPeConfigured;
+                      const accountPeNotReady = item.value === "ACCOUNTPE" && !feesQuery.data?.accountPeConfigured;
                       return (
                         <SelectItem
                           key={item.value}
                           value={item.value}
-                          disabled={accountPeMissingKey || (item.value === "ACCOUNTPE" && !available)}
+                          disabled={accountPeNotReady || (item.value === "ACCOUNTPE" && !available)}
                         >
-                          {item.label}{accountPeMissingKey ? " · clé API requise" : available ? "" : " · service non actif"}
+                          {item.label}{accountPeNotReady ? " · configuration requise" : available ? "" : " · service non actif"}
                         </SelectItem>
                       );
                     })}

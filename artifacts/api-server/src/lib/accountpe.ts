@@ -96,7 +96,18 @@ const methodsCache = new Map<string, { expiresAt: number; value: AccountPeMethod
 const methodsInFlight = new Map<string, Promise<AccountPeMethodsData>>();
 
 export function isAccountPeConfigured(): boolean {
+  return isAccountPeApiKeyConfigured() &&
+    Boolean(process.env.ACCOUNTPE_WEBHOOK_SECRET?.trim()) &&
+    isAccountPeCallbackConfigured();
+}
+
+export function isAccountPeApiKeyConfigured(): boolean {
   return Boolean(process.env.ACCOUNTPE_API_KEY?.trim());
+}
+
+export function isAccountPeCallbackConfigured(): boolean {
+  const callbackBase = process.env.ACCOUNTPE_CALLBACK_BASE_URL ?? process.env.APP_URL;
+  return Boolean(callbackBase && /^https:\/\//i.test(callbackBase));
 }
 
 function apiKey(): string {
@@ -202,6 +213,13 @@ export function normalizeAccountPeMobile(
 export async function createAccountPePaymentRequest(
   input: AccountPePaymentRequest,
 ): Promise<AccountPePaymentResult> {
+  if (!isAccountPeConfigured()) {
+    throw new AccountPeError(
+      "AccountPe requiert une clé API, un secret webhook et une URL HTTPS publique configurés.",
+      503,
+      "NOT_CONFIGURED",
+    );
+  }
   if (!input.name.trim()) {
     throw new AccountPeError("Le nom complet du payeur est requis par AccountPe.", 400, "CUSTOMER_NAME_REQUIRED");
   }

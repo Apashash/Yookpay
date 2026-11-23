@@ -122,7 +122,7 @@ router.post("/accountpe", async (req: Request, res: Response) => {
     const receivedAmount = Number(attributes.amount);
     if (!Number.isFinite(receivedAmount) || Math.abs(receivedAmount - expectedAmount) > 0.01 ||
         (attributes.currency_code && attributes.currency_code.toUpperCase() !== tx.currency.toUpperCase()) ||
-        (attributes.country_code && attributes.country_code.toUpperCase() !== tx.country.toUpperCase())) {
+        (attributes.country_code && attributes.country_code.toUpperCase() !== String(tx.country ?? "").toUpperCase())) {
       req.log?.warn({ reference }, "AccountPe webhook amount or currency did not match transaction");
       res.status(200).json({ ok: false, reason: "transaction_details_mismatch" });
       return;
@@ -141,7 +141,27 @@ router.post("/accountpe", async (req: Request, res: Response) => {
     }).where(eq(transactionsTable.id, tx.id));
 
     dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: finalStatus, updatedAt }), getNotificationUrl(tx.metadata));
-    await handleWalletAndNotify(tx, finalStatus, finalStatus === "SUCCESS", finalStatus === "FAILED", req.log);
+    const isPaymentLink = Boolean(metadata.paymentLinkId);
+    const linkTitle = typeof metadata.paymentLinkTitle === "string" ? metadata.paymentLinkTitle : "";
+    if (finalStatus === "SUCCESS") {
+      await createNotification(
+        tx.userId,
+        isPaymentLink ? "PAYMENT_LINK" : "DEPOSIT",
+        isPaymentLink ? "Paiement YookLink reçu ✓" : "Dépôt confirmé ✓",
+        isPaymentLink
+          ? `Vous avez reçu ${Number(tx.netAmount).toLocaleString("fr-FR")} ${tx.currency} via le lien${linkTitle ? ` « ${linkTitle} »` : ""}.`
+          : `Votre dépôt de ${Number(tx.netAmount).toLocaleString("fr-FR")} ${tx.currency} a bien été reçu.`,
+        tx.id,
+      );
+    } else {
+      await createNotification(
+        tx.userId,
+        "DEPOSIT",
+        "Dépôt échoué",
+        `Votre dépôt de ${Number(tx.amount).toLocaleString("fr-FR")} ${tx.currency} n’a pas pu être traité.`,
+        tx.id,
+      );
+    }
     res.status(200).json({ ok: true, processed: finalStatus });
   } catch (err) {
     req.log?.error({ err, reference }, "AccountPe webhook processing error");

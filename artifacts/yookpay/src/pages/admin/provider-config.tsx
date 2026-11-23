@@ -666,7 +666,7 @@ export default function ProviderConfig() {
                         >
                           {PROVIDER_META[provider].label}
                           {provider === "ACCOUNTPE"
-                            ? configQuery.data?.accountPeConfigured ? " : encaissements uniquement" : " : clé API requise"
+                            ? configQuery.data?.accountPeConfigured ? " : encaissements uniquement" : " : configuration requise"
                             : providerAvailability[provider] ? " : disponible" : provider === "PAWAPAY" ? " : synchronisation automatique" : " : non synchronisé"}
                         </SelectItem>
                       ))}
