@@ -109,6 +109,62 @@ def set_cell_text_clean(cell, text, line_two=None):
         paragraph._p.getparent().remove(paragraph._p)
 
 
+def replace_coverage_table(document):
+    old_table = document.tables[1]
+    coverage = {}
+    country_names = {
+        "Benin": "Bénin",
+        "Côte D’Ivoire": "Côte d’Ivoire",
+        "Guinée Conakry": "Guinée (Conakry)",
+        "Guinée Bissau": "Guinée-Bissau",
+        "Congo Brazzaville": "Congo (Brazzaville)",
+        "Centrafrique": "République centrafricaine",
+        "RDC": "République démocratique du Congo (RDC)",
+    }
+    for row in old_table.rows[1:]:
+        country = " ".join(row.cells[0].text.split()).strip()
+        if not country or country.upper().startswith("AFRIQUE "):
+            continue
+        operators = " ".join(row.cells[1].text.split()).strip().rstrip(",")
+        operators = operators.replace("Airtel Africell", "Airtel, Africell")
+        name = country_names.get(country, country)
+        values = coverage.setdefault(name, [])
+        for operator in (part.strip().strip(",") for part in operators.split(",")):
+            if operator and operator not in values:
+                values.append(operator)
+
+    new_table = document.add_table(rows=len(coverage) + 1, cols=2)
+    new_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    new_table.autofit = False
+    new_table.columns[0].width = Inches(2.1)
+    new_table.columns[1].width = Inches(4.2)
+    new_table.cell(0, 0).text = "PAYS"
+    new_table.cell(0, 1).text = "OPÉRATEURS"
+    for row_index, (country, operators) in enumerate(coverage.items(), start=1):
+        new_table.cell(row_index, 0).text = country
+        new_table.cell(row_index, 1).text = ", ".join(operators)
+    for row_index, row in enumerate(new_table.rows):
+        for column_index, cell in enumerate(row.cells):
+            cell.width = Inches(2.1 if column_index == 0 else 4.2)
+            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+            cell.paragraphs[0].paragraph_format.space_after = Pt(2)
+            for run in cell.paragraphs[0].runs:
+                run.font.name = "Arial"
+                run.font.size = Pt(9)
+                if row_index == 0:
+                    run.bold = True
+        if row_index == 0:
+            for cell in row.cells:
+                shade_cell(cell, LIME)
+        elif row_index % 2 == 0:
+            for cell in row.cells:
+                shade_cell(cell, LIME_PALE)
+
+    old_element = old_table._tbl
+    old_element.addprevious(new_table._tbl)
+    old_element.getparent().remove(old_element)
+
+
 def set_run_color(paragraph, color, size=None, bold=None):
     for run in paragraph.runs:
         run.font.color.rgb = RGBColor.from_string(color)
@@ -206,6 +262,7 @@ def add_contract_branding(document):
     # Replace the former provider's legal identity with the company details supplied.
     for paragraph in document.paragraphs:
         text = paragraph.text
+        normalized = " ".join(text.split())
         if "Bonamoussadi" in text and "immatriculée au Registre" in text:
             set_paragraph_text(
                 paragraph,
@@ -250,6 +307,104 @@ def add_contract_branding(document):
             )
         if text.strip() == "YookPay" and paragraph._p.xpath("following-sibling::w:p[1]/w:r/w:t"):
             set_paragraph_text(paragraph, "YookPay by AshTech")
+        if "moins les frais convenus dans les Conditions tarifaires" in text:
+            set_paragraph_text(
+                paragraph,
+                "L’inscription des fonds sur le Compte YookPay du Marchand est conditionnée à la réception effective des fonds collectés par ASHTECH SARL, conformément aux modalités de reversement convenues entre les Parties."
+            )
+        if "erreur dans le prélèvement de la commission" in text:
+            set_paragraph_text(
+                paragraph,
+                "à une erreur dans le montant prélevé ou dans l’application des taxes par YookPay ;"
+            )
+        if normalized.startswith("Accéder à des tableaux de synthèse périodiques"):
+            set_paragraph_text(
+                paragraph,
+                "Accéder à des tableaux de synthèse périodiques des transactions, reversements et prélèvements effectués."
+            )
+        if normalized.startswith("Toutes les commissions dues par le Marchand"):
+            set_paragraph_text(
+                paragraph,
+                "Les mouvements relatifs aux paiements sont automatiquement enregistrés sur le Compte YookPay du Marchand."
+            )
+        if normalized == "9.1 Prix":
+            set_paragraph_text(paragraph, "9.1 Pays, opérateurs et moyens d’encaissement")
+        if normalized == "9.2 Révision des prix":
+            set_paragraph_text(paragraph, "9.2 Évolution des services")
+        if normalized == "Article 9 : CONDITIONS FINANCIÈRES":
+            set_paragraph_text(paragraph, "Article 9 : SERVICES DE PAIEMENT")
+        if normalized.startswith("Les services offerts dans le cadre des présentes sont facturés"):
+            set_paragraph_text(
+                paragraph,
+                "Les pays et opérateurs Mobile Money disponibles sont indiqués à l’Annexe I. "
+                "Le Marchand peut également encaisser par carte bancaire et en cryptomonnaies, "
+                "selon l’activation de ces moyens sur son compte."
+            )
+        if normalized.startswith("Le prix des services peut faire l’objet d’une révision"):
+            set_paragraph_text(
+                paragraph,
+                "La disponibilité des pays, opérateurs et moyens de paiement peut évoluer selon les accords opérateurs et l’activation des services pour le Marchand."
+            )
+        if normalized.startswith("Dans ce cas, les parties conviennent"):
+            set_paragraph_text(
+                paragraph,
+                "Toute évolution des modalités commerciales applicables aux services fera l’objet d’un accord écrit entre les Parties avant son entrée en vigueur."
+            )
+        if normalized.startswith("Les frais de mise en place du virement"):
+            set_paragraph_text(
+                paragraph,
+                "Les modalités de mise en place des virements et transferts sont convenues séparément par écrit entre les Parties avant le traitement de l’opération."
+            )
+        if normalized.startswith("Après constatation de l'effectif retour des fonds"):
+            set_paragraph_text(
+                paragraph,
+                "Après constatation du retour effectif des fonds par les opérateurs, YookPay rembourse le Marchand en créditant son compte du montant correspondant à la transaction."
+            )
+        if normalized.startswith("Le montant du reversement est le montant total toutes taxes comprises"):
+            set_paragraph_text(
+                paragraph,
+                "Le montant du reversement correspond au total des paiements intervenus sur le site marchand via le service de paiement en ligne, conformément aux modalités de reversement convenues entre les Parties."
+            )
+        if normalized.startswith("Le Marchand peut à tout moment") and "sans frais" in normalized:
+            set_paragraph_text(
+                paragraph,
+                "Le Marchand peut à tout moment et moyennant le respect d’un préavis de trente (30) jours calendaires résilier la présente convention sans pénalité de résiliation. Il doit maintenir une provision suffisante pour assurer la bonne fin des Opérations de paiement en cours pendant le délai nécessaire à leur dénouement et le règlement des montants échus au titre des opérations déjà réalisées."
+            )
+        if normalized.startswith("YookPay se réserve le droit de modifier") and "Tarification" in normalized:
+            set_paragraph_text(
+                paragraph,
+                "YookPay se réserve le droit de modifier la présente convention. En cas de modification, le Marchand en sera informé trente (30) jours calendaires avant l’entrée en vigueur. Il pourra être procédé à cette information préalable par tout moyen et notamment par voie de publication sur le Site Internet."
+            )
+        if "tous les frais, charges et/ou condamnations" in text:
+            replace_in_paragraph(
+                paragraph,
+                "tous les frais, charges et/ou condamnations",
+                "toutes les dépenses, charges et/ou condamnations",
+            )
+        if normalized.startswith("ANNEXE 1: CONDITIONS TARIFAIRES"):
+            set_paragraph_text(paragraph, "ANNEXE I : PAYS ET OPÉRATEURS")
+        if normalized == "Coûts connexes" or normalized.startswith("Pour chaque transaction effectuée et succès"):
+            paragraph._p.getparent().remove(paragraph._p)
+        if normalized == "2- Moments du prélèvement":
+            paragraph._p.getparent().remove(paragraph._p)
+        if normalized.startswith("Les tarifs ci-dessus sont facturés"):
+            set_paragraph_text(
+                paragraph,
+                "Modes d’encaissement complémentaires : carte bancaire et cryptomonnaies (USDT sur TRC-20, BEP-20, ERC-20, Polygon, Solana et TON)."
+            )
+        if normalized.startswith("Le taux appliqué aux paiements est déduit directement"):
+            paragraph._p.getparent().remove(paragraph._p)
+
+    # Replace the priced table with a country/operator-only coverage list.
+    replace_coverage_table(document)
+
+    glossary = document.tables[0]
+    for row in list(glossary.rows):
+        label = " ".join(row.cells[0].text.split()).lower()
+        if "conditions tarifaires" in label:
+            row._tr.getparent().remove(row._tr)
+        elif "moyens de paiement" in label:
+            set_cell_text_clean(row.cells[1], "désignent les moyens proposés par YookPay, notamment Mobile Money, carte bancaire et cryptomonnaies, selon leur activation pour le Marchand.")
 
     # Add current operator contact details to Annex III without changing partner fields.
     contact_heading = next((p for p in document.paragraphs if p.text.strip().startswith("POUR YookPay")), None)
