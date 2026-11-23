@@ -3,6 +3,16 @@ import { Check, ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { OPERATOR_LABELS } from "@/lib/countries";
 import { cn } from "@/lib/utils";
+import africellLogo from "@/assets/operator-logos/africell.webp";
+import airtelLogo from "@/assets/operator-logos/airtel.webp";
+import freeLogo from "@/assets/operator-logos/free.webp";
+import moovLogo from "@/assets/operator-logos/moov.webp";
+import mpesaLogo from "@/assets/operator-logos/mpesa.webp";
+import mtnLogo from "@/assets/operator-logos/mtn.webp";
+import orangeLogo from "@/assets/operator-logos/orange.webp";
+import tmoneyLogo from "@/assets/operator-logos/tmoney.webp";
+import vodacomLogo from "@/assets/operator-logos/vodacom.webp";
+import waveLogo from "@/assets/operator-logos/wave.webp";
 
 type OperatorPickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value" | "onChange"> & {
   operators: readonly string[];
@@ -18,16 +28,16 @@ const OPERATOR_MARKS: Record<string, { mark: string; className: string }> = {
 };
 
 const OPERATOR_LOGOS: Record<string, string> = {
-  MTN: "/operator-logos/mtn.webp",
-  ORANGE: "/operator-logos/orange.webp",
-  MOOV: "/operator-logos/moov.webp",
-  WAVE: "/operator-logos/wave.webp",
-  AIRTEL: "/operator-logos/airtel.webp",
-  VODACOM: "/operator-logos/vodacom.webp",
-  AFRICELL: "/operator-logos/africell.webp",
-  FREE: "/operator-logos/free.webp",
-  TOGOCEL: "/operator-logos/tmoney.webp",
-  MPESA: "/operator-logos/mpesa.webp",
+  MTN: mtnLogo,
+  ORANGE: orangeLogo,
+  MOOV: moovLogo,
+  WAVE: waveLogo,
+  AIRTEL: airtelLogo,
+  VODACOM: vodacomLogo,
+  AFRICELL: africellLogo,
+  FREE: freeLogo,
+  TOGOCEL: tmoneyLogo,
+  MPESA: mpesaLogo,
 };
 
 function OperatorMark({ operator }: { operator: string }) {
@@ -35,7 +45,7 @@ function OperatorMark({ operator }: { operator: string }) {
   if (logo) {
     return (
       <span aria-hidden="true" className="inline-flex h-7 w-10 shrink-0 overflow-hidden rounded-md border border-border/70 bg-white">
-        <img src={logo} alt="" className="h-full w-full object-contain p-0.5" />
+        <img src={logo} alt="" decoding="sync" className="h-full w-full object-contain p-0.5" />
       </span>
     );
   }

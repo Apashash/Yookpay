@@ -199,6 +199,7 @@ export default function Withdraw() {
         )
       )
     : 0;
+  const currency = feePreview?.currency ?? selectedCountry?.currency ?? "";
 
   // MAX amount: ensures wallet reaches exactly 0 after fees
   const handleMax = () => {
