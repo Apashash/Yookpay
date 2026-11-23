@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/dialog";
 import { KYC_UPLOAD_GUIDES, KycUploadIllustration, type KycUploadExample } from "@/components/kyc-upload-example";
 import {
-  Camera, CheckCircle2, Clock, AlertCircle, Upload, Trash2, User, Building2,
+  Camera, CheckCircle2, Clock, AlertCircle, Upload, Trash2, User, Building2, Download,
   ShieldCheck, ChevronRight, ChevronLeft, PenLine, RotateCcw, FileText,
   ChevronsUpDown, Check,
 } from "lucide-react";
@@ -193,7 +193,7 @@ const kybSchema = z.object({
   businessWebsite:     z.string().max(500).optional().default(""),
   businessCategory:    z.string().min(1, "Sélectionnez une catégorie"),
   businessType:        z.string().min(1, "Sélectionnez le type d'entreprise"),
-  niuNumber:           z.string().max(100).optional().default(""),
+  niuNumber:           z.string().min(1, "Le numéro NIU est obligatoire").max(100),
   rccmNumber:          z.string().max(100).optional().default(""),
 });
 
@@ -488,6 +488,9 @@ export default function Kyc() {
   const [rccmFile,    setRccmFile]    = useState<{ name: string; data: string } | null>(null);
   const [niuFile,     setNiuFile]     = useState<{ name: string; data: string } | null>(null);
   const [planLocFile, setPlanLocFile] = useState<{ name: string; data: string } | null>(null);
+  const [contractFile, setContractFile] = useState<{ name: string; data: string } | null>(null);
+  const [declarationFile, setDeclarationFile] = useState<{ name: string; data: string } | null>(null);
+  const [kybUploadError, setKybUploadError] = useState<string | null>(null);
   const [signatureData, setSignatureData] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery<{ profile: any; documents: any[] }>({
@@ -504,7 +507,7 @@ export default function Kyc() {
 
   const kybForm = useForm<KybValues>({
     resolver: zodResolver(kybSchema),
-    defaultValues: { businessDescription: "", businessWebsite: "", businessCategory: "", businessType: "" },
+    defaultValues: { businessDescription: "", businessWebsite: "", businessCategory: "", businessType: "", niuNumber: "", rccmNumber: "" },
   });
 
   // Pre-fill forms and auto-navigate when profile is loaded
@@ -551,7 +554,7 @@ export default function Kyc() {
       if (!signatureData) throw new Error("Veuillez signer dans le cadre prévu");
       return customFetch("/api/kyc/kyb", {
         method: "POST",
-        body: JSON.stringify({ ...values, signatureData, statutsFile, rccmFile, niuFile, planLocFile }),
+        body: JSON.stringify({ ...values, signatureData, statutsFile, rccmFile, niuFile, planLocFile, contractFile, declarationFile }),
       });
     },
     onSuccess: () => {
@@ -562,6 +565,26 @@ export default function Kyc() {
       toast({ title: "Erreur", description: err.message, variant: "destructive" });
     },
   });
+
+  const handleKybSubmit = (values: KybValues) => {
+    const requiredDocuments: Array<[string, { name: string; data: string } | null]> = [
+      ["Statuts de l'entreprise", statutsFile],
+      ["RCCM", rccmFile],
+      ["Document NIU", niuFile],
+      ["Plan de localisation", planLocFile],
+      ["Contrat YookPay signé et cacheté", contractFile],
+      ["Déclaration sur l'honneur signée et cachetée", declarationFile],
+    ];
+    const missingDocuments = requiredDocuments.filter(([, file]) => !file).map(([label]) => label);
+
+    if (missingDocuments.length > 0) {
+      setKybUploadError(`Documents obligatoires manquants : ${missingDocuments.join(", ")}.`);
+      return;
+    }
+
+    setKybUploadError(null);
+    kybMutation.mutate(values);
+  };
 
   const statusConfig: Record<string, { label: string; className: string; icon: any }> = {
     NOT_STARTED: { label: "Non démarré",              className: "text-muted-foreground border-muted-foreground/30",                                       icon: AlertCircle },
@@ -768,7 +791,7 @@ export default function Kyc() {
       {/* Step 2: KYB */}
       {step === 2 && (
         <Form {...kybForm}>
-          <form onSubmit={kybForm.handleSubmit((v) => kybMutation.mutate(v))} className="space-y-5">
+          <form onSubmit={kybForm.handleSubmit(handleKybSubmit)} className="space-y-5">
             {/* KYC already saved indicator */}
             {profile?.fullName && (
               <div className="rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 px-4 py-3 flex items-center justify-between gap-3">
@@ -851,7 +874,7 @@ export default function Kyc() {
                 <div className="grid grid-cols-2 gap-4">
                   <FormField control={kybForm.control} name="niuNumber" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Numéro NIU</FormLabel>
+                      <FormLabel>Numéro NIU <span className="text-destructive">*</span></FormLabel>
                       <FormControl>
                         <Input placeholder="Ex : P012345678901N" {...field} />
                       </FormControl>
@@ -880,11 +903,42 @@ export default function Kyc() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <FileSlot label="Statuts de l'entreprise" accept=".pdf,application/pdf" example="company-statutes" file={statutsFile} onChange={setStatutsFile} required />
-                <FileSlot label="RCCM (Registre du Commerce)" accept=".pdf,application/pdf" example="company-registration" file={rccmFile} onChange={setRccmFile} required />
-                <FileSlot label="NIU (Numéro d'Identification Unique)" accept=".pdf,image/*" example="tax-number" file={niuFile} onChange={setNiuFile} required />
-                <FileSlot label="Plan de localisation" accept=".pdf,image/*" example="location" file={planLocFile} onChange={setPlanLocFile} />
+                <FileSlot label="Statuts de l'entreprise" accept=".pdf,application/pdf" example="company-statutes" file={statutsFile} onChange={(file) => { setStatutsFile(file); setKybUploadError(null); }} required />
+                <FileSlot label="RCCM (Registre du Commerce)" accept=".pdf,application/pdf" example="company-registration" file={rccmFile} onChange={(file) => { setRccmFile(file); setKybUploadError(null); }} required />
+                <FileSlot label="NIU (Numéro d'Identification Unique)" accept=".pdf,image/*" example="tax-number" file={niuFile} onChange={(file) => { setNiuFile(file); setKybUploadError(null); }} required />
+                <FileSlot label="Plan de localisation" accept=".pdf,image/*" example="location" file={planLocFile} onChange={(file) => { setPlanLocFile(file); setKybUploadError(null); }} required />
+                <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
+                  <p className="text-sm font-semibold">Contrat YookPay <span className="text-destructive">*</span></p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Remplissez le modèle officiel remis par YookPay, signez-le et apposez le cachet de l’entreprise. Le modèle téléchargeable sera ajouté ici dès réception.
+                  </p>
+                </div>
+                <FileSlot label="Contrat YookPay rempli, signé et cacheté" accept=".pdf,image/*" example="contract" file={contractFile} onChange={(file) => { setContractFile(file); setKybUploadError(null); }} required />
+                <div className="rounded-xl border border-border bg-muted/20 p-3">
+                  <p className="text-sm font-semibold">Déclaration sur l’honneur <span className="text-destructive">*</span></p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Téléchargez la déclaration, complétez-la, signez-la et apposez le cachet de l’entreprise, puis téléversez-la.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" className="gap-2" asChild>
+                      <a href="/documents/declaration-sur-honneur-yookpay.pdf" download>
+                        <Download className="h-4 w-4" />
+                        Télécharger la déclaration
+                      </a>
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" className="gap-2" asChild>
+                      <a href="/documents/declaration-sur-honneur-yookpay.docx" download>
+                        <Download className="h-4 w-4" />
+                        Version Word
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+                <FileSlot label="Déclaration sur l’honneur remplie, signée et cachetée" accept=".pdf,image/*" example="declaration" file={declarationFile} onChange={(file) => { setDeclarationFile(file); setKybUploadError(null); }} required />
                 <p className="text-xs text-muted-foreground">PDF ou image · Max 10 Mo par fichier</p>
+                {kybUploadError && (
+                  <p role="alert" className="text-sm text-destructive">{kybUploadError}</p>
+                )}
               </CardContent>
             </Card>
 

@@ -5,7 +5,9 @@ export type KycUploadExample =
   | "company-statutes"
   | "company-registration"
   | "tax-number"
-  | "location";
+  | "location"
+  | "contract"
+  | "declaration";
 
 export const KYC_UPLOAD_GUIDES: Record<
   KycUploadExample,
@@ -45,6 +47,16 @@ export const KYC_UPLOAD_GUIDES: Record<
     title: "Exemple de plan de localisation",
     description: "Ajoutez un plan ou un justificatif qui situe l’adresse de l’entreprise.",
     tip: "Le nom de la rue, le quartier ou un repère proche doit être identifiable.",
+  },
+  contract: {
+    title: "Contrat YookPay signé et cacheté",
+    description: "Remplissez le modèle officiel remis par YookPay, signez-le et apposez le cachet de l’entreprise avant de le renvoyer.",
+    tip: "Téléversez ici le contrat complété, signé et portant le cachet de votre entreprise.",
+  },
+  declaration: {
+    title: "Déclaration sur l’honneur",
+    description: "Téléchargez et complétez la déclaration, puis signez-la et apposez le cachet de l’entreprise.",
+    tip: "Téléversez la déclaration complète, signée et cachetée.",
   },
 };
 
@@ -111,6 +123,8 @@ export function KycUploadIllustration({ variant }: { variant: KycUploadExample }
   }
 
   const documentTitle =
+    variant === "declaration" ? "DÉCLARATION SUR L’HONNEUR" :
+    variant === "contract" ? "CONTRAT YOOKPAY" :
     variant === "company-statutes" ? "STATUTS" :
     variant === "company-registration" ? "REGISTRE DU COMMERCE" : "IDENTIFICATION FISCALE";
 

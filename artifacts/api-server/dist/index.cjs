@@ -84033,7 +84033,7 @@ init_schema2();
 init_drizzle_orm();
 var router8 = (0, import_express8.Router)();
 var KYC_DOC_TYPES = ["ID_FRONT", "ID_BACK"];
-var KYB_DOC_TYPES = ["KYB_STATUTS", "KYB_RCCM", "KYB_NIU", "KYB_PLAN_LOC"];
+var KYB_DOC_TYPES = ["KYB_STATUTS", "KYB_RCCM", "KYB_NIU", "KYB_PLAN_LOC", "KYB_CONTRACT", "KYB_DECLARATION"];
 var ALL_DOC_TYPES = [...KYC_DOC_TYPES, ...KYB_DOC_TYPES];
 router8.get("/", authMiddleware, async (req, res) => {
   try {
@@ -84124,13 +84124,15 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
     businessWebsite: external_exports.string().max(500).optional().default(""),
     businessCategory: external_exports.string().min(1).max(200),
     businessType: external_exports.string().min(1).max(100),
-    niuNumber: external_exports.string().max(100).optional().default(""),
+    niuNumber: external_exports.string().min(1).max(100),
     rccmNumber: external_exports.string().max(100).optional().default(""),
     signatureData: external_exports.string().min(1),
-    statutsFile: external_exports.object({ name: external_exports.string(), data: external_exports.string() }).optional(),
-    rccmFile: external_exports.object({ name: external_exports.string(), data: external_exports.string() }).optional(),
-    niuFile: external_exports.object({ name: external_exports.string(), data: external_exports.string() }).optional(),
-    planLocFile: external_exports.object({ name: external_exports.string(), data: external_exports.string() }).optional()
+    statutsFile: external_exports.object({ name: external_exports.string().min(1), data: external_exports.string().min(1) }),
+    rccmFile: external_exports.object({ name: external_exports.string().min(1), data: external_exports.string().min(1) }),
+    niuFile: external_exports.object({ name: external_exports.string().min(1), data: external_exports.string().min(1) }),
+    planLocFile: external_exports.object({ name: external_exports.string().min(1), data: external_exports.string().min(1) }),
+    contractFile: external_exports.object({ name: external_exports.string().min(1), data: external_exports.string().min(1) }),
+    declarationFile: external_exports.object({ name: external_exports.string().min(1), data: external_exports.string().min(1) })
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
@@ -84148,7 +84150,9 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
     statutsFile,
     rccmFile,
     niuFile,
-    planLocFile
+    planLocFile,
+    contractFile,
+    declarationFile
   } = parse3.data;
   try {
     await pgQuery(`
@@ -84169,10 +84173,11 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
       ["KYB_STATUTS", statutsFile],
       ["KYB_RCCM", rccmFile],
       ["KYB_NIU", niuFile],
-      ["KYB_PLAN_LOC", planLocFile]
+      ["KYB_PLAN_LOC", planLocFile],
+      ["KYB_CONTRACT", contractFile],
+      ["KYB_DECLARATION", declarationFile]
     ];
     for (const [docTypeKey, file2] of kybDocs) {
-      if (!file2) continue;
       const existing = await db.select({ id: kycDocumentsTable.id }).from(kycDocumentsTable).where(and(eq(kycDocumentsTable.userId, req.userId), eq(kycDocumentsTable.type, docTypeKey))).limit(1);
       if (existing.length > 0) {
         await db.update(kycDocumentsTable).set({ fileName: file2.name, fileData: file2.data, status: "PENDING", updatedAt: /* @__PURE__ */ new Date() }).where(eq(kycDocumentsTable.id, existing[0].id));

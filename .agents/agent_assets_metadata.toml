@@ -210,3 +210,31 @@ mtime_ms = 1794488523821
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/9b0d84e8-fb9c-406c-9bcf-b5414ba68517/4fa076ff-41b7-4a7f-a98f-ec43abc0880b"
 storage_version_token = "1794489687612943"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "2YwCoNRPtCuKDPg2bxItD"
+uri = "file://artifacts/yookpay/public/documents/declaration-sur-honneur-yookpay.pdf"
+type = "pdf"
+title = "Déclaration sur l’honneur YookPay (PDF)"
+description = "Modèle général à compléter, signer et cacheter pour le dossier KYB."
+logical_id = "172bdd53-ca4e-4b1b-b800-af2f42fb0454"
+content_hash = "sha256:b466653294fc073a8c23c4fa1a5f076313016ec82f1fc96a5ba3de36bf4ed98c"
+size = 64163
+mtime_ms = 1795414315239
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/172bdd53-ca4e-4b1b-b800-af2f42fb0454/ae4ac9bb-9260-4643-8730-58e254c26eb3"
+storage_version_token = "1795414540967806"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "udYmCr0tD8CTC_2pyTGKy"
+uri = "file://artifacts/yookpay/public/documents/declaration-sur-honneur-yookpay.docx"
+type = "word_document"
+title = "Déclaration sur l’honneur YookPay (Word)"
+description = "Version modifiable du modèle général de déclaration KYB."
+logical_id = "973321f9-5d23-4991-b08b-a7a6946f0bcf"
+content_hash = "sha256:6902d3006c67cfbd8249168419ccf5945585981a30b6367a8a6d0f9c9af56b9b"
+size = 38389
+mtime_ms = 1795414491984
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/973321f9-5d23-4991-b08b-a7a6946f0bcf/fdad70a6-c4cf-48d2-bfcb-f78ccd2802f9"
+storage_version_token = "1795414541487064"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

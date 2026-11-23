@@ -9,7 +9,7 @@ import { z } from "zod";
 const router = Router();
 
 const KYC_DOC_TYPES = ["ID_FRONT", "ID_BACK"] as const;
-const KYB_DOC_TYPES = ["KYB_STATUTS", "KYB_RCCM", "KYB_NIU", "KYB_PLAN_LOC"] as const;
+const KYB_DOC_TYPES = ["KYB_STATUTS", "KYB_RCCM", "KYB_NIU", "KYB_PLAN_LOC", "KYB_CONTRACT", "KYB_DECLARATION"] as const;
 const ALL_DOC_TYPES = [...KYC_DOC_TYPES, ...KYB_DOC_TYPES] as const;
 type DocType = typeof ALL_DOC_TYPES[number];
 
@@ -125,13 +125,15 @@ router.post("/kyb", authMiddleware, async (req: AuthRequest, res) => {
     businessWebsite:     z.string().max(500).optional().default(""),
     businessCategory:    z.string().min(1).max(200),
     businessType:        z.string().min(1).max(100),
-    niuNumber:           z.string().max(100).optional().default(""),
+    niuNumber:           z.string().min(1).max(100),
     rccmNumber:          z.string().max(100).optional().default(""),
     signatureData:       z.string().min(1),
-    statutsFile:         z.object({ name: z.string(), data: z.string() }).optional(),
-    rccmFile:            z.object({ name: z.string(), data: z.string() }).optional(),
-    niuFile:             z.object({ name: z.string(), data: z.string() }).optional(),
-    planLocFile:         z.object({ name: z.string(), data: z.string() }).optional(),
+    statutsFile:         z.object({ name: z.string().min(1), data: z.string().min(1) }),
+    rccmFile:            z.object({ name: z.string().min(1), data: z.string().min(1) }),
+    niuFile:             z.object({ name: z.string().min(1), data: z.string().min(1) }),
+    planLocFile:         z.object({ name: z.string().min(1), data: z.string().min(1) }),
+    contractFile:        z.object({ name: z.string().min(1), data: z.string().min(1) }),
+    declarationFile:     z.object({ name: z.string().min(1), data: z.string().min(1) }),
   });
 
   const parse = schema.safeParse(req.body);
@@ -141,7 +143,7 @@ router.post("/kyb", authMiddleware, async (req: AuthRequest, res) => {
   }
 
   const { businessDescription, businessWebsite, businessCategory, businessType, niuNumber, rccmNumber,
-    signatureData, statutsFile, rccmFile, niuFile, planLocFile } = parse.data;
+    signatureData, statutsFile, rccmFile, niuFile, planLocFile, contractFile, declarationFile } = parse.data;
 
   try {
     await pgQuery(`
@@ -159,15 +161,16 @@ router.post("/kyb", authMiddleware, async (req: AuthRequest, res) => {
         updated_at = NOW()
     `, [req.userId, businessDescription, businessWebsite, businessCategory, businessType, niuNumber, rccmNumber, signatureData]);
 
-    const kybDocs: Array<[string, typeof statutsFile]> = [
+    const kybDocs: Array<[string, { name: string; data: string }]> = [
       ["KYB_STATUTS",  statutsFile],
       ["KYB_RCCM",     rccmFile],
       ["KYB_NIU",      niuFile],
       ["KYB_PLAN_LOC", planLocFile],
+      ["KYB_CONTRACT", contractFile],
+      ["KYB_DECLARATION", declarationFile],
     ];
 
     for (const [docTypeKey, file] of kybDocs) {
-      if (!file) continue;
       const existing = await db.select({ id: kycDocumentsTable.id })
         .from(kycDocumentsTable)
         .where(and(eq(kycDocumentsTable.userId, req.userId!), eq(kycDocumentsTable.type, docTypeKey)))

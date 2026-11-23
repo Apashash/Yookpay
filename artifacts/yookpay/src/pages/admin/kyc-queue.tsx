@@ -47,6 +47,8 @@ const DOC_LABELS: Record<string, string> = {
   KYB_RCCM:    "RCCM",
   KYB_NIU:     "NIU",
   KYB_PLAN_LOC:"Plan de localisation",
+  KYB_CONTRACT:"Contrat YookPay signé et cacheté",
+  KYB_DECLARATION:"Déclaration sur l’honneur signée et cachetée",
 };
 
 const DOC_TYPE_LABELS: Record<string, string> = {
