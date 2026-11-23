@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 
@@ -34,6 +35,7 @@ interface OperatorFee {
   providerFeeWithdrawal: number;
   yookMarginDeposit: number;
   yookMarginWithdrawal: number;
+  enabled: boolean;
   isCustomized: boolean;
 }
 
@@ -77,6 +79,7 @@ export default function AdminFees() {
   const queryClient = useQueryClient();
   const [expandedCountry, setExpandedCountry] = useState("BJ");
   const [editingRow, setEditingRow] = useState<OperatorFee | null>(null);
+  const [pendingDeactivation, setPendingDeactivation] = useState<OperatorFee | null>(null);
   const [provider, setProvider] = useState<Provider>("PIXPAY");
   const [providerFee, setProviderFee] = useState("");
   const [yookMargin, setYookMargin] = useState("");
@@ -133,6 +136,30 @@ export default function AdminFees() {
     onError: () => toast({
       title: "Enregistrement impossible",
       description: "La marge par défaut n'a pas pu être enregistrée.",
+      variant: "destructive",
+    }),
+  });
+
+  const saveOperatorStatusMutation = useMutation({
+    mutationFn: (payload: { country: string; operator: string; enabled: boolean }) =>
+      customFetch("/api/admin/operator-status", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: async (_result, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] });
+      setPendingDeactivation(null);
+      toast({
+        title: variables.enabled ? "Opérateur activé" : "Opérateur désactivé",
+        description: variables.enabled
+          ? "Les nouveaux dépôts et retraits sont de nouveau acceptés."
+          : "Les nouveaux dépôts et retraits sont bloqués pour tous les comptes.",
+      });
+    },
+    onError: () => toast({
+      title: "Modification impossible",
+      description: "Le statut de l’opérateur n’a pas pu être enregistré.",
       variant: "destructive",
     }),
   });
@@ -220,7 +247,8 @@ export default function AdminFees() {
         <section className="space-y-3" aria-label="Frais globaux par pays">
           {groups.map((country) => {
             const isExpanded = expandedCountry === country.code;
-            const providerCounts = country.rows.reduce<Partial<Record<Provider, number>>>((counts, row) => {
+            const activeRows = country.rows.filter((row) => row.enabled);
+            const providerCounts = activeRows.reduce<Partial<Record<Provider, number>>>((counts, row) => {
               counts[row.provider] = (counts[row.provider] ?? 0) + 1;
               return counts;
             }, {});
@@ -248,7 +276,7 @@ export default function AdminFees() {
                         </Badge>
                       ))}
                       <span className="self-center text-xs text-muted-foreground">
-                        {country.rows.length} opérateur{country.rows.length > 1 ? "s" : ""}
+                        {activeRows.length}/{country.rows.length} actif{activeRows.length === 1 ? "" : "s"}
                       </span>
                     </span>
                   </span>
@@ -264,7 +292,10 @@ export default function AdminFees() {
                         row.providerFeeDeposit !== row.providerFeeWithdrawal ||
                         row.yookMarginDeposit !== row.yookMarginWithdrawal;
                       return (
-                        <div key={`${row.country}:${row.operator}`} className="flex items-start gap-3 px-4 py-4">
+                        <div
+                          key={`${row.country}:${row.operator}`}
+                          className={`flex items-start gap-3 px-4 py-4 ${row.enabled ? "" : "bg-muted/30"}`}
+                        >
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-medium">
@@ -276,6 +307,9 @@ export default function AdminFees() {
                               </Badge>
                               {row.isCustomized && (
                                 <Badge variant="outline" className="text-[10px]">Configuré</Badge>
+                              )}
+                              {!row.enabled && (
+                                <Badge variant="secondary" className="text-[10px]">Désactivé</Badge>
                               )}
                             </div>
                             {!row.providerMatchesBothRoutes && (
@@ -303,6 +337,19 @@ export default function AdminFees() {
                               )}
                             </div>
                           </div>
+                          <Switch
+                            checked={row.enabled}
+                            disabled={saveOperatorStatusMutation.isPending}
+                            aria-label={`${row.enabled ? "Désactiver" : "Activer"} ${OPERATOR_LABELS[row.operator] ?? row.operator}`}
+                            onCheckedChange={(enabled) => {
+                              if (!enabled) setPendingDeactivation(row);
+                              else saveOperatorStatusMutation.mutate({
+                                country: row.country,
+                                operator: row.operator,
+                                enabled: true,
+                              });
+                            }}
+                          />
                           <Button
                             size="icon"
                             variant="ghost"
@@ -461,6 +508,36 @@ export default function AdminFees() {
                 ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 : <Check className="mr-2 h-4 w-4" />}
               Enregistrer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!pendingDeactivation} onOpenChange={(open) => !open && setPendingDeactivation(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Désactiver cet opérateur ?</DialogTitle>
+            <DialogDescription>
+              {pendingDeactivation
+                ? `${OPERATOR_LABELS[pendingDeactivation.operator] ?? pendingDeactivation.operator} (${pendingDeactivation.country}) sera bloqué pour les nouveaux dépôts et retraits de tous les comptes. Les transactions déjà en cours ne seront pas annulées.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingDeactivation(null)} disabled={saveOperatorStatusMutation.isPending}>
+              Annuler
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={!pendingDeactivation || saveOperatorStatusMutation.isPending}
+              onClick={() => pendingDeactivation && saveOperatorStatusMutation.mutate({
+                country: pendingDeactivation.country,
+                operator: pendingDeactivation.operator,
+                enabled: false,
+              })}
+            >
+              {saveOperatorStatusMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Désactiver
             </Button>
           </DialogFooter>
         </DialogContent>

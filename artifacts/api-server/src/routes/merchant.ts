@@ -29,7 +29,7 @@ import {
   pawaFinalStatus,
   pawaResultStatus,
 } from "../lib/pawapay";
-import { getGlobalOperatorFeeBreakdown } from "../lib/globalOperatorFees";
+import { getGlobalOperatorFeeBreakdown, isGlobalOperatorEnabled } from "../lib/globalOperatorFees";
 import { reserveWithdrawal, settleProviderTransaction } from "../lib/walletSettlement";
 
 const router = Router();
@@ -197,6 +197,10 @@ router.post("/v1/payin", async (req, res) => {
   }
 
   try {
+    if (!await isGlobalOperatorEnabled(country, operator)) {
+      res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
+      return;
+    }
     const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
     const fee = calculateFeeWithRate(amount, country as Country, operator as Operator, "DEPOSIT", feeConfig?.total);
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT");
@@ -401,6 +405,10 @@ router.post("/v1/payout", async (req, res) => {
   }
 
   try {
+    if (!await isGlobalOperatorEnabled(country, operator)) {
+      res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
+      return;
+    }
     const wallet = await getOrCreateWallet(merchantUserId, currency, country);
 
     if (!wallet) {

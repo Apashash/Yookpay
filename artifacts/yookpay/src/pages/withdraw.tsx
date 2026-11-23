@@ -87,6 +87,13 @@ export default function Withdraw() {
   const [pendingResult, setPendingResult] = useState<WithdrawResult | null>(null);
   const [pollStatus, setPollStatus] = useState<PollStatus>("PENDING");
   const { data: walletsData } = useGetWallets();
+  const { data: operatorAvailability } = useQuery<{
+    available: Record<string, { deposit: string[]; withdrawal: string[]; providers: Record<string, string[]> }>;
+  }>({
+    queryKey: ["available-operators"],
+    queryFn: () => customFetch("/api/services/available-operators"),
+    staleTime: 30_000,
+  });
 
   // ─── USDT fee rates (user-specific) ───────────────────────────────────────
   const { data: usdtFees } = useQuery<{ depositRate: number; withdrawRate: number }>({
@@ -177,7 +184,10 @@ export default function Withdraw() {
   const operator = form.watch("operator");
 
   const selectedCountry = COUNTRIES.find((c) => c.code === country);
-  const operators = selectedCountry?.operators ?? [];
+  const countryWithdrawalOperators = operatorAvailability?.available[country]?.withdrawal;
+  const operators = selectedCountry?.operators.filter((item) =>
+    countryWithdrawalOperators ? countryWithdrawalOperators.includes(item) : !operatorAvailability,
+  ) ?? [];
   const flow = operator ? getOperatorFlow(operator) : null;
   const countryMinAmount = selectedCountry?.minAmount ?? 200;
 
@@ -599,6 +609,11 @@ export default function Withdraw() {
                     </FormItem>
                   )}
                 />
+              )}
+              {selectedCountry && selectedCountry.operators.length > 0 && operators.length === 0 && operatorAvailability && (
+                <p className="text-sm text-muted-foreground">
+                  Aucun opérateur de retrait n’est actuellement activé pour ce pays.
+                </p>
               )}
 
               {/* Instructions spécifiques à l'opérateur */}

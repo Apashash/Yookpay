@@ -1480,7 +1480,7 @@ router.get("/pawapay/wallet-balance", async (_req, res) => {
 // GET /admin/operator-fees — global provider and fee settings by operator
 router.get("/operator-fees", async (req: AuthRequest, res) => {
   try {
-    const [feeResult, providerResult, serviceResult] = await Promise.all([
+    const [feeResult, providerResult, serviceResult, statusResult] = await Promise.all([
       pgQuery<{
         country: string;
         operator: string;
@@ -1505,6 +1505,9 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
         UNION ALL
         SELECT 'PAWAPAY' AS provider, country, operator, type FROM pawapay_services WHERE active = 1
       `),
+      pgQuery<{ country: string; operator: string; active: number | string }>(
+        "SELECT country, operator, active FROM global_operator_status",
+      ),
     ]);
 
     const savedFees = new Map(
@@ -1514,6 +1517,12 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
       providerResult.rows.map((row) => [
         `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
         row.provider.toUpperCase(),
+      ]),
+    );
+    const statusByOperator = new Map(
+      statusResult.rows.map((row) => [
+        `${row.country.toUpperCase()}:${row.operator.toUpperCase()}`,
+        Number(row.active) !== 0,
       ]),
     );
     const defaultMargin = await getDefaultMargin();
@@ -1545,6 +1554,7 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
           providerFeeWithdrawal: saved ? Number(saved.provider_fee) : config.WITHDRAWAL.rate,
           yookMarginDeposit: saved ? Number(saved.yook_margin) : defaultMargin,
           yookMarginWithdrawal: saved ? Number(saved.yook_margin) : defaultMargin,
+          enabled: statusByOperator.get(key) ?? true,
           isCustomized: !!saved,
         }];
       }),
@@ -1613,6 +1623,48 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
   } catch (err) {
     req.log.error({ err, country: normalizedCountry, operator: normalizedOperator }, "Admin update global operator fee error");
     res.status(500).json({ error: "InternalError", message: "Impossible d'enregistrer ces frais" });
+  }
+});
+
+// PUT /admin/operator-status — turn an operator on/off platform-wide
+router.put("/operator-status", async (req: AuthRequest, res) => {
+  const schema = z.object({
+    country: z.string().length(2),
+    operator: z.string().min(2).max(30),
+    enabled: z.boolean(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "ValidationError", message: "Statut opérateur invalide" });
+    return;
+  }
+
+  const country = parsed.data.country.toUpperCase();
+  const operator = parsed.data.operator.toUpperCase();
+  if (!FEE_TABLE[country as Country]?.[operator as Operator]) {
+    res.status(400).json({ error: "ValidationError", message: "Pays ou opérateur non pris en charge" });
+    return;
+  }
+
+  try {
+    await pgQuery(
+      `INSERT INTO global_operator_status (country, operator, active)
+       VALUES ($1, $2, $3)
+       ON DUPLICATE KEY UPDATE active = VALUES(active), updated_at = NOW()`,
+      [country, operator, parsed.data.enabled ? 1 : 0],
+    );
+    req.log.info(
+      { adminId: req.userId, country, operator, enabled: parsed.data.enabled },
+      "Global operator availability updated",
+    );
+    res.json({
+      success: true,
+      enabled: parsed.data.enabled,
+      message: parsed.data.enabled ? "Opérateur activé" : "Opérateur désactivé",
+    });
+  } catch (err) {
+    req.log.error({ err, country, operator }, "Admin update operator status error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de modifier le statut de cet opérateur" });
   }
 });
 

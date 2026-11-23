@@ -249,7 +249,7 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
 router.get("/available-operators", async (_req, res) => {
   try {
     // Merge services from all configured providers; operator appears once.
-    const [pixResult, mavResult, pawaResult] = await Promise.all([
+    const [pixResult, mavResult, pawaResult, statusResult] = await Promise.all([
       db.execute<{ operator: string; country: string; type: string }>(
         sql`SELECT operator, country, type FROM pixpay_services WHERE active = true`
       ),
@@ -259,9 +259,17 @@ router.get("/available-operators", async (_req, res) => {
       db.execute<{ operator: string; country: string; type: string }>(
         sql`SELECT operator, country, type FROM pawapay_services WHERE active = true`
       ).catch(() => ({ rows: [] as Array<{ operator: string; country: string; type: string }> })),
+      pgQuery<{ country: string; operator: string; active: number | string }>(
+        "SELECT country, operator, active FROM global_operator_status",
+      ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; active: number | string }> })),
     ]);
 
     const map: Record<string, { deposit: string[]; withdrawal: string[]; providers: Record<string, string[]> }> = {};
+    const disabledOperators = new Set(
+      statusResult.rows
+        .filter((row) => Number(row.active) === 0)
+        .map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}`),
+    );
 
     const addRow = (row: { operator: string; country: string | null; type: string }, source: string) => {
       const country  = row.country?.toUpperCase();
@@ -269,6 +277,7 @@ router.get("/available-operators", async (_req, res) => {
       const type     = row.type?.toUpperCase();
       if (!country || !operator || !type) return;
       if (operator === "CARD") return; // Card shown separately
+      if (disabledOperators.has(`${country}:${operator}`)) return;
       if (!map[country]) map[country] = { deposit: [], withdrawal: [], providers: {} };
       if (type === "DEPOSIT"    && !map[country].deposit.includes(operator))    map[country].deposit.push(operator);
       if (type === "WITHDRAWAL" && !map[country].withdrawal.includes(operator)) map[country].withdrawal.push(operator);

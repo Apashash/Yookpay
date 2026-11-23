@@ -10,6 +10,22 @@ export interface OperatorFeeBreakdown {
   margin: number;
 }
 
+/** Operators remain enabled by default until an admin explicitly switches one off. */
+export async function isGlobalOperatorEnabled(country: string, operator: string): Promise<boolean> {
+  try {
+    const result = await pgQuery<{ active: string | number }>(
+      `SELECT active FROM global_operator_status
+       WHERE country = $1 AND operator = $2
+       LIMIT 1`,
+      [country.toUpperCase(), operator.toUpperCase()],
+    );
+    if (result.rows.length > 0) return Number(result.rows[0].active) !== 0;
+  } catch {
+    // Keep existing operators available if the status migration has not yet run.
+  }
+  return true;
+}
+
 /**
  * Returns the platform-wide operator fee, falling back to the existing
  * country/operator defaults when no global override has been saved.

@@ -343,6 +343,16 @@ CREATE TABLE IF NOT EXISTS `global_operator_fees` (
   UNIQUE KEY `global_operator_fees_uq` (`country`, `operator`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS `global_operator_status` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `country` VARCHAR(5) NOT NULL,
+  `operator` VARCHAR(30) NOT NULL,
+  `active` TINYINT(1) NOT NULL DEFAULT 1,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `global_operator_status_uq` (`country`, `operator`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS `pawapay_services` (
   `id` INT NOT NULL AUTO_INCREMENT, `operator` VARCHAR(30) NOT NULL, `country` VARCHAR(5) NOT NULL,
   `currency` VARCHAR(10) NOT NULL, `type` VARCHAR(20) NOT NULL, `provider_code` VARCHAR(80) NOT NULL,

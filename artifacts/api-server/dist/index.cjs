@@ -81021,6 +81021,19 @@ function invalidateMarginCache() {
 }
 
 // src/lib/globalOperatorFees.ts
+async function isGlobalOperatorEnabled(country, operator) {
+  try {
+    const result = await pgQuery(
+      `SELECT active FROM global_operator_status
+       WHERE country = $1 AND operator = $2
+       LIMIT 1`,
+      [country.toUpperCase(), operator.toUpperCase()]
+    );
+    if (result.rows.length > 0) return Number(result.rows[0].active) !== 0;
+  } catch {
+  }
+  return true;
+}
 async function getGlobalOperatorFeeBreakdown(country, operator, type) {
   try {
     const result = await pgQuery(
@@ -82194,6 +82207,10 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     return;
   }
   try {
+    if (!await isGlobalOperatorEnabled(country, operator)) {
+      res.status(503).json({ error: "OperatorDisabled", message: "Cet op\xE9rateur est temporairement indisponible." });
+      return;
+    }
     const opBreakdown = await getUserOperatorFeeRate(req.userId, country, operator, "DEPOSIT");
     const legacyRate = opBreakdown !== void 0 ? void 0 : await getUserFeeRate(req.userId, country, operator, "DEPOSIT");
     const userRate = opBreakdown?.total ?? legacyRate;
@@ -82413,6 +82430,10 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
   }
   const reference = generateReference();
   try {
+    if (!await isGlobalOperatorEnabled(country, operator)) {
+      res.status(503).json({ error: "OperatorDisabled", message: "Cet op\xE9rateur est temporairement indisponible." });
+      return;
+    }
     const wallet = await getOrCreateWallet(req.userId, currency, country);
     const balance = wallet ? parseFloat(wallet.balance) : 0;
     if (!wallet || balance < amount2) {
@@ -83855,7 +83876,7 @@ router6.get("/fees", authMiddleware, async (req, res) => {
 });
 router6.get("/available-operators", async (_req, res) => {
   try {
-    const [pixResult, mavResult, pawaResult] = await Promise.all([
+    const [pixResult, mavResult, pawaResult, statusResult] = await Promise.all([
       db.execute(
         sql`SELECT operator, country, type FROM pixpay_services WHERE active = true`
       ),
@@ -83864,15 +83885,22 @@ router6.get("/available-operators", async (_req, res) => {
       ).catch(() => ({ rows: [] })),
       db.execute(
         sql`SELECT operator, country, type FROM pawapay_services WHERE active = true`
+      ).catch(() => ({ rows: [] })),
+      pgQuery(
+        "SELECT country, operator, active FROM global_operator_status"
       ).catch(() => ({ rows: [] }))
     ]);
     const map2 = {};
+    const disabledOperators = new Set(
+      statusResult.rows.filter((row) => Number(row.active) === 0).map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}`)
+    );
     const addRow = (row, source) => {
       const country = row.country?.toUpperCase();
       const operator = row.operator?.toUpperCase();
       const type = row.type?.toUpperCase();
       if (!country || !operator || !type) return;
       if (operator === "CARD") return;
+      if (disabledOperators.has(`${country}:${operator}`)) return;
       if (!map2[country]) map2[country] = { deposit: [], withdrawal: [], providers: {} };
       if (type === "DEPOSIT" && !map2[country].deposit.includes(operator)) map2[country].deposit.push(operator);
       if (type === "WITHDRAWAL" && !map2[country].withdrawal.includes(operator)) map2[country].withdrawal.push(operator);
@@ -85631,7 +85659,7 @@ router10.get("/pawapay/wallet-balance", async (_req, res) => {
 });
 router10.get("/operator-fees", async (req, res) => {
   try {
-    const [feeResult, providerResult, serviceResult] = await Promise.all([
+    const [feeResult, providerResult, serviceResult, statusResult] = await Promise.all([
       pgQuery("SELECT country, operator, provider_fee, yook_margin FROM global_operator_fees"),
       pgQuery("SELECT country, operator, type, provider FROM payment_provider_config"),
       pgQuery(`
@@ -85640,7 +85668,10 @@ router10.get("/operator-fees", async (req, res) => {
         SELECT 'MAVIANCE' AS provider, country, operator, type FROM maviance_services WHERE active = 1
         UNION ALL
         SELECT 'PAWAPAY' AS provider, country, operator, type FROM pawapay_services WHERE active = 1
-      `)
+      `),
+      pgQuery(
+        "SELECT country, operator, active FROM global_operator_status"
+      )
     ]);
     const savedFees = new Map(
       feeResult.rows.map((row) => [`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`, row])
@@ -85649,6 +85680,12 @@ router10.get("/operator-fees", async (req, res) => {
       providerResult.rows.map((row) => [
         `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
         row.provider.toUpperCase()
+      ])
+    );
+    const statusByOperator = new Map(
+      statusResult.rows.map((row) => [
+        `${row.country.toUpperCase()}:${row.operator.toUpperCase()}`,
+        Number(row.active) !== 0
       ])
     );
     const defaultMargin = await getDefaultMargin();
@@ -85676,6 +85713,7 @@ router10.get("/operator-fees", async (req, res) => {
           providerFeeWithdrawal: saved ? Number(saved.provider_fee) : config2.WITHDRAWAL.rate,
           yookMarginDeposit: saved ? Number(saved.yook_margin) : defaultMargin,
           yookMarginWithdrawal: saved ? Number(saved.yook_margin) : defaultMargin,
+          enabled: statusByOperator.get(key) ?? true,
           isCustomized: !!saved
         }];
       })
@@ -85738,6 +85776,44 @@ router10.put("/operator-fees", async (req, res) => {
   } catch (err) {
     req.log.error({ err, country: normalizedCountry, operator: normalizedOperator }, "Admin update global operator fee error");
     res.status(500).json({ error: "InternalError", message: "Impossible d'enregistrer ces frais" });
+  }
+});
+router10.put("/operator-status", async (req, res) => {
+  const schema = external_exports.object({
+    country: external_exports.string().length(2),
+    operator: external_exports.string().min(2).max(30),
+    enabled: external_exports.boolean()
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "ValidationError", message: "Statut op\xE9rateur invalide" });
+    return;
+  }
+  const country = parsed.data.country.toUpperCase();
+  const operator = parsed.data.operator.toUpperCase();
+  if (!FEE_TABLE[country]?.[operator]) {
+    res.status(400).json({ error: "ValidationError", message: "Pays ou op\xE9rateur non pris en charge" });
+    return;
+  }
+  try {
+    await pgQuery(
+      `INSERT INTO global_operator_status (country, operator, active)
+       VALUES ($1, $2, $3)
+       ON DUPLICATE KEY UPDATE active = VALUES(active), updated_at = NOW()`,
+      [country, operator, parsed.data.enabled ? 1 : 0]
+    );
+    req.log.info(
+      { adminId: req.userId, country, operator, enabled: parsed.data.enabled },
+      "Global operator availability updated"
+    );
+    res.json({
+      success: true,
+      enabled: parsed.data.enabled,
+      message: parsed.data.enabled ? "Op\xE9rateur activ\xE9" : "Op\xE9rateur d\xE9sactiv\xE9"
+    });
+  } catch (err) {
+    req.log.error({ err, country, operator }, "Admin update operator status error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de modifier le statut de cet op\xE9rateur" });
   }
 });
 router10.get("/provider-config", async (_req, res) => {
@@ -87221,6 +87297,10 @@ router13.post("/public/:token/pay", async (req, res) => {
     res.status(400).json({ error: "InvalidCountry", message: "Pays non support\xE9" });
     return;
   }
+  if (!await isGlobalOperatorEnabled(country, operator)) {
+    res.status(503).json({ error: "OperatorDisabled", message: "Cet op\xE9rateur est temporairement indisponible." });
+    return;
+  }
   const LINK_MIN_AMOUNT = 50;
   if (amount2 < LINK_MIN_AMOUNT) {
     res.status(400).json({ error: "AmountTooLow", message: `Le montant minimum est de ${LINK_MIN_AMOUNT} ${currency}` });
@@ -88116,6 +88196,10 @@ router16.post("/v1/payin", async (req, res) => {
     return;
   }
   try {
+    if (!await isGlobalOperatorEnabled(country, operator)) {
+      res.status(503).json({ error: "OperatorDisabled", message: "Cet op\xE9rateur est temporairement indisponible." });
+      return;
+    }
     const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
     const fee = calculateFeeWithRate(amount2, country, operator, "DEPOSIT", feeConfig?.total);
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT");
@@ -88300,6 +88384,10 @@ router16.post("/v1/payout", async (req, res) => {
     return;
   }
   try {
+    if (!await isGlobalOperatorEnabled(country, operator)) {
+      res.status(503).json({ error: "OperatorDisabled", message: "Cet op\xE9rateur est temporairement indisponible." });
+      return;
+    }
     const wallet = await getOrCreateWallet(merchantUserId, currency, country);
     if (!wallet) {
       res.status(400).json({ error: "WalletNotFound", message: `Wallet ${currency} introuvable.` });
@@ -89027,6 +89115,17 @@ async function runStartupMigrations() {
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
         UNIQUE KEY global_operator_fees_uq (country, operator)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    await conn.execute(`
+      CREATE TABLE IF NOT EXISTS global_operator_status (
+        id INT NOT NULL AUTO_INCREMENT,
+        country VARCHAR(5) NOT NULL,
+        operator VARCHAR(30) NOT NULL,
+        active TINYINT(1) NOT NULL DEFAULT 1,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        UNIQUE KEY global_operator_status_uq (country, operator)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
     await conn.execute(`

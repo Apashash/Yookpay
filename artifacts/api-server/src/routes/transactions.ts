@@ -21,7 +21,7 @@ import {
   type TransactionType,
 } from "../services/feeService";
 import { getDefaultMargin } from "../lib/marginCache";
-import { getGlobalOperatorFeeBreakdown } from "../lib/globalOperatorFees";
+import { getGlobalOperatorFeeBreakdown, isGlobalOperatorEnabled } from "../lib/globalOperatorFees";
 
 import { callPixPayAirtime, getOperatorFlow, getPixPayTransactionStatus, type PixPayCallParams } from "../lib/pixpay";
 import {
@@ -602,6 +602,10 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
   }
 
   try {
+    if (!await isGlobalOperatorEnabled(country, operator)) {
+      res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
+      return;
+    }
     const opBreakdown = await getUserOperatorFeeRate(req.userId!, country, operator, "DEPOSIT");
     const legacyRate = opBreakdown !== undefined ? undefined : await getUserFeeRate(req.userId!, country, operator, "DEPOSIT");
     const userRate = opBreakdown?.total ?? legacyRate;
@@ -852,6 +856,10 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
   const reference = generateReference();
 
   try {
+    if (!await isGlobalOperatorEnabled(country, operator)) {
+      res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
+      return;
+    }
     const wallet = await getOrCreateWallet(req.userId!, currency, country);
 
     const balance = wallet ? parseFloat(wallet.balance) : 0;

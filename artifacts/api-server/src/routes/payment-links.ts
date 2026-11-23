@@ -34,7 +34,7 @@ import { assertIziPayConfigured, createIziDirectCharge, IziPayApiError, USDT_NET
 import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
 import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
 import { getDefaultMargin } from "../lib/marginCache";
-import { getGlobalOperatorFeeBreakdown } from "../lib/globalOperatorFees";
+import { getGlobalOperatorFeeBreakdown, isGlobalOperatorEnabled } from "../lib/globalOperatorFees";
 import { initiateDeposit as pawaDeposit, normalizePawaPayPhone, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
 import { settleProviderTransaction } from "../lib/walletSettlement";
 
@@ -419,6 +419,10 @@ router.post("/public/:token/pay", async (req, res) => {
   const currency = CURRENCY_MAP[country as Country];
   if (!currency) {
     res.status(400).json({ error: "InvalidCountry", message: "Pays non supporté" });
+    return;
+  }
+  if (!await isGlobalOperatorEnabled(country, operator)) {
+    res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
     return;
   }
 
