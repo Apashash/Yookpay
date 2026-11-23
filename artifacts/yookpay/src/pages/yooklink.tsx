@@ -88,7 +88,6 @@ export default function YookLink() {
   const [showCreate, setShowCreate] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [editLink, setEditLink] = useState<PaymentLink | null>(null);
-  const [successLink, setSuccessLink] = useState<PaymentLink | null>(null);
 
   const { data: links = [], isLoading } = useQuery({
     queryKey: ["payment-links"],
@@ -253,10 +252,10 @@ export default function YookLink() {
         <LinkFormDialog
           mode="create"
           onClose={() => setShowCreate(false)}
-          onCreated={(link) => {
+          onCreated={() => {
             setShowCreate(false);
-            setSuccessLink(link);
             qc.invalidateQueries({ queryKey: ["payment-links"] });
+            toast({ title: "Lien créé avec succès" });
           }}
         />
       )}
@@ -274,38 +273,6 @@ export default function YookLink() {
           }}
         />
       )}
-
-      {/* Success Dialog */}
-      <Dialog open={!!successLink} onOpenChange={() => setSuccessLink(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Check className="w-5 h-5 text-emerald-500" />
-              Lien créé avec succès !
-            </DialogTitle>
-            <DialogDescription>
-              Copiez ce lien et envoyez-le à votre client.
-            </DialogDescription>
-          </DialogHeader>
-          {successLink && (
-            <div className="space-y-4">
-              <div className="bg-muted rounded-lg p-3">
-                <p className="text-xs text-muted-foreground mb-1">Lien de paiement</p>
-                <p className="text-sm break-all font-mono">{getPublicUrl(successLink.token)}</p>
-              </div>
-              <div className="flex gap-2">
-                <CopyButton text={getPublicUrl(successLink.token)} />
-                <Button variant="outline" size="sm" asChild>
-                  <a href={getPublicUrl(successLink.token)} target="_blank" rel="noopener noreferrer" className="gap-1.5">
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    Tester
-                  </a>
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* Delete Confirm */}
       <AlertDialog open={deleteId !== null} onOpenChange={() => setDeleteId(null)}>
