@@ -410,7 +410,6 @@ function FileSlot({
 
           <div className="rounded-xl bg-primary/10 px-3 py-2.5 text-sm text-foreground">
             {guide.tip}
-            <p className="mt-1 text-xs text-muted-foreground">Illustration indicative — ne téléversez que votre document officiel.</p>
           </div>
 
           <DialogFooter>
