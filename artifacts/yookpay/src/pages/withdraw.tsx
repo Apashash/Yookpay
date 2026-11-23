@@ -583,20 +583,6 @@ export default function Withdraw() {
                 )}
               />
 
-              {/* Solde disponible pour la devise du pays */}
-              {selectedCountry && (
-                <div className={`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm border ${
-                  walletBalance > 0
-                    ? "bg-emerald-500/8 border-emerald-500/20 text-emerald-700 dark:text-emerald-400"
-                    : "bg-rose-500/8 border-rose-500/20 text-rose-600 dark:text-rose-400"
-                }`}>
-                  <span className="font-medium">Solde disponible ({selectedCountry.currency})</span>
-                  <span className="font-bold tabular-nums">
-                    {walletBalance.toLocaleString("fr-FR")} {selectedCountry.currency}
-                  </span>
-                </div>
-              )}
-
               {/* Opérateur */}
               {operators.length > 0 && (
                 <FormField
@@ -627,16 +613,6 @@ export default function Withdraw() {
                   <AlertTitle className="text-foreground">Retrait Wave</AlertTitle>
                   <AlertDescription className="text-muted-foreground text-sm mt-1">
                     Après validation, un lien Wave vous sera fourni pour confirmer le retrait depuis votre application Wave.
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {flow === "STANDARD" && operator && (
-                <Alert className="border-muted bg-muted/30">
-                  <Info className="h-4 w-4 text-muted-foreground" />
-                  <AlertTitle className="text-sm">Retrait Mobile Money</AlertTitle>
-                  <AlertDescription className="text-muted-foreground text-sm mt-1">
-                    Les fonds seront envoyés directement sur le numéro {OPERATOR_LABELS[operator] ?? operator} indiqué. En cas d'échec, votre solde sera automatiquement recrédité.
                   </AlertDescription>
                 </Alert>
               )}
