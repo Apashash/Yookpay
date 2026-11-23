@@ -312,7 +312,7 @@ def add_contract_branding(document):
                     "Téléphone : +237 683 677 872",
                 )
 
-    # Update document metadata and add a clear legal-review notice on the cover.
+    # Update document metadata without adding extra cover copy to the source contract.
     document.core_properties.title = "Contrat de service marchand — YookPay by AshTech"
     document.core_properties.subject = "Modèle de contrat marchand ASHTECH SARL / YookPay"
     document.core_properties.author = "ASHTECH SARL — YookPay"
@@ -324,13 +324,6 @@ def add_contract_branding(document):
             run.font.size = Pt(20)
             run.bold = True
             run.font.color.rgb = RGBColor.from_string(INK)
-        disclaimer = title.insert_paragraph_before(
-            "DOCUMENT DE TRAVAIL — Modèle rebrandé à partir du document fourni. "
-            "Ce document ne constitue pas un avis juridique. Faire valider les clauses, "
-            "tarifs et le droit applicable par un conseil juridique avant signature."
-        )
-        add_disclaimer(disclaimer, disclaimer.text)
-
     for paragraph in document.paragraphs:
         text = paragraph.text.strip()
         if text.lower().startswith(("article ", "article:", "annexe ", "annexe:", "prealable")):
@@ -495,12 +488,6 @@ def build_declaration():
     for run in subtitle.runs:
         run.font.size = Pt(9)
         run.font.color.rgb = RGBColor.from_string(MUTED)
-
-    note = document.add_paragraph(
-        "Modèle fourni à titre général, à faire vérifier au regard du droit applicable. "
-        "Il ne constitue pas un avis juridique."
-    )
-    add_disclaimer(note, note.text)
 
     document.add_paragraph(
         "Je soussigné(e), agissant pour le compte du marchand identifié ci-dessous, déclare sur l’honneur :"
