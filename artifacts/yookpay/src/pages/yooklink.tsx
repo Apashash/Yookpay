@@ -238,7 +238,7 @@ export default function YookLink() {
                     <span className="font-semibold text-emerald-400">
                       {link.totalCollected.toLocaleString("fr-FR")}
                     </span>
-                    <span>{link.currency ?? "—"} collectés</span>
+                    <span>{link.currency ? `${link.currency} collectés` : "collectés"}</span>
                   </div>
                 </div>
               </CardContent>
