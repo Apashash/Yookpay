@@ -81723,6 +81723,14 @@ var DIAL_CODES = {
   SN: "221",
   TG: "228"
 };
+var USDT_DEPOSIT_NETWORKS = [
+  { assetCode: "USDT.TRC20", label: "TRC-20 (Tron)" },
+  { assetCode: "USDT.BEP20", label: "BEP-20 (BNB Smart Chain)" },
+  { assetCode: "USDT.ERC20", label: "ERC-20 (Ethereum)" },
+  { assetCode: "USDT.POLYGON", label: "Polygon" },
+  { assetCode: "USDT.SOL", label: "Solana" },
+  { assetCode: "USDT.TON", label: "TON" }
+];
 function normalizePhone(phone, country) {
   const dialDigits = DIAL_CODES[country.toUpperCase()] ?? "";
   const digits = phone.replace(/\D/g, "");
@@ -81833,7 +81841,11 @@ router4.get("/", authMiddleware, async (req, res) => {
   }
 });
 router4.get("/crypto-min-amount", async (_req, res) => {
-  res.json({ minAmount: 1, currency: "USDT", network: "TRC-20" });
+  res.json({
+    minAmount: 1,
+    currency: "USDT",
+    networks: USDT_DEPOSIT_NETWORKS
+  });
 });
 router4.get("/fx-rate", authMiddleware, async (req, res) => {
   const { from, to, amount: amount2 } = req.query;
@@ -82797,7 +82809,11 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
     amountUsdt: external_exports.union([
       external_exports.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/, "Montant USDT invalide"),
       external_exports.number().min(1, "Minimum 1 USDT").max(1e9)
-    ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value)
+    ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
+    networkCode: external_exports.string().refine(
+      (code) => USDT_DEPOSIT_NETWORKS.some((network) => network.assetCode === code),
+      "R\xE9seau USDT indisponible"
+    )
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
@@ -82805,6 +82821,8 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
     return;
   }
   const amountUsdt = Number(parse3.data.amountUsdt);
+  const requestedCoin = parse3.data.networkCode;
+  const selectedNetwork = USDT_DEPOSIT_NETWORKS.find((network) => network.assetCode === requestedCoin);
   if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
     res.status(400).json({ error: "BelowMinimum", message: "Montant minimum de d\xE9p\xF4t : 1 USDT" });
     return;
@@ -82853,13 +82871,14 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
         merchantReference: reference,
         idempotencyKey: reference,
         requestedAmount: amountUsdt.toFixed(2),
+        requestedAssetCode: requestedCoin,
         initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
       }
     });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txUsdtDepInsert[0].insertId)).limit(1);
     try {
       const result = await createIziDirectCharge({
-        requestedCoin: "USDT.TRC20",
+        requestedCoin,
         amount: amountUsdt.toFixed(2),
         customer: { firstName, lastName, email: user.email },
         merchantReference: reference,
@@ -82884,7 +82903,9 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
           idempotencyKey: reference,
           payAddress: result.depositAddress,
           payMemo: result.depositMemo ?? result.memo ?? null,
-          payCurrency: result.assetCode ?? "USDT.TRC20",
+          payCurrency: "USDT",
+          assetCode: result.assetCode ?? requestedCoin,
+          networkCode: requestedCoin,
           payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
           expiresAt: result.expiresAt ?? null,
           initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
@@ -82897,8 +82918,9 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
         payMemo: result.depositMemo ?? result.memo ?? null,
         paymentIntentId: result.id,
         payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
-        payCurrency: result.assetCode ?? "USDT.TRC20",
-        network: "Tron (TRC-20)",
+        payCurrency: "USDT",
+        network: selectedNetwork.label,
+        networkCode: requestedCoin,
         expiresAt: result.expiresAt ?? null,
         paymentLink: result.paymentLink ?? null,
         message: "Envoyez le montant USDT indiqu\xE9 \xE0 l\u2019adresse. La confirmation sera mise \xE0 jour automatiquement."

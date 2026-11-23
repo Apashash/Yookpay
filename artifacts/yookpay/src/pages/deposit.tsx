@@ -145,8 +145,12 @@ export default function Deposit() {
       setCardLoading(false);
     }
   };
-  const [cryptoMinAmount] = useState<number>(1);
+  const [cryptoMinAmount, setCryptoMinAmount] = useState<number>(1);
   const [cryptoAmountUsdt, setCryptoAmountUsdt] = useState("1");
+  const [cryptoNetworkCode, setCryptoNetworkCode] = useState("");
+  const [cryptoNetworks, setCryptoNetworks] = useState<Array<{ assetCode: string; label: string }>>([]);
+  const [cryptoNetworksLoading, setCryptoNetworksLoading] = useState(true);
+  const [cryptoNetworksError, setCryptoNetworksError] = useState(false);
   const [cryptoResult, setCryptoResult] = useState<{
     payAddress: string | null; payMemo?: string | null; paymentIntentId: string; payAmount: string; payCurrency: string; network: string; expiresAt?: string | null; message: string;
     transaction?: { id: number; status: string; netAmount?: string };
@@ -155,6 +159,32 @@ export default function Deposit() {
   const [cryptoPollStatus, setCryptoPollStatus] = useState<"waiting" | "success" | "failed">("waiting");
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    customFetch<{ minAmount: number; networks: Array<{ assetCode: string; label: string }> }>("/api/transactions/crypto-min-amount")
+      .then((response: { minAmount: number; networks: Array<{ assetCode: string; label: string }> }) => {
+        if (!active) return;
+        if (!Array.isArray(response.networks) || response.networks.length === 0) {
+          throw new Error("No USDT networks returned");
+        }
+        setCryptoMinAmount(response.minAmount);
+        setCryptoNetworks(response.networks);
+        setCryptoNetworksError(false);
+        setCryptoNetworkCode((current) =>
+          response.networks.some((network) => network.assetCode === current) ? current : "",
+        );
+      })
+      .catch(() => {
+        if (active) setCryptoNetworksError(true);
+      })
+      .finally(() => {
+        if (active) setCryptoNetworksLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleCopyAddress = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -162,6 +192,10 @@ export default function Deposit() {
   };
 
   const handleCryptoDeposit = async () => {
+    if (!cryptoNetworkCode) {
+      toast({ variant: "destructive", title: "Réseau requis", description: "Sélectionnez le réseau USDT avant de continuer." });
+      return;
+    }
     const amt = Number(cryptoAmountUsdt);
     if (!Number.isFinite(amt) || amt < cryptoMinAmount) {
       toast({ variant: "destructive", title: "Montant invalide", description: `Minimum ${cryptoMinAmount} USDT` });
@@ -175,7 +209,7 @@ export default function Deposit() {
         message: string; transaction?: { id: number; status: string; netAmount?: string };
       }>(
         "/api/transactions/crypto-deposit",
-        { method: "POST", body: JSON.stringify({ amountUsdt: cryptoAmountUsdt }) }
+        { method: "POST", body: JSON.stringify({ amountUsdt: cryptoAmountUsdt, networkCode: cryptoNetworkCode }) }
       );
       setCryptoResult(res);
       toast({ title: "Adresse générée", description: "Envoyez vos USDT à l'adresse ci-dessous." });
@@ -601,6 +635,34 @@ export default function Deposit() {
             {!cryptoResult ? (
               <>
                 <div>
+                  <label className="text-sm font-medium block mb-1.5" htmlFor="crypto-network">Réseau USDT</label>
+                  <Select
+                    value={cryptoNetworkCode}
+                    onValueChange={setCryptoNetworkCode}
+                    disabled={cryptoNetworksLoading || cryptoNetworksError || cryptoNetworks.length === 0}
+                  >
+                    <SelectTrigger id="crypto-network" aria-label="Réseau USDT">
+                      <SelectValue placeholder={cryptoNetworksLoading ? "Chargement des réseaux..." : "Choisir un réseau"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cryptoNetworks.map((network) => (
+                        <SelectItem key={network.assetCode} value={network.assetCode}>
+                          {network.label} — {network.assetCode}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {cryptoNetworksError ? (
+                  <Alert variant="destructive">
+                    <Info className="h-4 w-4" />
+                    <AlertTitle className="text-sm">Réseaux indisponibles</AlertTitle>
+                    <AlertDescription className="text-xs">
+                      Impossible de charger les réseaux USDT. Réessayez avant de générer une adresse.
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+                <div>
                   <label className="text-sm font-medium block mb-1">Montant USDT à déposer</label>
                   <p className="text-xs text-muted-foreground mb-1.5">Minimum : <span className="font-semibold text-amber-600">{cryptoMinAmount} USDT</span></p>
                   <input
@@ -615,12 +677,18 @@ export default function Deposit() {
                 </div>
                 <Alert className="border-border bg-muted/40">
                   <Info className="h-4 w-4 text-primary-ink" />
-                  <AlertTitle className="text-foreground text-sm">Réseau TRC-20 (Tron)</AlertTitle>
+                  <AlertTitle className="text-foreground text-sm">
+                    {cryptoNetworks.find((network) => network.assetCode === cryptoNetworkCode)?.label ?? "Réseau de dépôt"}
+                  </AlertTitle>
                   <AlertDescription className="text-muted-foreground text-xs mt-1">
-                    Envoyez uniquement des USDT sur le réseau <strong>TRC-20 (Tron)</strong>. Les envois sur d'autres réseaux seront perdus.
+                    Envoyez uniquement des USDT sur le réseau sélectionné. Un transfert depuis un autre réseau peut entraîner la perte des fonds.
                   </AlertDescription>
                 </Alert>
-                <Button className="w-full" onClick={handleCryptoDeposit} disabled={cryptoLoading}>
+                <Button
+                  className="w-full"
+                  onClick={handleCryptoDeposit}
+                  disabled={cryptoLoading || cryptoNetworksLoading || cryptoNetworksError || !cryptoNetworkCode}
+                >
                   {cryptoLoading ? "Génération en cours..." : "Générer une adresse de dépôt"}
                 </Button>
               </>
@@ -664,7 +732,9 @@ export default function Deposit() {
               <div className="space-y-4">
                 {/* Adresse */}
                 <div className="rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 p-4">
-                  <p className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold uppercase mb-3">Adresse de dépôt USDT TRC-20</p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold uppercase mb-3">
+                    Adresse de dépôt USDT {cryptoResult.network}
+                  </p>
                   {cryptoResult.payAddress ? (
                     <>
                       <div className="flex flex-col items-center gap-2 mb-4">

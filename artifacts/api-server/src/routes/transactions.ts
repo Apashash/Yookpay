@@ -51,6 +51,15 @@ const DIAL_CODES: Record<string, string> = {
   SN: "221", TG: "228",
 };
 
+const USDT_DEPOSIT_NETWORKS = [
+  { assetCode: "USDT.TRC20", label: "TRC-20 (Tron)" },
+  { assetCode: "USDT.BEP20", label: "BEP-20 (BNB Smart Chain)" },
+  { assetCode: "USDT.ERC20", label: "ERC-20 (Ethereum)" },
+  { assetCode: "USDT.POLYGON", label: "Polygon" },
+  { assetCode: "USDT.SOL", label: "Solana" },
+  { assetCode: "USDT.TON", label: "TON" },
+] as const;
+
 /** Normalize phone for PixPay — expects LOCAL format with leading 0 (e.g. "0595857098") */
 function normalizePhone(phone: string, country: string): string {
   const dialDigits = DIAL_CODES[country.toUpperCase()] ?? "";
@@ -224,7 +233,11 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
 
 // GET /transactions/crypto-min-amount — YookPay's minimum direct-charge amount
 router.get("/crypto-min-amount", async (_req, res) => {
-  res.json({ minAmount: 1, currency: "USDT", network: "TRC-20" });
+  res.json({
+    minAmount: 1,
+    currency: "USDT",
+    networks: USDT_DEPOSIT_NETWORKS,
+  });
 });
 
 // GET /transactions/fx-rate?from=XAF&to=USDT&amount=1000
@@ -1386,6 +1399,10 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
       z.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/, "Montant USDT invalide"),
       z.number().min(1, "Minimum 1 USDT").max(1_000_000_000),
     ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
+    networkCode: z.string().refine(
+      (code) => USDT_DEPOSIT_NETWORKS.some((network) => network.assetCode === code),
+      "Réseau USDT indisponible",
+    ),
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
@@ -1393,6 +1410,8 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
     return;
   }
   const amountUsdt = Number(parse.data.amountUsdt);
+  const requestedCoin = parse.data.networkCode;
+  const selectedNetwork = USDT_DEPOSIT_NETWORKS.find((network) => network.assetCode === requestedCoin)!;
   if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
     res.status(400).json({ error: "BelowMinimum", message: "Montant minimum de dépôt : 1 USDT" });
     return;
@@ -1447,6 +1466,7 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
           merchantReference: reference,
           idempotencyKey: reference,
           requestedAmount: amountUsdt.toFixed(2),
+          requestedAssetCode: requestedCoin,
           initiatedAt: new Date().toISOString(),
         },
       });
@@ -1454,7 +1474,7 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
 
     try {
       const result = await createIziDirectCharge({
-        requestedCoin: "USDT.TRC20",
+        requestedCoin,
         amount: amountUsdt.toFixed(2),
         customer: { firstName, lastName, email: user.email },
         merchantReference: reference,
@@ -1480,7 +1500,9 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
           idempotencyKey: reference,
           payAddress: result.depositAddress,
           payMemo: result.depositMemo ?? result.memo ?? null,
-          payCurrency: result.assetCode ?? "USDT.TRC20",
+          payCurrency: "USDT",
+          assetCode: result.assetCode ?? requestedCoin,
+          networkCode: requestedCoin,
           payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
           expiresAt: result.expiresAt ?? null,
           initiatedAt: new Date().toISOString(),
@@ -1493,8 +1515,9 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
         payMemo: result.depositMemo ?? result.memo ?? null,
         paymentIntentId: result.id,
         payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
-        payCurrency: result.assetCode ?? "USDT.TRC20",
-        network: "Tron (TRC-20)",
+        payCurrency: "USDT",
+        network: selectedNetwork.label,
+        networkCode: requestedCoin,
         expiresAt: result.expiresAt ?? null,
         paymentLink: result.paymentLink ?? null,
         message: "Envoyez le montant USDT indiqué à l’adresse. La confirmation sera mise à jour automatiquement.",
