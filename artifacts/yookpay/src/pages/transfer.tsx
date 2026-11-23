@@ -32,10 +32,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ArrowRight, Info, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 
 // ─── Exchange Step 1 Form (fiat → USDT) ──────────────────────────────────────
 const step1Schema = z.object({
@@ -461,11 +460,6 @@ export default function Transfer() {
                             data-testid="select-exchange-target-wallet"
                           />
                         </FormControl>
-                        {targetWallet && (
-                          <FormDescription>
-                            Le montant sera crédité dans le wallet {targetWallet.country}.{targetWallet.currency}.
-                          </FormDescription>
-                        )}
                         <FormMessage />
                       </FormItem>
                     )}
@@ -491,14 +485,6 @@ export default function Transfer() {
                     <p className="text-[10px] text-muted-foreground">Le montant final peut varier légèrement selon le taux au moment de la confirmation.</p>
                   </div>
                 )}
-
-                <Alert className="border-amber-200 bg-amber-50 dark:bg-amber-900/20">
-                  <Info className="h-4 w-4 text-amber-600" />
-                  <AlertTitle className="text-amber-700 dark:text-amber-300 text-sm">Confirmation admin requise</AlertTitle>
-                  <AlertDescription className="text-amber-600 dark:text-amber-400 text-xs mt-1">
-                    Votre USDT sera verrouillé immédiatement. L'admin créditera votre wallet {toCurrency} sous 24-48h. Aucune autre transaction USDT ne sera possible pendant ce délai.
-                  </AlertDescription>
-                </Alert>
 
                 <div className="flex gap-3">
                   <Button type="button" variant="outline" className="flex-1" onClick={() => setExchangeStep(1)}>
