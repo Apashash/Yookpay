@@ -294,3 +294,31 @@ mtime_ms = 1795418190596
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/af3f4208-8aca-4c81-8211-6338c41f9672/c286129b-2c59-4f53-bd44-6e7d28054f3b"
 storage_version_token = "1795418202791198"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "fxzvskeZKUmlsUy2yI4jA"
+uri = "file://Contrat_service_marchand_YookPay.docx"
+type = "word_document"
+title = "Contrat marchand YookPay — Word"
+description = "Copie placée à la racine du workspace, visible dans le dossier Files."
+logical_id = "09427506-12e7-4b1b-93b9-ccf9b9d1d2eb"
+content_hash = "sha256:2190ea3b4c2b20eba61e8e06077c8f82bda4c3a889f5533459d6f5ee188d42f7"
+size = 5803800
+mtime_ms = 1795418368044
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/09427506-12e7-4b1b-93b9-ccf9b9d1d2eb/dcb7a4ec-b7e8-4b32-a815-5afe7835fd0a"
+storage_version_token = "1795418376438592"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "TyAWW8eL8280AzVtgA73E"
+uri = "file://Declaration_sur_honneur_YookPay.docx"
+type = "word_document"
+title = "Déclaration sur l’honneur YookPay — Word"
+description = "Copie placée à la racine du workspace, visible dans le dossier Files."
+logical_id = "b1991926-2b8e-4b29-ae62-1b632b3419f5"
+content_hash = "sha256:322f6cc1ffb5f897f4216566dfb1fcf76e9aec235e3f05087808b9410936d8f2"
+size = 215120
+mtime_ms = 1795418368060
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/b1991926-2b8e-4b29-ae62-1b632b3419f5/df9beeae-69b1-4a45-ad71-ce060e6649e5"
+storage_version_token = "1795418376947272"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
