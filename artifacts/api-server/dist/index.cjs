@@ -84118,6 +84118,43 @@ router8.post("/identity", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur lors de l'enregistrement" });
   }
 });
+router8.post("/kyb/document", authMiddleware, async (req, res) => {
+  const schema = external_exports.object({
+    docType: external_exports.enum(KYB_DOC_TYPES),
+    name: external_exports.string().min(1).max(255),
+    data: external_exports.string().min(1)
+  });
+  const parse3 = schema.safeParse(req.body);
+  if (!parse3.success) {
+    res.status(400).json({ error: "ValidationError", message: "Document invalide", issues: parse3.error.issues });
+    return;
+  }
+  const { docType, name, data } = parse3.data;
+  const dataUrlMatch = /^data:[^,]*;base64,([A-Za-z0-9+/]*={0,2})$/.exec(data);
+  if (!dataUrlMatch) {
+    res.status(400).json({ error: "ValidationError", message: "Format de fichier invalide" });
+    return;
+  }
+  const base643 = dataUrlMatch[1];
+  const padding = base643.endsWith("==") ? 2 : base643.endsWith("=") ? 1 : 0;
+  const fileSize = Math.floor(base643.length * 3 / 4) - padding;
+  if (fileSize > 50 * 1024 * 1024) {
+    res.status(413).json({ error: "FileTooLarge", message: "La taille maximale est de 50 Mo par document." });
+    return;
+  }
+  try {
+    const existing = await db.select({ id: kycDocumentsTable.id }).from(kycDocumentsTable).where(and(eq(kycDocumentsTable.userId, req.userId), eq(kycDocumentsTable.type, docType))).limit(1);
+    if (existing.length > 0) {
+      await db.update(kycDocumentsTable).set({ fileName: name, fileData: data, status: "PENDING", updatedAt: /* @__PURE__ */ new Date() }).where(eq(kycDocumentsTable.id, existing[0].id));
+    } else {
+      await db.insert(kycDocumentsTable).values({ userId: req.userId, type: docType, fileName: name, fileData: data, status: "PENDING" });
+    }
+    res.json({ success: true, type: docType });
+  } catch (err) {
+    req.log.error({ err, docType }, "KYB document upload error");
+    res.status(500).json({ error: "InternalError", message: "Erreur lors de l\u2019enregistrement du document." });
+  }
+});
 router8.post("/kyb", authMiddleware, async (req, res) => {
   const schema = external_exports.object({
     businessDescription: external_exports.string().min(10).max(4e3),
@@ -84126,13 +84163,7 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
     businessType: external_exports.string().min(1).max(100),
     niuNumber: external_exports.string().min(1).max(100),
     rccmNumber: external_exports.string().max(100).optional().default(""),
-    signatureData: external_exports.string().min(1),
-    statutsFile: external_exports.object({ name: external_exports.string().min(1), data: external_exports.string().min(1) }),
-    rccmFile: external_exports.object({ name: external_exports.string().min(1), data: external_exports.string().min(1) }),
-    niuFile: external_exports.object({ name: external_exports.string().min(1), data: external_exports.string().min(1) }),
-    planLocFile: external_exports.object({ name: external_exports.string().min(1), data: external_exports.string().min(1) }),
-    contractFile: external_exports.object({ name: external_exports.string().min(1), data: external_exports.string().min(1) }),
-    declarationFile: external_exports.object({ name: external_exports.string().min(1), data: external_exports.string().min(1) })
+    signatureData: external_exports.string().min(1)
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
@@ -84146,15 +84177,19 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
     businessType,
     niuNumber,
     rccmNumber,
-    signatureData,
-    statutsFile,
-    rccmFile,
-    niuFile,
-    planLocFile,
-    contractFile,
-    declarationFile
+    signatureData
   } = parse3.data;
   try {
+    const uploadedDocs = await db.select({ type: kycDocumentsTable.type }).from(kycDocumentsTable).where(eq(kycDocumentsTable.userId, req.userId));
+    const uploadedTypes = new Set(uploadedDocs.map((doc) => doc.type));
+    const missingDocs = KYB_DOC_TYPES.filter((docType) => !uploadedTypes.has(docType));
+    if (missingDocs.length > 0) {
+      res.status(400).json({
+        error: "ValidationError",
+        message: "Tous les documents obligatoires doivent \xEAtre t\xE9l\xE9vers\xE9s avant la soumission."
+      });
+      return;
+    }
     await pgQuery(`
       INSERT INTO kyc_profiles (user_id, business_description, business_website, business_category, business_type, niu_number, rccm_number, signature_data, kyb_status, updated_at)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'PENDING', NOW())
@@ -84169,22 +84204,6 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
         kyb_status = 'PENDING',
         updated_at = NOW()
     `, [req.userId, businessDescription, businessWebsite, businessCategory, businessType, niuNumber, rccmNumber, signatureData]);
-    const kybDocs = [
-      ["KYB_STATUTS", statutsFile],
-      ["KYB_RCCM", rccmFile],
-      ["KYB_NIU", niuFile],
-      ["KYB_PLAN_LOC", planLocFile],
-      ["KYB_CONTRACT", contractFile],
-      ["KYB_DECLARATION", declarationFile]
-    ];
-    for (const [docTypeKey, file2] of kybDocs) {
-      const existing = await db.select({ id: kycDocumentsTable.id }).from(kycDocumentsTable).where(and(eq(kycDocumentsTable.userId, req.userId), eq(kycDocumentsTable.type, docTypeKey))).limit(1);
-      if (existing.length > 0) {
-        await db.update(kycDocumentsTable).set({ fileName: file2.name, fileData: file2.data, status: "PENDING", updatedAt: /* @__PURE__ */ new Date() }).where(eq(kycDocumentsTable.id, existing[0].id));
-      } else {
-        await db.insert(kycDocumentsTable).values({ userId: req.userId, type: docTypeKey, fileName: file2.name, fileData: file2.data, status: "PENDING" });
-      }
-    }
     req.log.info({ userId: req.userId }, "KYB submitted");
     res.json({ success: true, message: "Informations d'entreprise enregistr\xE9es" });
   } catch (err) {
@@ -88159,7 +88178,7 @@ app.use(
 );
 app.use((0, import_cors.default)());
 app.use(import_express18.default.json({
-  limit: "50mb",
+  limit: "75mb",
   verify: (req, _res, body) => {
     const request2 = req;
     if (request2.originalUrl?.startsWith("/api/izipay/webhook")) {
@@ -88167,7 +88186,7 @@ app.use(import_express18.default.json({
     }
   }
 }));
-app.use(import_express18.default.urlencoded({ extended: true, limit: "50mb" }));
+app.use(import_express18.default.urlencoded({ extended: true, limit: "75mb" }));
 app.get("/healthz", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });

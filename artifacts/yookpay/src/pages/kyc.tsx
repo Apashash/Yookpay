@@ -323,12 +323,13 @@ function SignaturePad({ onChange }: { onChange: (dataUrl: string | null) => void
 
 // ── File upload slot ─────────────────────────────────────────────────────────
 function FileSlot({
-  label, accept, file, onChange, required, example,
+  label, accept, file, onChange, required, example, maxSizeMB = 10,
 }: {
   label: string; accept: string; example: KycUploadExample;
   file: { name: string; preview?: string } | null;
   onChange: (f: { name: string; data: string } | null) => void;
   required?: boolean;
+  maxSizeMB?: number;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -338,12 +339,12 @@ function FileSlot({
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    if (f.size > 10 * 1024 * 1024) {
+    if (f.size > maxSizeMB * 1024 * 1024) {
       e.target.value = "";
       toast({
         variant: "destructive",
         title: "Fichier trop volumineux",
-        description: "La taille maximale est de 10 Mo par fichier.",
+        description: `La taille maximale est de ${maxSizeMB} Mo par fichier.`,
       });
       return;
     }
@@ -550,11 +551,28 @@ export default function Kyc() {
   });
 
   const kybMutation = useMutation({
-    mutationFn: (values: KybValues) => {
+    mutationFn: async (values: KybValues) => {
       if (!signatureData) throw new Error("Veuillez signer dans le cadre prévu");
+      const documents = [
+        ["KYB_STATUTS", statutsFile],
+        ["KYB_RCCM", rccmFile],
+        ["KYB_NIU", niuFile],
+        ["KYB_PLAN_LOC", planLocFile],
+        ["KYB_CONTRACT", contractFile],
+        ["KYB_DECLARATION", declarationFile],
+      ] as const;
+
+      for (const [docType, file] of documents) {
+        if (!file) throw new Error("Veuillez téléverser tous les documents obligatoires.");
+        await customFetch("/api/kyc/kyb/document", {
+          method: "POST",
+          body: JSON.stringify({ docType, ...file }),
+        });
+      }
+
       return customFetch("/api/kyc/kyb", {
         method: "POST",
-        body: JSON.stringify({ ...values, signatureData, statutsFile, rccmFile, niuFile, planLocFile, contractFile, declarationFile }),
+        body: JSON.stringify({ ...values, signatureData }),
       });
     },
     onSuccess: () => {
@@ -903,10 +921,10 @@ export default function Kyc() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <FileSlot label="Statuts de l'entreprise" accept=".pdf,application/pdf" example="company-statutes" file={statutsFile} onChange={(file) => { setStatutsFile(file); setKybUploadError(null); }} required />
-                <FileSlot label="RCCM (Registre du Commerce)" accept=".pdf,application/pdf" example="company-registration" file={rccmFile} onChange={(file) => { setRccmFile(file); setKybUploadError(null); }} required />
-                <FileSlot label="NIU (Numéro d'Identification Unique)" accept=".pdf,image/*" example="tax-number" file={niuFile} onChange={(file) => { setNiuFile(file); setKybUploadError(null); }} required />
-                <FileSlot label="Plan de localisation" accept=".pdf,image/*" example="location" file={planLocFile} onChange={(file) => { setPlanLocFile(file); setKybUploadError(null); }} required />
+                <FileSlot label="Statuts de l'entreprise" accept=".pdf,application/pdf" example="company-statutes" file={statutsFile} onChange={(file) => { setStatutsFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="RCCM (Registre du Commerce)" accept=".pdf,application/pdf" example="company-registration" file={rccmFile} onChange={(file) => { setRccmFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="NIU (Numéro d'Identification Unique)" accept=".pdf,image/*" example="tax-number" file={niuFile} onChange={(file) => { setNiuFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="Plan de localisation" accept=".pdf,image/*" example="location" file={planLocFile} onChange={(file) => { setPlanLocFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
                 <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
                   <p className="text-sm font-semibold">Contrat YookPay <span className="text-destructive">*</span></p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -927,7 +945,7 @@ export default function Kyc() {
                     </Button>
                   </div>
                 </div>
-                <FileSlot label="Contrat YookPay rempli, signé et cacheté" accept=".pdf,image/*" example="contract" file={contractFile} onChange={(file) => { setContractFile(file); setKybUploadError(null); }} required />
+                <FileSlot label="Contrat YookPay rempli, signé et cacheté" accept=".pdf,image/*" example="contract" file={contractFile} onChange={(file) => { setContractFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
                 <div className="rounded-xl border border-border bg-muted/20 p-3">
                   <p className="text-sm font-semibold">Déclaration sur l’honneur <span className="text-destructive">*</span></p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -948,8 +966,8 @@ export default function Kyc() {
                     </Button>
                   </div>
                 </div>
-                <FileSlot label="Déclaration sur l’honneur remplie, signée et cachetée" accept=".pdf,image/*" example="declaration" file={declarationFile} onChange={(file) => { setDeclarationFile(file); setKybUploadError(null); }} required />
-                <p className="text-xs text-muted-foreground">PDF ou image · Max 10 Mo par fichier</p>
+                <FileSlot label="Déclaration sur l’honneur remplie, signée et cachetée" accept=".pdf,image/*" example="declaration" file={declarationFile} onChange={(file) => { setDeclarationFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <p className="text-xs text-muted-foreground">PDF ou image · Max 50 Mo par document d’entreprise</p>
                 {kybUploadError && (
                   <p role="alert" className="text-sm text-destructive">{kybUploadError}</p>
                 )}

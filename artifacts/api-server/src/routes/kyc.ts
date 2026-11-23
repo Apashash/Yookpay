@@ -118,6 +118,55 @@ router.post("/identity", authMiddleware, async (req: AuthRequest, res) => {
   }
 });
 
+// POST /kyc/kyb/document — upload one company document at a time (up to 50 MiB)
+router.post("/kyb/document", authMiddleware, async (req: AuthRequest, res) => {
+  const schema = z.object({
+    docType: z.enum(KYB_DOC_TYPES),
+    name: z.string().min(1).max(255),
+    data: z.string().min(1),
+  });
+  const parse = schema.safeParse(req.body);
+  if (!parse.success) {
+    res.status(400).json({ error: "ValidationError", message: "Document invalide", issues: parse.error.issues });
+    return;
+  }
+
+  const { docType, name, data } = parse.data;
+  const dataUrlMatch = /^data:[^,]*;base64,([A-Za-z0-9+/]*={0,2})$/.exec(data);
+  if (!dataUrlMatch) {
+    res.status(400).json({ error: "ValidationError", message: "Format de fichier invalide" });
+    return;
+  }
+  const base64 = dataUrlMatch[1];
+  const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
+  const fileSize = Math.floor((base64.length * 3) / 4) - padding;
+  if (fileSize > 50 * 1024 * 1024) {
+    res.status(413).json({ error: "FileTooLarge", message: "La taille maximale est de 50 Mo par document." });
+    return;
+  }
+
+  try {
+    const existing = await db.select({ id: kycDocumentsTable.id })
+      .from(kycDocumentsTable)
+      .where(and(eq(kycDocumentsTable.userId, req.userId!), eq(kycDocumentsTable.type, docType)))
+      .limit(1);
+
+    if (existing.length > 0) {
+      await db.update(kycDocumentsTable)
+        .set({ fileName: name, fileData: data, status: "PENDING", updatedAt: new Date() })
+        .where(eq(kycDocumentsTable.id, existing[0].id));
+    } else {
+      await db.insert(kycDocumentsTable)
+        .values({ userId: req.userId!, type: docType, fileName: name, fileData: data, status: "PENDING" });
+    }
+
+    res.json({ success: true, type: docType });
+  } catch (err) {
+    req.log.error({ err, docType }, "KYB document upload error");
+    res.status(500).json({ error: "InternalError", message: "Erreur lors de l’enregistrement du document." });
+  }
+});
+
 // POST /kyc/kyb — save KYB step 2 (business info + docs + signature)
 router.post("/kyb", authMiddleware, async (req: AuthRequest, res) => {
   const schema = z.object({
@@ -128,12 +177,6 @@ router.post("/kyb", authMiddleware, async (req: AuthRequest, res) => {
     niuNumber:           z.string().min(1).max(100),
     rccmNumber:          z.string().max(100).optional().default(""),
     signatureData:       z.string().min(1),
-    statutsFile:         z.object({ name: z.string().min(1), data: z.string().min(1) }),
-    rccmFile:            z.object({ name: z.string().min(1), data: z.string().min(1) }),
-    niuFile:             z.object({ name: z.string().min(1), data: z.string().min(1) }),
-    planLocFile:         z.object({ name: z.string().min(1), data: z.string().min(1) }),
-    contractFile:        z.object({ name: z.string().min(1), data: z.string().min(1) }),
-    declarationFile:     z.object({ name: z.string().min(1), data: z.string().min(1) }),
   });
 
   const parse = schema.safeParse(req.body);
@@ -143,9 +186,22 @@ router.post("/kyb", authMiddleware, async (req: AuthRequest, res) => {
   }
 
   const { businessDescription, businessWebsite, businessCategory, businessType, niuNumber, rccmNumber,
-    signatureData, statutsFile, rccmFile, niuFile, planLocFile, contractFile, declarationFile } = parse.data;
+    signatureData } = parse.data;
 
   try {
+    const uploadedDocs = await db.select({ type: kycDocumentsTable.type })
+      .from(kycDocumentsTable)
+      .where(eq(kycDocumentsTable.userId, req.userId!));
+    const uploadedTypes = new Set(uploadedDocs.map((doc) => doc.type));
+    const missingDocs = KYB_DOC_TYPES.filter((docType) => !uploadedTypes.has(docType));
+    if (missingDocs.length > 0) {
+      res.status(400).json({
+        error: "ValidationError",
+        message: "Tous les documents obligatoires doivent être téléversés avant la soumission.",
+      });
+      return;
+    }
+
     await pgQuery(`
       INSERT INTO kyc_profiles (user_id, business_description, business_website, business_category, business_type, niu_number, rccm_number, signature_data, kyb_status, updated_at)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'PENDING', NOW())
@@ -160,31 +216,6 @@ router.post("/kyb", authMiddleware, async (req: AuthRequest, res) => {
         kyb_status = 'PENDING',
         updated_at = NOW()
     `, [req.userId, businessDescription, businessWebsite, businessCategory, businessType, niuNumber, rccmNumber, signatureData]);
-
-    const kybDocs: Array<[string, { name: string; data: string }]> = [
-      ["KYB_STATUTS",  statutsFile],
-      ["KYB_RCCM",     rccmFile],
-      ["KYB_NIU",      niuFile],
-      ["KYB_PLAN_LOC", planLocFile],
-      ["KYB_CONTRACT", contractFile],
-      ["KYB_DECLARATION", declarationFile],
-    ];
-
-    for (const [docTypeKey, file] of kybDocs) {
-      const existing = await db.select({ id: kycDocumentsTable.id })
-        .from(kycDocumentsTable)
-        .where(and(eq(kycDocumentsTable.userId, req.userId!), eq(kycDocumentsTable.type, docTypeKey)))
-        .limit(1);
-
-      if (existing.length > 0) {
-        await db.update(kycDocumentsTable)
-          .set({ fileName: file.name, fileData: file.data, status: "PENDING", updatedAt: new Date() })
-          .where(eq(kycDocumentsTable.id, existing[0].id));
-      } else {
-        await db.insert(kycDocumentsTable)
-          .values({ userId: req.userId!, type: docTypeKey, fileName: file.name, fileData: file.data, status: "PENDING" });
-      }
-    }
 
     req.log.info({ userId: req.userId }, "KYB submitted");
     res.json({ success: true, message: "Informations d'entreprise enregistrées" });
