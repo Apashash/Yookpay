@@ -1,8 +1,10 @@
 import { defineConfig } from "drizzle-kit";
 import path from "path";
 
-const connectionString =
+const configuredDatabaseUrl =
   process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
+const connectionString =
+  configuredDatabaseUrl?.startsWith("mysql://") ? configuredDatabaseUrl : undefined;
 
 if (!connectionString) {
   throw new Error("MYSQL_DATABASE_URL must be set.");

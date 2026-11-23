@@ -79100,7 +79100,8 @@ function drizzle(...params) {
 var import_promise = __toESM(require_promise(), 1);
 init_schema2();
 init_schema2();
-var connectionString = process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
+var configuredDatabaseUrl = process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
+var connectionString = configuredDatabaseUrl?.startsWith("mysql://") ? configuredDatabaseUrl : void 0;
 var localSocket = process.env.YOOKPAY_LOCAL_DB_SOCKET;
 if (!connectionString && !localSocket) {
   console.error(
@@ -90365,12 +90366,13 @@ async function startServer() {
   const modeLabel = allowLiveInDevelopment && iziPayMode === "production" ? "production enabled in development" : iziPayMode;
   logger.info(`[ENV CHECK] IZIPAY_API_KEY = ${iziPayMode === "not configured" ? liveKeyBlocked ? "SANDBOX KEY REQUIRED \u2014 production key is blocked here" : "NOT SET \u2717" : `SET \u2713 (${modeLabel})`}`);
   logger.info(`[ENV CHECK] IZIPAY_WEBHOOK_SECRET = ${process.env["IZIPAY_WEBHOOK_SECRET"]?.trim() ? "SET \u2713" : "NOT SET \u2717"}`);
-  const dbUrl = process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
+  const configuredDatabaseUrl2 = process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
+  const dbUrl = configuredDatabaseUrl2?.startsWith("mysql://") ? configuredDatabaseUrl2 : void 0;
   if (process.env.YOOKPAY_LOCAL_DB_SOCKET) {
     logger.info("Using local development MariaDB (Unix socket)");
   } else if (!dbUrl) {
     logger.warn(
-      "MYSQL_DATABASE_URL is not set \u2014 using fallback localhost. Set MYSQL_DATABASE_URL=mysql://USER:PASS@localhost:3306/DB_NAME in your environment variables."
+      "A MySQL connection URL is not configured. Set MYSQL_DATABASE_URL to a reachable MariaDB/MySQL connection URL."
     );
   } else {
     logger.info(`[ENV CHECK] MYSQL_DATABASE_URL host = ${(() => {
