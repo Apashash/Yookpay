@@ -555,11 +555,6 @@ export default function Withdraw() {
                     Destinataire
                   </button>
                 </div>
-                {feeBearer === "RECIPIENT" && (
-                  <p className="text-xs text-muted-foreground mt-1.5">
-                    Le destinataire paie les frais. Votre portefeuille est débité du montant indiqué.
-                  </p>
-                )}
               </div>
 
               {/* Pays */}
