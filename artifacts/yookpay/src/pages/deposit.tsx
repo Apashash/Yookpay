@@ -920,16 +920,6 @@ export default function Deposit() {
                 />
               )}
 
-              {flow === "WAVE" && (
-                <Alert className="border-border bg-muted/40">
-                  <Info className="h-4 w-4 text-primary-ink" />
-                  <AlertTitle className="text-foreground">Paiement Wave</AlertTitle>
-                  <AlertDescription className="text-muted-foreground text-sm mt-1">
-                    Après validation, vous serez redirigé vers un lien de paiement Wave. Assurez-vous que l'application Wave est installée sur votre téléphone.
-                  </AlertDescription>
-                </Alert>
-              )}
-
               {flow === "QMONEY" && (
                 <Alert className="border-muted bg-muted/30">
                   <Info className="h-4 w-4 text-muted-foreground" />
