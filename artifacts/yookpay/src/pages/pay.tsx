@@ -13,6 +13,7 @@ import { formatCurrency } from "@/lib/format";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { CountryPicker } from "@/components/country-picker";
 import { OperatorPicker } from "@/components/operator-picker";
+import { NetworkPicker } from "@/components/network-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -861,20 +862,16 @@ export default function Pay() {
 
                   <div className="space-y-1.5">
                     <Label htmlFor="payment-link-crypto-network">Réseau USDT</Label>
-                    <select
+                    <NetworkPicker
                       id="payment-link-crypto-network"
+                      data-testid="select-payment-link-crypto-network"
+                      aria-label="Réseau USDT du lien"
+                      networks={cryptoNetworks}
                       value={cryptoNetworkCode}
-                      onChange={(event) => setCryptoNetworkCode(event.target.value)}
+                      onChange={setCryptoNetworkCode}
+                      placeholder={cryptoNetworksLoading ? "Chargement des réseaux..." : "Choisir un réseau"}
                       disabled={cryptoNetworksLoading || cryptoNetworksError || cryptoNetworks.length === 0}
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <option value="">
-                        {cryptoNetworksLoading ? "Chargement des réseaux..." : "Choisir un réseau"}
-                      </option>
-                      {cryptoNetworks.map((network) => (
-                        <option key={network.assetCode} value={network.assetCode}>{network.label}</option>
-                      ))}
-                    </select>
+                    />
                   </div>
                   {cryptoNetworksError && (
                     <Alert variant="destructive">

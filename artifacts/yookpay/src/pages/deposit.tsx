@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { CountryPicker } from "@/components/country-picker";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { OperatorPicker } from "@/components/operator-picker";
+import { NetworkPicker } from "@/components/network-picker";
 
 import {
   Card,
@@ -41,13 +42,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ExternalLink, Clock, Info, Copy, Check } from "lucide-react";
@@ -664,22 +658,16 @@ export default function Deposit() {
               <>
                 <div>
                   <label className="text-sm font-medium block mb-1.5" htmlFor="crypto-network">Réseau USDT</label>
-                  <Select
+                  <NetworkPicker
+                    id="crypto-network"
+                    aria-label="Réseau USDT"
+                    data-testid="select-crypto-deposit-network"
+                    networks={cryptoNetworks}
                     value={cryptoNetworkCode}
-                    onValueChange={setCryptoNetworkCode}
+                    onChange={setCryptoNetworkCode}
+                    placeholder={cryptoNetworksLoading ? "Chargement des réseaux..." : "Choisir un réseau"}
                     disabled={cryptoNetworksLoading || cryptoNetworksError || cryptoNetworks.length === 0}
-                  >
-                    <SelectTrigger id="crypto-network" aria-label="Réseau USDT">
-                      <SelectValue placeholder={cryptoNetworksLoading ? "Chargement des réseaux..." : "Choisir un réseau"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {cryptoNetworks.map((network) => (
-                        <SelectItem key={network.assetCode} value={network.assetCode}>
-                          {network.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  />
                 </div>
                 {cryptoNetworksError ? (
                   <Alert variant="destructive">

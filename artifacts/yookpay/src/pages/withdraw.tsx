@@ -10,6 +10,7 @@ import { useLocation } from "wouter";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { COUNTRIES, OPERATOR_LABELS, normalizePhone } from "@/lib/countries";
 import { OperatorPicker } from "@/components/operator-picker";
+import { NetworkPicker } from "@/components/network-picker";
 import { getOperatorFlow } from "@/lib/operator-flow";
 
 import {
@@ -442,19 +443,17 @@ export default function Withdraw() {
           </CardHeader>
           <CardContent className="space-y-5">
             <div>
-              <label className="text-sm font-medium block mb-1.5">Réseau</label>
-              <select
-                value={cryptoNetworkCode}
-                onChange={(event) => setCryptoNetworkCode(event.target.value)}
-                disabled={cryptoNetworksLoading || cryptoNetworksError || cryptoNetworks.length === 0}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              <label className="text-sm font-medium block mb-1.5" htmlFor="crypto-withdraw-network">Réseau</label>
+              <NetworkPicker
+                id="crypto-withdraw-network"
+                data-testid="select-crypto-withdraw-network"
                 aria-label="Réseau USDT du retrait"
-              >
-                <option value="">{cryptoNetworksLoading ? "Chargement des réseaux..." : "Choisir un réseau"}</option>
-                {cryptoNetworks.map((network) => (
-                  <option key={network.assetCode} value={network.assetCode}>{network.label}</option>
-                ))}
-              </select>
+                networks={cryptoNetworks}
+                value={cryptoNetworkCode}
+                onChange={setCryptoNetworkCode}
+                placeholder={cryptoNetworksLoading ? "Chargement des réseaux..." : "Choisir un réseau"}
+                disabled={cryptoNetworksLoading || cryptoNetworksError || cryptoNetworks.length === 0}
+              />
               {cryptoNetworksError && (
                 <p className="mt-1 text-xs text-destructive">Impossible de charger les réseaux. Réessayez avant le retrait.</p>
               )}
