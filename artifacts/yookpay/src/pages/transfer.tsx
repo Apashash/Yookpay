@@ -303,16 +303,14 @@ export default function Transfer() {
                           onChange={field.onChange}
                           placeholder="Sélectionner un portefeuille"
                           searchPlaceholder="Rechercher un pays ou une devise"
+                          showDialCode={false}
+                          showCurrency={false}
+                          showExtraLabel={false}
                           aria-label="Portefeuille source"
                           data-testid="select-exchange-source-wallet"
                           disabled={step1Loading}
                         />
                       </FormControl>
-                      {sourceWallet && (
-                        <FormDescription>
-                          Solde du portefeuille : {formatCurrency(Number(sourceWallet.balance), sourceWallet.currency)}
-                        </FormDescription>
-                      )}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -434,6 +432,9 @@ export default function Transfer() {
                             onChange={field.onChange}
                             placeholder="Sélectionner un portefeuille"
                             searchPlaceholder="Rechercher un pays ou une devise"
+                            showDialCode={false}
+                            showCurrency={false}
+                            showExtraLabel={false}
                             aria-label="Portefeuille de destination"
                             data-testid="select-exchange-target-wallet"
                           />

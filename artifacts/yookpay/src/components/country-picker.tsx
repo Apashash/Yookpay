@@ -16,6 +16,9 @@ type CountryPickerProps = {
   "aria-invalid"?: boolean;
   "data-testid"?: string;
   specialOption?: { value: string; label: string };
+  showDialCode?: boolean;
+  showCurrency?: boolean;
+  showExtraLabel?: boolean;
 };
 
 export function CountryPicker({
@@ -31,6 +34,9 @@ export function CountryPicker({
   "aria-invalid": ariaInvalid,
   "data-testid": testId,
   specialOption,
+  showDialCode = true,
+  showCurrency = true,
+  showExtraLabel = true,
 }: CountryPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -77,7 +83,7 @@ export function CountryPicker({
               <>
                 {selectedCountry.flag && <span className="shrink-0 text-base leading-none">{selectedCountry.flag}</span>}
                 <span className="truncate font-medium">{selectedCountry.name}</span>
-                {selectedCountry.currency && (
+                {showCurrency && selectedCountry.currency && (
                   <span className="shrink-0 text-xs text-muted-foreground">{selectedCountry.currency}</span>
                 )}
               </>
@@ -128,9 +134,9 @@ export function CountryPicker({
             >
               {country.flag && <span className="shrink-0 text-base leading-none">{country.flag}</span>}
               <span className="min-w-0 flex-1 truncate font-medium">{country.name}</span>
-              {country.dialCode && <span className="shrink-0 text-xs text-muted-foreground">{country.dialCode}</span>}
-              {country.currency && <span className="shrink-0 text-xs text-muted-foreground">{country.currency}</span>}
-              {country.extraLabel && <span className="max-w-[38%] shrink-0 truncate text-xs font-medium text-foreground">{country.extraLabel}</span>}
+              {showDialCode && country.dialCode && <span className="shrink-0 text-xs text-muted-foreground">{country.dialCode}</span>}
+              {showCurrency && country.currency && <span className="shrink-0 text-xs text-muted-foreground">{country.currency}</span>}
+              {showExtraLabel && country.extraLabel && <span className="max-w-[38%] shrink-0 truncate text-xs font-medium text-foreground">{country.extraLabel}</span>}
               {country.code === value && <Check className="h-4 w-4 shrink-0 text-primary" />}
             </button>
           ))}
