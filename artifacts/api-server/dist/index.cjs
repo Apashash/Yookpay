@@ -19465,9 +19465,9 @@ var require_ipaddr = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/proxy-addr@2.0.7/node_modules/proxy-addr/index.js
+// ../../node_modules/.pnpm/proxy-addr@2.0.8/node_modules/proxy-addr/index.js
 var require_proxy_addr = __commonJS({
-  "../../node_modules/.pnpm/proxy-addr@2.0.7/node_modules/proxy-addr/index.js"(exports2, module2) {
+  "../../node_modules/.pnpm/proxy-addr@2.0.8/node_modules/proxy-addr/index.js"(exports2, module2) {
     "use strict";
     module2.exports = proxyaddr;
     module2.exports.all = alladdrs;
@@ -19579,6 +19579,9 @@ var require_proxy_addr = __commonJS({
       return function trust(addr) {
         if (!isip(addr)) return false;
         var ip = parseip(addr);
+        if (ip.kind() === "ipv6" && ip.isIPv4MappedAddress()) {
+          ip = ip.toIPv4Address();
+        }
         var ipconv;
         var kind = ip.kind();
         for (var i = 0; i < subnets.length; i++) {
@@ -19591,10 +19594,15 @@ var require_proxy_addr = __commonJS({
             if (subnetkind === "ipv4" && !ip.isIPv4MappedAddress()) {
               continue;
             }
+            if (subnetkind !== "ipv4" && !(subnetrange >= 96 && subnetip.isIPv4MappedAddress())) {
+              continue;
+            }
             if (!ipconv) {
               ipconv = subnetkind === "ipv4" ? ip.toIPv4Address() : ip.toIPv4MappedAddress();
             }
             trusted = ipconv;
+          } else if (kind === "ipv6" && subnetip.isIPv4MappedAddress()) {
+            continue;
           }
           if (trusted.match(subnetip, subnetrange)) {
             return true;
@@ -19611,12 +19619,20 @@ var require_proxy_addr = __commonJS({
       return function trust(addr) {
         if (!isip(addr)) return false;
         var ip = parseip(addr);
+        if (ip.kind() === "ipv6" && ip.isIPv4MappedAddress()) {
+          ip = ip.toIPv4Address();
+        }
         var kind = ip.kind();
         if (kind !== subnetkind) {
           if (subnetisipv4 && !ip.isIPv4MappedAddress()) {
             return false;
           }
+          if (!subnetisipv4 && !(subnetrange >= 96 && subnetip.isIPv4MappedAddress())) {
+            return false;
+          }
           ip = subnetisipv4 ? ip.toIPv4Address() : ip.toIPv4MappedAddress();
+        } else if (kind === "ipv6" && subnetip.isIPv4MappedAddress()) {
+          return false;
         }
         return ip.match(subnetip, subnetrange);
       };
@@ -55807,7 +55823,7 @@ __export(regexes_exports, {
   domain: () => domain,
   duration: () => duration,
   e164: () => e164,
-  email: () => email,
+  email: () => email2,
   emoji: () => emoji,
   extendedDuration: () => extendedDuration,
   guid: () => guid,
@@ -55855,7 +55871,7 @@ function datetime2(args) {
   const timeRegex2 = `${time4}(?:${opts.join("|")})`;
   return new RegExp(`^${dateSource}T(?:${timeRegex2})$`);
 }
-var cuid, cuid2, ulid, xid, ksuid, nanoid, duration, extendedDuration, guid, uuid, uuid4, uuid6, uuid7, email, html5Email, rfc5322Email, unicodeEmail, browserEmail, _emoji, ipv4, ipv6, cidrv4, cidrv6, base64, base64url, hostname, domain, e164, dateSource, date2, string, bigint2, integer, number, boolean2, _null, _undefined, lowercase, uppercase;
+var cuid, cuid2, ulid, xid, ksuid, nanoid, duration, extendedDuration, guid, uuid, uuid4, uuid6, uuid7, email2, html5Email, rfc5322Email, unicodeEmail, browserEmail, _emoji, ipv4, ipv6, cidrv4, cidrv6, base64, base64url, hostname, domain, e164, dateSource, date2, string, bigint2, integer, number, boolean2, _null, _undefined, lowercase, uppercase;
 var init_regexes = __esm({
   "../../node_modules/.pnpm/zod@3.25.76/node_modules/zod/v4/core/regexes.js"() {
     cuid = /^[cC][^\s-]{8,}$/;
@@ -55875,7 +55891,7 @@ var init_regexes = __esm({
     uuid4 = /* @__PURE__ */ uuid(4);
     uuid6 = /* @__PURE__ */ uuid(6);
     uuid7 = /* @__PURE__ */ uuid(7);
-    email = /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
+    email2 = /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
     html5Email = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
     rfc5322Email = /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
     unicodeEmail = /^[^\s@"]{1,64}@[^\s@]{1,255}$/u;
@@ -56881,7 +56897,7 @@ var init_schemas = __esm({
       $ZodStringFormat.init(inst, def);
     });
     $ZodEmail = /* @__PURE__ */ $constructor("$ZodEmail", (inst, def) => {
-      def.pattern ?? (def.pattern = email);
+      def.pattern ?? (def.pattern = email2);
       $ZodStringFormat.init(inst, def);
     });
     $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def) => {
@@ -65345,7 +65361,7 @@ var init_parse2 = __esm({
 function string2(params) {
   return _string(ZodString2, params);
 }
-function email2(params) {
+function email3(params) {
   return _email(ZodEmail, params);
 }
 function guid2(params) {
@@ -66448,7 +66464,7 @@ __export(external_exports2, {
   date: () => date4,
   discriminatedUnion: () => discriminatedUnion,
   e164: () => e1642,
-  email: () => email2,
+  email: () => email3,
   emoji: () => emoji2,
   endsWith: () => _endsWith,
   enum: () => _enum2,
@@ -76710,187 +76726,302 @@ var coerce = {
 var NEVER = INVALID;
 
 // ../../lib/api-zod/src/generated/api.ts
+var DeleteAdminUserParams = objectType({
+  "id": coerce.number().min(1)
+});
+var DeleteAdminUserBody = objectType({
+  "confirmEmail": (void 0)()
+});
+var DeleteAdminUserResponse = objectType({
+  "success": booleanType(),
+  "message": stringType()
+});
+var GetAdminKycSubmissionsQueryParams = objectType({
+  "userId": coerce.number().min(1).optional()
+});
+var GetAdminKycSubmissionsResponse = objectType({
+  "submissions": arrayType(recordType(stringType(), unknownType()))
+});
 var HealthCheckResponse = objectType({
-  status: stringType()
+  "status": stringType()
 });
 var registerBodyPasswordMin = 8;
 var RegisterBody = objectType({
-  email: stringType().email(),
-  password: stringType().min(registerBodyPasswordMin),
-  name: stringType(),
-  phone: stringType().optional()
+  "email": (void 0)(),
+  "password": stringType().min(registerBodyPasswordMin),
+  "name": stringType(),
+  "phone": stringType().optional()
+});
+var RegisterResponse = objectType({
+  "token": stringType(),
+  "user": objectType({
+    "id": numberType(),
+    "email": stringType(),
+    "name": stringType(),
+    "phone": stringType().nullish(),
+    "createdAt": coerce.date()
+  })
 });
 var LoginBody = objectType({
-  email: stringType().email(),
-  password: stringType()
+  "email": (void 0)(),
+  "password": stringType()
 });
 var LoginResponse = objectType({
-  token: stringType(),
-  user: objectType({
-    id: numberType(),
-    email: stringType(),
-    name: stringType(),
-    phone: stringType().nullish(),
-    createdAt: coerce.date()
+  "token": stringType(),
+  "user": objectType({
+    "id": numberType(),
+    "email": stringType(),
+    "name": stringType(),
+    "phone": stringType().nullish(),
+    "createdAt": coerce.date()
   })
 });
 var GetMeResponse = objectType({
-  id: numberType(),
-  email: stringType(),
-  name: stringType(),
-  phone: stringType().nullish(),
-  createdAt: coerce.date()
+  "id": numberType(),
+  "email": stringType(),
+  "name": stringType(),
+  "phone": stringType().nullish(),
+  "createdAt": coerce.date()
 });
 var GetWalletsResponseItem = objectType({
-  id: numberType(),
-  userId: numberType(),
-  currency: enumType(["XAF", "XOF", "CDF", "GMD", "GNF", "USDT"]),
-  balance: numberType(),
-  country: stringType(),
-  updatedAt: coerce.date()
+  "id": numberType(),
+  "userId": numberType(),
+  "currency": enumType(["XAF", "XOF", "CDF", "GMD", "GNF", "USDT"]),
+  "balance": numberType(),
+  "country": stringType(),
+  "updatedAt": coerce.date()
 });
 var GetWalletsResponse = arrayType(GetWalletsResponseItem);
 var GetTransactionsQueryParams = objectType({
-  page: coerce.number().optional(),
-  limit: coerce.number().optional(),
-  status: enumType(["PENDING", "SUCCESS", "FAILED"]).optional(),
-  currency: coerce.string().optional(),
-  country: coerce.string().optional()
+  "page": coerce.number().optional(),
+  "limit": coerce.number().optional(),
+  "status": enumType(["PENDING", "SUCCESS", "FAILED"]).optional(),
+  "currency": coerce.string().optional(),
+  "country": coerce.string().optional()
 });
 var GetTransactionsResponse = objectType({
-  transactions: arrayType(
-    objectType({
-      id: numberType(),
-      userId: numberType(),
-      type: enumType(["DEPOSIT", "WITHDRAWAL", "TRANSFER"]),
-      status: enumType(["PENDING", "SUCCESS", "FAILED"]),
-      amount: numberType(),
-      fee: numberType(),
-      netAmount: numberType(),
-      currency: stringType(),
-      country: stringType().nullish(),
-      operator: stringType().nullish(),
-      phone: stringType().nullish(),
-      reference: stringType(),
-      feeRate: numberType().nullish(),
-      metadata: recordType(stringType(), unknownType()).nullish(),
-      createdAt: coerce.date(),
-      updatedAt: coerce.date()
-    })
-  ),
-  total: numberType(),
-  page: numberType(),
-  limit: numberType(),
-  totalPages: numberType()
+  "transactions": arrayType(objectType({
+    "id": numberType(),
+    "userId": numberType(),
+    "type": enumType(["DEPOSIT", "WITHDRAWAL", "TRANSFER"]),
+    "status": enumType(["PENDING", "SUCCESS", "FAILED"]),
+    "amount": numberType(),
+    "fee": numberType(),
+    "netAmount": numberType(),
+    "currency": stringType(),
+    "country": stringType().nullish(),
+    "operator": stringType().nullish(),
+    "phone": stringType().nullish(),
+    "reference": stringType(),
+    "feeRate": numberType().nullish(),
+    "metadata": recordType(stringType(), unknownType()).nullish(),
+    "createdAt": coerce.date(),
+    "updatedAt": coerce.date()
+  })),
+  "total": numberType(),
+  "page": numberType(),
+  "limit": numberType(),
+  "totalPages": numberType()
 });
 var createDepositBodyAmountMin = 100;
 var CreateDepositBody = objectType({
-  amount: numberType().min(createDepositBodyAmountMin),
-  country: enumType(["CM", "SN", "CD"]),
-  operator: enumType(["MTN", "ORANGE", "MOOV", "WAVE"]),
-  phone: stringType()
+  "amount": numberType().min(createDepositBodyAmountMin),
+  "country": enumType(["CM", "SN", "CD"]),
+  "operator": enumType(["MTN", "ORANGE", "MOOV", "WAVE"]),
+  "phone": stringType()
+});
+var CreateDepositResponse = objectType({
+  "transaction": objectType({
+    "id": numberType(),
+    "userId": numberType(),
+    "type": enumType(["DEPOSIT", "WITHDRAWAL", "TRANSFER"]),
+    "status": enumType(["PENDING", "SUCCESS", "FAILED"]),
+    "amount": numberType(),
+    "fee": numberType(),
+    "netAmount": numberType(),
+    "currency": stringType(),
+    "country": stringType().nullish(),
+    "operator": stringType().nullish(),
+    "phone": stringType().nullish(),
+    "reference": stringType(),
+    "feeRate": numberType().nullish(),
+    "metadata": recordType(stringType(), unknownType()).nullish(),
+    "createdAt": coerce.date(),
+    "updatedAt": coerce.date()
+  }),
+  "feeBreakdown": objectType({
+    "grossAmount": numberType(),
+    "feeRate": numberType(),
+    "feeAmount": numberType(),
+    "netAmount": numberType(),
+    "currency": stringType(),
+    "operator": stringType(),
+    "country": stringType()
+  }),
+  "message": stringType().optional()
 });
 var createWithdrawalBodyAmountMin = 100;
+var createWithdrawalBodyCountryMin = 2;
+var createWithdrawalBodyCountryMax = 2;
+var createWithdrawalBodyBeneficiaryNameMin = 2;
+var createWithdrawalBodyBeneficiaryNameMax = 120;
 var CreateWithdrawalBody = objectType({
-  amount: numberType().min(createWithdrawalBodyAmountMin),
-  currency: enumType(["XAF", "XOF", "CDF"]),
-  phone: stringType(),
-  operator: enumType(["MTN", "ORANGE", "MOOV", "WAVE"])
+  "amount": numberType().min(createWithdrawalBodyAmountMin),
+  "currency": enumType(["XAF", "XOF", "CDF"]),
+  "country": stringType().min(createWithdrawalBodyCountryMin).max(createWithdrawalBodyCountryMax),
+  "phone": stringType(),
+  "operator": enumType(["MTN", "ORANGE", "MOOV", "WAVE"]),
+  "feeBearer": enumType(["SENDER", "RECIPIENT"]).optional(),
+  "beneficiaryName": stringType().min(createWithdrawalBodyBeneficiaryNameMin).max(createWithdrawalBodyBeneficiaryNameMax).optional()
+});
+var CreateWithdrawalResponse = objectType({
+  "transaction": objectType({
+    "id": numberType(),
+    "userId": numberType(),
+    "type": enumType(["DEPOSIT", "WITHDRAWAL", "TRANSFER"]),
+    "status": enumType(["PENDING", "SUCCESS", "FAILED"]),
+    "amount": numberType(),
+    "fee": numberType(),
+    "netAmount": numberType(),
+    "currency": stringType(),
+    "country": stringType().nullish(),
+    "operator": stringType().nullish(),
+    "phone": stringType().nullish(),
+    "reference": stringType(),
+    "feeRate": numberType().nullish(),
+    "metadata": recordType(stringType(), unknownType()).nullish(),
+    "createdAt": coerce.date(),
+    "updatedAt": coerce.date()
+  }),
+  "feeBreakdown": objectType({
+    "grossAmount": numberType(),
+    "feeRate": numberType(),
+    "feeAmount": numberType(),
+    "netAmount": numberType(),
+    "currency": stringType(),
+    "operator": stringType(),
+    "country": stringType()
+  }),
+  "message": stringType().optional()
 });
 var createTransferBodyAmountMin = 100;
 var CreateTransferBody = objectType({
-  amount: numberType().min(createTransferBodyAmountMin),
-  fromCurrency: enumType(["XAF", "XOF", "CDF"]),
-  toCurrency: enumType(["XAF", "XOF", "CDF"])
+  "amount": numberType().min(createTransferBodyAmountMin),
+  "fromCurrency": enumType(["XAF", "XOF", "CDF"]),
+  "toCurrency": enumType(["XAF", "XOF", "CDF"])
+});
+var CreateTransferResponse = objectType({
+  "transaction": objectType({
+    "id": numberType(),
+    "userId": numberType(),
+    "type": enumType(["DEPOSIT", "WITHDRAWAL", "TRANSFER"]),
+    "status": enumType(["PENDING", "SUCCESS", "FAILED"]),
+    "amount": numberType(),
+    "fee": numberType(),
+    "netAmount": numberType(),
+    "currency": stringType(),
+    "country": stringType().nullish(),
+    "operator": stringType().nullish(),
+    "phone": stringType().nullish(),
+    "reference": stringType(),
+    "feeRate": numberType().nullish(),
+    "metadata": recordType(stringType(), unknownType()).nullish(),
+    "createdAt": coerce.date(),
+    "updatedAt": coerce.date()
+  }),
+  "feeBreakdown": objectType({
+    "grossAmount": numberType(),
+    "feeRate": numberType(),
+    "feeAmount": numberType(),
+    "netAmount": numberType(),
+    "currency": stringType(),
+    "operator": stringType(),
+    "country": stringType()
+  }),
+  "message": stringType().optional()
 });
 var GetFeePreviewBody = objectType({
-  amount: numberType(),
-  country: enumType(["CM", "SN", "CD"]),
-  operator: enumType(["MTN", "ORANGE", "MOOV", "WAVE"]),
-  type: enumType(["DEPOSIT", "WITHDRAWAL", "TRANSFER"])
+  "amount": numberType(),
+  "country": enumType(["CM", "SN", "CD"]),
+  "operator": enumType(["MTN", "ORANGE", "MOOV", "WAVE"]),
+  "type": enumType(["DEPOSIT", "WITHDRAWAL", "TRANSFER"])
 });
 var GetFeePreviewResponse = objectType({
-  grossAmount: numberType(),
-  feeRate: numberType(),
-  feeAmount: numberType(),
-  netAmount: numberType(),
-  currency: stringType(),
-  operator: stringType(),
-  country: stringType()
+  "grossAmount": numberType(),
+  "feeRate": numberType(),
+  "feeAmount": numberType(),
+  "netAmount": numberType(),
+  "currency": stringType(),
+  "operator": stringType(),
+  "country": stringType()
 });
 var ProcessWebhookBody = objectType({
-  reference: stringType(),
-  status: enumType(["SUCCESS", "FAILED"]),
-  providerReference: stringType().optional(),
-  metadata: recordType(stringType(), unknownType()).nullish()
+  "reference": stringType(),
+  "status": enumType(["SUCCESS", "FAILED"]),
+  "providerReference": stringType().optional(),
+  "metadata": recordType(stringType(), unknownType()).nullish()
 });
 var ProcessWebhookResponse = objectType({
-  success: booleanType(),
-  message: stringType().optional()
+  "success": booleanType(),
+  "message": stringType().optional()
 });
 var GetDashboardSummaryResponse = objectType({
-  totalDeposited: numberType(),
-  totalWithdrawn: numberType(),
-  totalFeesPaid: numberType(),
-  transactionCount: numberType(),
-  successRate: numberType(),
-  wallets: arrayType(
-    objectType({
-      id: numberType(),
-      userId: numberType(),
-      currency: enumType(["XAF", "XOF", "CDF"]),
-      balance: numberType(),
-      country: stringType(),
-      updatedAt: coerce.date()
-    })
-  ),
-  recentTransactions: arrayType(
-    objectType({
-      id: numberType(),
-      userId: numberType(),
-      type: enumType(["DEPOSIT", "WITHDRAWAL", "TRANSFER"]),
-      status: enumType(["PENDING", "SUCCESS", "FAILED"]),
-      amount: numberType(),
-      fee: numberType(),
-      netAmount: numberType(),
-      currency: stringType(),
-      country: stringType().nullish(),
-      operator: stringType().nullish(),
-      phone: stringType().nullish(),
-      reference: stringType(),
-      feeRate: numberType().nullish(),
-      metadata: recordType(stringType(), unknownType()).nullish(),
-      createdAt: coerce.date(),
-      updatedAt: coerce.date()
-    })
-  )
+  "totalDeposited": numberType(),
+  "totalWithdrawn": numberType(),
+  "totalFeesPaid": numberType(),
+  "transactionCount": numberType(),
+  "successRate": numberType(),
+  "wallets": arrayType(objectType({
+    "id": numberType(),
+    "userId": numberType(),
+    "currency": enumType(["XAF", "XOF", "CDF", "GMD", "GNF", "USDT"]),
+    "balance": numberType(),
+    "country": stringType(),
+    "updatedAt": coerce.date()
+  })),
+  "recentTransactions": arrayType(objectType({
+    "id": numberType(),
+    "userId": numberType(),
+    "type": enumType(["DEPOSIT", "WITHDRAWAL", "TRANSFER"]),
+    "status": enumType(["PENDING", "SUCCESS", "FAILED"]),
+    "amount": numberType(),
+    "fee": numberType(),
+    "netAmount": numberType(),
+    "currency": stringType(),
+    "country": stringType().nullish(),
+    "operator": stringType().nullish(),
+    "phone": stringType().nullish(),
+    "reference": stringType(),
+    "feeRate": numberType().nullish(),
+    "metadata": recordType(stringType(), unknownType()).nullish(),
+    "createdAt": coerce.date(),
+    "updatedAt": coerce.date()
+  }))
 });
 var GetRecentActivityResponseItem = objectType({
-  id: numberType(),
-  userId: numberType(),
-  type: enumType(["DEPOSIT", "WITHDRAWAL", "TRANSFER"]),
-  status: enumType(["PENDING", "SUCCESS", "FAILED"]),
-  amount: numberType(),
-  fee: numberType(),
-  netAmount: numberType(),
-  currency: stringType(),
-  country: stringType().nullish(),
-  operator: stringType().nullish(),
-  phone: stringType().nullish(),
-  reference: stringType(),
-  feeRate: numberType().nullish(),
-  metadata: recordType(stringType(), unknownType()).nullish(),
-  createdAt: coerce.date(),
-  updatedAt: coerce.date()
+  "id": numberType(),
+  "userId": numberType(),
+  "type": enumType(["DEPOSIT", "WITHDRAWAL", "TRANSFER"]),
+  "status": enumType(["PENDING", "SUCCESS", "FAILED"]),
+  "amount": numberType(),
+  "fee": numberType(),
+  "netAmount": numberType(),
+  "currency": stringType(),
+  "country": stringType().nullish(),
+  "operator": stringType().nullish(),
+  "phone": stringType().nullish(),
+  "reference": stringType(),
+  "feeRate": numberType().nullish(),
+  "metadata": recordType(stringType(), unknownType()).nullish(),
+  "createdAt": coerce.date(),
+  "updatedAt": coerce.date()
 });
-var GetRecentActivityResponse = arrayType(
-  GetRecentActivityResponseItem
-);
+var GetRecentActivityResponse = arrayType(GetRecentActivityResponseItem);
 var GetVolumeChartResponseItem = objectType({
-  date: stringType(),
-  deposits: numberType(),
-  withdrawals: numberType(),
-  transfers: numberType()
+  "date": stringType(),
+  "deposits": numberType(),
+  "withdrawals": numberType(),
+  "transfers": numberType()
 });
 var GetVolumeChartResponse = arrayType(GetVolumeChartResponseItem);
 
@@ -80009,15 +80140,15 @@ router2.post("/register", authRateLimit, async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: detail });
     return;
   }
-  const { email: email3, password, name, phone, country } = parse3.data;
+  const { email: email4, password, name, phone, country } = parse3.data;
   try {
-    const existing = await db.select().from(usersTable).where(eq(usersTable.email, email3)).limit(1);
+    const existing = await db.select().from(usersTable).where(eq(usersTable.email, email4)).limit(1);
     if (existing.length > 0) {
       res.status(400).json({ error: "Conflict", message: "Email already registered" });
       return;
     }
     const passwordHash = await bcryptjs_default.hash(password, 10);
-    const userInsert = await db.insert(usersTable).values({ email: email3, passwordHash, name, phone, country });
+    const userInsert = await db.insert(usersTable).values({ email: email4, passwordHash, name, phone, country });
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userInsert[0].insertId)).limit(1);
     await db.insert(walletsTable).values([
       { userId: user.id, currency: "XAF", balance: "0", country: "CM" },
@@ -80060,21 +80191,21 @@ router2.post("/login", authRateLimit, async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: "Invalid credentials format" });
     return;
   }
-  const { email: email3, password } = parse3.data;
+  const { email: email4, password } = parse3.data;
   try {
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email3)).limit(1);
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email4)).limit(1);
     if (!user) {
       res.status(401).json({ error: "Unauthorized", message: "Invalid email or password" });
       return;
     }
     const valid = await bcryptjs_default.compare(password, user.passwordHash);
     if (!valid) {
-      req.log.warn({ email: email3 }, "Failed login attempt");
+      req.log.warn({ email: email4 }, "Failed login attempt");
       res.status(401).json({ error: "Unauthorized", message: "Invalid email or password" });
       return;
     }
     if (user.status === "BANNED") {
-      req.log.warn({ email: email3, userId: user.id }, "Banned user attempted login");
+      req.log.warn({ email: email4, userId: user.id }, "Banned user attempted login");
       res.status(403).json({ error: "Banned", message: "Votre compte a \xE9t\xE9 suspendu. Contactez le support." });
       return;
     }
@@ -87907,7 +88038,7 @@ router13.post("/public/:token/pay", async (req, res) => {
     return;
   }
   const { token } = req.params;
-  const { amount: amount2, country, operator, phone, customerName, email: email3, feeBearer, omOtp } = parse3.data;
+  const { amount: amount2, country, operator, phone, customerName, email: email4, feeBearer, omOtp } = parse3.data;
   const linkRes = await pgQuery(
     "SELECT id, user_id, title, price_type, price_amount, currency, countries, is_active FROM payment_links WHERE token = $1",
     [token]
@@ -87993,7 +88124,7 @@ router13.post("/public/:token/pay", async (req, res) => {
           paymentLinkToken: token,
           paymentLinkTitle: link.title,
           customerName,
-          customerEmail: email3
+          customerEmail: email4
         })
       ]
     );
@@ -88010,7 +88141,7 @@ router13.post("/public/:token/pay", async (req, res) => {
         const result = await createAccountPePaymentRequest({
           country_code: country,
           name: customerName,
-          email: email3,
+          email: email4,
           mobile: normalizeAccountPeMobile(phone, country, accountPeMethod),
           transaction_id: reference,
           amount: providerAmount,
@@ -88199,7 +88330,7 @@ router13.post("/public/:token/pay-card", async (req, res) => {
     return;
   }
   const { token } = req.params;
-  const { amount: amount2, country, customerName, email: email3, phone } = parse3.data;
+  const { amount: amount2, country, customerName, email: email4, phone } = parse3.data;
   const linkRes = await pgQuery(
     "SELECT id, user_id, title, price_type, price_amount, currency, countries, is_active FROM payment_links WHERE token = $1",
     [token]
@@ -88280,7 +88411,7 @@ router13.post("/public/:token/pay-card", async (req, res) => {
         merchantReference: reference,
         description: (link.title ?? "Paiement YookPay").slice(0, 50),
         customerName: customerName ?? "Client",
-        email: email3,
+        email: email4,
         phoneNumber: phone,
         langKey: "fr",
         returnUrl,
@@ -88513,7 +88644,7 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
   }
   const { token } = req.params;
   const amountUsdt = Number(parse3.data.amountUsdt);
-  const { customerName, email: email3 } = parse3.data;
+  const { customerName, email: email4 } = parse3.data;
   const requestedCoin = parse3.data.networkCode;
   const selectedNetwork = USDT_NETWORKS.find((network) => network.assetCode === requestedCoin);
   if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
@@ -88554,7 +88685,7 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
           paymentLinkId: link.id,
           paymentLinkToken: token,
           customerName,
-          customerEmail: email3,
+          customerEmail: email4,
           merchantReference: reference,
           idempotencyKey: reference,
           requestedAssetCode: requestedCoin,
@@ -88572,7 +88703,7 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
         customer: {
           firstName: nameParts[0],
           lastName: nameParts.slice(1).join(" ") || nameParts[0],
-          email: email3
+          email: email4
         },
         merchantReference: reference,
         metadata: { paymentLinkId: link.id, paymentLinkToken: token, transactionId: txId }
@@ -88887,7 +89018,7 @@ router16.post("/v1/payin", async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message });
     return;
   }
-  const { country, operator, phone, amount: amount2, omOtp, notificationUrl, metadata, name, email: email3 } = parse3.data;
+  const { country, operator, phone, amount: amount2, omOtp, notificationUrl, metadata, name, email: email4 } = parse3.data;
   const currency = CURRENCY_MAP[country];
   if (!currency) {
     res.status(400).json({ error: "ValidationError", message: `Pays non support\xE9 : ${country}` });
@@ -88966,7 +89097,7 @@ router16.post("/v1/payin", async (req, res) => {
         const result = await createAccountPePaymentRequest({
           country_code: country,
           name,
-          email: email3,
+          email: email4,
           mobile: normalizeAccountPeMobile(phone, country, method),
           transaction_id: reference,
           amount: amount2,
@@ -89815,13 +89946,13 @@ async function runStartupMigrations() {
     for (const pair of usdtPairs) {
       await conn.execute(`INSERT IGNORE INTO usdt_rates (pair, rate) VALUES (?, 0)`, [pair]);
     }
-    for (const email3 of ADMIN_EMAILS) {
+    for (const email4 of ADMIN_EMAILS) {
       const [result] = await conn.execute(
         "UPDATE users SET role = 'ADMIN' WHERE LOWER(email) = LOWER(?) AND role != 'ADMIN'",
-        [email3]
+        [email4]
       );
       if (result.affectedRows && result.affectedRows > 0) {
-        logger2.info({ email: email3 }, "Admin role assigned via startup migration");
+        logger2.info({ email: email4 }, "Admin role assigned via startup migration");
       }
     }
     await conn.execute(`
