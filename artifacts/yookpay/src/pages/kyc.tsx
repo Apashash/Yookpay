@@ -25,7 +25,11 @@ import {
 } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import {
-  CheckCircle2, Clock, AlertCircle, Upload, Trash2, User, Building2,
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
+import { KYC_UPLOAD_GUIDES, KycUploadIllustration, type KycUploadExample } from "@/components/kyc-upload-example";
+import {
+  Camera, CheckCircle2, Clock, AlertCircle, Upload, Trash2, User, Building2,
   ShieldCheck, ChevronRight, ChevronLeft, PenLine, RotateCcw, FileText,
   ChevronsUpDown, Check,
 } from "lucide-react";
@@ -319,58 +323,108 @@ function SignaturePad({ onChange }: { onChange: (dataUrl: string | null) => void
 
 // ── File upload slot ─────────────────────────────────────────────────────────
 function FileSlot({
-  label, accept, file, onChange, required,
+  label, accept, file, onChange, required, example,
 }: {
-  label: string; accept: string;
+  label: string; accept: string; example: KycUploadExample;
   file: { name: string; preview?: string } | null;
   onChange: (f: { name: string; data: string } | null) => void;
   required?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const { toast } = useToast();
+  const guide = KYC_UPLOAD_GUIDES[example];
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
     if (f.size > 10 * 1024 * 1024) {
-      alert("Fichier trop volumineux (max 10 Mo)");
+      e.target.value = "";
+      toast({
+        variant: "destructive",
+        title: "Fichier trop volumineux",
+        description: "La taille maximale est de 10 Mo par fichier.",
+      });
       return;
     }
     const data = await toBase64(f);
     onChange({ name: f.name, data });
+    setGuideOpen(false);
     e.target.value = "";
   };
 
   return (
-    <div
-      className={`border-2 rounded-lg p-3 cursor-pointer hover:border-primary/60 transition-colors ${file ? "border-green-400 dark:border-green-700 bg-green-50/30 dark:bg-green-950/10" : "border-dashed border-muted-foreground/30"}`}
-      onClick={() => inputRef.current?.click()}
-    >
+    <>
       <input ref={inputRef} type="file" accept={accept} className="hidden" onChange={handleFile} />
-      <div className="flex items-center gap-3">
-        <div className={`h-9 w-9 rounded-full flex items-center justify-center flex-shrink-0 ${file ? "bg-green-100 dark:bg-green-900/30" : "bg-muted"}`}>
-          {file ? <CheckCircle2 className="h-5 w-5 text-green-600" /> : <Upload className="h-5 w-5 text-muted-foreground" />}
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={`${label} : voir l’exemple et choisir un fichier`}
+        data-testid={`upload-${example}`}
+        className={`border-2 rounded-lg p-3 cursor-pointer hover:border-primary/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${file ? "border-green-400 dark:border-green-700 bg-green-50/30 dark:bg-green-950/10" : "border-dashed border-muted-foreground/30"}`}
+        onClick={() => setGuideOpen(true)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setGuideOpen(true);
+          }
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <div className={`h-9 w-9 rounded-full flex items-center justify-center flex-shrink-0 ${file ? "bg-green-100 dark:bg-green-900/30" : "bg-muted"}`}>
+            {file ? <CheckCircle2 className="h-5 w-5 text-green-600" /> : <Upload className="h-5 w-5 text-muted-foreground" />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium truncate">
+              {label}{required && <span className="text-destructive ml-0.5">*</span>}
+            </p>
+            {file
+              ? <p className="text-xs text-green-600 truncate">{file.name}</p>
+              : <p className="text-xs text-muted-foreground">Cliquer pour voir l’exemple</p>}
+          </div>
+          {file && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 shrink-0 text-destructive hover:bg-destructive/10"
+              aria-label={`Supprimer ${label}`}
+              onClick={(e) => { e.stopPropagation(); onChange(null); }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          )}
         </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium truncate">
-            {label}{required && <span className="text-destructive ml-0.5">*</span>}
-          </p>
-          {file
-            ? <p className="text-xs text-green-600 truncate">{file.name}</p>
-            : <p className="text-xs text-muted-foreground">Cliquer pour sélectionner</p>}
-        </div>
-        {file && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 shrink-0 text-destructive hover:bg-destructive/10"
-            onClick={(e) => { e.stopPropagation(); onChange(null); }}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        )}
       </div>
-    </div>
+
+      <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{guide.title}</DialogTitle>
+            <DialogDescription>{guide.description}</DialogDescription>
+          </DialogHeader>
+
+          <div className="overflow-hidden rounded-2xl border border-border bg-muted/30 p-2">
+            <KycUploadIllustration variant={example} />
+          </div>
+
+          <div className="rounded-xl bg-primary/10 px-3 py-2.5 text-sm text-foreground">
+            {guide.tip}
+            <p className="mt-1 text-xs text-muted-foreground">Illustration indicative — ne téléversez que votre document officiel.</p>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setGuideOpen(false)}>
+              Annuler
+            </Button>
+            <Button type="button" className="gap-2" onClick={() => inputRef.current?.click()}>
+              <Upload className="h-4 w-4" />
+              Choisir un fichier
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -671,6 +725,7 @@ export default function Kyc() {
                 <FileSlot
                   label="Recto de la pièce d'identité"
                   accept="image/*,.pdf"
+                  example="identity-front"
                   file={frontFile}
                   onChange={setFrontFile}
                   required
@@ -678,6 +733,7 @@ export default function Kyc() {
                 <FileSlot
                   label="Verso de la pièce d'identité"
                   accept="image/*,.pdf"
+                  example="identity-back"
                   file={backFile}
                   onChange={setBackFile}
                   required
@@ -685,13 +741,15 @@ export default function Kyc() {
                 <FileSlot
                   label="Selfie avec la pièce d'identité"
                   accept="image/*"
+                  example="selfie"
                   file={selfieFile}
                   onChange={setSelfieFile}
                   required
                 />
                 <p className="text-xs text-muted-foreground">Formats acceptés : JPG, PNG, PDF · Max 10 Mo par fichier</p>
-                <p className="text-xs text-muted-foreground bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded p-2">
-                  📸 Le selfie doit vous montrer tenant votre pièce d'identité ouverte, lisible, face caméra.
+                <p className="flex items-start gap-2 text-xs text-muted-foreground bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded p-2">
+                  <Camera className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  <span>Le selfie doit vous montrer tenant votre pièce d'identité ouverte, lisible, face caméra.</span>
                 </p>
               </CardContent>
             </Card>
@@ -823,10 +881,10 @@ export default function Kyc() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <FileSlot label="Statuts de l'entreprise" accept=".pdf,application/pdf" file={statutsFile} onChange={setStatutsFile} required />
-                <FileSlot label="RCCM (Registre du Commerce)" accept=".pdf,application/pdf" file={rccmFile} onChange={setRccmFile} required />
-                <FileSlot label="NIU (Numéro d'Identification Unique)" accept=".pdf,image/*" file={niuFile} onChange={setNiuFile} required />
-                <FileSlot label="Plan de localisation" accept=".pdf,image/*" file={planLocFile} onChange={setPlanLocFile} />
+                <FileSlot label="Statuts de l'entreprise" accept=".pdf,application/pdf" example="company-statutes" file={statutsFile} onChange={setStatutsFile} required />
+                <FileSlot label="RCCM (Registre du Commerce)" accept=".pdf,application/pdf" example="company-registration" file={rccmFile} onChange={setRccmFile} required />
+                <FileSlot label="NIU (Numéro d'Identification Unique)" accept=".pdf,image/*" example="tax-number" file={niuFile} onChange={setNiuFile} required />
+                <FileSlot label="Plan de localisation" accept=".pdf,image/*" example="location" file={planLocFile} onChange={setPlanLocFile} />
                 <p className="text-xs text-muted-foreground">PDF ou image · Max 10 Mo par fichier</p>
               </CardContent>
             </Card>
