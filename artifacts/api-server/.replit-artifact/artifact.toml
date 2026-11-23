@@ -18,7 +18,7 @@ NODE_ENV = "development"
 
 [services.production]
 build = ["pnpm", "--filter", "@workspace/api-server", "run", "build"]
-run = ["node", "--enable-source-maps", "artifacts/api-server/dist/index.mjs"]
+run = ["node", "--enable-source-maps", "artifacts/api-server/dist/index.cjs"]
 
 [services.production.env]
 PORT = "8080"
