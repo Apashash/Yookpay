@@ -38,7 +38,10 @@ app.use(express.json({
   limit: "75mb",
   verify: (req, _res, body) => {
     const request = req as express.Request & { rawBody?: Buffer };
-    if (request.originalUrl?.startsWith("/api/izipay/webhook")) {
+    if (
+      request.originalUrl?.startsWith("/api/izipay/webhook") ||
+      request.originalUrl?.startsWith("/api/ipn/accountpe")
+    ) {
       request.rawBody = body;
     }
   },

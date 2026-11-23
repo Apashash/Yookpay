@@ -31,10 +31,11 @@ import {
 } from "../lib/pawapay";
 import { getGlobalOperatorFeeBreakdown, isGlobalOperatorEnabled } from "../lib/globalOperatorFees";
 import { reserveWithdrawal, settleProviderTransaction } from "../lib/walletSettlement";
+import { AccountPeError, createAccountPePaymentRequest, getAccountPeMethod, normalizeAccountPeMobile } from "../lib/accountpe";
 
 const router = Router();
 
-type PaymentProvider = "PIXPAY" | "MAVIANCE" | "PAWAPAY";
+type PaymentProvider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE";
 
 async function getConfiguredProvider(
   country: string,
@@ -47,6 +48,7 @@ async function getConfiguredProvider(
       [country.toUpperCase(), operator.toUpperCase(), type],
     );
     const provider = result.rows[0]?.provider.toUpperCase();
+    if (provider === "ACCOUNTPE" && type === "DEPOSIT") return provider;
     if (provider === "PIXPAY" || provider === "MAVIANCE" || provider === "PAWAPAY") return provider;
   } catch {
     // Preserve the environment fallback for deployments with an unavailable route table.
@@ -62,6 +64,10 @@ async function getProviderService(
   currency: string,
   type: "DEPOSIT" | "WITHDRAWAL",
 ): Promise<string | number | null> {
+  if (provider === "ACCOUNTPE") {
+    const method = await getAccountPeMethod(country, operator).catch(() => null);
+    return method?.payment_method ?? null;
+  }
   if (provider === "PAWAPAY") {
     const result = await pgQuery<{ provider_code: string }>(
       "SELECT provider_code FROM pawapay_services WHERE country = $1 AND operator = $2 AND currency = $3 AND type = $4 AND active = 1 LIMIT 1",
@@ -153,6 +159,8 @@ const payinSchema = z.object({
   country:         z.string().length(2).toUpperCase(),
   operator:        z.string().min(2).max(20).toUpperCase(),
   phone:           z.string().min(6).max(20),
+  name:            z.string().trim().min(1).max(100).optional(),
+  email:           z.string().email().optional(),
   amount:          z.number().int().positive(),
   omOtp:           z.string().optional(),
   notificationUrl: z.string().url().optional(),
@@ -179,7 +187,7 @@ router.post("/v1/payin", async (req, res) => {
     return;
   }
 
-  const { country, operator, phone, amount, omOtp, notificationUrl, metadata } = parse.data;
+  const { country, operator, phone, amount, omOtp, notificationUrl, metadata, name, email } = parse.data;
   const currency = CURRENCY_MAP[country as Country];
   if (!currency) {
     res.status(400).json({ error: "ValidationError", message: `Pays non supporté : ${country}` });
@@ -187,14 +195,6 @@ router.post("/v1/payin", async (req, res) => {
   }
 
   const flow = getOperatorFlow(operator);
-
-  if (flow === "OTP" && !omOtp) {
-    res.status(400).json({
-      error: "OtpRequired",
-      message: "Un code OTP Orange Money est requis. Le client doit composer #144*82# pour l'obtenir, puis vous le transmettre.",
-    });
-    return;
-  }
 
   try {
     if (!await isGlobalOperatorEnabled(country, operator)) {
@@ -204,9 +204,20 @@ router.post("/v1/payin", async (req, res) => {
     const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
     const fee = calculateFeeWithRate(amount, country as Country, operator as Operator, "DEPOSIT", feeConfig?.total);
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT");
+    if (flow === "OTP" && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
+      res.status(400).json({
+        error: "OtpRequired",
+        message: "Un code OTP Orange Money est requis. Le client doit composer #144*82# pour l'obtenir, puis vous le transmettre.",
+      });
+      return;
+    }
     const serviceId = await getProviderService(provider, country, operator, currency, "DEPOSIT");
     if (serviceId === null) {
       res.status(503).json({ error: "ServiceNotAvailable", message: `Aucun service ${provider} actif pour ${operator} (${country}).` });
+      return;
+    }
+    if (provider === "ACCOUNTPE" && !name) {
+      res.status(400).json({ error: "CustomerNameRequired", message: "Le champ name est requis avec AccountPe." });
       return;
     }
     const reference = generateReference();
@@ -251,6 +262,60 @@ router.post("/v1/payin", async (req, res) => {
       transactionId: tx!.id,
       provider,
     };
+
+    if (provider === "ACCOUNTPE") {
+      try {
+        const method = await getAccountPeMethod(country, operator);
+        if (!method || !name) {
+          throw new AccountPeError("AccountPe ne prend pas en charge cet opérateur ou le nom du payeur est manquant.", 400, "INVALID_ACCOUNTPE_METHOD");
+        }
+        const result = await createAccountPePaymentRequest({
+          country_code: country,
+          name,
+          email,
+          mobile: normalizeAccountPeMobile(phone, country, method),
+          transaction_id: reference,
+          amount,
+          payment_method: method.payment_method,
+          description: `Paiement YookPay ${reference}`,
+          om_otp: omOtp,
+        });
+        const providerReference = result.data?.id ?? result.data?.swychr_reference;
+        await db.update(transactionsTable).set({
+          providerReference: providerReference == null ? null : String(providerReference),
+          metadata: {
+            ...transactionMetadata,
+            accountPeTransactionId: result.data?.transaction_id ?? reference,
+            accountPeStatus: result.data?.status ?? 0,
+            accountPeCheckoutUrl: result.payment_link ?? null,
+          },
+          updatedAt: new Date(),
+        }).where(eq(transactionsTable.id, tx!.id));
+        res.status(201).json({
+          ...resp,
+          providerReference: providerReference == null ? undefined : String(providerReference),
+          pending: true,
+          paymentLink: result.payment_link,
+          message: result.message ?? "Confirmez le paiement sur votre téléphone.",
+        });
+        return;
+      } catch (error) {
+        const message = error instanceof AccountPeError
+          ? error.message
+          : "La demande de paiement AccountPe n’a pas pu être créée.";
+        await db.update(transactionsTable).set({
+          status: "FAILED",
+          metadata: { ...transactionMetadata, accountPeError: message },
+          updatedAt: new Date(),
+        }).where(eq(transactionsTable.id, tx!.id));
+        logger.error({ error, reference, transactionId: tx!.id }, "AccountPe merchant payin failed");
+        res.status(error instanceof AccountPeError && error.status === 503 ? 503 : 502).json({
+          error: "ProviderError",
+          message,
+        });
+        return;
+      }
+    }
 
     if (provider === "MAVIANCE") {
       let result: Awaited<ReturnType<typeof mavInitDeposit>>;

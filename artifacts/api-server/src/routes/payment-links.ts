@@ -37,6 +37,12 @@ import { getDefaultMargin } from "../lib/marginCache";
 import { getGlobalOperatorFeeBreakdown, isGlobalOperatorEnabled } from "../lib/globalOperatorFees";
 import { initiateDeposit as pawaDeposit, normalizePawaPayPhone, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
 import { settleProviderTransaction } from "../lib/walletSettlement";
+import {
+  AccountPeError,
+  createAccountPePaymentRequest,
+  getAccountPeMethod,
+  normalizeAccountPeMobile,
+} from "../lib/accountpe";
 
 const router = Router();
 
@@ -107,7 +113,7 @@ async function getProviderForRoute(
   country: string,
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
-): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY"> {
+): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE"> {
   try {
     const r = await pgQuery<{ provider: string }>(
       `SELECT provider FROM payment_provider_config
@@ -115,6 +121,7 @@ async function getProviderForRoute(
       [country.toUpperCase(), operator.toUpperCase(), type],
     );
     const provider = r.rows[0]?.provider?.toUpperCase();
+    if (provider === "ACCOUNTPE" && type === "DEPOSIT") return "ACCOUNTPE";
     if (provider === "MAVIANCE" || provider === "PAWAPAY" || provider === "PIXPAY") return provider;
   } catch {
     // Use the environment fallback when the route table is unavailable.
@@ -433,13 +440,18 @@ router.post("/public/:token/pay", async (req, res) => {
   }
 
   const flow = getOperatorFlow(operator);
-  if (flow === "OTP" && !omOtp) {
+
+  const provider = await getProviderForRoute(country, operator, "DEPOSIT");
+  if (flow === "OTP" && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
     res.status(400).json({ error: "OtpRequired", message: "Un code OTP Orange Money est requis. Composez #144*82# pour l'obtenir." });
     return;
   }
-
-  const provider = await getProviderForRoute(country, operator, "DEPOSIT");
-  const serviceId = provider === "PAWAPAY"
+  const accountPeMethod = provider === "ACCOUNTPE"
+    ? await getAccountPeMethod(country, operator).catch(() => null)
+    : null;
+  const serviceId = provider === "ACCOUNTPE"
+    ? accountPeMethod?.payment_method ?? null
+    : provider === "PAWAPAY"
     ? await getPawaPayProviderCode(operator, currency, "DEPOSIT", country)
     : provider === "MAVIANCE"
     ? await getMavianceServiceId(operator, currency, "DEPOSIT", country)
@@ -492,6 +504,69 @@ router.post("/public/:token/pay", async (req, res) => {
       [txIns.insertId]
     );
     const tx = txSel.rows[0];
+
+    if (provider === "ACCOUNTPE") {
+      try {
+        if (!accountPeMethod) {
+          throw new AccountPeError("AccountPe ne propose pas cet opérateur dans ce pays.", 503, "SERVICE_NOT_AVAILABLE");
+        }
+        const result = await createAccountPePaymentRequest({
+          country_code: country,
+          name: customerName,
+          email,
+          mobile: normalizeAccountPeMobile(phone, country, accountPeMethod),
+          transaction_id: reference,
+          amount: providerAmount,
+          payment_method: accountPeMethod.payment_method,
+          description: link.title || `Paiement YookPay ${reference}`,
+          om_otp: omOtp,
+        });
+        const accountPeReference = result.data?.id ?? result.data?.swychr_reference;
+        await pgQuery(
+          `UPDATE transactions
+           SET provider_reference=$1,
+               metadata=JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2),
+               updated_at=NOW()
+           WHERE id=$3 AND status='PENDING'`,
+          [
+            accountPeReference == null ? null : String(accountPeReference),
+            JSON.stringify({
+              provider: "ACCOUNTPE",
+              accountPeTransactionId: result.data?.transaction_id ?? reference,
+              accountPeStatus: result.data?.status ?? 0,
+              accountPeCheckoutUrl: result.payment_link ?? null,
+            }),
+            tx.id,
+          ],
+        );
+        res.status(201).json({
+          transaction: { id: tx.id, amount: parseFloat(tx.amount), currency: tx.currency, status: "PENDING" },
+          provider: "ACCOUNTPE",
+          pending: true,
+          paymentLink: result.payment_link,
+          message: result.message ?? "Confirmez le paiement sur votre téléphone.",
+        });
+        return;
+      } catch (err) {
+        const message = err instanceof AccountPeError
+          ? err.message
+          : "La demande de paiement AccountPe n’a pas pu être créée.";
+        await pgQuery(
+          `UPDATE transactions
+           SET status='FAILED',
+               metadata=JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1),
+               updated_at=NOW()
+           WHERE id=$2`,
+          [JSON.stringify({ provider: "ACCOUNTPE", accountPeError: message }), tx.id],
+        );
+        req.log.error({ err, reference, transactionId: tx.id }, "AccountPe payment-link request failed");
+        res.status(err instanceof AccountPeError && err.status === 503 ? 503 : 502).json({
+          error: "ProviderError",
+          message,
+        });
+        return;
+      }
+    }
 
     if (provider === "PAWAPAY") {
       const pawaId = crypto.randomUUID();

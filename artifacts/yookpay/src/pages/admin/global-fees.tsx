@@ -23,13 +23,14 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 
-type Provider = "PIXPAY" | "MAVIANCE" | "PAWAPAY";
+type Provider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE";
 
 interface OperatorFee {
   country: string;
   operator: string;
   provider: Provider;
   providerMatchesBothRoutes: boolean;
+  providerIsPayinOnly: boolean;
   availableProviders: Provider[];
   providerFeeDeposit: number;
   providerFeeWithdrawal: number;
@@ -42,18 +43,21 @@ interface OperatorFee {
 interface OperatorFeesResponse {
   operators: OperatorFee[];
   defaultMargin: number;
+  accountPeConfigured: boolean;
 }
 
 const PROVIDERS: { value: Provider; label: string }[] = [
   { value: "PIXPAY", label: "PixPay" },
   { value: "MAVIANCE", label: "Maviance" },
   { value: "PAWAPAY", label: "pawaPay" },
+  { value: "ACCOUNTPE", label: "AccountPe · encaissement" },
 ];
 
 const PROVIDER_LABELS: Record<Provider, string> = {
   PIXPAY: "PixPay",
   MAVIANCE: "Maviance",
   PAWAPAY: "pawaPay",
+  ACCOUNTPE: "AccountPe",
 };
 
 const CRYPTO_FEES = [
@@ -322,7 +326,9 @@ export default function AdminFees() {
                             {!row.providerMatchesBothRoutes && (
                               <p className="mt-2 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
                                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                                Dépôt et retrait ont actuellement des fournisseurs différents.
+                                {row.providerIsPayinOnly
+                                  ? "AccountPe traite les dépôts uniquement; le fournisseur de retrait reste inchangé."
+                                  : "Dépôt et retrait ont actuellement des fournisseurs différents."}
                               </p>
                             )}
                             <div className="mt-2 space-y-1 text-xs text-muted-foreground">
@@ -441,7 +447,9 @@ export default function AdminFees() {
               {editingRow ? ` (${COUNTRIES.find((item) => item.code === editingRow.country)?.flag ?? ""} ${COUNTRIES.find((item) => item.code === editingRow.country)?.name ?? editingRow.country})` : ""}
             </DialogTitle>
             <DialogDescription>
-              Le fournisseur et ces taux s’appliquent aux dépôts et retraits des comptes sans frais personnalisés.
+              {provider === "ACCOUNTPE"
+                ? "AccountPe traite les encaissements uniquement. Le fournisseur de retrait reste inchangé."
+                : "Le fournisseur et ces taux s’appliquent aux dépôts et retraits des comptes sans frais personnalisés."}
             </DialogDescription>
           </DialogHeader>
 
@@ -482,9 +490,14 @@ export default function AdminFees() {
                   <SelectContent>
                     {PROVIDERS.map((item) => {
                       const available = editingRow.availableProviders.includes(item.value);
+                      const accountPeMissingKey = item.value === "ACCOUNTPE" && !feesQuery.data?.accountPeConfigured;
                       return (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}{available ? "" : " · service non actif"}
+                        <SelectItem
+                          key={item.value}
+                          value={item.value}
+                          disabled={accountPeMissingKey || (item.value === "ACCOUNTPE" && !available)}
+                        >
+                          {item.label}{accountPeMissingKey ? " · clé API requise" : available ? "" : " · service non actif"}
                         </SelectItem>
                       );
                     })}

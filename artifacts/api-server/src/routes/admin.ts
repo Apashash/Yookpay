@@ -13,6 +13,7 @@ import { getAllUsdtRates, setUsdtRate, USDT_PAIRS, getEffectiveRate, getExchange
 import { convertCurrencyIfAvailable } from "../lib/fxRates";
 import { getOrCreateWallet } from "../lib/wallets";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
+import { getAccountPeMethod, getAccountPePaymentMethods, isAccountPeConfigured } from "../lib/accountpe";
 import adminUserDeletionRouter from "./admin-user-deletion";
 
 const router = Router();
@@ -1526,6 +1527,23 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
       ]),
     );
     const defaultMargin = await getDefaultMargin();
+    const accountPeMethodsByCountry = new Map<string, Set<string>>();
+    if (isAccountPeConfigured()) {
+      const supportedCountries = Object.entries(FEE_TABLE)
+        .filter(([, table]) => Object.keys(table).length > 0)
+        .map(([country]) => country.toUpperCase());
+      await Promise.all(supportedCountries.map(async (country) => {
+        try {
+          const response = await getAccountPePaymentMethods(country);
+          accountPeMethodsByCountry.set(
+            country,
+            new Set((response.payment_methods ?? []).map((method) => method.payment_method.toUpperCase())),
+          );
+        } catch {
+          accountPeMethodsByCountry.set(country, new Set());
+        }
+      }));
+    }
 
     const operators = Object.entries(FEE_TABLE).flatMap(([country, table]) =>
       Object.entries(table).flatMap(([operator, config]) => {
@@ -1544,11 +1562,17 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
             ),
           ),
         );
+        if (accountPeMethodsByCountry.get(country.toUpperCase())?.has(operator.toUpperCase())) {
+          availableProviders.push("ACCOUNTPE");
+        }
         return [{
           country: country.toUpperCase(),
           operator: operator.toUpperCase(),
           provider: depositProvider ?? withdrawalProvider ?? "PIXPAY",
-          providerMatchesBothRoutes: !depositProvider || !withdrawalProvider || depositProvider === withdrawalProvider,
+          providerMatchesBothRoutes: depositProvider === "ACCOUNTPE"
+            ? false
+            : !depositProvider || !withdrawalProvider || depositProvider === withdrawalProvider,
+          providerIsPayinOnly: depositProvider === "ACCOUNTPE",
           availableProviders,
           providerFeeDeposit: saved ? Number(saved.provider_fee) : config.DEPOSIT.rate,
           providerFeeWithdrawal: saved ? Number(saved.provider_fee) : config.WITHDRAWAL.rate,
@@ -1560,7 +1584,7 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
       }),
     );
 
-    res.json({ operators, defaultMargin });
+    res.json({ operators, defaultMargin, accountPeConfigured: isAccountPeConfigured() });
   } catch (err) {
     req.log.error({ err }, "Admin global operator fee list error");
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la grille des frais" });
@@ -1572,7 +1596,7 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
   const schema = z.object({
     country: z.string().length(2),
     operator: z.string().min(2).max(30),
-    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY"]),
+    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE"]),
     providerFeePercent: z.number().min(0).max(100),
     yookMarginPercent: z.number().min(0).max(50),
   });
@@ -1592,6 +1616,18 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
   }
 
   try {
+    if (provider === "ACCOUNTPE") {
+      if (!isAccountPeConfigured()) {
+        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez ACCOUNTPE_API_KEY avant de sélectionner AccountPe." });
+        return;
+      }
+      const method = await getAccountPeMethod(normalizedCountry, normalizedOperator);
+      if (!method) {
+        res.status(400).json({ error: "ServiceNotAvailable", message: "AccountPe ne prend pas en charge cet opérateur dans ce pays." });
+        return;
+      }
+    }
+
     await db.transaction(async (tx) => {
       await tx.execute(sql`
         INSERT INTO global_operator_fees (country, operator, provider_fee, yook_margin)
@@ -1606,7 +1642,8 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
           yook_margin = VALUES(yook_margin),
           updated_at = NOW()
       `);
-      for (const type of ["DEPOSIT", "WITHDRAWAL"] as const) {
+      const routeTypes = provider === "ACCOUNTPE" ? ["DEPOSIT"] as const : ["DEPOSIT", "WITHDRAWAL"] as const;
+      for (const type of routeTypes) {
         await tx.execute(sql`
           INSERT INTO payment_provider_config (country, operator, type, provider)
           VALUES (${normalizedCountry}, ${normalizedOperator}, ${type}, ${provider})
@@ -1676,7 +1713,7 @@ router.get("/provider-config", async (_req, res) => {
       FROM payment_provider_config
       ORDER BY country, operator, type
     `);
-    res.json({ config: result.rows });
+    res.json({ config: result.rows, accountPeConfigured: isAccountPeConfigured() });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la configuration des fournisseurs" });
   }
@@ -1688,7 +1725,7 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
     country:  z.string().length(2).toUpperCase(),
     operator: z.string().min(2).toUpperCase(),
     type:     z.enum(["DEPOSIT", "WITHDRAWAL"]),
-    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY"]),
+    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE"]),
   });
 
   const parse = schema.safeParse(req.body);
@@ -1699,6 +1736,21 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
 
   const { country, operator, type, provider } = parse.data;
   try {
+    if (provider === "ACCOUNTPE") {
+      if (type !== "DEPOSIT") {
+        res.status(400).json({ error: "UnsupportedRoute", message: "AccountPe prend uniquement en charge les encaissements, pas les retraits." });
+        return;
+      }
+      if (!isAccountPeConfigured()) {
+        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez ACCOUNTPE_API_KEY avant de sélectionner AccountPe." });
+        return;
+      }
+      const method = await getAccountPeMethod(country, operator);
+      if (!method) {
+        res.status(400).json({ error: "ServiceNotAvailable", message: "AccountPe ne prend pas en charge cet opérateur dans ce pays." });
+        return;
+      }
+    }
     await db.execute(sql`
       INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
       VALUES (${country}, ${operator}, ${type}, ${provider}, NOW())

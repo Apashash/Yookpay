@@ -11,6 +11,7 @@ import { isEnkapSuccess, isEnkapFailed, getOrderStatusByReference } from "../lib
 import { getOrCreateWallet } from "../lib/wallets";
 import { getDepositStatus, getPayoutStatus, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
 import { settleProviderTransaction } from "../lib/walletSettlement";
+import { verifyAccountPeWebhookSignature } from "../lib/accountpe";
 
 const router = Router();
 
@@ -42,6 +43,110 @@ router.post("/pawapay", async (req: Request, res: Response) => {
     await handleWalletAndNotify(tx, status, false, false, req.log);
     res.status(200).json({ ok: true, processed: status });
   } catch (err) { req.log?.error({ err, providerReference }, "pawaPay IPN processing error"); res.status(500).json({ ok: false, error: "processing_error" }); }
+});
+
+// AccountPe/Swychr status callbacks are accepted only when the v2 raw-body
+// signature and timestamp are valid. The transaction settlement helper is
+// idempotent, so provider retries cannot credit a wallet twice.
+router.post("/accountpe", async (req: Request, res: Response) => {
+  const request = req as Request & { rawBody?: Buffer };
+  const validSignature = verifyAccountPeWebhookSignature({
+    rawBody: request.rawBody,
+    timestampHeader: req.headers["x-webhook-timestamp"],
+    signatureHeader: req.headers["x-webhook-signature-v2"],
+    secret: process.env.ACCOUNTPE_WEBHOOK_SECRET,
+  });
+  if (!validSignature) {
+    res.status(process.env.ACCOUNTPE_WEBHOOK_SECRET ? 401 : 503).json({
+      ok: false,
+      error: process.env.ACCOUNTPE_WEBHOOK_SECRET ? "invalid_signature" : "webhook_secret_not_configured",
+    });
+    return;
+  }
+
+  const body = req.body as {
+    event?: string;
+    data?: { data?: { attributes?: {
+      id?: number | string;
+      transaction_id?: string;
+      amount?: number | string;
+      currency_code?: string;
+      country_code?: string;
+      status?: number | string;
+    } } };
+  };
+  const attributes = body?.data?.data?.attributes;
+  if (body?.event !== "payment_link_status_updated" || !attributes?.transaction_id) {
+    res.status(200).json({ ok: true, note: "unsupported_or_incomplete_event" });
+    return;
+  }
+
+  const reference = attributes.transaction_id;
+  const statusCode = Number(attributes.status);
+  if (statusCode === 0 || statusCode === 4) {
+    res.status(200).json({ ok: true, note: "non_final_state_ignored" });
+    return;
+  }
+  const finalStatus = statusCode === 1
+    ? "SUCCESS"
+    : [2, 3, 5, 6].includes(statusCode)
+      ? "FAILED"
+      : null;
+  if (!finalStatus) {
+    res.status(200).json({ ok: true, note: "unknown_state_ignored" });
+    return;
+  }
+
+  try {
+    const [tx] = await db
+      .select()
+      .from(transactionsTable)
+      .where(eq(transactionsTable.reference, reference))
+      .limit(1);
+    if (!tx) {
+      res.status(200).json({ ok: false, reason: "transaction_not_found" });
+      return;
+    }
+
+    const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+    if (String(metadata.provider ?? "").toUpperCase() !== "ACCOUNTPE" || tx.type !== "DEPOSIT") {
+      res.status(200).json({ ok: false, reason: "provider_or_type_mismatch" });
+      return;
+    }
+    if (tx.status !== "PENDING") {
+      res.status(200).json({ ok: true, note: "already_processed" });
+      return;
+    }
+
+    const expectedAmount = Number(metadata.providerAmount ?? tx.amount);
+    const receivedAmount = Number(attributes.amount);
+    if (!Number.isFinite(receivedAmount) || Math.abs(receivedAmount - expectedAmount) > 0.01 ||
+        (attributes.currency_code && attributes.currency_code.toUpperCase() !== tx.currency.toUpperCase()) ||
+        (attributes.country_code && attributes.country_code.toUpperCase() !== tx.country.toUpperCase())) {
+      req.log?.warn({ reference }, "AccountPe webhook amount or currency did not match transaction");
+      res.status(200).json({ ok: false, reason: "transaction_details_mismatch" });
+      return;
+    }
+
+    const claimed = await settleProviderTransaction(tx.id, finalStatus);
+    if (!claimed) {
+      res.status(200).json({ ok: true, note: "already_processed" });
+      return;
+    }
+    const updatedAt = new Date();
+    await db.update(transactionsTable).set({
+      providerReference: attributes.id == null ? tx.providerReference : String(attributes.id),
+      metadata: { ...metadata, accountPeStatus: statusCode, accountPeWebhookReceivedAt: updatedAt.toISOString() },
+      updatedAt,
+    }).where(eq(transactionsTable.id, tx.id));
+
+    dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: finalStatus, updatedAt }), getNotificationUrl(tx.metadata));
+    await handleWalletAndNotify(tx, finalStatus, finalStatus === "SUCCESS", finalStatus === "FAILED", req.log);
+    res.status(200).json({ ok: true, processed: finalStatus });
+  } catch (err) {
+    req.log?.error({ err, reference }, "AccountPe webhook processing error");
+    res.status(500).json({ ok: false, error: "processing_error" });
+  }
 });
 
 // ─── PixPay IPN ───────────────────────────────────────────────────────────────

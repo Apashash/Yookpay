@@ -6,6 +6,7 @@ import { db, pgQuery } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { createQuote, getServiceList } from "../lib/maviance";
 import { z } from "zod";
+import { getAccountPeMethod } from "../lib/accountpe";
 
 const router = Router();
 
@@ -249,7 +250,7 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
 router.get("/available-operators", async (_req, res) => {
   try {
     // Merge services from all configured providers; operator appears once.
-    const [pixResult, mavResult, pawaResult, statusResult] = await Promise.all([
+    const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes] = await Promise.all([
       db.execute<{ operator: string; country: string; type: string }>(
         sql`SELECT operator, country, type FROM pixpay_services WHERE active = true`
       ),
@@ -262,6 +263,9 @@ router.get("/available-operators", async (_req, res) => {
       pgQuery<{ country: string; operator: string; active: number | string }>(
         "SELECT country, operator, active FROM global_operator_status",
       ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; active: number | string }> })),
+      pgQuery<{ country: string; operator: string }>(
+        "SELECT country, operator FROM payment_provider_config WHERE type='DEPOSIT' AND provider='ACCOUNTPE'",
+      ).catch(() => ({ rows: [] as Array<{ country: string; operator: string }> })),
     ]);
 
     const map: Record<string, { deposit: string[]; withdrawal: string[]; providers: Record<string, string[]> }> = {};
@@ -269,6 +273,9 @@ router.get("/available-operators", async (_req, res) => {
       statusResult.rows
         .filter((row) => Number(row.active) === 0)
         .map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}`),
+    );
+    const accountPeRouteKeys = new Set(
+      accountPeRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}`),
     );
 
     const addRow = (row: { operator: string; country: string | null; type: string }, source: string) => {
@@ -278,6 +285,7 @@ router.get("/available-operators", async (_req, res) => {
       if (!country || !operator || !type) return;
       if (operator === "CARD") return; // Card shown separately
       if (disabledOperators.has(`${country}:${operator}`)) return;
+      if (type === "DEPOSIT" && accountPeRouteKeys.has(`${country}:${operator}`) && source !== "ACCOUNTPE") return;
       if (!map[country]) map[country] = { deposit: [], withdrawal: [], providers: {} };
       if (type === "DEPOSIT"    && !map[country].deposit.includes(operator))    map[country].deposit.push(operator);
       if (type === "WITHDRAWAL" && !map[country].withdrawal.includes(operator)) map[country].withdrawal.push(operator);
@@ -295,6 +303,12 @@ router.get("/available-operators", async (_req, res) => {
     }
     for (const row of pawaResult.rows as Array<{ operator: string; country: string | null; type: string }>) {
       addRow(row, "PAWAPAY");
+    }
+    for (const row of accountPeRoutes.rows) {
+      const key = `${row.country.toUpperCase()}:${row.operator.toUpperCase()}`;
+      if (disabledOperators.has(key)) continue;
+      const method = await getAccountPeMethod(row.country, row.operator).catch(() => null);
+      if (method) addRow({ ...row, type: "DEPOSIT" }, "ACCOUNTPE");
     }
 
     res.json({ available: map });

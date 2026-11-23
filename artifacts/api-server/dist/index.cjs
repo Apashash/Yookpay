@@ -21587,11 +21587,11 @@ var require_negotiator = __commonJS({
     var preferredMediaTypes = require_mediaType();
     module2.exports = Negotiator;
     module2.exports.Negotiator = Negotiator;
-    function Negotiator(request2) {
+    function Negotiator(request3) {
       if (!(this instanceof Negotiator)) {
-        return new Negotiator(request2);
+        return new Negotiator(request3);
       }
-      this.request = request2;
+      this.request = request3;
     }
     Negotiator.prototype.charset = function charset(available) {
       var set2 = this.charsets(available);
@@ -67756,12 +67756,12 @@ var require_jwa = __commonJS({
       };
     }
     var bufferEqual;
-    var timingSafeEqual2 = "timingSafeEqual" in crypto5 ? function timingSafeEqual3(a, b) {
+    var timingSafeEqual3 = "timingSafeEqual" in crypto5 ? function timingSafeEqual4(a, b) {
       if (a.byteLength !== b.byteLength) {
         return false;
       }
       return crypto5.timingSafeEqual(a, b);
-    } : function timingSafeEqual3(a, b) {
+    } : function timingSafeEqual4(a, b) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
       }
@@ -67770,7 +67770,7 @@ var require_jwa = __commonJS({
     function createHmacVerifier(bits) {
       return function verify(thing, signature, secret) {
         var computedSig = createHmacSigner(bits)(thing, secret);
-        return timingSafeEqual2(Buffer3.from(signature), Buffer3.from(computedSig));
+        return timingSafeEqual3(Buffer3.from(signature), Buffer3.from(computedSig));
       };
     }
     function createKeySigner(bits) {
@@ -79340,8 +79340,8 @@ var validations = {
    *
    * @returns {void}
    */
-  trustProxy(request2) {
-    if (request2.app.get("trust proxy") === true) {
+  trustProxy(request3) {
+    if (request3.app.get("trust proxy") === true) {
       throw new ValidationError(
         "ERR_ERL_PERMISSIVE_TRUST_PROXY",
         `The Express 'trust proxy' setting is true, which allows anyone to trivially bypass IP-based rate limiting.`
@@ -79358,8 +79358,8 @@ var validations = {
    *
    * @returns {void}
    */
-  xForwardedForHeader(request2) {
-    if (request2.headers["x-forwarded-for"] && request2.app.get("trust proxy") === false) {
+  xForwardedForHeader(request3) {
+    if (request3.headers["x-forwarded-for"] && request3.app.get("trust proxy") === false) {
       throw new ValidationError(
         "ERR_ERL_UNEXPECTED_X_FORWARDED_FOR",
         `The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users.`
@@ -79373,8 +79373,8 @@ var validations = {
    *
    * @returns {void}
    */
-  forwardedHeader(request2) {
-    if (request2.headers.forwarded && request2.ip === request2.socket?.remoteAddress) {
+  forwardedHeader(request3) {
+    if (request3.headers.forwarded && request3.ip === request3.socket?.remoteAddress) {
       throw new ValidationError(
         "ERR_ERL_FORWARDED_HEADER",
         `The 'Forwarded' header (standardized X-Forwarded-For) is set but currently being ignored. Add a custom keyGenerator to use a value from this header.`
@@ -79416,11 +79416,11 @@ var validations = {
    *
    * @returns {void}
    */
-  singleCount(request2, store, key) {
-    let storeKeys = singleCountKeys.get(request2);
+  singleCount(request3, store, key) {
+    let storeKeys = singleCountKeys.get(request3);
     if (!storeKeys) {
       storeKeys = /* @__PURE__ */ new Map();
-      singleCountKeys.set(request2, storeKeys);
+      singleCountKeys.set(request3, storeKeys);
     }
     const storeKey = store.localKeys ? store : store.constructor.name;
     let keys = storeKeys.get(storeKey);
@@ -79753,10 +79753,10 @@ var parseOptions = (passedOptions) => {
     message: "Too many requests, please try again later.",
     statusCode: 429,
     legacyHeaders: passedOptions.headers ?? true,
-    identifier(request2, _response) {
+    identifier(request3, _response) {
       let duration3 = "";
       const property = config2.requestPropertyName;
-      const { limit } = request2[property];
+      const { limit } = request3[property];
       const seconds = config2.windowMs / 1e3;
       const minutes = config2.windowMs / (1e3 * 60);
       const hours = config2.windowMs / (1e3 * 60 * 60);
@@ -79772,25 +79772,25 @@ var parseOptions = (passedOptions) => {
     skipSuccessfulRequests: false,
     requestWasSuccessful: (_request, response) => response.statusCode < 400,
     skip: (_request, _response) => false,
-    async keyGenerator(request2, response) {
-      validations2.ip(request2.ip);
-      validations2.trustProxy(request2);
-      validations2.xForwardedForHeader(request2);
-      validations2.forwardedHeader(request2);
-      const ip = request2.ip;
+    async keyGenerator(request3, response) {
+      validations2.ip(request3.ip);
+      validations2.trustProxy(request3);
+      validations2.xForwardedForHeader(request3);
+      validations2.forwardedHeader(request3);
+      const ip = request3.ip;
       let subnet = 56;
       if ((0, import_node_net2.isIPv6)(ip)) {
-        subnet = typeof config2.ipv6Subnet === "function" ? await config2.ipv6Subnet(request2, response) : config2.ipv6Subnet;
+        subnet = typeof config2.ipv6Subnet === "function" ? await config2.ipv6Subnet(request3, response) : config2.ipv6Subnet;
         if (typeof config2.ipv6Subnet === "function")
           validations2.ipv6Subnet(subnet);
       }
       return ipKeyGenerator(ip, subnet);
     },
     ipv6Subnet: 56,
-    async handler(request2, response, _next, _optionsUsed) {
+    async handler(request3, response, _next, _optionsUsed) {
       response.status(config2.statusCode);
       const message = typeof config2.message === "function" ? await config2.message(
-        request2,
+        request3,
         response
       ) : config2.message;
       if (!response.writableEnded) response.send(message);
@@ -79815,9 +79815,9 @@ var parseOptions = (passedOptions) => {
   }
   return config2;
 };
-var handleAsyncErrors = (fn) => async (request2, response, next) => {
+var handleAsyncErrors = (fn) => async (request3, response, next) => {
   try {
-    await Promise.resolve(fn(request2, response, next)).catch(next);
+    await Promise.resolve(fn(request3, response, next)).catch(next);
   } catch (error40) {
     next(error40);
   }
@@ -79829,17 +79829,17 @@ var rateLimit = (passedOptions) => {
   config2.validations.unsharedStore(config2.store);
   if (typeof config2.store.init === "function") config2.store.init(options);
   const middleware = handleAsyncErrors(
-    async (request2, response, next) => {
+    async (request3, response, next) => {
       const closePromise = config2.skipFailedRequests && new Promise((resolve) => response.once("close", resolve));
       const finishPromise = (config2.skipFailedRequests || config2.skipSuccessfulRequests) && new Promise((resolve) => response.once("finish", resolve));
       const errorPromise = config2.skipFailedRequests && new Promise((resolve) => response.once("error", resolve));
-      const skip = await config2.skip(request2, response);
+      const skip = await config2.skip(request3, response);
       if (skip) {
         next();
         return;
       }
-      const augmentedRequest = request2;
-      const key = await config2.keyGenerator(request2, response);
+      const augmentedRequest = request3;
+      const key = await config2.keyGenerator(request3, response);
       let totalHits = 0;
       let resetTime;
       try {
@@ -79858,8 +79858,8 @@ var rateLimit = (passedOptions) => {
         throw error40;
       }
       config2.validations.positiveHits(totalHits);
-      config2.validations.singleCount(request2, config2.store, key);
-      const retrieveLimit = typeof config2.limit === "function" ? config2.limit(request2, response) : config2.limit;
+      config2.validations.singleCount(request3, config2.store, key);
+      const retrieveLimit = typeof config2.limit === "function" ? config2.limit(request3, response) : config2.limit;
       const limit = await retrieveLimit;
       config2.validations.limit(limit);
       const info = {
@@ -79890,7 +79890,7 @@ var rateLimit = (passedOptions) => {
             break;
           }
           case "draft-8": {
-            const retrieveName = typeof config2.identifier === "function" ? config2.identifier(request2, response) : config2.identifier;
+            const retrieveName = typeof config2.identifier === "function" ? config2.identifier(request3, response) : config2.identifier;
             const name = await retrieveName;
             config2.validations.headersResetTime(info.resetTime);
             setDraft8Headers(response, info, config2.windowMs, name, key);
@@ -79913,7 +79913,7 @@ var rateLimit = (passedOptions) => {
         if (config2.skipFailedRequests) {
           if (finishPromise) {
             void finishPromise.then(async () => {
-              if (!await config2.requestWasSuccessful(request2, response))
+              if (!await config2.requestWasSuccessful(request3, response))
                 await decrementKey();
             });
           }
@@ -79931,7 +79931,7 @@ var rateLimit = (passedOptions) => {
         if (config2.skipSuccessfulRequests) {
           if (finishPromise) {
             void finishPromise.then(async () => {
-              if (await config2.requestWasSuccessful(request2, response))
+              if (await config2.requestWasSuccessful(request3, response))
                 await decrementKey();
             });
           }
@@ -79942,7 +79942,7 @@ var rateLimit = (passedOptions) => {
         if (config2.legacyHeaders || config2.standardHeaders) {
           setRetryAfterHeader(response, info, config2.windowMs);
         }
-        config2.handler(request2, response, next, options);
+        config2.handler(request3, response, next, options);
         return;
       }
       next();
@@ -81083,11 +81083,11 @@ function getIpnUrl() {
   return `${base}/api/ipn/pixpay`;
 }
 async function callPixPayAirtime(params) {
-  const apiKey = getApiKey2(params.currency);
+  const apiKey2 = getApiKey2(params.currency);
   const ipnUrl = getIpnUrl();
   const body = {
     amount: params.amount,
-    api_key: apiKey,
+    api_key: apiKey2,
     destination: params.phone,
     ipn_url: ipnUrl,
     service_id: params.serviceId,
@@ -81103,7 +81103,7 @@ async function callPixPayAirtime(params) {
   }
   const pixpayEnv = process.env["PIXPAY_ENV"] ?? "sandbox (d\xE9faut)";
   const baseUrl2 = getBaseUrl2();
-  const apiKeyHint = apiKey.length > 8 ? `${apiKey.slice(0, 4)}...${apiKey.slice(-4)}` : "***";
+  const apiKeyHint = apiKey2.length > 8 ? `${apiKey2.slice(0, 4)}...${apiKey2.slice(-4)}` : "***";
   logger.info(
     { serviceId: params.serviceId, currency: params.currency, amount: params.amount, destination: params.phone, apiKeyHint, customData: params.customData, pixpayEnv, baseUrl: baseUrl2 },
     "PixPay airtime call initiated"
@@ -81153,9 +81153,9 @@ async function callPixPayAirtime(params) {
   };
 }
 async function getPixPayTransactionStatus(pixTransactionId, currency) {
-  const apiKey = getApiKey2(currency);
+  const apiKey2 = getApiKey2(currency);
   const baseUrl2 = getBaseUrl2().replace("/transaction", "");
-  const url2 = `${baseUrl2}/transaction/status?transaction_id=${encodeURIComponent(pixTransactionId)}&api_key=${encodeURIComponent(apiKey)}`;
+  const url2 = `${baseUrl2}/transaction/status?transaction_id=${encodeURIComponent(pixTransactionId)}&api_key=${encodeURIComponent(apiKey2)}`;
   try {
     const res = await fetch(url2, { signal: AbortSignal.timeout(15e3) });
     const json3 = await res.json();
@@ -81627,7 +81627,7 @@ async function getOrderStatusByReference(reference) {
 
 // src/routes/transactions.ts
 init_schema2();
-var import_crypto5 = require("crypto");
+var import_crypto6 = require("crypto");
 
 // src/lib/walletSettlement.ts
 async function reserveWithdrawal(transactionId, walletId, amount2) {
@@ -81769,6 +81769,159 @@ function pawaFinalStatus(status) {
   if (s === "COMPLETED") return "SUCCESS";
   if (s === "FAILED") return "FAILED";
   return null;
+}
+
+// src/lib/accountpe.ts
+var import_crypto5 = require("crypto");
+var ACCOUNTPE_API_BASE = "https://api.accountpe.com";
+var METHODS_CACHE_MS = 2 * 60 * 1e3;
+var AccountPeError = class extends Error {
+  constructor(message, status, code) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.name = "AccountPeError";
+  }
+};
+function verifyAccountPeWebhookSignature(input) {
+  const { rawBody, timestampHeader, signatureHeader, secret } = input;
+  if (!rawBody?.length || !secret?.trim()) return false;
+  if (typeof timestampHeader !== "string" || !/^\d{1,12}$/.test(timestampHeader)) return false;
+  if (typeof signatureHeader !== "string" || !/^[a-f0-9]{64}$/i.test(signatureHeader)) return false;
+  const timestamp2 = Number(timestampHeader);
+  if (!Number.isFinite(timestamp2) || Math.abs((input.nowMs ?? Date.now()) / 1e3 - timestamp2) > 300) return false;
+  const expected = (0, import_crypto5.createHmac)("sha256", secret.trim()).update(`${timestampHeader}.${rawBody.toString("utf8")}`).digest();
+  const received = Buffer.from(signatureHeader, "hex");
+  return received.length === expected.length && (0, import_crypto5.timingSafeEqual)(expected, received);
+}
+var methodsCache = /* @__PURE__ */ new Map();
+var methodsInFlight = /* @__PURE__ */ new Map();
+function isAccountPeConfigured() {
+  return Boolean(process.env.ACCOUNTPE_API_KEY?.trim());
+}
+function apiKey() {
+  const key = process.env.ACCOUNTPE_API_KEY?.trim();
+  if (!key) throw new AccountPeError("AccountPe n\u2019est pas configur\xE9 (ACCOUNTPE_API_KEY manquante).", 503, "NOT_CONFIGURED");
+  return key;
+}
+async function request2(path3, body) {
+  const response = await fetch(`${ACCOUNTPE_API_BASE}${path3}`, {
+    method: "POST",
+    headers: {
+      "Api-Key": apiKey(),
+      "Content-Type": "application/json",
+      Accept: "application/json"
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15e3)
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload || typeof payload.status === "number" && payload.status >= 400) {
+    const message = typeof payload?.message === "string" ? payload.message : "La requ\xEAte AccountPe a \xE9chou\xE9.";
+    throw new AccountPeError(message, response.status || payload?.status, "PROVIDER_REQUEST_FAILED");
+  }
+  return payload;
+}
+async function fetchPaymentMethods(countryCode) {
+  const response = await request2("/api/payout/payout_methods", {
+    country_code: countryCode.toUpperCase()
+  });
+  const methods = response.data?.payment_methods;
+  if (!Array.isArray(methods)) {
+    throw new AccountPeError("AccountPe n\u2019a pas renvoy\xE9 la liste des moyens de paiement.", 502, "INVALID_METHODS_RESPONSE");
+  }
+  return response.data;
+}
+async function getAccountPePaymentMethods(countryCode) {
+  const country = countryCode.toUpperCase();
+  const cached2 = methodsCache.get(country);
+  if (cached2 && cached2.expiresAt > Date.now()) return cached2.value;
+  const pending = methodsInFlight.get(country);
+  if (pending) return pending;
+  const lookup = fetchPaymentMethods(country).then((value) => {
+    methodsCache.set(country, { value, expiresAt: Date.now() + METHODS_CACHE_MS });
+    return value;
+  }).finally(() => methodsInFlight.delete(country));
+  methodsInFlight.set(country, lookup);
+  return lookup;
+}
+async function getAccountPeMethod(countryCode, operator) {
+  const data = await getAccountPePaymentMethods(countryCode);
+  const normalized = operator.trim().toUpperCase();
+  return data.payment_methods?.find((item) => item.payment_method.trim().toUpperCase() === normalized) ?? null;
+}
+var COUNTRY_DIAL_CODES = {
+  BJ: "229",
+  BF: "226",
+  CM: "237",
+  CD: "243",
+  CG: "242",
+  CI: "225",
+  GA: "241",
+  GM: "220",
+  GN: "224",
+  ML: "223",
+  SN: "221",
+  TG: "228",
+  GH: "233",
+  KE: "254",
+  NG: "234",
+  RW: "250",
+  TZ: "255",
+  UG: "256"
+};
+function normalizeAccountPeMobile(phone, countryCode, method) {
+  const digits = phone.replace(/\D/g, "");
+  const dialCode = COUNTRY_DIAL_CODES[countryCode.toUpperCase()];
+  let local = dialCode && digits.startsWith(dialCode) ? digits.slice(dialCode.length) : digits;
+  const expectedLength = Number(method.applicable_mobileno_length);
+  const format = method.mobile_format?.replace(/\s/g, "");
+  if (local.startsWith("0") && format && !format.startsWith("0")) {
+    if (!Number.isInteger(expectedLength) || local.length !== expectedLength) local = local.slice(1);
+  } else if (!local.startsWith("0") && format?.startsWith("0")) {
+    local = `0${local}`;
+  }
+  if (Number.isInteger(expectedLength) && expectedLength > 0 && local.length !== expectedLength) {
+    throw new AccountPeError("Le num\xE9ro ne respecte pas le format requis par AccountPe pour ce pays.", 400, "INVALID_MOBILE");
+  }
+  if (format) {
+    const pattern = format.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/X/g, "\\d");
+    if (!new RegExp(`^${pattern}$`).test(local)) {
+      throw new AccountPeError("Le num\xE9ro ne respecte pas le format requis par AccountPe pour cet op\xE9rateur.", 400, "INVALID_MOBILE");
+    }
+  }
+  return local;
+}
+async function createAccountPePaymentRequest(input) {
+  if (!input.name.trim()) {
+    throw new AccountPeError("Le nom complet du payeur est requis par AccountPe.", 400, "CUSTOMER_NAME_REQUIRED");
+  }
+  if (!Number.isFinite(input.amount) || input.amount <= 0) {
+    throw new AccountPeError("Le montant AccountPe doit \xEAtre sup\xE9rieur \xE0 z\xE9ro.", 400, "INVALID_AMOUNT");
+  }
+  const callbackUrl = input.callback_url ?? process.env.ACCOUNTPE_CALLBACK_BASE_URL ?? process.env.APP_URL;
+  if (!callbackUrl || !/^https:\/\//i.test(callbackUrl)) {
+    throw new AccountPeError("Configurez une URL publique HTTPS pour les notifications AccountPe.", 503, "CALLBACK_URL_NOT_CONFIGURED");
+  }
+  const payload = {
+    ...input,
+    country_code: input.country_code.toUpperCase(),
+    transaction_id: input.transaction_id.trim(),
+    callback_url: input.callback_url ?? new URL("/api/ipn/accountpe", callbackUrl).toString(),
+    failed_callback_url: input.failed_callback_url ?? input.callback_url ?? new URL("/api/ipn/accountpe", callbackUrl).toString(),
+    pass_digital_charge: input.pass_digital_charge ?? false,
+    source: input.source ?? "YOOKPAY"
+  };
+  const response = await request2("/api/payin/create_payment_request", payload);
+  if (!response.data?.transaction_id || response.data.transaction_id !== payload.transaction_id) {
+    throw new AccountPeError("La r\xE9ponse AccountPe ne correspond pas \xE0 la transaction demand\xE9e.", 502, "INVALID_PAYMENT_RESPONSE");
+  }
+  return {
+    ...response.data,
+    payment_link: response.payment_link,
+    message: response.message,
+    status: response.status
+  };
 }
 
 // src/routes/transactions.ts
@@ -82150,6 +82303,7 @@ async function getProviderForRoute(country, operator, type) {
       const p = String(result.rows[0].provider).toUpperCase();
       if (p === "MAVIANCE") return "MAVIANCE";
       if (p === "PAWAPAY") return "PAWAPAY";
+      if (p === "ACCOUNTPE" && type === "DEPOSIT") return "ACCOUNTPE";
       if (p === "PIXPAY") return "PIXPAY";
     }
   } catch {
@@ -82199,13 +82353,6 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
   }
   const reference = generateReference();
   const flow = getOperatorFlow(operator);
-  if (flow === "OTP" && !omOtp) {
-    res.status(400).json({
-      error: "OtpRequired",
-      message: "Un code OTP Orange Money est requis. Composez #144*82# pour l'obtenir."
-    });
-    return;
-  }
   try {
     if (!await isGlobalOperatorEnabled(country, operator)) {
       res.status(503).json({ error: "OperatorDisabled", message: "Cet op\xE9rateur est temporairement indisponible." });
@@ -82217,7 +82364,15 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     const feeBreakdown = userRate !== void 0 ? calculateFeeWithRate(amount2, country, operator, "DEPOSIT", userRate) : calculateFee(amount2, country, operator, "DEPOSIT");
     const yookpayMarginAmount = Math.round(amount2 * (opBreakdown?.margin ?? await getDefaultMargin()));
     const provider = await getProviderForRoute(country, operator, "DEPOSIT");
-    const serviceId = provider === "PAWAPAY" ? await getPawaPayProviderCode(operator, currency, "DEPOSIT", country) : provider === "MAVIANCE" ? await getMavianceServiceId(operator, currency, "DEPOSIT", country) : await getPixPayServiceId(operator, currency, "DEPOSIT", country);
+    if (flow === "OTP" && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
+      res.status(400).json({
+        error: "OtpRequired",
+        message: "Un code OTP Orange Money est requis. Composez #144*82# pour l'obtenir."
+      });
+      return;
+    }
+    const accountPeMethod = provider === "ACCOUNTPE" ? await getAccountPeMethod(country, operator).catch(() => null) : null;
+    const serviceId = provider === "ACCOUNTPE" ? accountPeMethod?.payment_method ?? null : provider === "PAWAPAY" ? await getPawaPayProviderCode(operator, currency, "DEPOSIT", country) : provider === "MAVIANCE" ? await getMavianceServiceId(operator, currency, "DEPOSIT", country) : await getPixPayServiceId(operator, currency, "DEPOSIT", country);
     if (serviceId === null) {
       res.status(503).json({
         error: "ServiceNotAvailable",
@@ -82249,8 +82404,65 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
       { txId: tx.id, reference, userId: req.userId, amount: amount2, providerAmount, walletNetAmount, currency, operator, country, flow, feeBearer, provider },
       `Deposit transaction created \u2014 calling ${provider}`
     );
+    if (provider === "ACCOUNTPE") {
+      try {
+        if (!accountPeMethod) {
+          throw new AccountPeError("AccountPe ne propose pas cet op\xE9rateur dans ce pays.", 503, "SERVICE_NOT_AVAILABLE");
+        }
+        const [account] = await db.select({ name: usersTable.name, email: usersTable.email }).from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+        if (!account?.name) {
+          throw new AccountPeError("Le profil du compte ne contient pas de nom complet.", 400, "CUSTOMER_NAME_REQUIRED");
+        }
+        const result = await createAccountPePaymentRequest({
+          country_code: country,
+          name: account.name,
+          email: account.email,
+          mobile: normalizeAccountPeMobile(phone, country, accountPeMethod),
+          transaction_id: reference,
+          amount: providerAmount,
+          payment_method: accountPeMethod.payment_method,
+          description: `D\xE9p\xF4t YookPay ${reference}`,
+          om_otp: omOtp
+        });
+        const accountPeReference = result.data?.id ?? result.data?.swychr_reference;
+        await db.update(transactionsTable).set({
+          providerReference: accountPeReference == null ? null : String(accountPeReference),
+          metadata: {
+            ...tx.metadata,
+            provider: "ACCOUNTPE",
+            accountPeTransactionId: result.data?.transaction_id ?? reference,
+            accountPeStatus: result.data?.status ?? 0,
+            accountPeCheckoutUrl: result.payment_link ?? null
+          },
+          updatedAt: /* @__PURE__ */ new Date()
+        }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        res.status(201).json({
+          transaction: formatTx(tx),
+          feeBreakdown,
+          feeBearer,
+          provider: "ACCOUNTPE",
+          pending: true,
+          paymentLink: result.payment_link,
+          message: result.message ?? "Confirmez le paiement sur votre t\xE9l\xE9phone."
+        });
+        return;
+      } catch (err) {
+        const message = err instanceof AccountPeError ? err.message : "La demande de paiement AccountPe n\u2019a pas pu \xEAtre cr\xE9\xE9e.";
+        await db.update(transactionsTable).set({
+          status: "FAILED",
+          metadata: { ...tx.metadata, provider: "ACCOUNTPE", accountPeError: message },
+          updatedAt: /* @__PURE__ */ new Date()
+        }).where(eq(transactionsTable.id, tx.id));
+        req.log.error({ err, txId: tx.id, reference }, "AccountPe deposit request failed");
+        res.status(err instanceof AccountPeError && err.status === 503 ? 503 : 502).json({
+          error: "ProviderError",
+          message
+        });
+        return;
+      }
+    }
     if (provider === "PAWAPAY") {
-      const pawaId = (0, import_crypto5.randomUUID)();
+      const pawaId = (0, import_crypto6.randomUUID)();
       await db.update(transactionsTable).set({ providerReference: pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() }, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
       try {
         const result = await initiateDeposit2({ amount: providerAmount, currency, phone: normalizePawaPayPhone(phone, country), provider: String(serviceId), depositId: pawaId });
@@ -82509,7 +82721,7 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
       `Withdrawal transaction created \u2014 wallet reserved \u2014 calling ${provider}`
     );
     if (provider === "PAWAPAY") {
-      const pawaId = (0, import_crypto5.randomUUID)();
+      const pawaId = (0, import_crypto6.randomUUID)();
       await db.update(transactionsTable).set({ providerReference: pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() }, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
       try {
         const result = await initiatePayout({ amount: pixPayAmount, currency, phone: normalizePawaPayPhone(phone, country), provider: String(serviceId), payoutId: pawaId });
@@ -83230,7 +83442,7 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
     const rate = await getEffectiveRate(fromCurrency, "USDT");
     const reference = generateReference();
     const requestedAt = /* @__PURE__ */ new Date();
-    const settlementDelayMs = (0, import_crypto5.randomInt)(1e3, 15001);
+    const settlementDelayMs = (0, import_crypto6.randomInt)(1e3, 15001);
     const exchangeMetadata = {
       exchangeType: "FIAT_TO_USDT",
       fromCurrency,
@@ -83876,7 +84088,7 @@ router6.get("/fees", authMiddleware, async (req, res) => {
 });
 router6.get("/available-operators", async (_req, res) => {
   try {
-    const [pixResult, mavResult, pawaResult, statusResult] = await Promise.all([
+    const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes] = await Promise.all([
       db.execute(
         sql`SELECT operator, country, type FROM pixpay_services WHERE active = true`
       ),
@@ -83888,11 +84100,17 @@ router6.get("/available-operators", async (_req, res) => {
       ).catch(() => ({ rows: [] })),
       pgQuery(
         "SELECT country, operator, active FROM global_operator_status"
+      ).catch(() => ({ rows: [] })),
+      pgQuery(
+        "SELECT country, operator FROM payment_provider_config WHERE type='DEPOSIT' AND provider='ACCOUNTPE'"
       ).catch(() => ({ rows: [] }))
     ]);
     const map2 = {};
     const disabledOperators = new Set(
       statusResult.rows.filter((row) => Number(row.active) === 0).map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}`)
+    );
+    const accountPeRouteKeys = new Set(
+      accountPeRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}`)
     );
     const addRow = (row, source) => {
       const country = row.country?.toUpperCase();
@@ -83901,6 +84119,7 @@ router6.get("/available-operators", async (_req, res) => {
       if (!country || !operator || !type) return;
       if (operator === "CARD") return;
       if (disabledOperators.has(`${country}:${operator}`)) return;
+      if (type === "DEPOSIT" && accountPeRouteKeys.has(`${country}:${operator}`) && source !== "ACCOUNTPE") return;
       if (!map2[country]) map2[country] = { deposit: [], withdrawal: [], providers: {} };
       if (type === "DEPOSIT" && !map2[country].deposit.includes(operator)) map2[country].deposit.push(operator);
       if (type === "WITHDRAWAL" && !map2[country].withdrawal.includes(operator)) map2[country].withdrawal.push(operator);
@@ -83916,6 +84135,12 @@ router6.get("/available-operators", async (_req, res) => {
     }
     for (const row of pawaResult.rows) {
       addRow(row, "PAWAPAY");
+    }
+    for (const row of accountPeRoutes.rows) {
+      const key = `${row.country.toUpperCase()}:${row.operator.toUpperCase()}`;
+      if (disabledOperators.has(key)) continue;
+      const method = await getAccountPeMethod(row.country, row.operator).catch(() => null);
+      if (method) addRow({ ...row, type: "DEPOSIT" }, "ACCOUNTPE");
     }
     res.json({ available: map2 });
   } catch {
@@ -83938,13 +84163,13 @@ var services_default = router6;
 var import_express7 = __toESM(require_express2(), 1);
 init_schema2();
 init_drizzle_orm();
-var import_crypto6 = require("crypto");
+var import_crypto7 = require("crypto");
 var router7 = (0, import_express7.Router)();
 var KEY_TYPE_SCHEMA = external_exports.enum(["payin", "payout"]);
 function generateKey(type) {
   const tag = type === "payin" ? "IN" : "OUT";
-  const raw = `YKP_${tag}_${(0, import_crypto6.randomBytes)(24).toString("hex")}`;
-  const hash2 = (0, import_crypto6.createHash)("sha256").update(raw).digest("hex");
+  const raw = `YKP_${tag}_${(0, import_crypto7.randomBytes)(24).toString("hex")}`;
+  const hash2 = (0, import_crypto7.createHash)("sha256").update(raw).digest("hex");
   const prefix = raw.slice(0, 16);
   return { raw, hash: hash2, prefix };
 }
@@ -85689,6 +85914,21 @@ router10.get("/operator-fees", async (req, res) => {
       ])
     );
     const defaultMargin = await getDefaultMargin();
+    const accountPeMethodsByCountry = /* @__PURE__ */ new Map();
+    if (isAccountPeConfigured()) {
+      const supportedCountries = Object.entries(FEE_TABLE).filter(([, table]) => Object.keys(table).length > 0).map(([country]) => country.toUpperCase());
+      await Promise.all(supportedCountries.map(async (country) => {
+        try {
+          const response = await getAccountPePaymentMethods(country);
+          accountPeMethodsByCountry.set(
+            country,
+            new Set((response.payment_methods ?? []).map((method) => method.payment_method.toUpperCase()))
+          );
+        } catch {
+          accountPeMethodsByCountry.set(country, /* @__PURE__ */ new Set());
+        }
+      }));
+    }
     const operators = Object.entries(FEE_TABLE).flatMap(
       ([country, table]) => Object.entries(table).flatMap(([operator, config2]) => {
         if (!config2?.DEPOSIT || !config2?.WITHDRAWAL) return [];
@@ -85703,11 +85943,15 @@ router10.get("/operator-fees", async (req, res) => {
             )
           )
         );
+        if (accountPeMethodsByCountry.get(country.toUpperCase())?.has(operator.toUpperCase())) {
+          availableProviders.push("ACCOUNTPE");
+        }
         return [{
           country: country.toUpperCase(),
           operator: operator.toUpperCase(),
           provider: depositProvider ?? withdrawalProvider ?? "PIXPAY",
-          providerMatchesBothRoutes: !depositProvider || !withdrawalProvider || depositProvider === withdrawalProvider,
+          providerMatchesBothRoutes: depositProvider === "ACCOUNTPE" ? false : !depositProvider || !withdrawalProvider || depositProvider === withdrawalProvider,
+          providerIsPayinOnly: depositProvider === "ACCOUNTPE",
           availableProviders,
           providerFeeDeposit: saved ? Number(saved.provider_fee) : config2.DEPOSIT.rate,
           providerFeeWithdrawal: saved ? Number(saved.provider_fee) : config2.WITHDRAWAL.rate,
@@ -85718,7 +85962,7 @@ router10.get("/operator-fees", async (req, res) => {
         }];
       })
     );
-    res.json({ operators, defaultMargin });
+    res.json({ operators, defaultMargin, accountPeConfigured: isAccountPeConfigured() });
   } catch (err) {
     req.log.error({ err }, "Admin global operator fee list error");
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la grille des frais" });
@@ -85728,7 +85972,7 @@ router10.put("/operator-fees", async (req, res) => {
   const schema = external_exports.object({
     country: external_exports.string().length(2),
     operator: external_exports.string().min(2).max(30),
-    provider: external_exports.enum(["PIXPAY", "MAVIANCE", "PAWAPAY"]),
+    provider: external_exports.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE"]),
     providerFeePercent: external_exports.number().min(0).max(100),
     yookMarginPercent: external_exports.number().min(0).max(50)
   });
@@ -85746,6 +85990,17 @@ router10.put("/operator-fees", async (req, res) => {
     return;
   }
   try {
+    if (provider === "ACCOUNTPE") {
+      if (!isAccountPeConfigured()) {
+        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez ACCOUNTPE_API_KEY avant de s\xE9lectionner AccountPe." });
+        return;
+      }
+      const method = await getAccountPeMethod(normalizedCountry, normalizedOperator);
+      if (!method) {
+        res.status(400).json({ error: "ServiceNotAvailable", message: "AccountPe ne prend pas en charge cet op\xE9rateur dans ce pays." });
+        return;
+      }
+    }
     await db.transaction(async (tx) => {
       await tx.execute(sql`
         INSERT INTO global_operator_fees (country, operator, provider_fee, yook_margin)
@@ -85760,7 +86015,8 @@ router10.put("/operator-fees", async (req, res) => {
           yook_margin = VALUES(yook_margin),
           updated_at = NOW()
       `);
-      for (const type of ["DEPOSIT", "WITHDRAWAL"]) {
+      const routeTypes = provider === "ACCOUNTPE" ? ["DEPOSIT"] : ["DEPOSIT", "WITHDRAWAL"];
+      for (const type of routeTypes) {
         await tx.execute(sql`
           INSERT INTO payment_provider_config (country, operator, type, provider)
           VALUES (${normalizedCountry}, ${normalizedOperator}, ${type}, ${provider})
@@ -85823,7 +86079,7 @@ router10.get("/provider-config", async (_req, res) => {
       FROM payment_provider_config
       ORDER BY country, operator, type
     `);
-    res.json({ config: result.rows });
+    res.json({ config: result.rows, accountPeConfigured: isAccountPeConfigured() });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la configuration des fournisseurs" });
   }
@@ -85833,7 +86089,7 @@ router10.put("/provider-config", async (req, res) => {
     country: external_exports.string().length(2).toUpperCase(),
     operator: external_exports.string().min(2).toUpperCase(),
     type: external_exports.enum(["DEPOSIT", "WITHDRAWAL"]),
-    provider: external_exports.enum(["PIXPAY", "MAVIANCE", "PAWAPAY"])
+    provider: external_exports.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE"])
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
@@ -85842,6 +86098,21 @@ router10.put("/provider-config", async (req, res) => {
   }
   const { country, operator, type, provider } = parse3.data;
   try {
+    if (provider === "ACCOUNTPE") {
+      if (type !== "DEPOSIT") {
+        res.status(400).json({ error: "UnsupportedRoute", message: "AccountPe prend uniquement en charge les encaissements, pas les retraits." });
+        return;
+      }
+      if (!isAccountPeConfigured()) {
+        res.status(503).json({ error: "ProviderNotConfigured", message: "Configurez ACCOUNTPE_API_KEY avant de s\xE9lectionner AccountPe." });
+        return;
+      }
+      const method = await getAccountPeMethod(country, operator);
+      if (!method) {
+        res.status(400).json({ error: "ServiceNotAvailable", message: "AccountPe ne prend pas en charge cet op\xE9rateur dans ce pays." });
+        return;
+      }
+    }
     await db.execute(sql`
       INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
       VALUES (${country}, ${operator}, ${type}, ${provider}, NOW())
@@ -86623,6 +86894,79 @@ router11.post("/pawapay", async (req, res) => {
     res.status(500).json({ ok: false, error: "processing_error" });
   }
 });
+router11.post("/accountpe", async (req, res) => {
+  const request3 = req;
+  const validSignature = verifyAccountPeWebhookSignature({
+    rawBody: request3.rawBody,
+    timestampHeader: req.headers["x-webhook-timestamp"],
+    signatureHeader: req.headers["x-webhook-signature-v2"],
+    secret: process.env.ACCOUNTPE_WEBHOOK_SECRET
+  });
+  if (!validSignature) {
+    res.status(process.env.ACCOUNTPE_WEBHOOK_SECRET ? 401 : 503).json({
+      ok: false,
+      error: process.env.ACCOUNTPE_WEBHOOK_SECRET ? "invalid_signature" : "webhook_secret_not_configured"
+    });
+    return;
+  }
+  const body = req.body;
+  const attributes = body?.data?.data?.attributes;
+  if (body?.event !== "payment_link_status_updated" || !attributes?.transaction_id) {
+    res.status(200).json({ ok: true, note: "unsupported_or_incomplete_event" });
+    return;
+  }
+  const reference = attributes.transaction_id;
+  const statusCode = Number(attributes.status);
+  if (statusCode === 0 || statusCode === 4) {
+    res.status(200).json({ ok: true, note: "non_final_state_ignored" });
+    return;
+  }
+  const finalStatus = statusCode === 1 ? "SUCCESS" : [2, 3, 5, 6].includes(statusCode) ? "FAILED" : null;
+  if (!finalStatus) {
+    res.status(200).json({ ok: true, note: "unknown_state_ignored" });
+    return;
+  }
+  try {
+    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.reference, reference)).limit(1);
+    if (!tx) {
+      res.status(200).json({ ok: false, reason: "transaction_not_found" });
+      return;
+    }
+    const metadata = tx.metadata ?? {};
+    if (String(metadata.provider ?? "").toUpperCase() !== "ACCOUNTPE" || tx.type !== "DEPOSIT") {
+      res.status(200).json({ ok: false, reason: "provider_or_type_mismatch" });
+      return;
+    }
+    if (tx.status !== "PENDING") {
+      res.status(200).json({ ok: true, note: "already_processed" });
+      return;
+    }
+    const expectedAmount = Number(metadata.providerAmount ?? tx.amount);
+    const receivedAmount = Number(attributes.amount);
+    if (!Number.isFinite(receivedAmount) || Math.abs(receivedAmount - expectedAmount) > 0.01 || attributes.currency_code && attributes.currency_code.toUpperCase() !== tx.currency.toUpperCase() || attributes.country_code && attributes.country_code.toUpperCase() !== tx.country.toUpperCase()) {
+      req.log?.warn({ reference }, "AccountPe webhook amount or currency did not match transaction");
+      res.status(200).json({ ok: false, reason: "transaction_details_mismatch" });
+      return;
+    }
+    const claimed = await settleProviderTransaction(tx.id, finalStatus);
+    if (!claimed) {
+      res.status(200).json({ ok: true, note: "already_processed" });
+      return;
+    }
+    const updatedAt = /* @__PURE__ */ new Date();
+    await db.update(transactionsTable).set({
+      providerReference: attributes.id == null ? tx.providerReference : String(attributes.id),
+      metadata: { ...metadata, accountPeStatus: statusCode, accountPeWebhookReceivedAt: updatedAt.toISOString() },
+      updatedAt
+    }).where(eq(transactionsTable.id, tx.id));
+    dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: finalStatus, updatedAt }), getNotificationUrl(tx.metadata));
+    await handleWalletAndNotify(tx, finalStatus, finalStatus === "SUCCESS", finalStatus === "FAILED", req.log);
+    res.status(200).json({ ok: true, processed: finalStatus });
+  } catch (err) {
+    req.log?.error({ err, reference }, "AccountPe webhook processing error");
+    res.status(500).json({ ok: false, error: "processing_error" });
+  }
+});
 router11.post("/pixpay", async (req, res) => {
   const body = req.body;
   req.log?.info({ pixId: body.transaction_id, state: body.state, ref: body.custom_data }, "PixPay IPN received");
@@ -86941,7 +87285,7 @@ var izipay_webhook_default = router12;
 var import_express13 = __toESM(require_express2(), 1);
 init_schema2();
 init_drizzle_orm();
-var import_crypto7 = __toESM(require("crypto"), 1);
+var import_crypto8 = __toESM(require("crypto"), 1);
 var router13 = (0, import_express13.Router)();
 var DIAL_CODES2 = {
   BJ: "229",
@@ -87004,6 +87348,7 @@ async function getProviderForRoute2(country, operator, type) {
       [country.toUpperCase(), operator.toUpperCase(), type]
     );
     const provider = r.rows[0]?.provider?.toUpperCase();
+    if (provider === "ACCOUNTPE" && type === "DEPOSIT") return "ACCOUNTPE";
     if (provider === "MAVIANCE" || provider === "PAWAPAY" || provider === "PIXPAY") return provider;
   } catch {
   }
@@ -87062,7 +87407,7 @@ router13.post("/", authMiddleware, async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: "Montant et devise requis pour un prix fixe" });
     return;
   }
-  const token = import_crypto7.default.randomBytes(5).toString("hex");
+  const token = import_crypto8.default.randomBytes(5).toString("hex");
   try {
     const ins = await pgQuery(
       `INSERT INTO payment_links (user_id, token, title, description, photo_data, price_type, price_amount, currency, countries)
@@ -87307,12 +87652,13 @@ router13.post("/public/:token/pay", async (req, res) => {
     return;
   }
   const flow = getOperatorFlow(operator);
-  if (flow === "OTP" && !omOtp) {
+  const provider = await getProviderForRoute2(country, operator, "DEPOSIT");
+  if (flow === "OTP" && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
     res.status(400).json({ error: "OtpRequired", message: "Un code OTP Orange Money est requis. Composez #144*82# pour l'obtenir." });
     return;
   }
-  const provider = await getProviderForRoute2(country, operator, "DEPOSIT");
-  const serviceId = provider === "PAWAPAY" ? await getPawaPayProviderCode2(operator, currency, "DEPOSIT", country) : provider === "MAVIANCE" ? await getMavianceServiceId2(operator, currency, "DEPOSIT", country) : await getPixPayServiceId2(operator, currency, "DEPOSIT", country);
+  const accountPeMethod = provider === "ACCOUNTPE" ? await getAccountPeMethod(country, operator).catch(() => null) : null;
+  const serviceId = provider === "ACCOUNTPE" ? accountPeMethod?.payment_method ?? null : provider === "PAWAPAY" ? await getPawaPayProviderCode2(operator, currency, "DEPOSIT", country) : provider === "MAVIANCE" ? await getMavianceServiceId2(operator, currency, "DEPOSIT", country) : await getPixPayServiceId2(operator, currency, "DEPOSIT", country);
   if (serviceId === null) {
     res.status(503).json({
       error: "ServiceNotAvailable",
@@ -87363,8 +87709,68 @@ router13.post("/public/:token/pay", async (req, res) => {
       [txIns.insertId]
     );
     const tx = txSel.rows[0];
+    if (provider === "ACCOUNTPE") {
+      try {
+        if (!accountPeMethod) {
+          throw new AccountPeError("AccountPe ne propose pas cet op\xE9rateur dans ce pays.", 503, "SERVICE_NOT_AVAILABLE");
+        }
+        const result = await createAccountPePaymentRequest({
+          country_code: country,
+          name: customerName,
+          email: email3,
+          mobile: normalizeAccountPeMobile(phone, country, accountPeMethod),
+          transaction_id: reference,
+          amount: providerAmount,
+          payment_method: accountPeMethod.payment_method,
+          description: link.title || `Paiement YookPay ${reference}`,
+          om_otp: omOtp
+        });
+        const accountPeReference = result.data?.id ?? result.data?.swychr_reference;
+        await pgQuery(
+          `UPDATE transactions
+           SET provider_reference=$1,
+               metadata=JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2),
+               updated_at=NOW()
+           WHERE id=$3 AND status='PENDING'`,
+          [
+            accountPeReference == null ? null : String(accountPeReference),
+            JSON.stringify({
+              provider: "ACCOUNTPE",
+              accountPeTransactionId: result.data?.transaction_id ?? reference,
+              accountPeStatus: result.data?.status ?? 0,
+              accountPeCheckoutUrl: result.payment_link ?? null
+            }),
+            tx.id
+          ]
+        );
+        res.status(201).json({
+          transaction: { id: tx.id, amount: parseFloat(tx.amount), currency: tx.currency, status: "PENDING" },
+          provider: "ACCOUNTPE",
+          pending: true,
+          paymentLink: result.payment_link,
+          message: result.message ?? "Confirmez le paiement sur votre t\xE9l\xE9phone."
+        });
+        return;
+      } catch (err) {
+        const message = err instanceof AccountPeError ? err.message : "La demande de paiement AccountPe n\u2019a pas pu \xEAtre cr\xE9\xE9e.";
+        await pgQuery(
+          `UPDATE transactions
+           SET status='FAILED',
+               metadata=JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1),
+               updated_at=NOW()
+           WHERE id=$2`,
+          [JSON.stringify({ provider: "ACCOUNTPE", accountPeError: message }), tx.id]
+        );
+        req.log.error({ err, reference, transactionId: tx.id }, "AccountPe payment-link request failed");
+        res.status(err instanceof AccountPeError && err.status === 503 ? 503 : 502).json({
+          error: "ProviderError",
+          message
+        });
+        return;
+      }
+    }
     if (provider === "PAWAPAY") {
-      const pawaId = import_crypto7.default.randomUUID();
+      const pawaId = import_crypto8.default.randomUUID();
       await pgQuery("UPDATE transactions SET provider_reference=$1, updated_at=NOW() WHERE id=$2 AND status='PENDING'", [pawaId, tx.id]);
       try {
         const result = await initiateDeposit2({ amount: providerAmount, currency, phone: normalizePawaPayPhone(phone, country), provider: String(serviceId), depositId: pawaId });
@@ -88082,7 +88488,7 @@ var support_default = router15;
 var import_express16 = __toESM(require_express2(), 1);
 init_schema2();
 init_drizzle_orm();
-var import_crypto8 = require("crypto");
+var import_crypto9 = require("crypto");
 var router16 = (0, import_express16.Router)();
 async function getConfiguredProvider(country, operator, type) {
   try {
@@ -88091,6 +88497,7 @@ async function getConfiguredProvider(country, operator, type) {
       [country.toUpperCase(), operator.toUpperCase(), type]
     );
     const provider = result.rows[0]?.provider.toUpperCase();
+    if (provider === "ACCOUNTPE" && type === "DEPOSIT") return provider;
     if (provider === "PIXPAY" || provider === "MAVIANCE" || provider === "PAWAPAY") return provider;
   } catch {
   }
@@ -88098,6 +88505,10 @@ async function getConfiguredProvider(country, operator, type) {
   return envProvider === "MAVIANCE" || envProvider === "PAWAPAY" ? envProvider : "PIXPAY";
 }
 async function getProviderService(provider, country, operator, currency, type) {
+  if (provider === "ACCOUNTPE") {
+    const method = await getAccountPeMethod(country, operator).catch(() => null);
+    return method?.payment_method ?? null;
+  }
   if (provider === "PAWAPAY") {
     const result2 = await pgQuery(
       "SELECT provider_code FROM pawapay_services WHERE country = $1 AND operator = $2 AND currency = $3 AND type = $4 AND active = 1 LIMIT 1",
@@ -88143,14 +88554,14 @@ async function getMerchantFeeBreakdown(userId, country, operator, type) {
   return getGlobalOperatorFeeBreakdown(country, operator, type);
 }
 async function resolveMerchantFromKey(rawKey) {
-  const hash2 = (0, import_crypto8.createHash)("sha256").update(rawKey).digest("hex");
+  const hash2 = (0, import_crypto9.createHash)("sha256").update(rawKey).digest("hex");
   const [key] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where(and(eq(apiKeysTable.keyHash, hash2), eq(apiKeysTable.active, true))).limit(1);
   if (!key || key.keyType !== "payin") return null;
   await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where(eq(apiKeysTable.id, key.id));
   return { userId: key.userId, keyId: key.id };
 }
 async function resolveMerchantFromAnyKey(rawKey) {
-  const hash2 = (0, import_crypto8.createHash)("sha256").update(rawKey).digest("hex");
+  const hash2 = (0, import_crypto9.createHash)("sha256").update(rawKey).digest("hex");
   const [key] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where(and(eq(apiKeysTable.keyHash, hash2), eq(apiKeysTable.active, true))).limit(1);
   if (!key) return null;
   await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where(eq(apiKeysTable.id, key.id));
@@ -88160,6 +88571,8 @@ var payinSchema = external_exports.object({
   country: external_exports.string().length(2).toUpperCase(),
   operator: external_exports.string().min(2).max(20).toUpperCase(),
   phone: external_exports.string().min(6).max(20),
+  name: external_exports.string().trim().min(1).max(100).optional(),
+  email: external_exports.string().email().optional(),
   amount: external_exports.number().int().positive(),
   omOtp: external_exports.string().optional(),
   notificationUrl: external_exports.string().url().optional(),
@@ -88181,20 +88594,13 @@ router16.post("/v1/payin", async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message });
     return;
   }
-  const { country, operator, phone, amount: amount2, omOtp, notificationUrl, metadata } = parse3.data;
+  const { country, operator, phone, amount: amount2, omOtp, notificationUrl, metadata, name, email: email3 } = parse3.data;
   const currency = CURRENCY_MAP[country];
   if (!currency) {
     res.status(400).json({ error: "ValidationError", message: `Pays non support\xE9 : ${country}` });
     return;
   }
   const flow = getOperatorFlow(operator);
-  if (flow === "OTP" && !omOtp) {
-    res.status(400).json({
-      error: "OtpRequired",
-      message: "Un code OTP Orange Money est requis. Le client doit composer #144*82# pour l'obtenir, puis vous le transmettre."
-    });
-    return;
-  }
   try {
     if (!await isGlobalOperatorEnabled(country, operator)) {
       res.status(503).json({ error: "OperatorDisabled", message: "Cet op\xE9rateur est temporairement indisponible." });
@@ -88203,9 +88609,20 @@ router16.post("/v1/payin", async (req, res) => {
     const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
     const fee = calculateFeeWithRate(amount2, country, operator, "DEPOSIT", feeConfig?.total);
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT");
+    if (flow === "OTP" && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
+      res.status(400).json({
+        error: "OtpRequired",
+        message: "Un code OTP Orange Money est requis. Le client doit composer #144*82# pour l'obtenir, puis vous le transmettre."
+      });
+      return;
+    }
     const serviceId = await getProviderService(provider, country, operator, currency, "DEPOSIT");
     if (serviceId === null) {
       res.status(503).json({ error: "ServiceNotAvailable", message: `Aucun service ${provider} actif pour ${operator} (${country}).` });
+      return;
+    }
+    if (provider === "ACCOUNTPE" && !name) {
+      res.status(400).json({ error: "CustomerNameRequired", message: "Le champ name est requis avec AccountPe." });
       return;
     }
     const reference = generateReference();
@@ -88247,6 +88664,57 @@ router16.post("/v1/payin", async (req, res) => {
       transactionId: tx.id,
       provider
     };
+    if (provider === "ACCOUNTPE") {
+      try {
+        const method = await getAccountPeMethod(country, operator);
+        if (!method || !name) {
+          throw new AccountPeError("AccountPe ne prend pas en charge cet op\xE9rateur ou le nom du payeur est manquant.", 400, "INVALID_ACCOUNTPE_METHOD");
+        }
+        const result = await createAccountPePaymentRequest({
+          country_code: country,
+          name,
+          email: email3,
+          mobile: normalizeAccountPeMobile(phone, country, method),
+          transaction_id: reference,
+          amount: amount2,
+          payment_method: method.payment_method,
+          description: `Paiement YookPay ${reference}`,
+          om_otp: omOtp
+        });
+        const providerReference = result.data?.id ?? result.data?.swychr_reference;
+        await db.update(transactionsTable).set({
+          providerReference: providerReference == null ? null : String(providerReference),
+          metadata: {
+            ...transactionMetadata,
+            accountPeTransactionId: result.data?.transaction_id ?? reference,
+            accountPeStatus: result.data?.status ?? 0,
+            accountPeCheckoutUrl: result.payment_link ?? null
+          },
+          updatedAt: /* @__PURE__ */ new Date()
+        }).where(eq(transactionsTable.id, tx.id));
+        res.status(201).json({
+          ...resp,
+          providerReference: providerReference == null ? void 0 : String(providerReference),
+          pending: true,
+          paymentLink: result.payment_link,
+          message: result.message ?? "Confirmez le paiement sur votre t\xE9l\xE9phone."
+        });
+        return;
+      } catch (error40) {
+        const message = error40 instanceof AccountPeError ? error40.message : "La demande de paiement AccountPe n\u2019a pas pu \xEAtre cr\xE9\xE9e.";
+        await db.update(transactionsTable).set({
+          status: "FAILED",
+          metadata: { ...transactionMetadata, accountPeError: message },
+          updatedAt: /* @__PURE__ */ new Date()
+        }).where(eq(transactionsTable.id, tx.id));
+        logger.error({ error: error40, reference, transactionId: tx.id }, "AccountPe merchant payin failed");
+        res.status(error40 instanceof AccountPeError && error40.status === 503 ? 503 : 502).json({
+          error: "ProviderError",
+          message
+        });
+        return;
+      }
+    }
     if (provider === "MAVIANCE") {
       let result;
       try {
@@ -88290,7 +88758,7 @@ router16.post("/v1/payin", async (req, res) => {
       return;
     }
     if (provider === "PAWAPAY") {
-      const depositId = (0, import_crypto8.randomUUID)();
+      const depositId = (0, import_crypto9.randomUUID)();
       await db.update(transactionsTable).set({
         providerReference: depositId,
         metadata: { ...transactionMetadata, pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() },
@@ -88364,7 +88832,7 @@ router16.post("/v1/payout", async (req, res) => {
     res.status(401).json({ error: "Unauthorized", message: "En-t\xEAte x-api-key manquant." });
     return;
   }
-  const hash2 = (0, import_crypto8.createHash)("sha256").update(rawKey).digest("hex");
+  const hash2 = (0, import_crypto9.createHash)("sha256").update(rawKey).digest("hex");
   const [keyRow] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where(and(eq(apiKeysTable.keyHash, hash2), eq(apiKeysTable.active, true))).limit(1);
   if (!keyRow || keyRow.keyType !== "payout") {
     res.status(401).json({ error: "Unauthorized", message: "Cl\xE9 API invalide, r\xE9voqu\xE9e ou de type incorrect (payout requis)." });
@@ -88464,7 +88932,7 @@ router16.post("/v1/payout", async (req, res) => {
       provider
     };
     if (provider === "PAWAPAY") {
-      const payoutId = (0, import_crypto8.randomUUID)();
+      const payoutId = (0, import_crypto9.randomUUID)();
       await db.update(transactionsTable).set({
         providerReference: payoutId,
         metadata: { ...transactionMetadata, pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() },
@@ -88684,9 +89152,9 @@ app.use((0, import_cors.default)());
 app.use(import_express18.default.json({
   limit: "75mb",
   verify: (req, _res, body) => {
-    const request2 = req;
-    if (request2.originalUrl?.startsWith("/api/izipay/webhook")) {
-      request2.rawBody = body;
+    const request3 = req;
+    if (request3.originalUrl?.startsWith("/api/izipay/webhook") || request3.originalUrl?.startsWith("/api/ipn/accountpe")) {
+      request3.rawBody = body;
     }
   }
 }));

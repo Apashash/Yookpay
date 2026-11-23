@@ -43,6 +43,12 @@ import { randomInt, randomUUID } from "crypto";
 import { reserveWithdrawal, settleProviderTransaction } from "../lib/walletSettlement";
 import { getOrCreateWallet } from "../lib/wallets";
 import { initiateDeposit as pawaDeposit, initiatePayout as pawaPayout, getDepositStatus as pawaDepositStatus, getPayoutStatus as pawaPayoutStatus, normalizePawaPayPhone, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
+import {
+  AccountPeError,
+  createAccountPePaymentRequest,
+  getAccountPeMethod,
+  normalizeAccountPeMobile,
+} from "../lib/accountpe";
 
 const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
 
@@ -526,7 +532,7 @@ async function getProviderForRoute(
   country: string,
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
-): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY"> {
+): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE"> {
   // Saved operator routing applies platform-wide; the environment setting is a fallback.
   try {
     const result = await db.execute(
@@ -540,6 +546,7 @@ async function getProviderForRoute(
       const p = String((result.rows[0] as { provider: unknown }).provider).toUpperCase();
       if (p === "MAVIANCE") return "MAVIANCE";
       if (p === "PAWAPAY") return "PAWAPAY";
+      if (p === "ACCOUNTPE" && type === "DEPOSIT") return "ACCOUNTPE";
       if (p === "PIXPAY") return "PIXPAY";
     }
   } catch {
@@ -592,15 +599,6 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
   const reference = generateReference();
   const flow = getOperatorFlow(operator);
 
-  // Orange Money requires OTP
-  if (flow === "OTP" && !omOtp) {
-    res.status(400).json({
-      error: "OtpRequired",
-      message: "Un code OTP Orange Money est requis. Composez #144*82# pour l'obtenir.",
-    });
-    return;
-  }
-
   try {
     if (!await isGlobalOperatorEnabled(country, operator)) {
       res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
@@ -616,9 +614,21 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
 
     // ─── Provider selection ──────────────────────────────────────────────────
     const provider = await getProviderForRoute(country, operator, "DEPOSIT");
+    if (flow === "OTP" && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
+      res.status(400).json({
+        error: "OtpRequired",
+        message: "Un code OTP Orange Money est requis. Composez #144*82# pour l'obtenir.",
+      });
+      return;
+    }
 
     // Check service availability in the selected provider's table
-    const serviceId = provider === "PAWAPAY"
+    const accountPeMethod = provider === "ACCOUNTPE"
+      ? await getAccountPeMethod(country, operator).catch(() => null)
+      : null;
+    const serviceId = provider === "ACCOUNTPE"
+      ? accountPeMethod?.payment_method ?? null
+      : provider === "PAWAPAY"
       ? await getPawaPayProviderCode(operator, currency, "DEPOSIT", country)
       : provider === "MAVIANCE"
       ? await getMavianceServiceId(operator, currency, "DEPOSIT", country)
@@ -665,6 +675,70 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       { txId: tx.id, reference, userId: req.userId, amount, providerAmount, walletNetAmount, currency, operator, country, flow, feeBearer, provider },
       `Deposit transaction created — calling ${provider}`
     );
+
+    if (provider === "ACCOUNTPE") {
+      try {
+        if (!accountPeMethod) {
+          throw new AccountPeError("AccountPe ne propose pas cet opérateur dans ce pays.", 503, "SERVICE_NOT_AVAILABLE");
+        }
+        const [account] = await db
+          .select({ name: usersTable.name, email: usersTable.email })
+          .from(usersTable)
+          .where(eq(usersTable.id, req.userId!))
+          .limit(1);
+        if (!account?.name) {
+          throw new AccountPeError("Le profil du compte ne contient pas de nom complet.", 400, "CUSTOMER_NAME_REQUIRED");
+        }
+        const result = await createAccountPePaymentRequest({
+          country_code: country,
+          name: account.name,
+          email: account.email,
+          mobile: normalizeAccountPeMobile(phone, country, accountPeMethod),
+          transaction_id: reference,
+          amount: providerAmount,
+          payment_method: accountPeMethod.payment_method,
+          description: `Dépôt YookPay ${reference}`,
+          om_otp: omOtp,
+        });
+        const accountPeReference = result.data?.id ?? result.data?.swychr_reference;
+        await db.update(transactionsTable).set({
+          providerReference: accountPeReference == null ? null : String(accountPeReference),
+          metadata: {
+            ...(tx.metadata as object),
+            provider: "ACCOUNTPE",
+            accountPeTransactionId: result.data?.transaction_id ?? reference,
+            accountPeStatus: result.data?.status ?? 0,
+            accountPeCheckoutUrl: result.payment_link ?? null,
+          },
+          updatedAt: new Date(),
+        }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        res.status(201).json({
+          transaction: formatTx(tx),
+          feeBreakdown,
+          feeBearer,
+          provider: "ACCOUNTPE",
+          pending: true,
+          paymentLink: result.payment_link,
+          message: result.message ?? "Confirmez le paiement sur votre téléphone.",
+        });
+        return;
+      } catch (err) {
+        const message = err instanceof AccountPeError
+          ? err.message
+          : "La demande de paiement AccountPe n’a pas pu être créée.";
+        await db.update(transactionsTable).set({
+          status: "FAILED",
+          metadata: { ...(tx.metadata as object), provider: "ACCOUNTPE", accountPeError: message },
+          updatedAt: new Date(),
+        }).where(eq(transactionsTable.id, tx.id));
+        req.log.error({ err, txId: tx.id, reference }, "AccountPe deposit request failed");
+        res.status(err instanceof AccountPeError && err.status === 503 ? 503 : 502).json({
+          error: "ProviderError",
+          message,
+        });
+        return;
+      }
+    }
 
     if (provider === "PAWAPAY") {
       const pawaId = randomUUID();
