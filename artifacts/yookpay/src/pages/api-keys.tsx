@@ -3,7 +3,6 @@ import { KycGate } from "@/components/kyc-gate";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
-import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,9 +13,8 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Copy, Plus, Key, ShieldCheck, Clock, Check, ChevronRight,
-  ArrowDownToLine, ArrowUpFromLine, BookOpen, Webhook,
-  Save, CheckCircle2, Terminal, Zap, Lock,
+  Plus, Key, ShieldCheck, Clock, ChevronRight,
+  ArrowDownToLine, ArrowUpFromLine, BookOpen,
 } from "lucide-react";
 
 interface ApiKey {
@@ -31,29 +29,6 @@ interface ApiKey {
 
 const REVEAL_STORAGE_KEY = "yookpay_reveal_key";
 
-function CopyButton({ text, label, className }: { text: string; label?: string; className?: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
-  return (
-    <button
-      onClick={copy}
-      className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border transition-all
-        ${copied
-          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-          : "border-white/10 bg-white/5 text-slate-400 hover:text-white hover:bg-white/10"
-        } ${className ?? ""}`}
-    >
-      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-      {label && <span>{copied ? "Copié" : label}</span>}
-    </button>
-  );
-}
-
 function fmtDate(d: string) {
   return new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
 }
@@ -62,30 +37,8 @@ export default function ApiKeys() {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const { toast } = useToast();
-  const { user } = useAuth();
   const [newKeyName, setNewKeyName] = useState("");
   const [pendingType, setPendingType] = useState<"payin" | "payout" | null>(null);
-  const [webhookUrl, setWebhookUrl] = useState<string>((user as { webhookUrl?: string })?.webhookUrl ?? "");
-  const [isSavingWebhook, setIsSavingWebhook] = useState(false);
-  const [webhookSaved, setWebhookSaved] = useState(false);
-
-  const onSaveWebhook = async () => {
-    setIsSavingWebhook(true);
-    try {
-      await customFetch("/api/auth/profile", {
-        method: "PATCH",
-        body: JSON.stringify({ webhookUrl: webhookUrl.trim() }),
-      });
-      setWebhookSaved(true);
-      toast({ title: "Webhook enregistré", description: "Les notifications seront envoyées à cette URL." });
-      setTimeout(() => setWebhookSaved(false), 3000);
-    } catch (err: unknown) {
-      const raw = (err as { message?: string })?.message ?? "Une erreur s'est produite.";
-      toast({ variant: "destructive", title: "Échec", description: raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "") });
-    } finally {
-      setIsSavingWebhook(false);
-    }
-  };
 
   const { data, isLoading } = useQuery<{ keys: ApiKey[] }>({
     queryKey: ["api-keys"],
@@ -130,9 +83,6 @@ export default function ApiKeys() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Clés API</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Intégrez YookPay dans vos applications avec vos clés Payin et Payout.
-          </p>
         </div>
         <a
           href="/docs"
@@ -143,14 +93,6 @@ export default function ApiKeys() {
           <BookOpen className="h-3.5 w-3.5" />
           Documentation
         </a>
-      </div>
-
-      {/* ── Security notice ── */}
-      <div className="flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3">
-        <Lock className="h-4 w-4 text-amber-500 mt-0.5 flex-shrink-0" />
-        <p className="text-xs text-amber-700 dark:text-amber-400 leading-relaxed">
-          Ne partagez jamais vos clés dans votre code source public ou côté client. Stockez-les en variables d'environnement serveur uniquement.
-        </p>
       </div>
 
       {/* ── Keys grid ── */}
@@ -171,105 +113,6 @@ export default function ApiKeys() {
           onGenerate={() => { setPendingType("payout"); setNewKeyName(""); }}
           onClick={() => payoutKey && navigate(`/api-keys/${payoutKey.id}`)}
         />
-      </div>
-
-      {/* ── Endpoint reference ── */}
-      <div className="rounded-xl border border-border overflow-hidden">
-        {/* Terminal bar */}
-        <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/60 border-b border-border">
-          <Terminal className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-xs font-mono text-muted-foreground">POST /api/merchant/v1/payin</span>
-          <div className="ml-auto">
-            <CopyButton text="POST /api/merchant/v1/payin" />
-          </div>
-        </div>
-
-        {/* Code body */}
-        <div className="bg-[#0d1117] dark:bg-[#0d1117] p-4 space-y-3 font-mono text-xs">
-          {/* Header example */}
-          <div className="space-y-1">
-            <p className="text-slate-500 uppercase tracking-widest text-[10px]">Headers</p>
-            <div className="flex items-center justify-between gap-2 bg-white/5 rounded-md px-3 py-2">
-              <span>
-                <span className="text-slate-400">x-api-key: </span>
-                <span className="text-emerald-400">yk_live_••••••••••••••••••••</span>
-              </span>
-              <CopyButton text="x-api-key" />
-            </div>
-          </div>
-
-          {/* Body */}
-          <div className="space-y-1">
-            <p className="text-slate-500 uppercase tracking-widest text-[10px]">Body (JSON)</p>
-            <div className="bg-white/5 rounded-md px-3 py-3 space-y-0.5">
-              <div><span className="text-slate-400">{"{"}</span></div>
-              <div className="pl-4"><span className="text-blue-400">"country"</span><span className="text-slate-400">: </span><span className="text-amber-300">"CM"</span><span className="text-slate-500">,</span></div>
-              <div className="pl-4"><span className="text-blue-400">"operator"</span><span className="text-slate-400">: </span><span className="text-amber-300">"MTN"</span><span className="text-slate-500">,</span></div>
-              <div className="pl-4"><span className="text-blue-400">"phone"</span><span className="text-slate-400">: </span><span className="text-amber-300">"237XXXXXXXXX"</span><span className="text-slate-500">,</span></div>
-              <div className="pl-4"><span className="text-blue-400">"amount"</span><span className="text-slate-400">: </span><span className="text-purple-400">5000</span></div>
-              <div><span className="text-slate-400">{"}"}</span></div>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer note */}
-        <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/30 border-t border-border">
-          <Zap className="h-3.5 w-3.5 text-primary-ink" />
-          <p className="text-xs text-muted-foreground">
-            Les frais configurés par l'admin pour votre compte sont appliqués automatiquement.
-          </p>
-        </div>
-      </div>
-
-      {/* ── Webhook ── */}
-      <div className="rounded-xl border border-border overflow-hidden">
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-border">
-          <div className="h-8 w-8 rounded-lg bg-primary/15 flex items-center justify-center">
-            <Webhook className="h-4 w-4 text-primary-ink" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold">Webhook URL</p>
-            <p className="text-xs text-muted-foreground">Reçoit un POST à chaque mise à jour de statut de transaction</p>
-          </div>
-        </div>
-
-        <div className="p-5 space-y-4">
-          <div className="flex gap-2">
-            <Input
-              type="url"
-              placeholder="https://votre-serveur.com/webhook/yookpay"
-              value={webhookUrl}
-              onChange={(e) => { setWebhookUrl(e.target.value); setWebhookSaved(false); }}
-              className="flex-1 font-mono text-sm"
-            />
-            <Button onClick={onSaveWebhook} disabled={isSavingWebhook} className="shrink-0 gap-2">
-              {isSavingWebhook
-                ? <span className="h-4 w-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-                : webhookSaved
-                  ? <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                  : <Save className="h-4 w-4" />}
-              {webhookSaved ? "Enregistré" : "Enregistrer"}
-            </Button>
-          </div>
-
-          {/* Payload preview */}
-          <div className="rounded-lg border border-border overflow-hidden">
-            <div className="flex items-center gap-2 px-3 py-2 bg-muted/60 border-b border-border">
-              <Terminal className="h-3 w-3 text-muted-foreground" />
-              <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">Payload reçu sur votre serveur</span>
-            </div>
-            <div className="bg-[#0d1117] p-3 font-mono text-[11px] text-slate-300 space-y-0.5 overflow-x-auto">
-              <p className="text-slate-500">POST {webhookUrl || "https://votre-url.com/webhook"}</p>
-              <p className="text-slate-600">Content-Type: application/json</p>
-              <p><span className="text-blue-400">X-YookPay-Event</span><span className="text-slate-500">: transaction.status_update</span></p>
-              <p className="pt-1 text-slate-400">{"{"}</p>
-              <p className="pl-4"><span className="text-blue-400">"event"</span><span className="text-slate-500">: </span><span className="text-amber-300">"transaction.status_update"</span><span className="text-slate-600">,</span></p>
-              <p className="pl-4"><span className="text-blue-400">"sentAt"</span><span className="text-slate-500">: </span><span className="text-amber-300">"2024-05-16T10:23:47.000Z"</span><span className="text-slate-600">,</span></p>
-              <p className="pl-4"><span className="text-blue-400">"data"</span><span className="text-slate-500">: {"{ "}</span><span className="text-emerald-400">"reference"</span><span className="text-slate-500">: </span><span className="text-amber-300">"YPY-..."</span><span className="text-slate-500">, </span><span className="text-emerald-400">"status"</span><span className="text-slate-500">: </span><span className="text-purple-400">"SUCCESS"</span><span className="text-slate-500">{" }"}</span></p>
-              <p className="text-slate-400">{"}"}</p>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* ── Generate dialog ── */}
