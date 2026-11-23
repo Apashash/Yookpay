@@ -910,8 +910,22 @@ export default function Kyc() {
                 <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
                   <p className="text-sm font-semibold">Contrat YookPay <span className="text-destructive">*</span></p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Remplissez le modèle officiel remis par YookPay, signez-le et apposez le cachet de l’entreprise. Le modèle téléchargeable sera ajouté ici dès réception.
+                    Téléchargez le modèle, complétez-le, signez-le et apposez le cachet de l’entreprise. Téléversez ensuite le document signé et cacheté.
                   </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" className="gap-2" asChild>
+                      <a href="/documents/contrat-service-marchand-yookpay.pdf" download>
+                        <Download className="h-4 w-4" />
+                        Télécharger le contrat
+                      </a>
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" className="gap-2" asChild>
+                      <a href="/documents/contrat-service-marchand-yookpay.docx" download>
+                        <Download className="h-4 w-4" />
+                        Version Word
+                      </a>
+                    </Button>
+                  </div>
                 </div>
                 <FileSlot label="Contrat YookPay rempli, signé et cacheté" accept=".pdf,image/*" example="contract" file={contractFile} onChange={(file) => { setContractFile(file); setKybUploadError(null); }} required />
                 <div className="rounded-xl border border-border bg-muted/20 p-3">
