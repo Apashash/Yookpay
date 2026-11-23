@@ -1,18 +1,15 @@
 import { defineConfig } from "drizzle-kit";
 import path from "path";
 
-const configuredDatabaseUrl =
-  process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
-const connectionString =
-  configuredDatabaseUrl?.startsWith("mysql://") ? configuredDatabaseUrl : undefined;
+const connectionString = process.env.DATABASE_URL;
 
 if (!connectionString) {
-  throw new Error("MYSQL_DATABASE_URL must be set.");
+  throw new Error("DATABASE_URL must be set to the Replit PostgreSQL database.");
 }
 
 export default defineConfig({
   schema: path.join(__dirname, "./src/schema/index.ts"),
-  dialect: "mysql",
+  dialect: "postgresql",
   dbCredentials: {
     url: connectionString,
   },

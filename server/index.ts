@@ -1,6 +1,5 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { runStartupMigrations } from "./lib/migrations";
 import { startExpiryWorker } from "./lib/expiryWorker";
 import { pool } from "@workspace/db";
 
@@ -20,12 +19,11 @@ async function startServer(): Promise<void> {
     logger.info(`[ENV CHECK] ${k} = ${process.env[k] ? "SET ✓" : "NOT SET ✗"}`);
   }
 
-  const dbUrl = process.env.SUPABASE_DATABASE_URL || process.env.DATABASE_URL;
+  const dbUrl = process.env.DATABASE_URL;
 
   if (!dbUrl) {
     logger.error(
-      "SUPABASE_DATABASE_URL is not set — database queries will fail. " +
-      "Add it to your environment variables (cPanel → Node.js → Environment Variables)."
+      "DATABASE_URL is not set — configure the Replit PostgreSQL database."
     );
   } else {
     try {
@@ -38,12 +36,6 @@ async function startServer(): Promise<void> {
       );
     } catch (err) {
       logger.error({ err }, "Database connection check failed");
-    }
-
-    try {
-      await runStartupMigrations();
-    } catch (err) {
-      logger.error({ err }, "Startup migrations failed");
     }
   }
 

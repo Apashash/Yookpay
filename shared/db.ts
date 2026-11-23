@@ -5,10 +5,10 @@ import * as schema from "./schema";
 const { Pool } = pg;
 
 function getConnectionString(): string {
-  const url = process.env.SUPABASE_DATABASE_URL || process.env.DATABASE_URL;
+  const url = process.env.DATABASE_URL;
   if (!url) {
     throw new Error(
-      "SUPABASE_DATABASE_URL must be set. Add it in Plesk > Node.js > Environment Variables."
+      "DATABASE_URL must be set to the Replit PostgreSQL database."
     );
   }
   return url;

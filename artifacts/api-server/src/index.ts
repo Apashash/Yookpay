@@ -1,6 +1,5 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { runStartupMigrations } from "./lib/migrations";
 import { startExpiryWorker } from "./lib/expiryWorker";
 import { pool } from "@workspace/db";
 import fs from "node:fs";
@@ -70,33 +69,11 @@ async function startServer(): Promise<void> {
   logger.info(`[ENV CHECK] IZIPAY_API_KEY = ${iziPayMode === "not configured" ? (liveKeyBlocked ? "SANDBOX KEY REQUIRED — production key is blocked here" : "NOT SET ✗") : `SET ✓ (${modeLabel})`}`);
   logger.info(`[ENV CHECK] IZIPAY_WEBHOOK_SECRET = ${process.env["IZIPAY_WEBHOOK_SECRET"]?.trim() ? "SET ✓" : "NOT SET ✗"}`);
 
-  const configuredDatabaseUrl =
-    process.env.MYSQL_DATABASE_URL || process.env.DATABASE_URL;
-  const dbUrl =
-    configuredDatabaseUrl?.startsWith("mysql://") ? configuredDatabaseUrl : undefined;
-
-  if (process.env.YOOKPAY_LOCAL_DB_SOCKET) {
-    logger.info("Using local development MariaDB (Unix socket)");
-  } else if (!dbUrl) {
-    logger.warn(
-      "A MySQL connection URL is not configured. " +
-      "Set MYSQL_DATABASE_URL to a reachable MariaDB/MySQL connection URL."
-    );
-  } else {
-    logger.info(`[ENV CHECK] MYSQL_DATABASE_URL host = ${(() => { try { return new URL(dbUrl).hostname; } catch { return "(parse error)"; } })()}`);
-  }
-
   try {
-    await pool.query("select 1");
+    await pool.query("SELECT 1");
     logger.info("Database connection check passed ✓");
   } catch (err) {
-    logger.error({ err }, "Database connection check FAILED — check MYSQL_DATABASE_URL");
-  }
-
-  try {
-    await runStartupMigrations();
-  } catch (err) {
-    logger.error({ err }, "Startup migrations failed");
+    logger.error({ err }, "Database connection check FAILED — check the Replit PostgreSQL database");
   }
 
   const server = app.listen(port, () => {
