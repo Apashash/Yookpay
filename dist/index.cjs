@@ -55823,7 +55823,7 @@ __export(regexes_exports, {
   domain: () => domain,
   duration: () => duration,
   e164: () => e164,
-  email: () => email2,
+  email: () => email,
   emoji: () => emoji,
   extendedDuration: () => extendedDuration,
   guid: () => guid,
@@ -55871,7 +55871,7 @@ function datetime2(args) {
   const timeRegex2 = `${time4}(?:${opts.join("|")})`;
   return new RegExp(`^${dateSource}T(?:${timeRegex2})$`);
 }
-var cuid, cuid2, ulid, xid, ksuid, nanoid, duration, extendedDuration, guid, uuid, uuid4, uuid6, uuid7, email2, html5Email, rfc5322Email, unicodeEmail, browserEmail, _emoji, ipv4, ipv6, cidrv4, cidrv6, base64, base64url, hostname, domain, e164, dateSource, date2, string, bigint2, integer, number, boolean2, _null, _undefined, lowercase, uppercase;
+var cuid, cuid2, ulid, xid, ksuid, nanoid, duration, extendedDuration, guid, uuid, uuid4, uuid6, uuid7, email, html5Email, rfc5322Email, unicodeEmail, browserEmail, _emoji, ipv4, ipv6, cidrv4, cidrv6, base64, base64url, hostname, domain, e164, dateSource, date2, string, bigint2, integer, number, boolean2, _null, _undefined, lowercase, uppercase;
 var init_regexes = __esm({
   "../../node_modules/.pnpm/zod@3.25.76/node_modules/zod/v4/core/regexes.js"() {
     cuid = /^[cC][^\s-]{8,}$/;
@@ -55891,7 +55891,7 @@ var init_regexes = __esm({
     uuid4 = /* @__PURE__ */ uuid(4);
     uuid6 = /* @__PURE__ */ uuid(6);
     uuid7 = /* @__PURE__ */ uuid(7);
-    email2 = /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
+    email = /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
     html5Email = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
     rfc5322Email = /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
     unicodeEmail = /^[^\s@"]{1,64}@[^\s@]{1,255}$/u;
@@ -56897,7 +56897,7 @@ var init_schemas = __esm({
       $ZodStringFormat.init(inst, def);
     });
     $ZodEmail = /* @__PURE__ */ $constructor("$ZodEmail", (inst, def) => {
-      def.pattern ?? (def.pattern = email2);
+      def.pattern ?? (def.pattern = email);
       $ZodStringFormat.init(inst, def);
     });
     $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def) => {
@@ -65361,7 +65361,7 @@ var init_parse2 = __esm({
 function string2(params) {
   return _string(ZodString2, params);
 }
-function email3(params) {
+function email2(params) {
   return _email(ZodEmail, params);
 }
 function guid2(params) {
@@ -66464,7 +66464,7 @@ __export(external_exports2, {
   date: () => date4,
   discriminatedUnion: () => discriminatedUnion,
   e164: () => e1642,
-  email: () => email3,
+  email: () => email2,
   emoji: () => emoji2,
   endsWith: () => _endsWith,
   enum: () => _enum2,
@@ -76730,7 +76730,7 @@ var DeleteAdminUserParams = objectType({
   "id": coerce.number().min(1)
 });
 var DeleteAdminUserBody = objectType({
-  "confirmEmail": (void 0)()
+  "confirmEmail": stringType().email()
 });
 var DeleteAdminUserResponse = objectType({
   "success": booleanType(),
@@ -76747,7 +76747,7 @@ var HealthCheckResponse = objectType({
 });
 var registerBodyPasswordMin = 8;
 var RegisterBody = objectType({
-  "email": (void 0)(),
+  "email": stringType().email(),
   "password": stringType().min(registerBodyPasswordMin),
   "name": stringType(),
   "phone": stringType().optional()
@@ -76763,7 +76763,7 @@ var RegisterResponse = objectType({
   })
 });
 var LoginBody = objectType({
-  "email": (void 0)(),
+  "email": stringType().email(),
   "password": stringType()
 });
 var LoginResponse = objectType({
@@ -80140,15 +80140,15 @@ router2.post("/register", authRateLimit, async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: detail });
     return;
   }
-  const { email: email4, password, name, phone, country } = parse3.data;
+  const { email: email3, password, name, phone, country } = parse3.data;
   try {
-    const existing = await db.select().from(usersTable).where(eq(usersTable.email, email4)).limit(1);
+    const existing = await db.select().from(usersTable).where(eq(usersTable.email, email3)).limit(1);
     if (existing.length > 0) {
       res.status(400).json({ error: "Conflict", message: "Email already registered" });
       return;
     }
     const passwordHash = await bcryptjs_default.hash(password, 10);
-    const userInsert = await db.insert(usersTable).values({ email: email4, passwordHash, name, phone, country });
+    const userInsert = await db.insert(usersTable).values({ email: email3, passwordHash, name, phone, country });
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userInsert[0].insertId)).limit(1);
     await db.insert(walletsTable).values([
       { userId: user.id, currency: "XAF", balance: "0", country: "CM" },
@@ -80191,21 +80191,21 @@ router2.post("/login", authRateLimit, async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: "Invalid credentials format" });
     return;
   }
-  const { email: email4, password } = parse3.data;
+  const { email: email3, password } = parse3.data;
   try {
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email4)).limit(1);
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email3)).limit(1);
     if (!user) {
       res.status(401).json({ error: "Unauthorized", message: "Invalid email or password" });
       return;
     }
     const valid = await bcryptjs_default.compare(password, user.passwordHash);
     if (!valid) {
-      req.log.warn({ email: email4 }, "Failed login attempt");
+      req.log.warn({ email: email3 }, "Failed login attempt");
       res.status(401).json({ error: "Unauthorized", message: "Invalid email or password" });
       return;
     }
     if (user.status === "BANNED") {
-      req.log.warn({ email: email4, userId: user.id }, "Banned user attempted login");
+      req.log.warn({ email: email3, userId: user.id }, "Banned user attempted login");
       res.status(403).json({ error: "Banned", message: "Votre compte a \xE9t\xE9 suspendu. Contactez le support." });
       return;
     }
@@ -88038,7 +88038,7 @@ router13.post("/public/:token/pay", async (req, res) => {
     return;
   }
   const { token } = req.params;
-  const { amount: amount2, country, operator, phone, customerName, email: email4, feeBearer, omOtp } = parse3.data;
+  const { amount: amount2, country, operator, phone, customerName, email: email3, feeBearer, omOtp } = parse3.data;
   const linkRes = await pgQuery(
     "SELECT id, user_id, title, price_type, price_amount, currency, countries, is_active FROM payment_links WHERE token = $1",
     [token]
@@ -88124,7 +88124,7 @@ router13.post("/public/:token/pay", async (req, res) => {
           paymentLinkToken: token,
           paymentLinkTitle: link.title,
           customerName,
-          customerEmail: email4
+          customerEmail: email3
         })
       ]
     );
@@ -88141,7 +88141,7 @@ router13.post("/public/:token/pay", async (req, res) => {
         const result = await createAccountPePaymentRequest({
           country_code: country,
           name: customerName,
-          email: email4,
+          email: email3,
           mobile: normalizeAccountPeMobile(phone, country, accountPeMethod),
           transaction_id: reference,
           amount: providerAmount,
@@ -88330,7 +88330,7 @@ router13.post("/public/:token/pay-card", async (req, res) => {
     return;
   }
   const { token } = req.params;
-  const { amount: amount2, country, customerName, email: email4, phone } = parse3.data;
+  const { amount: amount2, country, customerName, email: email3, phone } = parse3.data;
   const linkRes = await pgQuery(
     "SELECT id, user_id, title, price_type, price_amount, currency, countries, is_active FROM payment_links WHERE token = $1",
     [token]
@@ -88411,7 +88411,7 @@ router13.post("/public/:token/pay-card", async (req, res) => {
         merchantReference: reference,
         description: (link.title ?? "Paiement YookPay").slice(0, 50),
         customerName: customerName ?? "Client",
-        email: email4,
+        email: email3,
         phoneNumber: phone,
         langKey: "fr",
         returnUrl,
@@ -88644,7 +88644,7 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
   }
   const { token } = req.params;
   const amountUsdt = Number(parse3.data.amountUsdt);
-  const { customerName, email: email4 } = parse3.data;
+  const { customerName, email: email3 } = parse3.data;
   const requestedCoin = parse3.data.networkCode;
   const selectedNetwork = USDT_NETWORKS.find((network) => network.assetCode === requestedCoin);
   if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
@@ -88685,7 +88685,7 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
           paymentLinkId: link.id,
           paymentLinkToken: token,
           customerName,
-          customerEmail: email4,
+          customerEmail: email3,
           merchantReference: reference,
           idempotencyKey: reference,
           requestedAssetCode: requestedCoin,
@@ -88703,7 +88703,7 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
         customer: {
           firstName: nameParts[0],
           lastName: nameParts.slice(1).join(" ") || nameParts[0],
-          email: email4
+          email: email3
         },
         merchantReference: reference,
         metadata: { paymentLinkId: link.id, paymentLinkToken: token, transactionId: txId }
@@ -89018,7 +89018,7 @@ router16.post("/v1/payin", async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message });
     return;
   }
-  const { country, operator, phone, amount: amount2, omOtp, notificationUrl, metadata, name, email: email4 } = parse3.data;
+  const { country, operator, phone, amount: amount2, omOtp, notificationUrl, metadata, name, email: email3 } = parse3.data;
   const currency = CURRENCY_MAP[country];
   if (!currency) {
     res.status(400).json({ error: "ValidationError", message: `Pays non support\xE9 : ${country}` });
@@ -89097,7 +89097,7 @@ router16.post("/v1/payin", async (req, res) => {
         const result = await createAccountPePaymentRequest({
           country_code: country,
           name,
-          email: email4,
+          email: email3,
           mobile: normalizeAccountPeMobile(phone, country, method),
           transaction_id: reference,
           amount: amount2,
@@ -89946,13 +89946,13 @@ async function runStartupMigrations() {
     for (const pair of usdtPairs) {
       await conn.execute(`INSERT IGNORE INTO usdt_rates (pair, rate) VALUES (?, 0)`, [pair]);
     }
-    for (const email4 of ADMIN_EMAILS) {
+    for (const email3 of ADMIN_EMAILS) {
       const [result] = await conn.execute(
         "UPDATE users SET role = 'ADMIN' WHERE LOWER(email) = LOWER(?) AND role != 'ADMIN'",
-        [email4]
+        [email3]
       );
       if (result.affectedRows && result.affectedRows > 0) {
-        logger2.info({ email: email4 }, "Admin role assigned via startup migration");
+        logger2.info({ email: email3 }, "Admin role assigned via startup migration");
       }
     }
     await conn.execute(`
