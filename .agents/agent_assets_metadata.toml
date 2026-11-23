@@ -322,3 +322,31 @@ mtime_ms = 1795418368060
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/b1991926-2b8e-4b29-ae62-1b632b3419f5/df9beeae-69b1-4a45-ad71-ce060e6649e5"
 storage_version_token = "1795418376947272"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "Zeo7_BvZ2pyd4FmiA-KOf"
+uri = "file://Procuration_administrative_PayDuna_ASHTECH_SARL.pdf"
+type = "pdf"
+title = "Procuration administrative PayDuna — ASHTECH SARL (PDF)"
+description = "Mandat limité aux démarches administratives; les informations de ton amie sont laissées à compléter."
+logical_id = "1442b4b3-df68-47b6-bd73-0a140bef18e9"
+content_hash = "sha256:6eff9664b35f47cd7881fe77084d0e806fe6bd1e8b4ac0eee08cfe3730718f6c"
+size = 72683
+mtime_ms = 1795419649931
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/1442b4b3-df68-47b6-bd73-0a140bef18e9/fa87d500-2fe7-4ddf-a170-9399a17eb2a3"
+storage_version_token = "1795419678024966"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "tIYAyPU9PR6T2aJDLb1V0"
+uri = "file://Procuration_administrative_PayDuna_ASHTECH_SARL.docx"
+type = "word_document"
+title = "Procuration administrative PayDuna — ASHTECH SARL (Word)"
+description = "Version modifiable, avec champs à remplir pour la mandataire, la date et la durée."
+logical_id = "8113fd18-470a-418d-8ad4-d9badebe008c"
+content_hash = "sha256:7d1449b587d57514e80673c69a22c7c622dd464a4f5e3799f6812cb86e6213af"
+size = 214882
+mtime_ms = 1795419626356
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/8113fd18-470a-418d-8ad4-d9badebe008c/51c3866e-d00c-440b-9839-72565292398c"
+storage_version_token = "1795419678493155"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
