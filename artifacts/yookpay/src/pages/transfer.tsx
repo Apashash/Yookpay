@@ -54,6 +54,19 @@ type Step2Values = z.infer<typeof step2Schema>;
 type FxInfo = { rate: number; converted: number; minAmount: number; feeRate: number } | null;
 type ExchangeWallet = { id: number; country: string; currency: string; balance: number | string };
 
+function ConversionCountdown({ seconds }: { seconds: number }) {
+  const [remaining, setRemaining] = useState(seconds);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setRemaining((current) => Math.max(0, current - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return <>Conversion en cours… {remaining}s</>;
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function Transfer() {
   const { toast } = useToast();
@@ -137,7 +150,14 @@ export default function Transfer() {
       return;
     }
     setStep1Loading(true);
+    const countdownSeconds = Math.floor(Math.random() * 15) + 1;
+    const pendingToast = toast({
+      title: "Conversion en cours",
+      description: <ConversionCountdown seconds={countdownSeconds} />,
+      duration: 30000,
+    });
     try {
+      await new Promise((resolve) => setTimeout(resolve, countdownSeconds * 1000));
       const res = await customFetch<{ usdtAmount: number; fromAmount: number; rate: number; fee: number; message: string }>(
         "/api/transactions/exchange-step1",
         { method: "POST", body: JSON.stringify({
@@ -146,10 +166,12 @@ export default function Transfer() {
           amount: data.amount,
         }) }
       );
-      toast({ title: "Échange Step 1 ✓", description: res.message });
+      pendingToast.dismiss();
+      toast({ title: "Conversion reçue avec succès", description: res.message });
       refreshWallets();
       setExchangeStep(2);
     } catch (err: any) {
+      pendingToast.dismiss();
       const raw = err?.error?.message || err?.message || "Erreur lors de l'échange";
       toast({ variant: "destructive", title: "Échec de l'échange", description: raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "") });
     } finally {
