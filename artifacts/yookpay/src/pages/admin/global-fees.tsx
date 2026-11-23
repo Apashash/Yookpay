@@ -149,6 +149,13 @@ export default function AdminFees() {
       }),
     onSuccess: async (_result, variables) => {
       await queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] });
+      setEditingRow((current) =>
+        current &&
+        current.country === variables.country &&
+        current.operator === variables.operator
+          ? { ...current, enabled: variables.enabled }
+          : current,
+      );
       setPendingDeactivation(null);
       toast({
         title: variables.enabled ? "Opérateur activé" : "Opérateur désactivé",
@@ -440,6 +447,32 @@ export default function AdminFees() {
 
           {editingRow && (
             <div className="space-y-4 py-2">
+              <div className="flex items-center justify-between gap-4 rounded-lg border px-4 py-3">
+                <div>
+                  <p className="text-sm font-medium">
+                    {editingRow.enabled ? "Opérateur activé" : "Opérateur désactivé"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {editingRow.enabled
+                      ? "Les dépôts et retraits sont disponibles pour tous les comptes."
+                      : "Les nouveaux dépôts et retraits sont bloqués."}
+                  </p>
+                </div>
+                <Switch
+                  checked={editingRow.enabled}
+                  disabled={saveOperatorStatusMutation.isPending}
+                  aria-label={`${editingRow.enabled ? "Désactiver" : "Activer"} ${OPERATOR_LABELS[editingRow.operator] ?? editingRow.operator}`}
+                  onCheckedChange={(enabled) => {
+                    if (!enabled) setPendingDeactivation(editingRow);
+                    else saveOperatorStatusMutation.mutate({
+                      country: editingRow.country,
+                      operator: editingRow.operator,
+                      enabled: true,
+                    });
+                  }}
+                />
+              </div>
+
               <label className="block space-y-2">
                 <span className="text-sm font-medium">Fournisseur de paiement</span>
                 <Select value={provider} onValueChange={(value) => setProvider(value as Provider)}>
@@ -499,11 +532,18 @@ export default function AdminFees() {
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingRow(null)} disabled={saveOperatorMutation.isPending}>
+            <Button
+              variant="outline"
+              onClick={() => setEditingRow(null)}
+              disabled={saveOperatorMutation.isPending || saveOperatorStatusMutation.isPending}
+            >
               <X className="mr-2 h-4 w-4" />
               Annuler
             </Button>
-            <Button onClick={saveOperatorFees} disabled={saveOperatorMutation.isPending || !editingRow}>
+            <Button
+              onClick={saveOperatorFees}
+              disabled={saveOperatorMutation.isPending || saveOperatorStatusMutation.isPending || !editingRow}
+            >
               {saveOperatorMutation.isPending
                 ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 : <Check className="mr-2 h-4 w-4" />}
