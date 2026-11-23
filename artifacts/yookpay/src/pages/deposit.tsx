@@ -596,18 +596,18 @@ export default function Deposit() {
       {/* ── Mode Toggle ── */}
       <div className="flex rounded-xl border border-input overflow-hidden bg-muted/40 p-1 gap-1">
         <button type="button" onClick={() => { setDepositMode("mobile"); setCryptoResult(null); }}
-          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all ${depositMode === "mobile" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all ${depositMode === "mobile" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
           Mobile Money
         </button>
         <button type="button" onClick={() => setDepositMode("card")}
-          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 ${depositMode === "card" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 ${depositMode === "card" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
           <span>Carte</span>
-          <Badge className="bg-muted text-muted-foreground border-border text-[10px] px-1.5 py-0">Visa / MC</Badge>
+          <Badge className={`text-[10px] px-1.5 py-0 ${depositMode === "card" ? "bg-primary-foreground/10 text-primary-foreground border-primary-foreground/20" : "bg-muted text-muted-foreground border-border"}`}>Visa / MC</Badge>
         </button>
         <button type="button" onClick={() => setDepositMode("crypto")}
-          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 ${depositMode === "crypto" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 ${depositMode === "crypto" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
           <span>Dépôt Crypto</span>
-          <Badge className="bg-primary/15 text-primary-ink border-primary/30 text-[10px] px-1.5 py-0">USDT</Badge>
+          <Badge className={`text-[10px] px-1.5 py-0 ${depositMode === "crypto" ? "bg-primary-foreground/10 text-primary-foreground border-primary-foreground/20" : "bg-primary/15 text-primary-ink border-primary/30"}`}>USDT</Badge>
         </button>
       </div>
 
