@@ -1,8 +1,8 @@
-import { mysqlTable, int, text, varchar, timestamp } from "drizzle-orm/mysql-core";
+import { pgTable, serial, integer, text, varchar, timestamp } from "drizzle-orm/pg-core";
 import { usersTable } from "./users";
 
-export const kycDocumentsTable = mysqlTable("kyc_documents", {
-  id: int("id").autoincrement().primaryKey(),
+export const kycDocumentsTable = pgTable("kyc_documents", {
+  id: serial("id").primaryKey(),
   userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
   type: varchar("type", { length: 50 }).notNull(),
   status: varchar("status", { length: 20 }).notNull().default("PENDING"),

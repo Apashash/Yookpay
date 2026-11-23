@@ -1,12 +1,12 @@
-import { mysqlTable, int, decimal, varchar, timestamp } from "drizzle-orm/mysql-core";
+import { pgTable, serial, numeric, varchar, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
-export const conversionFeesTable = mysqlTable("conversion_fees", {
-  id: int("id").autoincrement().primaryKey(),
+export const conversionFeesTable = pgTable("conversion_fees", {
+  id: serial("id").primaryKey(),
   pair: varchar("pair", { length: 10 }).notNull().unique(),
-  rate: decimal("rate", { precision: 6, scale: 4 }).notNull().default("0.0190"),
-  minAmount: decimal("min_amount", { precision: 12, scale: 0 }).notNull().default("1000"),
+  rate: numeric("rate", { precision: 6, scale: 4 }).notNull().default("0.0190"),
+  minAmount: numeric("min_amount", { precision: 12, scale: 0 }).notNull().default("1000"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

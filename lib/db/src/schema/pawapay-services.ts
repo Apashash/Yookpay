@@ -1,8 +1,8 @@
-import { mysqlTable, int, varchar, boolean, text, timestamp, uniqueIndex } from "drizzle-orm/mysql-core";
+import { pgTable, serial, varchar, boolean, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /** Locally approved pawaPay provider-code mapping, synced from active-conf. */
-export const pawapayServicesTable = mysqlTable("pawapay_services", {
-  id: int("id").autoincrement().primaryKey(),
+export const pawapayServicesTable = pgTable("pawapay_services", {
+  id: serial("id").primaryKey(),
   operator: varchar("operator", { length: 30 }).notNull(),
   country: varchar("country", { length: 5 }).notNull(),
   currency: varchar("currency", { length: 10 }).notNull(),
