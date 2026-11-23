@@ -538,9 +538,6 @@ export default function Kyc() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Vérification KYC / KYB</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Complétez votre vérification d'identité et d'activité professionnelle.
-        </p>
       </div>
 
       {/* Status overview */}
