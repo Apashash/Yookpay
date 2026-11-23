@@ -31,7 +31,7 @@ import {
   isEnkapSuccess,
   isEnkapFailed,
 } from "../lib/enkap";
-import { assertIziPayConfigured, createIziDirectCharge, IziPayApiError } from "../lib/izichangepay";
+import { assertIziPayConfigured, createIziDirectCharge, IziPayApiError, USDT_NETWORKS } from "../lib/izichangepay";
 import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
 import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
 import { getDefaultMargin } from "../lib/marginCache";
@@ -952,6 +952,10 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
     ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     customerName: z.string().trim().min(1).max(50),
     email: z.string().email(),
+    networkCode: z.string().refine(
+      (code) => USDT_NETWORKS.some((network) => network.assetCode === code),
+      "Réseau USDT indisponible",
+    ),
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
@@ -961,6 +965,8 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
   const { token } = req.params;
   const amountUsdt = Number(parse.data.amountUsdt);
   const { customerName, email } = parse.data;
+  const requestedCoin = parse.data.networkCode;
+  const selectedNetwork = USDT_NETWORKS.find((network) => network.assetCode === requestedCoin)!;
   if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
     res.status(400).json({ error: "BelowMinimum", message: "Montant minimum : 1 USDT" });
     return;
@@ -1003,6 +1009,7 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
           customerEmail: email,
           merchantReference: reference,
           idempotencyKey: reference,
+           requestedAssetCode: requestedCoin,
           requestedAmount: amountUsdt.toFixed(2),
           initiatedAt: new Date().toISOString(),
         })]
@@ -1012,7 +1019,7 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
     const nameParts = customerName.trim().split(/\s+/).filter(Boolean);
     try {
       const result = await createIziDirectCharge({
-        requestedCoin: "USDT.TRC20",
+        requestedCoin,
         amount: amountUsdt.toFixed(2),
         customer: {
           firstName: nameParts[0],
@@ -1046,7 +1053,9 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
             izipayPaymentIntentId: result.id,
             payAddress: result.depositAddress,
             payMemo: result.depositMemo ?? result.memo ?? null,
-            payCurrency: result.assetCode ?? "USDT.TRC20",
+            payCurrency: "USDT",
+            assetCode: result.assetCode ?? requestedCoin,
+            networkCode: requestedCoin,
             payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
             expiresAt: result.expiresAt ?? null,
           }),
@@ -1058,8 +1067,9 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
         payAddress: result.depositAddress,
         payMemo: result.depositMemo ?? result.memo ?? null,
         payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
-        payCurrency: result.assetCode ?? "USDT.TRC20",
-        network: "TRC-20 (Tron)",
+        payCurrency: "USDT",
+        network: selectedNetwork.label,
+        networkCode: requestedCoin,
         paymentIntentId: result.id,
         expiresAt: result.expiresAt ?? null,
         message: "Envoyez le montant USDT indiqué à l’adresse. La confirmation sera mise à jour automatiquement.",

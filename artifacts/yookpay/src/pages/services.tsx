@@ -51,7 +51,7 @@ function FeeCell({ entry }: { entry: FeeEntry }) {
 }
 
 export default function Services() {
-  const [openItems, setOpenItems] = useState<string[]>(["CM"]);
+  const [openItems, setOpenItems] = useState<string[]>([]);
 
   const { data, isLoading, error } = useQuery<ServicesData>({
     queryKey: ["services-fees"],
@@ -64,9 +64,6 @@ export default function Services() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Mes Services</h1>
-        <p className="text-muted-foreground mt-1">
-          Frais appliqués par pays et par opérateur pour chaque type de transaction.
-        </p>
       </div>
 
       {/* Summary stats */}

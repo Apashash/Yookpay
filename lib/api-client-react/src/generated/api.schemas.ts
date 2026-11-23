@@ -54,6 +54,9 @@ export const WalletCurrency = {
   XAF: "XAF",
   XOF: "XOF",
   CDF: "CDF",
+  GMD: "GMD",
+  GNF: "GNF",
+  USDT: "USDT",
 } as const;
 
 export interface Wallet {
@@ -256,6 +259,7 @@ export type GetTransactionsParams = {
   limit?: number;
   status?: GetTransactionsStatus;
   currency?: string;
+  country?: string;
 };
 
 export type GetTransactionsStatus =

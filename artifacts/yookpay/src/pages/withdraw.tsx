@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { COUNTRIES, OPERATOR_LABELS, normalizePhone } from "@/lib/countries";
+import { OperatorPicker } from "@/components/operator-picker";
 import { getOperatorFlow } from "@/lib/operator-flow";
 
 import {
@@ -30,16 +31,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ExternalLink, Clock, Info, Copy, Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { CountryPicker } from "@/components/country-picker";
 
 type FeeBearer = "SENDER" | "RECIPIENT";
 
@@ -51,6 +54,7 @@ const withdrawSchema = z.object({
 });
 
 type WithdrawFormValues = z.infer<typeof withdrawSchema>;
+type WithdrawConfirmation = { data: WithdrawFormValues; feeBearer: FeeBearer };
 
 type FeePreview = {
   grossAmount: number;
@@ -77,6 +81,8 @@ export default function Withdraw() {
   const withdrawMutation = useCreateWithdrawal();
   const [feeBearer, setFeeBearer] = useState<FeeBearer>("SENDER");
   const [feePreview, setFeePreview] = useState<FeePreview | null>(null);
+  const [confirmation, setConfirmation] = useState<WithdrawConfirmation | null>(null);
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [pendingResult, setPendingResult] = useState<WithdrawResult | null>(null);
   const [pollStatus, setPollStatus] = useState<PollStatus>("PENDING");
   const { data: walletsData } = useGetWallets();
@@ -93,10 +99,26 @@ export default function Withdraw() {
   const [withdrawMode, setWithdrawMode] = useState<"mobile" | "crypto">("mobile");
   const [cryptoAddress, setCryptoAddress] = useState("");
   const [cryptoAmount, setCryptoAmount] = useState("10");
-  const cryptoNetwork = "TRC20" as const;
+  const [cryptoNetworkCode, setCryptoNetworkCode] = useState("");
   const [cryptoLoading, setCryptoLoading] = useState(false);
+  const {
+    data: cryptoNetworkData,
+    isLoading: cryptoNetworksLoading,
+    isError: cryptoNetworksError,
+  } = useQuery<{ networks: Array<{ assetCode: string; label: string }> }>({
+    queryKey: ["usdt-active-networks"],
+    queryFn: () => customFetch<{ networks: Array<{ assetCode: string; label: string }> }>("/api/transactions/crypto-min-amount"),
+    staleTime: 5 * 60 * 1000,
+    enabled: withdrawMode === "crypto",
+  });
+  const cryptoNetworks = cryptoNetworkData?.networks ?? [];
+  const selectedCryptoNetwork = cryptoNetworks.find((network) => network.assetCode === cryptoNetworkCode);
 
   const handleCryptoWithdraw = async () => {
+    if (!selectedCryptoNetwork) {
+      toast({ variant: "destructive", title: "Réseau requis", description: "Sélectionnez le réseau USDT du retrait." });
+      return;
+    }
     const amt = parseFloat(cryptoAmount);
     if (!amt || amt < 1) { toast({ variant: "destructive", title: "Montant invalide", description: "Minimum 1 USDT" }); return; }
     if (!cryptoAddress || cryptoAddress.length < 20) { toast({ variant: "destructive", title: "Adresse invalide", description: "Veuillez saisir une adresse crypto valide" }); return; }
@@ -104,7 +126,7 @@ export default function Withdraw() {
     try {
       const res = await customFetch<{ address: string; netAmount: number; fee: number; message: string }>(
         "/api/transactions/crypto-withdraw",
-        { method: "POST", body: JSON.stringify({ amountUsdt: amt, address: cryptoAddress, network: cryptoNetwork }) }
+        { method: "POST", body: JSON.stringify({ amountUsdt: amt, address: cryptoAddress, networkCode: cryptoNetworkCode }) }
       );
       toast({ title: "Retrait initié ✓", description: res.message });
       refreshWallet();
@@ -235,11 +257,20 @@ export default function Withdraw() {
       return;
     }
 
-    const currency = selectedCountry?.currency ?? "XAF";
+    setConfirmation({ data, feeBearer });
+    setConfirmationOpen(true);
+  };
+
+  const confirmWithdrawal = () => {
+    if (!confirmation) return;
+    const { data, feeBearer: confirmedFeeBearer } = confirmation;
+    const currency = COUNTRIES.find((countryItem) => countryItem.code === data.country)?.currency ?? "XAF";
     withdrawMutation.mutate(
-      { data: { amount: data.amount, currency, country: data.country, operator: data.operator, phone: normalizePhone(data.phone, data.country), feeBearer } },
+      { data: { amount: data.amount, currency, country: data.country, operator: data.operator, phone: normalizePhone(data.phone, data.country), feeBearer: confirmedFeeBearer } },
       {
         onSuccess: (res) => {
+          setConfirmationOpen(false);
+          setConfirmation(null);
           const result = res as WithdrawResult;
           if (result.pending) {
             setPendingResult(result);
@@ -259,6 +290,8 @@ export default function Withdraw() {
           }
         },
         onError: (err: unknown) => {
+          setConfirmationOpen(false);
+          setConfirmation(null);
           const raw =
             (err as { error?: { message?: string } })?.error?.message ||
             (err as { message?: string })?.message ||
@@ -270,7 +303,10 @@ export default function Withdraw() {
     );
   };
 
-  const currency = feePreview?.currency ?? selectedCountry?.currency ?? "";
+  const confirmationCountry = COUNTRIES.find((item) => item.code === confirmation?.data.country);
+  const confirmationAmount = confirmation?.data.amount ?? 0;
+  const confirmationFeeBearer = confirmation?.feeBearer ?? feeBearer;
+  const confirmationOperator = confirmation?.data.operator ?? "";
 
   // Show pending / Wave result screen
   if (pendingResult) {
@@ -387,13 +423,13 @@ export default function Withdraw() {
       {/* ── Mode Toggle ── */}
       <div className="flex rounded-xl border border-input overflow-hidden bg-muted/40 p-1 gap-1">
         <button type="button" onClick={() => setWithdrawMode("mobile")}
-          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all ${withdrawMode === "mobile" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all ${withdrawMode === "mobile" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
           Mobile Money
         </button>
         <button type="button" onClick={() => setWithdrawMode("crypto")}
-          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 ${withdrawMode === "crypto" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 ${withdrawMode === "crypto" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
           <span>Retrait Crypto</span>
-          <Badge className="bg-primary/15 text-primary-ink border-primary/30 text-[10px] px-1.5 py-0">USDT</Badge>
+          <Badge className={`text-[10px] px-1.5 py-0 ${withdrawMode === "crypto" ? "bg-primary-foreground/10 text-primary-foreground border-primary-foreground/20" : "bg-primary/15 text-primary-ink border-primary/30"}`}>USDT</Badge>
         </button>
       </div>
 
@@ -402,25 +438,36 @@ export default function Withdraw() {
         <Card>
           <CardHeader>
             <CardTitle>Retrait USDT vers crypto</CardTitle>
-            <CardDescription>
-              Retirez vos USDT vers une adresse externe. Frais {usdtWithdrawPct}%. Disponible sur TRC-20 (Tron).
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <div>
               <label className="text-sm font-medium block mb-1.5">Réseau</label>
-              <div className="py-2 px-3 rounded-xl border border-primary/30 bg-primary/15 text-primary-ink text-sm font-semibold text-center">
-                TRC-20 (Tron)
-              </div>
+              <select
+                value={cryptoNetworkCode}
+                onChange={(event) => setCryptoNetworkCode(event.target.value)}
+                disabled={cryptoNetworksLoading || cryptoNetworksError || cryptoNetworks.length === 0}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                aria-label="Réseau USDT du retrait"
+              >
+                <option value="">{cryptoNetworksLoading ? "Chargement des réseaux..." : "Choisir un réseau"}</option>
+                {cryptoNetworks.map((network) => (
+                  <option key={network.assetCode} value={network.assetCode}>{network.label}</option>
+                ))}
+              </select>
+              {cryptoNetworksError && (
+                <p className="mt-1 text-xs text-destructive">Impossible de charger les réseaux. Réessayez avant le retrait.</p>
+              )}
             </div>
             <div>
-              <label className="text-sm font-medium block mb-1.5">Adresse TRC-20 de destination</label>
+              <label className="text-sm font-medium block mb-1.5">
+                Adresse de destination {selectedCryptoNetwork ? `(${selectedCryptoNetwork.label})` : ""}
+              </label>
               <input
                 type="text"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 value={cryptoAddress}
                 onChange={(e) => setCryptoAddress(e.target.value)}
-                placeholder="Txxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                placeholder="Adresse compatible avec le réseau sélectionné"
               />
             </div>
             {/* Solde USDT disponible */}
@@ -462,10 +509,10 @@ export default function Withdraw() {
               <Info className="h-4 w-4 text-amber-600" />
               <AlertTitle className="text-amber-700 dark:text-amber-300 text-sm">Vérifiez l'adresse</AlertTitle>
               <AlertDescription className="text-amber-600 dark:text-amber-400 text-xs mt-1">
-                Assurez-vous que l'adresse est sur le réseau <strong>TRC-20 (Tron)</strong>. Les fonds envoyés sur un mauvais réseau sont irrécupérables.
+                Assurez-vous que l'adresse correspond au réseau <strong>{selectedCryptoNetwork?.label ?? "sélectionné"}</strong>. Les fonds envoyés sur un mauvais réseau sont irrécupérables.
               </AlertDescription>
             </Alert>
-            <Button className="w-full" onClick={handleCryptoWithdraw} disabled={cryptoLoading}>
+            <Button className="w-full" onClick={handleCryptoWithdraw} disabled={cryptoLoading || cryptoNetworksLoading || cryptoNetworksError || !selectedCryptoNetwork}>
               {cryptoLoading ? "Traitement en cours..." : "Retirer les USDT"}
             </Button>
           </CardContent>
@@ -476,9 +523,6 @@ export default function Withdraw() {
       {withdrawMode === "mobile" && <Card>
         <CardHeader>
           <CardTitle>Retrait de fonds</CardTitle>
-          <CardDescription>
-            Retirez des fonds de votre portefeuille vers un compte Mobile Money.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -511,11 +555,11 @@ export default function Withdraw() {
                     Destinataire
                   </button>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1.5">
-                  {feeBearer === "SENDER"
-                    ? "Vous payez les frais depuis votre portefeuille. Le destinataire reçoit le montant indiqué."
-                    : "Le destinataire paie les frais. Votre portefeuille est débité du montant indiqué."}
-                </p>
+                {feeBearer === "RECIPIENT" && (
+                  <p className="text-xs text-muted-foreground mt-1.5">
+                    Le destinataire paie les frais. Votre portefeuille est débité du montant indiqué.
+                  </p>
+                )}
               </div>
 
               {/* Pays */}
@@ -525,31 +569,15 @@ export default function Withdraw() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Pays</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-country" className="[&>span]:!line-clamp-none">
-                          <SelectValue placeholder="Sélectionner un pays" className="min-w-0">
-                            {selectedCountry && (
-                              <span>
-                                {selectedCountry.flag} {selectedCountry.name}{" "}
-                                <span className="text-xs text-muted-foreground">{selectedCountry.currency}</span>
-                              </span>
-                            )}
-                          </SelectValue>
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {COUNTRIES.map((c) => (
-                          <SelectItem key={c.code} value={c.code}>
-                            <span className="flex items-center gap-2">
-                              <span>{c.flag}</span>
-                              <span>{c.name}</span>
-                              <span className="text-muted-foreground text-xs">{c.currency}</span>
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <CountryPicker
+                        options={COUNTRIES}
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Sélectionner un pays"
+                        data-testid="select-country"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -577,20 +605,15 @@ export default function Withdraw() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Opérateur destinataire</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-operator">
-                            <SelectValue placeholder="Sélectionner un opérateur" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {operators.map((op) => (
-                            <SelectItem key={op} value={op}>
-                              {OPERATOR_LABELS[op] ?? op}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <OperatorPicker
+                          operators={operators}
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="Sélectionner un opérateur"
+                          data-testid="select-operator"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -692,61 +715,109 @@ export default function Withdraw() {
                 )}
               />
 
-              {/* Résumé frais */}
-              {feePreview && (
-                <div className="bg-muted rounded-lg p-4 space-y-2 border border-border">
-                  <h4 className="text-sm font-semibold mb-3">Résumé de la transaction</h4>
-
-                  {feeBearer === "SENDER" ? (
-                    <>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Montant reçu par le destinataire</span>
-                        <span>{formatCurrency(feePreview.grossAmount, feePreview.currency)}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Frais ({(feePreview.feeRate * 100).toFixed(1)}%), à votre charge</span>
-                        <span className="text-rose-500">+ {formatCurrency(feePreview.feeAmount, feePreview.currency)}</span>
-                      </div>
-                      <Separator className="my-2" />
-                      <div className="flex justify-between font-semibold">
-                        <span>Total débité de votre wallet</span>
-                        <span className="text-rose-600">{formatCurrency(feePreview.netAmount, feePreview.currency)}</span>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Montant débité de votre wallet</span>
-                        <span>{formatCurrency(feePreview.grossAmount, feePreview.currency)}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Frais ({(feePreview.feeRate * 100).toFixed(1)}%), à la charge du destinataire</span>
-                        <span className="text-rose-500">− {formatCurrency(feePreview.feeAmount, feePreview.currency)}</span>
-                      </div>
-                      <Separator className="my-2" />
-                      <div className="flex justify-between font-semibold">
-                        <span>Le destinataire reçoit</span>
-                        <span className="text-emerald-600">
-                          {formatCurrency(Math.max(feePreview.grossAmount - feePreview.feeAmount, 0), feePreview.currency)}
-                        </span>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-
               <Button
                 type="submit"
                 className="w-full"
                 disabled={withdrawMutation.isPending || !country || !operator}
                 data-testid="button-submit-withdraw"
               >
-                {withdrawMutation.isPending ? "Traitement en cours..." : "Initier le retrait"}
+                {withdrawMutation.isPending ? "Traitement en cours..." : "Voir le résumé"}
               </Button>
             </form>
           </Form>
         </CardContent>
       </Card>}
+
+      <Dialog
+        open={confirmationOpen}
+        onOpenChange={(open) => {
+          if (withdrawMutation.isPending) return;
+          setConfirmationOpen(open);
+          if (!open) setConfirmation(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md" data-testid="dialog-summary-withdraw">
+          <DialogHeader>
+            <DialogTitle>Résumé du retrait</DialogTitle>
+            <DialogDescription>Vérifiez les détails et les frais avant de confirmer.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
+            <div className="flex justify-between gap-4 text-sm">
+              <span className="text-muted-foreground">Pays et opérateur</span>
+              <span className="text-right font-medium">
+                {confirmationCountry?.name ?? "—"} · {(OPERATOR_LABELS[confirmationOperator] ?? confirmationOperator) || "—"}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4 text-sm">
+              <span className="text-muted-foreground">Numéro destinataire</span>
+              <span className="text-right font-medium">{confirmation?.data.phone ?? "—"}</span>
+            </div>
+            {feePreview ? (() => {
+              const fee = Math.max(Math.round(confirmationAmount * feePreview.feeRate), 1);
+              const currencyCode = confirmationCountry?.currency ?? feePreview.currency;
+              return confirmationFeeBearer === "SENDER" ? (
+                <>
+                  <div className="flex justify-between gap-4 text-sm">
+                    <span className="text-muted-foreground">Montant reçu par le destinataire</span>
+                    <span className="text-right">{formatCurrency(confirmationAmount, currencyCode)}</span>
+                  </div>
+                  <div className="flex justify-between gap-4 text-sm">
+                    <span className="text-muted-foreground">Frais ({(feePreview.feeRate * 100).toFixed(1)}%), à votre charge</span>
+                    <span className="text-right text-rose-500">+ {formatCurrency(fee, currencyCode)}</span>
+                  </div>
+                  <Separator className="my-1" />
+                  <div className="flex justify-between gap-4 font-semibold">
+                    <span>Total débité de votre wallet</span>
+                    <span className="text-right text-rose-600">{formatCurrency(confirmationAmount + fee, currencyCode)}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex justify-between gap-4 text-sm">
+                    <span className="text-muted-foreground">Montant débité de votre wallet</span>
+                    <span className="text-right">{formatCurrency(confirmationAmount, currencyCode)}</span>
+                  </div>
+                  <div className="flex justify-between gap-4 text-sm">
+                    <span className="text-muted-foreground">Frais ({(feePreview.feeRate * 100).toFixed(1)}%), à la charge du destinataire</span>
+                    <span className="text-right text-rose-500">− {formatCurrency(fee, currencyCode)}</span>
+                  </div>
+                  <Separator className="my-1" />
+                  <div className="flex justify-between gap-4 font-semibold">
+                    <span>Le destinataire reçoit</span>
+                    <span className="text-right text-emerald-600">
+                      {formatCurrency(Math.max(confirmationAmount - fee, 0), currencyCode)}
+                    </span>
+                  </div>
+                </>
+              );
+            })() : (
+              <p className="text-sm text-muted-foreground">Aperçu des frais indisponible pour le moment.</p>
+            )}
+          </div>
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={withdrawMutation.isPending}
+              data-testid="button-edit-withdraw-summary"
+              onClick={() => {
+                setConfirmationOpen(false);
+                setConfirmation(null);
+              }}
+            >
+              Modifier
+            </Button>
+            <Button
+              type="button"
+              onClick={confirmWithdrawal}
+              disabled={!confirmation || withdrawMutation.isPending}
+              data-testid="button-confirm-withdraw-summary"
+            >
+              {withdrawMutation.isPending ? "Traitement en cours..." : "Confirmer le retrait"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
     </KycGate>
   );

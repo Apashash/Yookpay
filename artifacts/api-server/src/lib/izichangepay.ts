@@ -4,6 +4,15 @@ const PRODUCTION_API_URL = "https://api.pay.izichange.com";
 const SANDBOX_API_URL = "https://api.sandbox-pay.izichange.com";
 const REQUEST_TIMEOUT_MS = 20_000;
 
+export const USDT_NETWORKS = [
+  { assetCode: "USDT.TRC20", label: "TRC-20 (Tron)" },
+  { assetCode: "USDT.BEP20", label: "BEP-20 (BNB Smart Chain)" },
+  { assetCode: "USDT.ERC20", label: "ERC-20 (Ethereum)" },
+  { assetCode: "USDT.POLYGON", label: "Polygon" },
+  { assetCode: "USDT.SOL", label: "Solana" },
+  { assetCode: "USDT.TON", label: "TON" },
+] as const;
+
 export class IziPayApiError extends Error {
   constructor(
     message: string,

@@ -270,7 +270,10 @@ export async function runStartupMigrations(): Promise<void> {
         PRIMARY KEY (pair)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
-    const usdtPairs = ["USDT_XAF","XAF_USDT","USDT_XOF","XOF_USDT","USDT_CDF","CDF_USDT","EXCHANGE_FEE"];
+    const usdtPairs = [
+      "USDT_XAF", "XAF_USDT", "USDT_XOF", "XOF_USDT", "USDT_CDF", "CDF_USDT",
+      "USDT_GMD", "GMD_USDT", "USDT_GNF", "GNF_USDT", "EXCHANGE_FEE",
+    ];
     for (const pair of usdtPairs) {
       await conn.execute(`INSERT IGNORE INTO usdt_rates (pair, rate) VALUES (?, 0)`, [pair]);
     }

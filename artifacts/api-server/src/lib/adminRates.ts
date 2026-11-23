@@ -2,9 +2,12 @@
 // rate = 0 means "use live market rate from fxRates.ts"
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
-import { convertCurrency } from "./fxRates";
+import { convertCurrencyIfAvailable } from "./fxRates";
 
-export const USDT_PAIRS = ["USDT_XAF","XAF_USDT","USDT_XOF","XOF_USDT","USDT_CDF","CDF_USDT","EXCHANGE_FEE"] as const;
+export const USDT_PAIRS = [
+  "USDT_XAF", "XAF_USDT", "USDT_XOF", "XOF_USDT", "USDT_CDF", "CDF_USDT",
+  "USDT_GMD", "GMD_USDT", "USDT_GNF", "GNF_USDT", "EXCHANGE_FEE",
+] as const;
 export type UsdtPair = typeof USDT_PAIRS[number];
 
 export const DEFAULT_EXCHANGE_FEE = 0.02; // 2%
@@ -37,14 +40,22 @@ export async function setUsdtRate(pair: string, rate: number): Promise<void> {
 export async function convertWithAdminRate(amount: number, from: string, to: string): Promise<number> {
   const adminRate = await getAdminRate(`${from}_${to}`);
   if (adminRate !== null) return amount * adminRate;
-  return convertCurrency(amount, from, to);
+  const marketConversion = await convertCurrencyIfAvailable(amount, from, to);
+  if (marketConversion === null) {
+    throw new Error(`Taux de marché indisponible pour ${from}/${to}`);
+  }
+  return marketConversion;
 }
 
 // Get the effective rate (admin or live) for 1 [from] → [to]
 export async function getEffectiveRate(from: string, to: string): Promise<number> {
   const adminRate = await getAdminRate(`${from}_${to}`);
   if (adminRate !== null) return adminRate;
-  return convertCurrency(1, from, to);
+  const marketRate = await convertCurrencyIfAvailable(1, from, to);
+  if (marketRate === null) {
+    throw new Error(`Taux de marché indisponible pour ${from}/${to}`);
+  }
+  return marketRate;
 }
 
 // Get the admin-configured exchange fee rate (decimal), fallback 2%

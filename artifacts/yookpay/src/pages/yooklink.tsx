@@ -13,6 +13,7 @@ import {
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -20,10 +21,10 @@ import {
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { PAYMENT_LINK_COUNTRIES } from "@/lib/countries";
+import { filterCountryOptions, PAYMENT_LINK_COUNTRIES } from "@/lib/countries";
 import {
   Link2, Copy, Check, Trash2, Plus, Image, X, ExternalLink,
-  Loader2, MousePointerClick, Pencil, TrendingUp,
+  Loader2, MousePointerClick, Pencil, TrendingUp, Search, ChevronDown,
 } from "lucide-react";
 
 export type PaymentLink = {
@@ -354,12 +355,20 @@ export function LinkFormDialog({
   const [priceAmount, setPriceAmount] = useState(link?.priceAmount?.toString() ?? "");
   const [currency, setCurrency] = useState(link?.currency ?? "XOF");
   const [selectedCountries, setSelectedCountries] = useState<string[]>(link?.countries ?? []);
+  const [countrySearch, setCountrySearch] = useState("");
+  const [countryPickerOpen, setCountryPickerOpen] = useState(false);
+  const filteredCountries = filterCountryOptions(PAYMENT_LINK_COUNTRIES, countrySearch);
+  const allCountriesSelected = PAYMENT_LINK_COUNTRIES.every((country) => selectedCountries.includes(country.code));
   const [loading, setLoading] = useState(false);
 
   const toggleCountry = (code: string) => {
     setSelectedCountries((prev) =>
       prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
     );
+  };
+
+  const toggleAllCountries = () => {
+    setSelectedCountries(allCountriesSelected ? [] : PAYMENT_LINK_COUNTRIES.map((country) => country.code));
   };
 
   const handlePhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -518,22 +527,88 @@ export function LinkFormDialog({
             <p className="text-xs text-muted-foreground">
               Sélectionnez les pays depuis lesquels vos clients peuvent payer.
             </p>
-            <div className="grid grid-cols-2 gap-2">
-              {PAYMENT_LINK_COUNTRIES.map((c) => (
-                <button
-                  key={c.code}
-                  onClick={() => toggleCountry(c.code)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm border transition-colors text-left ${
-                    selectedCountries.includes(c.code)
-                      ? "bg-primary/10 border-primary text-foreground"
-                      : "border-border text-muted-foreground hover:border-muted-foreground"
-                  }`}
+            <Popover
+              open={countryPickerOpen}
+              onOpenChange={(open) => {
+                setCountryPickerOpen(open);
+                if (!open) setCountrySearch("");
+              }}
+            >
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={countryPickerOpen}
+                  aria-label="Choisir les pays acceptés"
+                  className="w-full justify-between font-normal"
                 >
-                  <span>{c.flag}</span>
-                  <span className="truncate">{c.name}</span>
-                </button>
-              ))}
-            </div>
+                  <span className="truncate text-left">
+                    {selectedCountries.length > 0
+                      ? `${selectedCountries.length} pays sélectionné${selectedCountries.length > 1 ? "s" : ""}`
+                      : "Sélectionner les pays"}
+                  </span>
+                  <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                sideOffset={4}
+                onOpenAutoFocus={(event) => event.preventDefault()}
+                className="w-[var(--radix-popover-trigger-width)] space-y-2 p-2"
+              >
+                <div className="flex h-9 items-center gap-2 rounded-md border border-input bg-background px-2.5">
+                  <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <input
+                    type="search"
+                    value={countrySearch}
+                    onChange={(event) => setCountrySearch(event.target.value)}
+                    placeholder="Rechercher par nom, code ou indicatif"
+                    aria-label="Rechercher un pays par nom, code ou indicatif"
+                    className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="w-full justify-between"
+                  aria-pressed={allCountriesSelected}
+                  onClick={toggleAllCountries}
+                >
+                  {allCountriesSelected ? "Tout désélectionner" : "Tout sélectionner"}
+                  <Check className={`h-4 w-4 ${allCountriesSelected ? "text-primary" : "text-muted-foreground"}`} />
+                </Button>
+                <div className="max-h-[13rem] overflow-y-auto overscroll-contain rounded-md border border-border p-1">
+                  {filteredCountries.map((c) => {
+                    const selected = selectedCountries.includes(c.code);
+                    return (
+                      <button
+                        key={c.code}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => toggleCountry(c.code)}
+                        className={`flex h-10 w-full items-center gap-2 rounded-md border px-3 text-left text-sm transition-colors ${
+                          selected
+                            ? "border-primary bg-primary/10 text-foreground"
+                            : "border-transparent text-muted-foreground hover:border-border hover:bg-muted/50"
+                        }`}
+                      >
+                        <span className="shrink-0">{c.flag}</span>
+                        <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{c.dialCode}</span>
+                        <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${selected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40"}`}>
+                          {selected && <Check className="h-3 w-3" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {filteredCountries.length === 0 && (
+                    <p className="px-3 py-5 text-center text-sm text-muted-foreground">Aucun pays trouvé</p>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
             {selectedCountries.length > 0 && (
               <p className="text-xs text-primary">{selectedCountries.length} pays sélectionné(s)</p>
             )}

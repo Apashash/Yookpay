@@ -6,7 +6,7 @@ import { eq, and, desc, count } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { transactionRateLimit } from "../middlewares/rateLimitMiddleware";
-import { assertIziPayConfigured, createIziDirectCharge, createIziPayout, IziPayApiError } from "../lib/izichangepay";
+import { assertIziPayConfigured, createIziDirectCharge, createIziPayout, IziPayApiError, USDT_NETWORKS } from "../lib/izichangepay";
 import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
 import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
 import { convertCurrency, getRateFromUsd, getMinExchangeAmount } from "../lib/fxRates";
@@ -39,10 +39,12 @@ import {
 import { placeOrder as enkapPlaceOrder, getOrderStatusByReference as enkapStatus, isEnkapSuccess, isEnkapFailed } from "../lib/enkap";
 import { usersTable } from "@workspace/db/schema";
 import { z } from "zod";
-import { randomUUID } from "crypto";
+import { randomInt, randomUUID } from "crypto";
 import { reserveWithdrawal, settleProviderTransaction } from "../lib/walletSettlement";
 import { getOrCreateWallet } from "../lib/wallets";
 import { initiateDeposit as pawaDeposit, initiatePayout as pawaPayout, getDepositStatus as pawaDepositStatus, getPayoutStatus as pawaPayoutStatus, normalizePawaPayPhone, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
+
+const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
 
 // Country code → dial code digits (no '+')
 const DIAL_CODES: Record<string, string> = {
@@ -50,15 +52,6 @@ const DIAL_CODES: Record<string, string> = {
   CI: "225", GA: "241", GM: "220", GN: "224", ML: "223",
   SN: "221", TG: "228",
 };
-
-const USDT_DEPOSIT_NETWORKS = [
-  { assetCode: "USDT.TRC20", label: "TRC-20 (Tron)" },
-  { assetCode: "USDT.BEP20", label: "BEP-20 (BNB Smart Chain)" },
-  { assetCode: "USDT.ERC20", label: "ERC-20 (Ethereum)" },
-  { assetCode: "USDT.POLYGON", label: "Polygon" },
-  { assetCode: "USDT.SOL", label: "Solana" },
-  { assetCode: "USDT.TON", label: "TON" },
-] as const;
 
 /** Normalize phone for PixPay — expects LOCAL format with leading 0 (e.g. "0595857098") */
 function normalizePhone(phone: string, country: string): string {
@@ -199,11 +192,13 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
   const offset = (page - 1) * limit;
   const statusFilter = req.query.status as string | undefined;
   const currencyFilter = req.query.currency as string | undefined;
+  const countryFilter = req.query.country as string | undefined;
 
   try {
     const conditions = [eq(transactionsTable.userId, req.userId!)];
     if (statusFilter) conditions.push(eq(transactionsTable.status, statusFilter));
     if (currencyFilter) conditions.push(eq(transactionsTable.currency, currencyFilter));
+    if (countryFilter) conditions.push(eq(transactionsTable.country, countryFilter));
 
     const where = and(...conditions);
 
@@ -236,7 +231,7 @@ router.get("/crypto-min-amount", async (_req, res) => {
   res.json({
     minAmount: 1,
     currency: "USDT",
-    networks: USDT_DEPOSIT_NETWORKS,
+    networks: USDT_NETWORKS,
   });
 });
 
@@ -1400,7 +1395,7 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
       z.number().min(1, "Minimum 1 USDT").max(1_000_000_000),
     ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     networkCode: z.string().refine(
-      (code) => USDT_DEPOSIT_NETWORKS.some((network) => network.assetCode === code),
+      (code) => USDT_NETWORKS.some((network) => network.assetCode === code),
       "Réseau USDT indisponible",
     ),
   });
@@ -1411,7 +1406,7 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
   }
   const amountUsdt = Number(parse.data.amountUsdt);
   const requestedCoin = parse.data.networkCode;
-  const selectedNetwork = USDT_DEPOSIT_NETWORKS.find((network) => network.assetCode === requestedCoin)!;
+  const selectedNetwork = USDT_NETWORKS.find((network) => network.assetCode === requestedCoin)!;
   if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
     res.status(400).json({ error: "BelowMinimum", message: "Montant minimum de dépôt : 1 USDT" });
     return;
@@ -1577,7 +1572,12 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
       z.number().min(1, "Minimum 1 USDT").max(1_000_000_000),
     ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     address: z.string().min(20, "Adresse crypto invalide"),
-    network: z.enum(["TRC20", "ERC20"]).default("TRC20"),
+    networkCode: z.string().optional(),
+    network: z.enum(["TRC20", "ERC20"]).optional(),
+  }).superRefine((value, ctx) => {
+    if (value.networkCode && !USDT_NETWORKS.some((network) => network.assetCode === value.networkCode)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["networkCode"], message: "Réseau USDT indisponible" });
+    }
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
@@ -1585,7 +1585,10 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
     return;
   }
   const amountUsdt = Number(parse.data.amountUsdt);
-  const { address, network } = parse.data;
+  const { address } = parse.data;
+  const requestedAssetCode = parse.data.networkCode ?? `USDT.${parse.data.network ?? "TRC20"}`;
+  const selectedNetwork = USDT_NETWORKS.find((item) => item.assetCode === requestedAssetCode)!;
+  const network = requestedAssetCode.slice("USDT.".length);
   if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
     res.status(400).json({ error: "BelowMinimum", message: "Montant minimum de retrait : 1 USDT" });
     return;
@@ -1654,7 +1657,7 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
           provider: "IZICHANGE",
           address,
           network,
-          assetCode: network === "TRC20" ? "USDT.TRC20" : "USDT.ERC20",
+          assetCode: requestedAssetCode,
           merchantReference: reference,
           idempotencyKey: reference,
           initiatedAt: new Date().toISOString(),
@@ -1663,7 +1666,7 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txUsdtWdInsert[0].insertId)).limit(1);
 
     try {
-      const assetCode = network === "TRC20" ? "USDT.TRC20" : "USDT.ERC20";
+      const assetCode = requestedAssetCode;
       const result = await createIziPayout({
         assetCode,
         amount: netAmount.toFixed(2),
@@ -1692,6 +1695,8 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
         transaction: formatTx(updatedTx ?? tx),
         address,
         network,
+        networkLabel: selectedNetwork.label,
+        networkCode: requestedAssetCode,
         assetCode,
         netAmount: netAmount.toFixed(2),
         fee: fee.toFixed(2),
@@ -1740,10 +1745,11 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
 });
 
 // POST /transactions/exchange-step1
-// Step 1: XAF/XOF/CDF → USDT (automatic, credits USDT wallet instantly)
+// Step 1: country-specific fiat wallet → USDT (credits the global USDT wallet)
 router.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
   const schema = z.object({
-    fromCurrency: z.enum(["XAF", "XOF", "CDF"]),
+    fromCurrency: z.enum(EXCHANGE_FIAT_CURRENCIES),
+    fromCountry: z.string().length(2),
     amount: z.number().positive("Montant requis"),
   });
   const parse = schema.safeParse(req.body);
@@ -1751,7 +1757,7 @@ router.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req:
     res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Paramètres invalides" });
     return;
   }
-  const { fromCurrency, amount } = parse.data;
+  const { fromCurrency, fromCountry, amount } = parse.data;
 
   try {
     const minAmount = await getMinExchangeAmount(fromCurrency);
@@ -1763,18 +1769,30 @@ router.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req:
     const [fromWallet] = await db
       .select()
       .from(walletsTable)
-      .where(and(eq(walletsTable.userId, req.userId!), eq(walletsTable.currency, fromCurrency)))
+      .where(and(
+        eq(walletsTable.userId, req.userId!),
+        eq(walletsTable.currency, fromCurrency),
+        eq(walletsTable.country, fromCountry),
+      ))
       .limit(1);
 
-    if (!fromWallet || parseFloat(fromWallet.balance) < amount) {
-      res.status(400).json({ error: "InsufficientFunds", message: `Solde ${fromCurrency} insuffisant` });
+    if (!fromWallet) {
+      res.status(404).json({ error: "WalletNotFound", message: `Portefeuille ${fromCountry}.${fromCurrency} introuvable` });
+      return;
+    }
+    if (parseFloat(fromWallet.balance) < amount) {
+      res.status(400).json({ error: "InsufficientFunds", message: `Solde ${fromCountry}.${fromCurrency} insuffisant` });
       return;
     }
 
     const [usdtWallet] = await db
       .select()
       .from(walletsTable)
-      .where(and(eq(walletsTable.userId, req.userId!), eq(walletsTable.currency, "USDT")))
+      .where(and(
+        eq(walletsTable.userId, req.userId!),
+        eq(walletsTable.currency, "USDT"),
+        eq(walletsTable.country, "ZZ"),
+      ))
       .limit(1);
 
     if (!usdtWallet) {
@@ -1792,52 +1810,131 @@ router.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req:
     const rate = await getEffectiveRate(fromCurrency, "USDT");
 
     const reference = generateReference();
-    const countryMap: Record<string, string> = { XAF: "CM", XOF: "SN", CDF: "CD" };
+    const requestedAt = new Date();
+    const settlementDelayMs = randomInt(1_000, 15_001);
+    const exchangeMetadata = {
+      exchangeType: "FIAT_TO_USDT",
+      fromCurrency,
+      fromCountry,
+      fromWalletId: fromWallet.id,
+      toCurrency: "USDT",
+      fromAmount: amount,
+      usdtAmount,
+      rate,
+      settlementDelayMs,
+      requestedAt: requestedAt.toISOString(),
+    };
 
-    // Deduct from source wallet
-    await db.update(walletsTable).set({
-      balance: (parseFloat(fromWallet.balance) - amount).toFixed(2),
-      updatedAt: new Date(),
-    }).where(eq(walletsTable.id, fromWallet.id));
-
-    // Credit USDT wallet
-    await db.update(walletsTable).set({
-      balance: (parseFloat(usdtWallet.balance) + usdtAmount).toFixed(8),
-      updatedAt: new Date(),
-    }).where(eq(walletsTable.id, usdtWallet.id));
-
-    // Create transaction record
+    // Persist a pending exchange before the randomized settlement window.
     const txEx1Insert = await db
       .insert(transactionsTable)
       .values({
         userId: req.userId!,
         type: "TRANSFER",
-        status: "SUCCESS",
+        status: "PENDING",
         amount: amount.toString(),
         fee: fee.toString(),
         netAmount: usdtAmount.toFixed(8),
         currency: fromCurrency,
-        country: (countryMap[fromCurrency] ?? "CM") as any,
+        country: fromCountry as any,
         operator: "EXCHANGE",
         reference,
         feeRate: feeRate.toString(),
-        metadata: {
-          exchangeType: "FIAT_TO_USDT",
-          fromCurrency,
-          toCurrency: "USDT",
-          fromAmount: amount,
-          usdtAmount,
-          rate,
-          completedAt: new Date().toISOString(),
-        },
+        metadata: exchangeMetadata,
       });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txEx1Insert[0].insertId)).limit(1);
+    const transactionId = txEx1Insert[0].insertId;
 
-    // Create crypto_exchange record (status: STEP1_DONE = USDT credited, can optionally do step 2)
-    await db.execute(sql`
-      INSERT INTO crypto_exchanges (user_id, from_currency, to_currency, from_amount, usdt_amount, exchange_rate, fee_amount, status, tx_step1_id)
-      VALUES (${req.userId!}, ${fromCurrency}, 'USDT', ${amount}, ${usdtAmount}, ${rate}, ${fee}, 'STEP1_DONE', ${tx.id})
-    `);
+    await new Promise<void>((resolve) => setTimeout(resolve, settlementDelayMs));
+
+    const settlement = await db.transaction(async (txdb) => {
+      const [pendingTx] = await txdb
+        .select()
+        .from(transactionsTable)
+        .where(eq(transactionsTable.id, transactionId))
+        .for("update")
+        .limit(1);
+      if (!pendingTx || pendingTx.status !== "PENDING") {
+        return { completed: false as const, reason: "Cette demande d’échange a déjà été traitée." };
+      }
+
+      const [sourceWallet] = await txdb
+        .select()
+        .from(walletsTable)
+        .where(and(
+          eq(walletsTable.id, fromWallet.id),
+          eq(walletsTable.userId, req.userId!),
+          eq(walletsTable.currency, fromCurrency),
+          eq(walletsTable.country, fromCountry),
+        ))
+        .for("update")
+        .limit(1);
+      const [targetWallet] = await txdb
+        .select()
+        .from(walletsTable)
+        .where(and(
+          eq(walletsTable.id, usdtWallet.id),
+          eq(walletsTable.userId, req.userId!),
+          eq(walletsTable.currency, "USDT"),
+          eq(walletsTable.country, "ZZ"),
+        ))
+        .for("update")
+        .limit(1);
+
+      if (!sourceWallet || !targetWallet) {
+        throw new Error("Wallet missing while settling fiat-to-USDT exchange");
+      }
+
+      if (parseFloat(sourceWallet.balance) < amount) {
+        const failedAt = new Date();
+        const metadata = {
+          ...exchangeMetadata,
+          failedAt: failedAt.toISOString(),
+          failureReason: "Solde insuffisant au moment de la conversion.",
+        };
+        await txdb.update(transactionsTable).set({
+          status: "FAILED",
+          metadata,
+          updatedAt: failedAt,
+        }).where(eq(transactionsTable.id, transactionId));
+        return { completed: false as const, reason: "Solde insuffisant au moment de la conversion." };
+      }
+
+      const settledAt = new Date();
+      await txdb.update(walletsTable).set({
+        balance: (parseFloat(sourceWallet.balance) - amount).toFixed(2),
+        updatedAt: settledAt,
+      }).where(eq(walletsTable.id, sourceWallet.id));
+      await txdb.update(walletsTable).set({
+        balance: (parseFloat(targetWallet.balance) + usdtAmount).toFixed(8),
+        updatedAt: settledAt,
+      }).where(eq(walletsTable.id, targetWallet.id));
+
+      const metadata = { ...exchangeMetadata, completedAt: settledAt.toISOString() };
+      await txdb.update(transactionsTable).set({
+        status: "SUCCESS",
+        metadata,
+        updatedAt: settledAt,
+      }).where(eq(transactionsTable.id, transactionId));
+      await txdb.execute(sql`
+        INSERT INTO crypto_exchanges (user_id, from_currency, to_currency, from_amount, usdt_amount, exchange_rate, fee_amount, status, tx_step1_id)
+        VALUES (${req.userId!}, ${fromCurrency}, 'USDT', ${amount}, ${usdtAmount}, ${rate}, ${fee}, 'STEP1_DONE', ${transactionId})
+      `);
+
+      return { completed: true as const };
+    });
+
+    if (!settlement.completed) {
+      res.status(400).json({
+        error: "ExchangeNotCompleted",
+        message: settlement.reason,
+      });
+      return;
+    }
+
+    const [tx] = await db.select().from(transactionsTable)
+      .where(eq(transactionsTable.id, transactionId))
+      .limit(1);
+    if (!tx) throw new Error("Settled exchange transaction could not be reloaded");
 
     res.status(201).json({
       transaction: formatTx(tx),
@@ -1846,7 +1943,7 @@ router.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req:
       usdtAmount: parseFloat(usdtAmount.toFixed(8)),
       rate,
       fee,
-      message: `${amount.toLocaleString("fr")} ${fromCurrency} ont été convertis en ${usdtAmount.toFixed(6)} USDT et crédités sur votre wallet.`,
+      message: `${amount.toLocaleString("fr")} ${fromCountry}.${fromCurrency} ont été convertis en ${usdtAmount.toFixed(6)} USDT et crédités sur votre wallet.`,
     });
   } catch (err) {
     req.log.error({ err }, "Exchange step1 error");
@@ -1855,20 +1952,36 @@ router.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req:
 });
 
 // POST /transactions/exchange-step2
-// Step 2: USDT → XAF/XOF/CDF (locks USDT, sends request to admin)
+// Step 2: USDT → country-specific fiat wallet (locks USDT for admin approval)
 router.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
   const schema = z.object({
     amountUsdt: z.number().min(1, "Minimum 1 USDT"),
-    toCurrency: z.enum(["XAF", "XOF", "CDF"]),
+    toCurrency: z.enum(EXCHANGE_FIAT_CURRENCIES),
+    toCountry: z.string().length(2),
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
     res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Paramètres invalides" });
     return;
   }
-  const { amountUsdt, toCurrency } = parse.data;
+  const { amountUsdt, toCurrency, toCountry } = parse.data;
 
   try {
+    const [targetWallet] = await db
+      .select()
+      .from(walletsTable)
+      .where(and(
+        eq(walletsTable.userId, req.userId!),
+        eq(walletsTable.currency, toCurrency),
+        eq(walletsTable.country, toCountry),
+      ))
+      .limit(1);
+
+    if (!targetWallet) {
+      res.status(404).json({ error: "WalletNotFound", message: `Portefeuille ${toCountry}.${toCurrency} introuvable` });
+      return;
+    }
+
     const [usdtWallet] = await db
       .select()
       .from(walletsTable)
@@ -1896,8 +2009,6 @@ router.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req:
     const rate = await getEffectiveRate("USDT", toCurrency);
 
     const reference = generateReference();
-    const countryMap: Record<string, string> = { XAF: "CM", XOF: "SN", CDF: "CD" };
-
     // Lock USDT balance
     await db.execute(sql`
       UPDATE wallets SET locked_balance = locked_balance + ${amountUsdt}, updated_at = NOW()
@@ -1915,7 +2026,7 @@ router.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req:
         fee: fee.toString(),
         netAmount: estimatedFiat.toFixed(2),
         currency: "USDT",
-        country: (countryMap[toCurrency] ?? "CM") as any,
+        country: toCountry as any,
         operator: "EXCHANGE",
         reference,
         feeRate: feeRate.toString(),
@@ -1923,6 +2034,8 @@ router.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req:
           exchangeType: "USDT_TO_FIAT",
           fromCurrency: "USDT",
           toCurrency,
+          toCountry,
+          toWalletId: targetWallet.id,
           amountUsdt,
           estimatedFiat,
           rate,
@@ -1944,7 +2057,7 @@ router.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req:
       estimatedFiat: parseFloat(estimatedFiat.toFixed(2)),
       rate,
       fee,
-      message: `Demande envoyée à l'admin. Votre wallet ${toCurrency} sera crédité de ≈ ${estimatedFiat.toFixed(0)} ${toCurrency} sous 24-48h après confirmation.`,
+      message: `Demande envoyée à l'admin. Votre wallet ${toCountry}.${toCurrency} sera crédité de ≈ ${estimatedFiat.toFixed(0)} ${toCurrency} sous 24-48h après confirmation.`,
     });
   } catch (err) {
     req.log.error({ err }, "Exchange step2 error");

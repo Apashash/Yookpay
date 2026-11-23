@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   useGetTransactions,
+  useGetWallets,
   getGetTransactionsQueryKey,
   getGetWalletsQueryKey,
   getGetDashboardSummaryQueryKey,
@@ -39,7 +40,8 @@ import {
   Send,
   Loader2,
 } from "lucide-react";
-import { COUNTRIES } from "@/lib/countries";
+import { COUNTRIES, type CountryPickerOption } from "@/lib/countries";
+import { CountryPicker } from "@/components/country-picker";
 import { format, isToday, isYesterday, isThisWeek, isThisMonth } from "date-fns";
 import { fr } from "date-fns/locale";
 
@@ -395,13 +397,38 @@ export default function Transactions() {
   const qc = useQueryClient();
   const [page, setPage]         = useState(1);
   const [status, setStatus]     = useState<string>("ALL");
-  const [currency, setCurrency] = useState<string>("ALL");
+  const [walletFilter, setWalletFilter] = useState<string>("ALL");
   const [selectedTx, setSelectedTx] = useState<Tx | null>(null);
   const [sheetOpen, setSheetOpen]   = useState(false);
+  const { data: wallets } = useGetWallets();
+
+  const walletOptions = useMemo<CountryPickerOption[]>(() => {
+    const options = (wallets ?? []).map((wallet) => {
+      const country = COUNTRIES.find((item) => item.code === wallet.country);
+      const isGlobalWallet = wallet.country === "ZZ" && wallet.currency === "USDT";
+      return {
+        code: `${wallet.country}.${wallet.currency}`,
+        name: country?.name ?? (isGlobalWallet ? "Portefeuille global" : wallet.country),
+        flag: country?.flag ?? "🌐",
+        currency: wallet.currency,
+        dialCode: country?.dialCode,
+        extraLabel: wallet.country,
+      };
+    });
+    return options.sort((a, b) => {
+      if (a.code.startsWith("ZZ.")) return 1;
+      if (b.code.startsWith("ZZ.")) return -1;
+      return a.name.localeCompare(b.name, "fr");
+    });
+  }, [wallets]);
 
   const params: Record<string, unknown> = { page, limit: 20 };
   if (status !== "ALL")   params.status   = status;
-  if (currency !== "ALL") params.currency = currency;
+  if (walletFilter !== "ALL") {
+    const [country, currency] = walletFilter.split(".");
+    params.country = country;
+    params.currency = currency;
+  }
 
   const prevStatusMapRef = useRef<Record<number, string>>({});
 
@@ -473,18 +500,17 @@ export default function Transactions() {
               </SelectContent>
             </Select>
 
-            <Select value={currency} onValueChange={(v) => { setCurrency(v); setPage(1); }}>
-              <SelectTrigger className="w-[140px] h-9">
-                <SelectValue placeholder="Devise" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Toutes devises</SelectItem>
-                <SelectItem value="XAF">XAF</SelectItem>
-                <SelectItem value="XOF">XOF</SelectItem>
-                <SelectItem value="CDF">CDF</SelectItem>
-                <SelectItem value="USDT">USDT</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="w-[170px] max-w-full">
+              <CountryPicker
+                options={walletOptions}
+                value={walletFilter}
+                onChange={(value) => { setWalletFilter(value); setPage(1); }}
+                placeholder="Portefeuille"
+                searchPlaceholder="Rechercher un portefeuille"
+                aria-label="Filtrer par portefeuille"
+                specialOption={{ value: "ALL", label: "Tous les portefeuilles" }}
+              />
+            </div>
 
             <Button
               variant="outline"

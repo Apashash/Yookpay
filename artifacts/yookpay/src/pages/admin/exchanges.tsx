@@ -17,6 +17,10 @@ const PAIRS = [
   { key: "XOF_USDT", label: "1 XOF = ? USDT", hint: "ex: 0.001667" },
   { key: "USDT_CDF", label: "1 USDT = ? CDF", hint: "ex: 2850" },
   { key: "CDF_USDT", label: "1 CDF = ? USDT", hint: "ex: 0.000351" },
+  { key: "USDT_GMD", label: "1 USDT = ? GMD", hint: "0 = taux marché" },
+  { key: "GMD_USDT", label: "1 GMD = ? USDT", hint: "0 = taux marché" },
+  { key: "USDT_GNF", label: "1 USDT = ? GNF", hint: "0 = taux marché" },
+  { key: "GNF_USDT", label: "1 GNF = ? USDT", hint: "0 = taux marché" },
 ];
 
 const FEE_KEY = "EXCHANGE_FEE";

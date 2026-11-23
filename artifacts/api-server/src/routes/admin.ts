@@ -1917,9 +1917,10 @@ router.patch("/transactions/:id/status", async (req: AuthRequest, res) => {
 router.get("/exchanges", async (req: AuthRequest, res) => {
   try {
     const result = await db.execute(sql`
-      SELECT ce.*, u.email AS user_email, u.name AS user_name
+      SELECT ce.*, u.email AS user_email, u.name AS user_name, t.country AS target_country
       FROM crypto_exchanges ce
       JOIN users u ON u.id = ce.user_id
+      LEFT JOIN transactions t ON t.id = ce.tx_step2_id
       ORDER BY ce.created_at DESC
       LIMIT 100
     `);
@@ -1930,6 +1931,7 @@ router.get("/exchanges", async (req: AuthRequest, res) => {
       userName: r.user_name,
       fromCurrency: r.from_currency,
       toCurrency: r.to_currency,
+      toCountry: r.target_country ?? null,
       fromAmount: parseFloat(r.from_amount),
       usdtAmount: parseFloat(r.usdt_amount),
       toAmount: r.to_amount ? parseFloat(r.to_amount) : null,
@@ -1955,7 +1957,7 @@ router.patch("/exchanges/:id/approve", async (req: AuthRequest, res) => {
 
   try {
     const result = await db.execute(sql`
-      SELECT ce.*, t.net_amount, t.currency, t.phone, t.user_id, t.metadata
+      SELECT ce.*, t.net_amount, t.currency, t.phone, t.user_id, t.metadata, t.country AS target_country
       FROM crypto_exchanges ce
       LEFT JOIN transactions t ON t.id = ce.tx_step2_id
       WHERE ce.id = ${id} AND ce.status = 'PENDING_ADMIN'
@@ -1976,18 +1978,26 @@ router.patch("/exchanges/:id/approve", async (req: AuthRequest, res) => {
     const confirmedAmount = finalAmount ?? parseFloat((netUsdt * currentRate).toFixed(2));
 
     // Credit fiat wallet
-    const [fiatWallet] = await db
+    const legacyCountryByCurrency: Record<string, string> = { XAF: "CM", XOF: "SN", CDF: "CD" };
+    const targetCountry = ex.target_country ?? legacyCountryByCurrency[ex.to_currency] ?? null;
+    const [fiatWallet] = targetCountry ? await db
       .select()
       .from(walletsTable)
-      .where(and(eq(walletsTable.userId, ex.user_id), eq(walletsTable.currency, ex.to_currency)))
-      .limit(1);
+      .where(and(
+        eq(walletsTable.userId, ex.user_id),
+        eq(walletsTable.currency, ex.to_currency),
+        eq(walletsTable.country, targetCountry),
+      ))
+      .limit(1) : [];
 
-    if (fiatWallet) {
-      await db.update(walletsTable).set({
-        balance: (parseFloat(fiatWallet.balance) + confirmedAmount).toFixed(2),
-        updatedAt: new Date(),
-      }).where(eq(walletsTable.id, fiatWallet.id));
+    if (!fiatWallet) {
+      res.status(409).json({ error: "WalletNotFound", message: `Portefeuille de destination ${targetCountry ?? ex.to_currency} introuvable; les fonds USDT restent verrouillés.` });
+      return;
     }
+    await db.update(walletsTable).set({
+      balance: (parseFloat(fiatWallet.balance) + confirmedAmount).toFixed(2),
+      updatedAt: new Date(),
+    }).where(eq(walletsTable.id, fiatWallet.id));
 
     // Deduct USDT from balance + unlock
     await db.execute(sql`
@@ -2020,7 +2030,7 @@ router.patch("/exchanges/:id/approve", async (req: AuthRequest, res) => {
       }).where(eq(transactionsTable.id, ex.tx_step2_id));
     }
 
-    res.json({ success: true, message: `Échange approuvé — ${confirmedAmount} ${ex.to_currency} crédités.` });
+    res.json({ success: true, message: `Échange approuvé — ${confirmedAmount} ${targetCountry}.${ex.to_currency} crédités.` });
   } catch (err) {
     req.log.error({ err, id }, "Admin approve exchange error");
     res.status(500).json({ error: "InternalError", message: "Erreur lors de l'approbation" });

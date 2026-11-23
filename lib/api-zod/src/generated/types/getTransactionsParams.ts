@@ -12,4 +12,5 @@ export type GetTransactionsParams = {
   limit?: number;
   status?: GetTransactionsStatus;
   currency?: string;
+  country?: string;
 };

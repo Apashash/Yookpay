@@ -66,6 +66,9 @@ export async function toUsd(amount: number, currency: string): Promise<number> {
 // Minimum exchange amounts in each currency (16,000 XAF equivalent)
 const MIN_XAF_EQUIV = 16000;
 export async function getMinExchangeAmount(currency: string): Promise<number> {
-  const result = await convertCurrency(MIN_XAF_EQUIV, "XAF", currency);
+  const result = await convertCurrencyIfAvailable(MIN_XAF_EQUIV, "XAF", currency);
+  if (result === null) {
+    throw new Error(`Taux de marché indisponible pour XAF/${currency}`);
+  }
   return Math.ceil(result);
 }

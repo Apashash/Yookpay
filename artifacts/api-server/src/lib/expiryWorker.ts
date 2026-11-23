@@ -11,6 +11,39 @@ const WORKER_INTERVAL_MS = 30_000; // check every 30 seconds
 
 async function expireStaleTransactions(): Promise<void> {
   try {
+    // Fiat-to-USDT conversions are deliberately pending for up to 15 seconds.
+    // If the process stopped during that window, fail the abandoned request;
+    // wallet balances are changed only in the same transaction that marks it
+    // successful, so this recovery path never needs to issue a refund.
+    const abandonedExchangeCutoff = new Date(Date.now() - 2 * 60 * 1000);
+    const pendingExchanges = await db
+      .select()
+      .from(transactionsTable)
+      .where(and(
+        eq(transactionsTable.status, "PENDING"),
+        eq(transactionsTable.operator, "EXCHANGE"),
+        lt(transactionsTable.createdAt, abandonedExchangeCutoff),
+      ));
+
+    for (const tx of pendingExchanges) {
+      const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+      if (metadata.exchangeType !== "FIAT_TO_USDT") continue;
+      const failedAt = new Date();
+      await db.update(transactionsTable).set({
+        status: "FAILED",
+        metadata: {
+          ...metadata,
+          failedAt: failedAt.toISOString(),
+          failureReason: "Demande interrompue avant la conversion.",
+        },
+        updatedAt: failedAt,
+      }).where(and(
+        eq(transactionsTable.id, tx.id),
+        eq(transactionsTable.status, "PENDING"),
+      ));
+      logger.warn({ txId: tx.id }, "Expiry worker: abandoned fiat-to-USDT exchange failed safely");
+    }
+
     const cutoff = new Date(Date.now() - EXPIRY_MINUTES * 60 * 1000);
 
     // Exclude exchange transactions (operator = 'EXCHANGE') — those stay PENDING

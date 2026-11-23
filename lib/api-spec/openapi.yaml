@@ -235,6 +235,11 @@ paths:
           schema:
             type: string
           required: false
+        - in: query
+          name: country
+          schema:
+            type: string
+          required: false
       responses:
         "200":
           description: Transaction list
@@ -526,7 +531,7 @@ components:
           type: number
         currency:
           type: string
-          enum: [XAF, XOF, CDF]
+          enum: [XAF, XOF, CDF, GMD, GNF, USDT]
         balance:
           type: number
         country:

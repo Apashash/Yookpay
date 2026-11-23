@@ -76744,7 +76744,7 @@ var GetMeResponse = objectType({
 var GetWalletsResponseItem = objectType({
   id: numberType(),
   userId: numberType(),
-  currency: enumType(["XAF", "XOF", "CDF"]),
+  currency: enumType(["XAF", "XOF", "CDF", "GMD", "GNF", "USDT"]),
   balance: numberType(),
   country: stringType(),
   updatedAt: coerce.date()
@@ -76754,7 +76754,8 @@ var GetTransactionsQueryParams = objectType({
   page: coerce.number().optional(),
   limit: coerce.number().optional(),
   status: enumType(["PENDING", "SUCCESS", "FAILED"]).optional(),
-  currency: coerce.string().optional()
+  currency: coerce.string().optional(),
+  country: coerce.string().optional()
 });
 var GetTransactionsResponse = objectType({
   transactions: arrayType(
@@ -80248,6 +80249,14 @@ var import_node_crypto2 = require("node:crypto");
 var PRODUCTION_API_URL = "https://api.pay.izichange.com";
 var SANDBOX_API_URL = "https://api.sandbox-pay.izichange.com";
 var REQUEST_TIMEOUT_MS = 2e4;
+var USDT_NETWORKS = [
+  { assetCode: "USDT.TRC20", label: "TRC-20 (Tron)" },
+  { assetCode: "USDT.BEP20", label: "BEP-20 (BNB Smart Chain)" },
+  { assetCode: "USDT.ERC20", label: "ERC-20 (Ethereum)" },
+  { assetCode: "USDT.POLYGON", label: "Polygon" },
+  { assetCode: "USDT.SOL", label: "Solana" },
+  { assetCode: "USDT.TON", label: "TON" }
+];
 var IziPayApiError = class extends Error {
   constructor(message, statusCode, code) {
     super(message);
@@ -80765,13 +80774,6 @@ async function fetchRates() {
     return FALLBACK_RATES;
   }
 }
-async function convertCurrency(amount2, from, to) {
-  const rates = await fetchRates();
-  const fromRate = rates[from] ?? FALLBACK_RATES[from] ?? 1;
-  const toRate = rates[to] ?? FALLBACK_RATES[to] ?? 1;
-  const inUsd = amount2 / fromRate;
-  return inUsd * toRate;
-}
 async function convertCurrencyIfAvailable(amount2, from, to) {
   if (!Number.isFinite(amount2)) return null;
   if (from === to) return amount2;
@@ -80787,13 +80789,28 @@ async function getRateFromUsd(currency) {
 }
 var MIN_XAF_EQUIV = 16e3;
 async function getMinExchangeAmount(currency) {
-  const result = await convertCurrency(MIN_XAF_EQUIV, "XAF", currency);
+  const result = await convertCurrencyIfAvailable(MIN_XAF_EQUIV, "XAF", currency);
+  if (result === null) {
+    throw new Error(`Taux de march\xE9 indisponible pour XAF/${currency}`);
+  }
   return Math.ceil(result);
 }
 
 // src/lib/adminRates.ts
 init_drizzle_orm();
-var USDT_PAIRS = ["USDT_XAF", "XAF_USDT", "USDT_XOF", "XOF_USDT", "USDT_CDF", "CDF_USDT", "EXCHANGE_FEE"];
+var USDT_PAIRS = [
+  "USDT_XAF",
+  "XAF_USDT",
+  "USDT_XOF",
+  "XOF_USDT",
+  "USDT_CDF",
+  "CDF_USDT",
+  "USDT_GMD",
+  "GMD_USDT",
+  "USDT_GNF",
+  "GNF_USDT",
+  "EXCHANGE_FEE"
+];
 var DEFAULT_EXCHANGE_FEE = 0.02;
 async function getAllUsdtRates() {
   const result = await db.execute(sql`SELECT pair, rate FROM usdt_rates ORDER BY pair`);
@@ -80819,12 +80836,20 @@ async function setUsdtRate(pair, rate) {
 async function convertWithAdminRate(amount2, from, to) {
   const adminRate = await getAdminRate(`${from}_${to}`);
   if (adminRate !== null) return amount2 * adminRate;
-  return convertCurrency(amount2, from, to);
+  const marketConversion = await convertCurrencyIfAvailable(amount2, from, to);
+  if (marketConversion === null) {
+    throw new Error(`Taux de march\xE9 indisponible pour ${from}/${to}`);
+  }
+  return marketConversion;
 }
 async function getEffectiveRate(from, to) {
   const adminRate = await getAdminRate(`${from}_${to}`);
   if (adminRate !== null) return adminRate;
-  return convertCurrency(1, from, to);
+  const marketRate = await convertCurrencyIfAvailable(1, from, to);
+  if (marketRate === null) {
+    throw new Error(`Taux de march\xE9 indisponible pour ${from}/${to}`);
+  }
+  return marketRate;
 }
 async function getExchangeFeeRate() {
   const rate = await getAdminRate("EXCHANGE_FEE");
@@ -81709,6 +81734,7 @@ function pawaFinalStatus(status) {
 }
 
 // src/routes/transactions.ts
+var EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"];
 var DIAL_CODES = {
   BJ: "229",
   BF: "226",
@@ -81723,14 +81749,6 @@ var DIAL_CODES = {
   SN: "221",
   TG: "228"
 };
-var USDT_DEPOSIT_NETWORKS = [
-  { assetCode: "USDT.TRC20", label: "TRC-20 (Tron)" },
-  { assetCode: "USDT.BEP20", label: "BEP-20 (BNB Smart Chain)" },
-  { assetCode: "USDT.ERC20", label: "ERC-20 (Ethereum)" },
-  { assetCode: "USDT.POLYGON", label: "Polygon" },
-  { assetCode: "USDT.SOL", label: "Solana" },
-  { assetCode: "USDT.TON", label: "TON" }
-];
 function normalizePhone(phone, country) {
   const dialDigits = DIAL_CODES[country.toUpperCase()] ?? "";
   const digits = phone.replace(/\D/g, "");
@@ -81819,10 +81837,12 @@ router4.get("/", authMiddleware, async (req, res) => {
   const offset = (page - 1) * limit;
   const statusFilter = req.query.status;
   const currencyFilter = req.query.currency;
+  const countryFilter = req.query.country;
   try {
     const conditions = [eq(transactionsTable.userId, req.userId)];
     if (statusFilter) conditions.push(eq(transactionsTable.status, statusFilter));
     if (currencyFilter) conditions.push(eq(transactionsTable.currency, currencyFilter));
+    if (countryFilter) conditions.push(eq(transactionsTable.country, countryFilter));
     const where = and(...conditions);
     const [rows, [{ total }]] = await Promise.all([
       db.select().from(transactionsTable).where(where).orderBy(desc(transactionsTable.createdAt)).limit(limit).offset(offset),
@@ -81844,7 +81864,7 @@ router4.get("/crypto-min-amount", async (_req, res) => {
   res.json({
     minAmount: 1,
     currency: "USDT",
-    networks: USDT_DEPOSIT_NETWORKS
+    networks: USDT_NETWORKS
   });
 });
 router4.get("/fx-rate", authMiddleware, async (req, res) => {
@@ -82811,7 +82831,7 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
       external_exports.number().min(1, "Minimum 1 USDT").max(1e9)
     ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     networkCode: external_exports.string().refine(
-      (code) => USDT_DEPOSIT_NETWORKS.some((network) => network.assetCode === code),
+      (code) => USDT_NETWORKS.some((network) => network.assetCode === code),
       "R\xE9seau USDT indisponible"
     )
   });
@@ -82822,7 +82842,7 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
   }
   const amountUsdt = Number(parse3.data.amountUsdt);
   const requestedCoin = parse3.data.networkCode;
-  const selectedNetwork = USDT_DEPOSIT_NETWORKS.find((network) => network.assetCode === requestedCoin);
+  const selectedNetwork = USDT_NETWORKS.find((network) => network.assetCode === requestedCoin);
   if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
     res.status(400).json({ error: "BelowMinimum", message: "Montant minimum de d\xE9p\xF4t : 1 USDT" });
     return;
@@ -82973,7 +82993,12 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
       external_exports.number().min(1, "Minimum 1 USDT").max(1e9)
     ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     address: external_exports.string().min(20, "Adresse crypto invalide"),
-    network: external_exports.enum(["TRC20", "ERC20"]).default("TRC20")
+    networkCode: external_exports.string().optional(),
+    network: external_exports.enum(["TRC20", "ERC20"]).optional()
+  }).superRefine((value, ctx) => {
+    if (value.networkCode && !USDT_NETWORKS.some((network2) => network2.assetCode === value.networkCode)) {
+      ctx.addIssue({ code: external_exports.ZodIssueCode.custom, path: ["networkCode"], message: "R\xE9seau USDT indisponible" });
+    }
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
@@ -82981,7 +83006,10 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
     return;
   }
   const amountUsdt = Number(parse3.data.amountUsdt);
-  const { address, network } = parse3.data;
+  const { address } = parse3.data;
+  const requestedAssetCode = parse3.data.networkCode ?? `USDT.${parse3.data.network ?? "TRC20"}`;
+  const selectedNetwork = USDT_NETWORKS.find((item) => item.assetCode === requestedAssetCode);
+  const network = requestedAssetCode.slice("USDT.".length);
   if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
     res.status(400).json({ error: "BelowMinimum", message: "Montant minimum de retrait : 1 USDT" });
     return;
@@ -83033,7 +83061,7 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
         provider: "IZICHANGE",
         address,
         network,
-        assetCode: network === "TRC20" ? "USDT.TRC20" : "USDT.ERC20",
+        assetCode: requestedAssetCode,
         merchantReference: reference,
         idempotencyKey: reference,
         initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
@@ -83041,7 +83069,7 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
     });
     const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txUsdtWdInsert[0].insertId)).limit(1);
     try {
-      const assetCode = network === "TRC20" ? "USDT.TRC20" : "USDT.ERC20";
+      const assetCode = requestedAssetCode;
       const result = await createIziPayout({
         assetCode,
         amount: netAmount.toFixed(2),
@@ -83069,6 +83097,8 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
         transaction: formatTx(updatedTx ?? tx),
         address,
         network,
+        networkLabel: selectedNetwork.label,
+        networkCode: requestedAssetCode,
         assetCode,
         netAmount: netAmount.toFixed(2),
         fee: fee.toFixed(2),
@@ -83113,7 +83143,8 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
 });
 router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req, res) => {
   const schema = external_exports.object({
-    fromCurrency: external_exports.enum(["XAF", "XOF", "CDF"]),
+    fromCurrency: external_exports.enum(EXCHANGE_FIAT_CURRENCIES),
+    fromCountry: external_exports.string().length(2),
     amount: external_exports.number().positive("Montant requis")
   });
   const parse3 = schema.safeParse(req.body);
@@ -83121,19 +83152,31 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
     res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Param\xE8tres invalides" });
     return;
   }
-  const { fromCurrency, amount: amount2 } = parse3.data;
+  const { fromCurrency, fromCountry, amount: amount2 } = parse3.data;
   try {
     const minAmount = await getMinExchangeAmount(fromCurrency);
     if (amount2 < minAmount) {
       res.status(400).json({ error: "MinimumAmount", message: `Montant minimum : ${minAmount.toLocaleString("fr")} ${fromCurrency} (\xE9quivalent \xE0 16 000 XAF)` });
       return;
     }
-    const [fromWallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, req.userId), eq(walletsTable.currency, fromCurrency))).limit(1);
-    if (!fromWallet || parseFloat(fromWallet.balance) < amount2) {
-      res.status(400).json({ error: "InsufficientFunds", message: `Solde ${fromCurrency} insuffisant` });
+    const [fromWallet] = await db.select().from(walletsTable).where(and(
+      eq(walletsTable.userId, req.userId),
+      eq(walletsTable.currency, fromCurrency),
+      eq(walletsTable.country, fromCountry)
+    )).limit(1);
+    if (!fromWallet) {
+      res.status(404).json({ error: "WalletNotFound", message: `Portefeuille ${fromCountry}.${fromCurrency} introuvable` });
       return;
     }
-    const [usdtWallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, req.userId), eq(walletsTable.currency, "USDT"))).limit(1);
+    if (parseFloat(fromWallet.balance) < amount2) {
+      res.status(400).json({ error: "InsufficientFunds", message: `Solde ${fromCountry}.${fromCurrency} insuffisant` });
+      return;
+    }
+    const [usdtWallet] = await db.select().from(walletsTable).where(and(
+      eq(walletsTable.userId, req.userId),
+      eq(walletsTable.currency, "USDT"),
+      eq(walletsTable.country, "ZZ")
+    )).limit(1);
     if (!usdtWallet) {
       res.status(404).json({ error: "NotFound", message: "Wallet USDT introuvable" });
       return;
@@ -83144,42 +83187,100 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
     const usdtAmount = await convertWithAdminRate(netAmount, fromCurrency, "USDT");
     const rate = await getEffectiveRate(fromCurrency, "USDT");
     const reference = generateReference();
-    const countryMap = { XAF: "CM", XOF: "SN", CDF: "CD" };
-    await db.update(walletsTable).set({
-      balance: (parseFloat(fromWallet.balance) - amount2).toFixed(2),
-      updatedAt: /* @__PURE__ */ new Date()
-    }).where(eq(walletsTable.id, fromWallet.id));
-    await db.update(walletsTable).set({
-      balance: (parseFloat(usdtWallet.balance) + usdtAmount).toFixed(8),
-      updatedAt: /* @__PURE__ */ new Date()
-    }).where(eq(walletsTable.id, usdtWallet.id));
+    const requestedAt = /* @__PURE__ */ new Date();
+    const settlementDelayMs = (0, import_crypto5.randomInt)(1e3, 15001);
+    const exchangeMetadata = {
+      exchangeType: "FIAT_TO_USDT",
+      fromCurrency,
+      fromCountry,
+      fromWalletId: fromWallet.id,
+      toCurrency: "USDT",
+      fromAmount: amount2,
+      usdtAmount,
+      rate,
+      settlementDelayMs,
+      requestedAt: requestedAt.toISOString()
+    };
     const txEx1Insert = await db.insert(transactionsTable).values({
       userId: req.userId,
       type: "TRANSFER",
-      status: "SUCCESS",
+      status: "PENDING",
       amount: amount2.toString(),
       fee: fee.toString(),
       netAmount: usdtAmount.toFixed(8),
       currency: fromCurrency,
-      country: countryMap[fromCurrency] ?? "CM",
+      country: fromCountry,
       operator: "EXCHANGE",
       reference,
       feeRate: feeRate.toString(),
-      metadata: {
-        exchangeType: "FIAT_TO_USDT",
-        fromCurrency,
-        toCurrency: "USDT",
-        fromAmount: amount2,
-        usdtAmount,
-        rate,
-        completedAt: (/* @__PURE__ */ new Date()).toISOString()
-      }
+      metadata: exchangeMetadata
     });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txEx1Insert[0].insertId)).limit(1);
-    await db.execute(sql`
-      INSERT INTO crypto_exchanges (user_id, from_currency, to_currency, from_amount, usdt_amount, exchange_rate, fee_amount, status, tx_step1_id)
-      VALUES (${req.userId}, ${fromCurrency}, 'USDT', ${amount2}, ${usdtAmount}, ${rate}, ${fee}, 'STEP1_DONE', ${tx.id})
-    `);
+    const transactionId = txEx1Insert[0].insertId;
+    await new Promise((resolve) => setTimeout(resolve, settlementDelayMs));
+    const settlement = await db.transaction(async (txdb) => {
+      const [pendingTx] = await txdb.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).for("update").limit(1);
+      if (!pendingTx || pendingTx.status !== "PENDING") {
+        return { completed: false, reason: "Cette demande d\u2019\xE9change a d\xE9j\xE0 \xE9t\xE9 trait\xE9e." };
+      }
+      const [sourceWallet] = await txdb.select().from(walletsTable).where(and(
+        eq(walletsTable.id, fromWallet.id),
+        eq(walletsTable.userId, req.userId),
+        eq(walletsTable.currency, fromCurrency),
+        eq(walletsTable.country, fromCountry)
+      )).for("update").limit(1);
+      const [targetWallet] = await txdb.select().from(walletsTable).where(and(
+        eq(walletsTable.id, usdtWallet.id),
+        eq(walletsTable.userId, req.userId),
+        eq(walletsTable.currency, "USDT"),
+        eq(walletsTable.country, "ZZ")
+      )).for("update").limit(1);
+      if (!sourceWallet || !targetWallet) {
+        throw new Error("Wallet missing while settling fiat-to-USDT exchange");
+      }
+      if (parseFloat(sourceWallet.balance) < amount2) {
+        const failedAt = /* @__PURE__ */ new Date();
+        const metadata2 = {
+          ...exchangeMetadata,
+          failedAt: failedAt.toISOString(),
+          failureReason: "Solde insuffisant au moment de la conversion."
+        };
+        await txdb.update(transactionsTable).set({
+          status: "FAILED",
+          metadata: metadata2,
+          updatedAt: failedAt
+        }).where(eq(transactionsTable.id, transactionId));
+        return { completed: false, reason: "Solde insuffisant au moment de la conversion." };
+      }
+      const settledAt = /* @__PURE__ */ new Date();
+      await txdb.update(walletsTable).set({
+        balance: (parseFloat(sourceWallet.balance) - amount2).toFixed(2),
+        updatedAt: settledAt
+      }).where(eq(walletsTable.id, sourceWallet.id));
+      await txdb.update(walletsTable).set({
+        balance: (parseFloat(targetWallet.balance) + usdtAmount).toFixed(8),
+        updatedAt: settledAt
+      }).where(eq(walletsTable.id, targetWallet.id));
+      const metadata = { ...exchangeMetadata, completedAt: settledAt.toISOString() };
+      await txdb.update(transactionsTable).set({
+        status: "SUCCESS",
+        metadata,
+        updatedAt: settledAt
+      }).where(eq(transactionsTable.id, transactionId));
+      await txdb.execute(sql`
+        INSERT INTO crypto_exchanges (user_id, from_currency, to_currency, from_amount, usdt_amount, exchange_rate, fee_amount, status, tx_step1_id)
+        VALUES (${req.userId}, ${fromCurrency}, 'USDT', ${amount2}, ${usdtAmount}, ${rate}, ${fee}, 'STEP1_DONE', ${transactionId})
+      `);
+      return { completed: true };
+    });
+    if (!settlement.completed) {
+      res.status(400).json({
+        error: "ExchangeNotCompleted",
+        message: settlement.reason
+      });
+      return;
+    }
+    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).limit(1);
+    if (!tx) throw new Error("Settled exchange transaction could not be reloaded");
     res.status(201).json({
       transaction: formatTx(tx),
       fromCurrency,
@@ -83187,7 +83288,7 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
       usdtAmount: parseFloat(usdtAmount.toFixed(8)),
       rate,
       fee,
-      message: `${amount2.toLocaleString("fr")} ${fromCurrency} ont \xE9t\xE9 convertis en ${usdtAmount.toFixed(6)} USDT et cr\xE9dit\xE9s sur votre wallet.`
+      message: `${amount2.toLocaleString("fr")} ${fromCountry}.${fromCurrency} ont \xE9t\xE9 convertis en ${usdtAmount.toFixed(6)} USDT et cr\xE9dit\xE9s sur votre wallet.`
     });
   } catch (err) {
     req.log.error({ err }, "Exchange step1 error");
@@ -83197,15 +83298,25 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
 router4.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req, res) => {
   const schema = external_exports.object({
     amountUsdt: external_exports.number().min(1, "Minimum 1 USDT"),
-    toCurrency: external_exports.enum(["XAF", "XOF", "CDF"])
+    toCurrency: external_exports.enum(EXCHANGE_FIAT_CURRENCIES),
+    toCountry: external_exports.string().length(2)
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
     res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Param\xE8tres invalides" });
     return;
   }
-  const { amountUsdt, toCurrency } = parse3.data;
+  const { amountUsdt, toCurrency, toCountry } = parse3.data;
   try {
+    const [targetWallet] = await db.select().from(walletsTable).where(and(
+      eq(walletsTable.userId, req.userId),
+      eq(walletsTable.currency, toCurrency),
+      eq(walletsTable.country, toCountry)
+    )).limit(1);
+    if (!targetWallet) {
+      res.status(404).json({ error: "WalletNotFound", message: `Portefeuille ${toCountry}.${toCurrency} introuvable` });
+      return;
+    }
     const [usdtWallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, req.userId), eq(walletsTable.currency, "USDT"))).limit(1);
     const lockedBal = parseFloat(usdtWallet?.locked_balance ?? "0");
     const totalBal = usdtWallet ? parseFloat(usdtWallet.balance) : 0;
@@ -83221,7 +83332,6 @@ router4.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req
     const estimatedFiat = await convertWithAdminRate(netUsdt, "USDT", toCurrency);
     const rate = await getEffectiveRate("USDT", toCurrency);
     const reference = generateReference();
-    const countryMap = { XAF: "CM", XOF: "SN", CDF: "CD" };
     await db.execute(sql`
       UPDATE wallets SET locked_balance = locked_balance + ${amountUsdt}, updated_at = NOW()
       WHERE user_id = ${req.userId} AND currency = 'USDT'
@@ -83234,7 +83344,7 @@ router4.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req
       fee: fee.toString(),
       netAmount: estimatedFiat.toFixed(2),
       currency: "USDT",
-      country: countryMap[toCurrency] ?? "CM",
+      country: toCountry,
       operator: "EXCHANGE",
       reference,
       feeRate: feeRate.toString(),
@@ -83242,6 +83352,8 @@ router4.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req
         exchangeType: "USDT_TO_FIAT",
         fromCurrency: "USDT",
         toCurrency,
+        toCountry,
+        toWalletId: targetWallet.id,
         amountUsdt,
         estimatedFiat,
         rate,
@@ -83260,7 +83372,7 @@ router4.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req
       estimatedFiat: parseFloat(estimatedFiat.toFixed(2)),
       rate,
       fee,
-      message: `Demande envoy\xE9e \xE0 l'admin. Votre wallet ${toCurrency} sera cr\xE9dit\xE9 de \u2248 ${estimatedFiat.toFixed(0)} ${toCurrency} sous 24-48h apr\xE8s confirmation.`
+      message: `Demande envoy\xE9e \xE0 l'admin. Votre wallet ${toCountry}.${toCurrency} sera cr\xE9dit\xE9 de \u2248 ${estimatedFiat.toFixed(0)} ${toCurrency} sous 24-48h apr\xE8s confirmation.`
     });
   } catch (err) {
     req.log.error({ err }, "Exchange step2 error");
@@ -85858,9 +85970,10 @@ router10.patch("/transactions/:id/status", async (req, res) => {
 router10.get("/exchanges", async (req, res) => {
   try {
     const result = await db.execute(sql`
-      SELECT ce.*, u.email AS user_email, u.name AS user_name
+      SELECT ce.*, u.email AS user_email, u.name AS user_name, t.country AS target_country
       FROM crypto_exchanges ce
       JOIN users u ON u.id = ce.user_id
+      LEFT JOIN transactions t ON t.id = ce.tx_step2_id
       ORDER BY ce.created_at DESC
       LIMIT 100
     `);
@@ -85871,6 +85984,7 @@ router10.get("/exchanges", async (req, res) => {
       userName: r.user_name,
       fromCurrency: r.from_currency,
       toCurrency: r.to_currency,
+      toCountry: r.target_country ?? null,
       fromAmount: parseFloat(r.from_amount),
       usdtAmount: parseFloat(r.usdt_amount),
       toAmount: r.to_amount ? parseFloat(r.to_amount) : null,
@@ -85893,7 +86007,7 @@ router10.patch("/exchanges/:id/approve", async (req, res) => {
   const { notes, finalAmount } = req.body;
   try {
     const result = await db.execute(sql`
-      SELECT ce.*, t.net_amount, t.currency, t.phone, t.user_id, t.metadata
+      SELECT ce.*, t.net_amount, t.currency, t.phone, t.user_id, t.metadata, t.country AS target_country
       FROM crypto_exchanges ce
       LEFT JOIN transactions t ON t.id = ce.tx_step2_id
       WHERE ce.id = ${id} AND ce.status = 'PENDING_ADMIN'
@@ -85907,13 +86021,21 @@ router10.patch("/exchanges/:id/approve", async (req, res) => {
     const netUsdt = parseFloat(ex.usdt_amount) - parseFloat(ex.fee_amount ?? "0");
     const currentRate = await getEffectiveRate("USDT", ex.to_currency);
     const confirmedAmount = finalAmount ?? parseFloat((netUsdt * currentRate).toFixed(2));
-    const [fiatWallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, ex.user_id), eq(walletsTable.currency, ex.to_currency))).limit(1);
-    if (fiatWallet) {
-      await db.update(walletsTable).set({
-        balance: (parseFloat(fiatWallet.balance) + confirmedAmount).toFixed(2),
-        updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(walletsTable.id, fiatWallet.id));
+    const legacyCountryByCurrency = { XAF: "CM", XOF: "SN", CDF: "CD" };
+    const targetCountry = ex.target_country ?? legacyCountryByCurrency[ex.to_currency] ?? null;
+    const [fiatWallet] = targetCountry ? await db.select().from(walletsTable).where(and(
+      eq(walletsTable.userId, ex.user_id),
+      eq(walletsTable.currency, ex.to_currency),
+      eq(walletsTable.country, targetCountry)
+    )).limit(1) : [];
+    if (!fiatWallet) {
+      res.status(409).json({ error: "WalletNotFound", message: `Portefeuille de destination ${targetCountry ?? ex.to_currency} introuvable; les fonds USDT restent verrouill\xE9s.` });
+      return;
     }
+    await db.update(walletsTable).set({
+      balance: (parseFloat(fiatWallet.balance) + confirmedAmount).toFixed(2),
+      updatedAt: /* @__PURE__ */ new Date()
+    }).where(eq(walletsTable.id, fiatWallet.id));
     await db.execute(sql`
       UPDATE wallets SET
         balance = balance - ${ex.usdt_amount},
@@ -85939,7 +86061,7 @@ router10.patch("/exchanges/:id/approve", async (req, res) => {
         updatedAt: /* @__PURE__ */ new Date()
       }).where(eq(transactionsTable.id, ex.tx_step2_id));
     }
-    res.json({ success: true, message: `\xC9change approuv\xE9 \u2014 ${confirmedAmount} ${ex.to_currency} cr\xE9dit\xE9s.` });
+    res.json({ success: true, message: `\xC9change approuv\xE9 \u2014 ${confirmedAmount} ${targetCountry}.${ex.to_currency} cr\xE9dit\xE9s.` });
   } catch (err) {
     req.log.error({ err, id }, "Admin approve exchange error");
     res.status(500).json({ error: "InternalError", message: "Erreur lors de l'approbation" });
@@ -87423,7 +87545,11 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
       external_exports.number().min(1).max(1e9)
     ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     customerName: external_exports.string().trim().min(1).max(50),
-    email: external_exports.string().email()
+    email: external_exports.string().email(),
+    networkCode: external_exports.string().refine(
+      (code) => USDT_NETWORKS.some((network) => network.assetCode === code),
+      "R\xE9seau USDT indisponible"
+    )
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
@@ -87433,6 +87559,8 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
   const { token } = req.params;
   const amountUsdt = Number(parse3.data.amountUsdt);
   const { customerName, email: email3 } = parse3.data;
+  const requestedCoin = parse3.data.networkCode;
+  const selectedNetwork = USDT_NETWORKS.find((network) => network.assetCode === requestedCoin);
   if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
     res.status(400).json({ error: "BelowMinimum", message: "Montant minimum : 1 USDT" });
     return;
@@ -87474,6 +87602,7 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
           customerEmail: email3,
           merchantReference: reference,
           idempotencyKey: reference,
+          requestedAssetCode: requestedCoin,
           requestedAmount: amountUsdt.toFixed(2),
           initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
         })
@@ -87483,7 +87612,7 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
     const nameParts = customerName.trim().split(/\s+/).filter(Boolean);
     try {
       const result = await createIziDirectCharge({
-        requestedCoin: "USDT.TRC20",
+        requestedCoin,
         amount: amountUsdt.toFixed(2),
         customer: {
           firstName: nameParts[0],
@@ -87516,7 +87645,9 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
             izipayPaymentIntentId: result.id,
             payAddress: result.depositAddress,
             payMemo: result.depositMemo ?? result.memo ?? null,
-            payCurrency: result.assetCode ?? "USDT.TRC20",
+            payCurrency: "USDT",
+            assetCode: result.assetCode ?? requestedCoin,
+            networkCode: requestedCoin,
             payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
             expiresAt: result.expiresAt ?? null
           }),
@@ -87528,8 +87659,9 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
         payAddress: result.depositAddress,
         payMemo: result.depositMemo ?? result.memo ?? null,
         payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
-        payCurrency: result.assetCode ?? "USDT.TRC20",
-        network: "TRC-20 (Tron)",
+        payCurrency: "USDT",
+        network: selectedNetwork.label,
+        networkCode: requestedCoin,
         paymentIntentId: result.id,
         expiresAt: result.expiresAt ?? null,
         message: "Envoyez le montant USDT indiqu\xE9 \xE0 l\u2019adresse. La confirmation sera mise \xE0 jour automatiquement."
@@ -88292,7 +88424,19 @@ async function runStartupMigrations() {
         PRIMARY KEY (pair)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
-    const usdtPairs = ["USDT_XAF", "XAF_USDT", "USDT_XOF", "XOF_USDT", "USDT_CDF", "CDF_USDT", "EXCHANGE_FEE"];
+    const usdtPairs = [
+      "USDT_XAF",
+      "XAF_USDT",
+      "USDT_XOF",
+      "XOF_USDT",
+      "USDT_CDF",
+      "CDF_USDT",
+      "USDT_GMD",
+      "GMD_USDT",
+      "USDT_GNF",
+      "GNF_USDT",
+      "EXCHANGE_FEE"
+    ];
     for (const pair of usdtPairs) {
       await conn.execute(`INSERT IGNORE INTO usdt_rates (pair, rate) VALUES (?, 0)`, [pair]);
     }
@@ -88465,6 +88609,30 @@ var EXPIRY_MINUTES = 8;
 var WORKER_INTERVAL_MS = 3e4;
 async function expireStaleTransactions() {
   try {
+    const abandonedExchangeCutoff = new Date(Date.now() - 2 * 60 * 1e3);
+    const pendingExchanges = await db.select().from(transactionsTable).where(and(
+      eq(transactionsTable.status, "PENDING"),
+      eq(transactionsTable.operator, "EXCHANGE"),
+      lt(transactionsTable.createdAt, abandonedExchangeCutoff)
+    ));
+    for (const tx of pendingExchanges) {
+      const metadata = tx.metadata ?? {};
+      if (metadata.exchangeType !== "FIAT_TO_USDT") continue;
+      const failedAt = /* @__PURE__ */ new Date();
+      await db.update(transactionsTable).set({
+        status: "FAILED",
+        metadata: {
+          ...metadata,
+          failedAt: failedAt.toISOString(),
+          failureReason: "Demande interrompue avant la conversion."
+        },
+        updatedAt: failedAt
+      }).where(and(
+        eq(transactionsTable.id, tx.id),
+        eq(transactionsTable.status, "PENDING")
+      ));
+      logger.warn({ txId: tx.id }, "Expiry worker: abandoned fiat-to-USDT exchange failed safely");
+    }
     const cutoff = new Date(Date.now() - EXPIRY_MINUTES * 60 * 1e3);
     const stale = await db.select().from(transactionsTable).where(
       and(

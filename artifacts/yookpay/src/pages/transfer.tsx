@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { KycGate } from "@/components/kyc-gate";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,6 +12,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetWalletsQueryKey } from "@workspace/api-client-react";
+import { COUNTRIES } from "@/lib/countries";
+import { CountryPicker } from "@/components/country-picker";
 
 import {
   Card,
@@ -31,21 +33,14 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ArrowRight, Info, Loader2, Lock } from "lucide-react";
+import { ArrowRight, Info, Loader2 } from "lucide-react";
 
 // ─── Exchange Step 1 Form (fiat → USDT) ──────────────────────────────────────
 const step1Schema = z.object({
-  fromCurrency: z.enum(["XAF", "XOF", "CDF"]),
+  fromCountry: z.string().min(2, "Sélectionnez un pays"),
   amount: z.coerce.number().positive("Montant requis"),
 });
 type Step1Values = z.infer<typeof step1Schema>;
@@ -53,11 +48,12 @@ type Step1Values = z.infer<typeof step1Schema>;
 // ─── Exchange Step 2 Form (USDT → fiat) ──────────────────────────────────────
 const step2Schema = z.object({
   amountUsdt: z.coerce.number().min(1, "Minimum 1 USDT"),
-  toCurrency: z.enum(["XAF", "XOF", "CDF"]),
+  toCountry: z.string().min(2, "Sélectionnez un pays"),
 });
 type Step2Values = z.infer<typeof step2Schema>;
 
 type FxInfo = { rate: number; converted: number; minAmount: number; feeRate: number } | null;
+type ExchangeWallet = { id: number; country: string; currency: string; balance: number | string };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function Transfer() {
@@ -65,6 +61,28 @@ export default function Transfer() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { data: wallets } = useGetWallets();
+  const walletList = (wallets ?? []) as ExchangeWallet[];
+  const fiatWallets = useMemo(
+    () => walletList.filter((wallet: ExchangeWallet) =>
+      Boolean(wallet.country && wallet.country !== "ZZ") &&
+      ["XAF", "XOF", "CDF", "GMD", "GNF"].includes(wallet.currency)
+    ),
+    [wallets],
+  );
+  const walletPickerOptions = useMemo(
+    () => fiatWallets.map((wallet: ExchangeWallet) => {
+      const country = COUNTRIES.find((item) => item.code === wallet.country);
+      return {
+        code: wallet.country,
+        name: country?.name ?? wallet.country,
+        flag: country?.flag,
+        dialCode: country?.dialCode,
+        currency: wallet.currency,
+        extraLabel: `Solde ${formatCurrency(Number(wallet.balance), wallet.currency)}`,
+      };
+    }),
+    [fiatWallets],
+  );
 
   const [exchangeStep, setExchangeStep] = useState<1 | 2>(1);
   const [step1Loading, setStep1Loading] = useState(false);
@@ -79,19 +97,21 @@ export default function Transfer() {
   // ─── Exchange Step 1 form ───────────────────────────────────────────────────
   const step1Form = useForm<Step1Values>({
     resolver: zodResolver(step1Schema),
-    defaultValues: { fromCurrency: "XAF", amount: 16000 },
+    defaultValues: { fromCountry: "CM", amount: 16000 },
   });
-  const fromCurrency = step1Form.watch("fromCurrency");
+  const fromCountry = step1Form.watch("fromCountry");
+  const sourceWallet = fiatWallets.find((wallet) => wallet.country === fromCountry);
+  const fromCurrency = sourceWallet?.currency ?? "";
   const step1Amount = step1Form.watch("amount");
 
   // Reset fxInfo when currency changes so stale data from another currency never shows
   useEffect(() => {
     setFxInfo(null);
-  }, [fromCurrency]);
+  }, [fromCountry]);
 
   // Fetch FX rate for step 1 (debounced 500ms)
   useEffect(() => {
-    if (!fromCurrency || !step1Amount || step1Amount <= 0) return;
+    if (!fromCountry || !fromCurrency || !step1Amount || step1Amount <= 0) return;
     let active = true;
     setFxLoading(true);
     const id = setTimeout(async () => {
@@ -105,18 +125,27 @@ export default function Transfer() {
       }
     }, 500);
     return () => { active = false; clearTimeout(id); };
-  }, [fromCurrency, step1Amount]);
+  }, [fromCountry, fromCurrency, step1Amount]);
 
   const onSubmitStep1 = async (data: Step1Values) => {
+    const selectedSourceWallet = fiatWallets.find((wallet) => wallet.country === data.fromCountry);
+    if (!selectedSourceWallet) {
+      step1Form.setError("fromCountry", { message: "Ce portefeuille n'est pas disponible." });
+      return;
+    }
     if (fxInfo && data.amount < fxInfo.minAmount) {
-      step1Form.setError("amount", { message: `Montant minimum : ${fxInfo.minAmount.toLocaleString("en-US")} ${data.fromCurrency}` });
+      step1Form.setError("amount", { message: `Montant minimum : ${fxInfo.minAmount.toLocaleString("en-US")} ${selectedSourceWallet.currency}` });
       return;
     }
     setStep1Loading(true);
     try {
       const res = await customFetch<{ usdtAmount: number; fromAmount: number; rate: number; fee: number; message: string }>(
         "/api/transactions/exchange-step1",
-        { method: "POST", body: JSON.stringify({ fromCurrency: data.fromCurrency, amount: data.amount }) }
+        { method: "POST", body: JSON.stringify({
+          fromCurrency: selectedSourceWallet.currency,
+          fromCountry: selectedSourceWallet.country,
+          amount: data.amount,
+        }) }
       );
       toast({ title: "Échange Step 1 ✓", description: res.message });
       refreshWallets();
@@ -132,14 +161,30 @@ export default function Transfer() {
   // ─── Exchange Step 2 form ───────────────────────────────────────────────────
   const step2Form = useForm<Step2Values>({
     resolver: zodResolver(step2Schema),
-    defaultValues: { amountUsdt: 1, toCurrency: "XAF" },
+    defaultValues: { amountUsdt: 1, toCountry: "CM" },
   });
   const step2Usdt = step2Form.watch("amountUsdt");
-  const toCurrency = step2Form.watch("toCurrency");
+  const toCountry = step2Form.watch("toCountry");
+  const targetWallet = fiatWallets.find((wallet) => wallet.country === toCountry);
+  const toCurrency = targetWallet?.currency ?? "";
 
   const [fxInfo2, setFxInfo2] = useState<FxInfo>(null);
   useEffect(() => {
-    if (!step2Usdt || step2Usdt <= 0) return;
+    if (fiatWallets.length === 0) return;
+    if (!fiatWallets.some((wallet) => wallet.country === step1Form.getValues("fromCountry"))) {
+      step1Form.setValue("fromCountry", fiatWallets[0].country);
+    }
+    if (!fiatWallets.some((wallet) => wallet.country === step2Form.getValues("toCountry"))) {
+      step2Form.setValue("toCountry", fiatWallets[0].country);
+    }
+  }, [fiatWallets, step1Form, step2Form]);
+
+  useEffect(() => {
+    setFxInfo2(null);
+  }, [toCountry]);
+
+  useEffect(() => {
+    if (!toCurrency || !step2Usdt || step2Usdt <= 0) return;
     let active = true;
     const id = setTimeout(async () => {
       try {
@@ -150,14 +195,23 @@ export default function Transfer() {
       } catch { /* silent */ }
     }, 400);
     return () => { active = false; clearTimeout(id); };
-  }, [step2Usdt, toCurrency]);
+  }, [step2Usdt, toCountry, toCurrency]);
 
   const onSubmitStep2 = async (data: Step2Values) => {
+    const selectedTargetWallet = fiatWallets.find((wallet) => wallet.country === data.toCountry);
+    if (!selectedTargetWallet) {
+      step2Form.setError("toCountry", { message: "Ce portefeuille n'est pas disponible." });
+      return;
+    }
     setStep2Loading(true);
     try {
       const res = await customFetch<{ estimatedFiat: number; amountUsdt: number; toCurrency: string; message: string }>(
         "/api/transactions/exchange-step2",
-        { method: "POST", body: JSON.stringify(data) }
+        { method: "POST", body: JSON.stringify({
+          amountUsdt: data.amountUsdt,
+          toCurrency: selectedTargetWallet.currency,
+          toCountry: selectedTargetWallet.country,
+        }) }
       );
       toast({ title: "Demande envoyée ✓", description: res.message });
       refreshWallets();
@@ -171,18 +225,12 @@ export default function Transfer() {
   };
 
   // ─── Helpers ─────────────────────────────────────────────────────────────────
-  const getBalance = (currency: string) => {
-    const w = wallets?.find(w => w.currency === currency);
+  const getBalance = (currency: string, country = "ZZ") => {
+    const w = walletList.find((w: ExchangeWallet) => w.currency === currency && w.country === country);
     return w ? parseFloat(w.balance as unknown as string) : 0;
   };
 
   const usdtBalance = getBalance("USDT");
-
-  const FIAT_CURRENCIES = [
-    { value: "XAF", label: "XAF : Franc CFA (CEMAC)" },
-    { value: "XOF", label: "XOF : Franc CFA (UEMOA)" },
-    { value: "CDF", label: "CDF : Franc congolais" },
-  ];
 
   return (
     <KycGate level="kyc">
@@ -240,7 +288,7 @@ export default function Transfer() {
               Convertir Fiat → USDT
             </CardTitle>
             <CardDescription>
-              Vos fonds XAF/XOF/CDF seront immédiatement convertis en USDT au taux du marché.
+              Choisissez le portefeuille du pays à débiter. Chaque pays a son propre solde, même lorsque la devise est identique.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -248,24 +296,27 @@ export default function Transfer() {
               <form onSubmit={step1Form.handleSubmit(onSubmitStep1)} className="space-y-5">
                 <FormField
                   control={step1Form.control}
-                  name="fromCurrency"
+                  name="fromCountry"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Devise source</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent modal={false}>
-                          {FIAT_CURRENCIES.map(c => (
-                            <SelectItem key={c.value} value={c.value}>
-                              {c.value} : Solde : {formatCurrency(getBalance(c.value), c.value)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormLabel>Portefeuille source</FormLabel>
+                      <FormControl>
+                        <CountryPicker
+                          options={walletPickerOptions}
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="Sélectionner un portefeuille"
+                          searchPlaceholder="Rechercher un pays ou une devise"
+                          aria-label="Portefeuille source"
+                          data-testid="select-exchange-source-wallet"
+                          disabled={step1Loading}
+                        />
+                      </FormControl>
+                      {sourceWallet && (
+                        <FormDescription>
+                          Solde du portefeuille : {formatCurrency(Number(sourceWallet.balance), sourceWallet.currency)}
+                        </FormDescription>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -278,7 +329,7 @@ export default function Transfer() {
                     <FormItem>
                       <FormLabel>Montant à convertir ({fromCurrency})</FormLabel>
                       <FormControl>
-                        <Input type="number" placeholder="16000" {...field} />
+                        <Input type="number" placeholder="16000" disabled={step1Loading} {...field} />
                       </FormControl>
                       {fxInfo && (
                         <FormDescription className="text-xs">
@@ -330,13 +381,14 @@ export default function Transfer() {
                 )}
 
                 <Button type="submit" className="w-full" disabled={step1Loading}>
-                  {step1Loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Conversion en cours...</> : `Convertir en USDT →`}
+                  {step1Loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Transaction en attente...</> : `Convertir en USDT →`}
                 </Button>
 
                 <button
                   type="button"
                   onClick={() => setExchangeStep(2)}
-                  className="w-full py-2.5 rounded-xl border border-border bg-muted/40 text-foreground hover:bg-muted transition-colors text-sm font-medium text-center"
+                  disabled={step1Loading}
+                  className="w-full py-2.5 rounded-xl border border-border bg-muted/40 text-foreground hover:bg-muted transition-colors text-sm font-medium text-center disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   J'ai déjà des USDT → aller directement à l'étape 2
                 </button>
@@ -354,21 +406,10 @@ export default function Transfer() {
               <span className="w-6 h-6 rounded-lg bg-primary text-primary-foreground text-xs flex items-center justify-center font-bold">2</span>
               Convertir USDT → Fiat
             </CardTitle>
-            <CardDescription>
-              Votre USDT sera verrouillé. L'admin créditera directement votre wallet fiat sous 24-48h.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...step2Form}>
               <form onSubmit={step2Form.handleSubmit(onSubmitStep2)} className="space-y-5">
-
-                <div className="rounded-lg bg-muted/50 border p-3 flex items-center gap-3">
-                  <Lock className="h-4 w-4 text-amber-500 flex-shrink-0" />
-                  <div className="text-xs text-muted-foreground">
-                    <span className="font-semibold text-foreground">USDT disponible : {usdtBalance.toFixed(4)} USDT</span><br />
-                    Le montant demandé sera bloqué jusqu'à la confirmation de l'admin.
-                  </div>
-                </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
@@ -386,22 +427,26 @@ export default function Transfer() {
                   />
                   <FormField
                     control={step2Form.control}
-                    name="toCurrency"
+                    name="toCountry"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Devise cible</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent modal={false}>
-                            {FIAT_CURRENCIES.map(c => (
-                              <SelectItem key={c.value} value={c.value}>{c.value}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                      <FormLabel>Portefeuille de destination</FormLabel>
+                        <FormControl>
+                          <CountryPicker
+                            options={walletPickerOptions}
+                            value={field.value}
+                            onChange={field.onChange}
+                            placeholder="Sélectionner un portefeuille"
+                            searchPlaceholder="Rechercher un pays ou une devise"
+                            aria-label="Portefeuille de destination"
+                            data-testid="select-exchange-target-wallet"
+                          />
+                        </FormControl>
+                        {targetWallet && (
+                          <FormDescription>
+                            Le montant sera crédité dans le wallet {targetWallet.country}.{targetWallet.currency}.
+                          </FormDescription>
+                        )}
                         <FormMessage />
                       </FormItem>
                     )}

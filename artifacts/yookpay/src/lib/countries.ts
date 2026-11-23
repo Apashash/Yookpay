@@ -29,6 +29,31 @@ export const CARD_PAYMENT_COUNTRIES = [
 
 export type CountryCode = typeof COUNTRIES[number]["code"];
 export type PaymentLinkCountryOption = typeof PAYMENT_LINK_COUNTRIES[number];
+export type CountryPickerOption = {
+  code: string;
+  name: string;
+  flag?: string;
+  dialCode?: string;
+  currency?: string;
+  extraLabel?: string;
+};
+
+export function filterCountryOptions<T extends CountryPickerOption>(
+  countries: readonly T[],
+  search: string,
+): T[] {
+  const query = search.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  if (!query) return [...countries];
+
+  const digits = query.replace(/\D/g, "");
+  return countries.filter((country) => {
+    const searchable = `${country.name} ${country.code} ${country.dialCode ?? ""} ${country.currency ?? ""}`
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+    return searchable.includes(query) || (digits.length > 0 && (country.dialCode ?? "").replace(/\D/g, "").includes(digits));
+  });
+}
 
 export const OPERATOR_LABELS: Record<string, string> = {
   MTN:      "MTN Mobile Money",

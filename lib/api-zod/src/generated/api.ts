@@ -62,7 +62,7 @@ export const GetMeResponse = zod.object({
 export const GetWalletsResponseItem = zod.object({
   id: zod.number(),
   userId: zod.number(),
-  currency: zod.enum(["XAF", "XOF", "CDF"]),
+  currency: zod.enum(["XAF", "XOF", "CDF", "GMD", "GNF", "USDT"]),
   balance: zod.number(),
   country: zod.string(),
   updatedAt: zod.coerce.date(),
@@ -77,6 +77,7 @@ export const GetTransactionsQueryParams = zod.object({
   limit: zod.coerce.number().optional(),
   status: zod.enum(["PENDING", "SUCCESS", "FAILED"]).optional(),
   currency: zod.coerce.string().optional(),
+  country: zod.coerce.string().optional(),
 });
 
 export const GetTransactionsResponse = zod.object({

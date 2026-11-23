@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "wouter";
-import { ArrowLeft, Clock3, TrendingUp, Wallet as WalletOutline } from "lucide-react";
+import { ArrowLeft, Clock3, TrendingUp } from "lucide-react";
 import { customFetch } from "@workspace/api-client-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -109,17 +109,6 @@ export default function WalletDetail() {
         </Card>
       </div>
 
-      <Card>
-        <CardContent className="flex items-start gap-3 p-5">
-          <IconTile icon={WalletOutline} size="sm" />
-          <div>
-            <p className="text-sm font-medium">Détail du portefeuille</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Les montants réservés ou en cours sont inclus dans le solde total et indiqués séparément.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

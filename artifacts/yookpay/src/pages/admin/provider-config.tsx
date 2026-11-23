@@ -7,6 +7,7 @@ import {
   SlidersHorizontal, Download, Map as MapIcon, AlertCircle, Wallet
 } from "lucide-react";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
+import { CountryPicker } from "@/components/country-picker";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -418,18 +419,13 @@ export default function ProviderConfig() {
             </div>
             <p className="text-xs text-muted-foreground mb-1">Choisissez le pays dont vous souhaitez configurer le routage.</p>
             <div className="flex gap-2 mt-auto">
-              <Select value={selectedCountry} onValueChange={handleCountryChange}>
-                <SelectTrigger className="w-full h-9" data-testid="select-provider-country">
-                  <SelectValue placeholder="Sélectionner un pays" />
-                </SelectTrigger>
-                <SelectContent>
-                  {routingCountries.map((country) => (
-                    <SelectItem key={country.code} value={country.code}>
-                      {country.flag} {country.name} ({country.currency})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <CountryPicker
+                options={routingCountries}
+                value={selectedCountry}
+                onChange={handleCountryChange}
+                placeholder="Sélectionner un pays"
+                data-testid="select-provider-country"
+              />
               <Button variant="outline" size="icon" onClick={refreshAll} title="Actualiser" className="h-9 w-9 shrink-0">
                 <RefreshCw className="h-4 w-4" />
               </Button>
@@ -608,18 +604,13 @@ export default function ProviderConfig() {
               <div className="grid gap-5 md:grid-cols-2">
                 <label className="space-y-2">
                   <span className="text-sm font-medium">1. Pays</span>
-                  <Select value={selectedCountry} onValueChange={handleCountryChange}>
-                    <SelectTrigger className="h-11" data-testid="select-route-country">
-                      <SelectValue placeholder="Sélectionner un pays" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {routingCountries.map((country) => (
-                        <SelectItem key={country.code} value={country.code}>
-                          {country.flag} {country.name} : {country.currency}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <CountryPicker
+                    options={routingCountries}
+                    value={selectedCountry}
+                    onChange={handleCountryChange}
+                    placeholder="Sélectionner un pays"
+                    data-testid="select-route-country"
+                  />
                 </label>
 
                 <label className="space-y-2">

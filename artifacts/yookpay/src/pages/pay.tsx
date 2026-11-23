@@ -7,21 +7,21 @@ import {
   PAYMENT_LINK_COUNTRIES,
   OPERATOR_LABELS,
   normalizePhone,
-  type PaymentLinkCountryOption,
 } from "@/lib/countries";
 import { getOperatorFlow } from "@/lib/operator-flow";
 import { formatCurrency } from "@/lib/format";
 import { YookPayLogo } from "@/components/yookpay-logo";
+import { CountryPicker } from "@/components/country-picker";
+import { OperatorPicker } from "@/components/operator-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Loader2, ShieldCheck, Clock, CheckCircle2, XCircle, Link2,
   AlertTriangle, Copy, Check, Info, ExternalLink,
-  Smartphone, CreditCard, Bitcoin, Search, ChevronDown,
+  Smartphone, CreditCard, Bitcoin,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -74,102 +74,6 @@ const CIRCLE_C          = 2 * Math.PI * CIRCLE_R;
 function pad2(n: number) { return String(n).padStart(2, "0"); }
 function formatMMSS(s: number) { return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`; }
 
-function normalizeSearch(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
-function CountryPicker({
-  countries,
-  value,
-  onChange,
-}: {
-  countries: readonly PaymentLinkCountryOption[];
-  value: string;
-  onChange: (code: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const selected = countries.find((country) => country.code === value);
-  const query = normalizeSearch(search.trim());
-  const filteredCountries = countries.filter((country) =>
-    normalizeSearch(`${country.name} ${country.currency} ${country.code}`).includes(query)
-  );
-
-  return (
-    <Popover
-      open={open}
-      onOpenChange={(nextOpen) => {
-        setOpen(nextOpen);
-        if (!nextOpen) setSearch("");
-      }}
-    >
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-expanded={open}
-          className="flex h-11 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-left text-sm transition-colors hover:bg-muted/40 focus:outline-none focus:ring-2 focus:ring-ring"
-        >
-          {selected ? (
-            <span className="flex min-w-0 items-center gap-2">
-              <span className="text-lg leading-none">{selected.flag}</span>
-              <span className="truncate font-medium">{selected.name}</span>
-              <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
-                {selected.currency}
-              </span>
-            </span>
-          ) : (
-            <span className="text-muted-foreground">Sélectionnez votre pays</span>
-          )}
-          <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        sideOffset={6}
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        className="w-[var(--radix-popover-trigger-width)] overflow-hidden p-0"
-      >
-        <div className="sticky top-0 z-10 border-b bg-popover p-2">
-          <div className="flex h-9 items-center gap-2 rounded-md border border-input bg-background px-2.5">
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Rechercher un pays"
-              className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-            />
-          </div>
-        </div>
-        <div className="max-h-64 overflow-y-auto overscroll-contain p-1">
-          {filteredCountries.length > 0 ? (
-            filteredCountries.map((country) => (
-              <button
-                key={country.code}
-                type="button"
-                onClick={() => {
-                  onChange(country.code);
-                  setOpen(false);
-                  setSearch("");
-                }}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm hover:bg-muted focus:bg-muted focus:outline-none"
-              >
-                <span className="text-lg leading-none">{country.flag}</span>
-                <span className="min-w-0 flex-1 truncate font-medium">{country.name}</span>
-                <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
-                  {country.currency}
-                </span>
-                {country.code === value && <Check className="h-4 w-4 shrink-0 text-primary" />}
-              </button>
-            ))
-          ) : (
-            <p className="px-3 py-6 text-center text-sm text-muted-foreground">Aucun pays trouvé</p>
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function Pay() {
@@ -208,6 +112,10 @@ export default function Pay() {
   // ── Crypto form ──
   const [cryptoMinUsdt]  = useState(1);
   const [cryptoAmount,   setCryptoAmount]   = useState("1");
+  const [cryptoNetworkCode, setCryptoNetworkCode] = useState("");
+  const [cryptoNetworks, setCryptoNetworks] = useState<Array<{ assetCode: string; label: string }>>([]);
+  const [cryptoNetworksLoading, setCryptoNetworksLoading] = useState(true);
+  const [cryptoNetworksError, setCryptoNetworksError] = useState(false);
   const [cryptoResult,   setCryptoResult]   = useState<CryptoResult | null>(null);
   const [cryptoLoading,  setCryptoLoading]  = useState(false);
   const [cryptoPoll,     setCryptoPoll]     = useState<"waiting" | "success" | "failed">("waiting");
@@ -220,6 +128,32 @@ export default function Pay() {
       .then((r) => r.json())
       .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[] }> }) => setActiveOps(d.available))
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/transactions/crypto-min-amount")
+      .then((response) => {
+        if (!response.ok) throw new Error("Unable to load crypto networks");
+        return response.json() as Promise<{ networks: Array<{ assetCode: string; label: string }> }>;
+      })
+      .then((response) => {
+        if (!active) return;
+        if (!Array.isArray(response.networks) || response.networks.length === 0) {
+          throw new Error("No USDT networks returned");
+        }
+        setCryptoNetworks(response.networks);
+        setCryptoNetworksError(false);
+      })
+      .catch(() => {
+        if (active) setCryptoNetworksError(true);
+      })
+      .finally(() => {
+        if (active) setCryptoNetworksLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // ── Derived ──
@@ -404,6 +338,10 @@ export default function Pay() {
       toast({ variant: "destructive", title: "Montant invalide", description: `Minimum ${cryptoMinUsdt} USDT` });
       return;
     }
+    if (!cryptoNetworkCode) {
+      toast({ variant: "destructive", title: "Réseau requis", description: "Sélectionnez le réseau USDT." });
+      return;
+    }
     setCryptoLoading(true);
     try {
       const r = await fetch(`/api/payment-links/public/${token}/pay-crypto`, {
@@ -413,6 +351,7 @@ export default function Pay() {
           amountUsdt: cryptoAmount,
           customerName: customerName.trim(),
           email: email.trim(),
+          networkCode: cryptoNetworkCode,
         }),
       });
       const data = await r.json();
@@ -742,7 +681,7 @@ export default function Pay() {
             <form onSubmit={handleCardSubmit} className="space-y-5">
               <div className="space-y-1.5">
                 <Label>Pays</Label>
-                <CountryPicker countries={cardCountries} value={country} onChange={setCountry} />
+                <CountryPicker options={cardCountries} value={country} onChange={setCountry} />
               </div>
 
               <div className="space-y-1.5">
@@ -791,7 +730,7 @@ export default function Pay() {
               {/* Country */}
               <div className="space-y-1.5">
                 <Label>Pays</Label>
-                <CountryPicker countries={availableCountries} value={country} onChange={setCountry} />
+                    <CountryPicker options={availableCountries} value={country} onChange={setCountry} />
               </div>
 
               <div className="space-y-1.5">
@@ -810,13 +749,13 @@ export default function Pay() {
               {country && (
                 <div className="space-y-1.5">
                   <Label>Opérateur Mobile Money</Label>
-                  <select value={operator} onChange={(e) => setOperator(e.target.value)}
-                    className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring">
-                    <option value="" disabled>Choisissez un opérateur</option>
-                    {availableOperators.map((op) => (
-                      <option key={op} value={op}>{OPERATOR_LABELS[op] ?? op}</option>
-                    ))}
-                  </select>
+                  <OperatorPicker
+                    operators={availableOperators}
+                    value={operator}
+                    onChange={setOperator}
+                    placeholder="Choisissez un opérateur"
+                    aria-label="Opérateur Mobile Money"
+                  />
                 </div>
               )}
 
@@ -895,7 +834,7 @@ export default function Pay() {
                 <>
                   <div className="space-y-1.5">
                     <Label>Pays</Label>
-                    <CountryPicker countries={availableCountries} value={country} onChange={setCountry} />
+                    <CountryPicker options={availableCountries} value={country} onChange={setCountry} />
                   </div>
 
                   <div className="space-y-1.5">
@@ -920,17 +859,45 @@ export default function Pay() {
                       placeholder={String(cryptoMinUsdt)} />
                   </div>
 
+                  <div className="space-y-1.5">
+                    <Label htmlFor="payment-link-crypto-network">Réseau USDT</Label>
+                    <select
+                      id="payment-link-crypto-network"
+                      value={cryptoNetworkCode}
+                      onChange={(event) => setCryptoNetworkCode(event.target.value)}
+                      disabled={cryptoNetworksLoading || cryptoNetworksError || cryptoNetworks.length === 0}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <option value="">
+                        {cryptoNetworksLoading ? "Chargement des réseaux..." : "Choisir un réseau"}
+                      </option>
+                      {cryptoNetworks.map((network) => (
+                        <option key={network.assetCode} value={network.assetCode}>{network.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  {cryptoNetworksError && (
+                    <Alert variant="destructive">
+                      <Info className="h-4 w-4" />
+                      <AlertTitle className="text-sm">Réseaux indisponibles</AlertTitle>
+                      <AlertDescription className="text-xs">
+                        Impossible de charger les réseaux USDT. Réessayez avant de continuer.
+                      </AlertDescription>
+                    </Alert>
+                  )}
                   <Alert className="border-border bg-muted/40">
                     <Info className="h-4 w-4 text-primary-ink" />
-                    <AlertTitle className="text-foreground text-sm">Réseau TRC-20 (Tron)</AlertTitle>
+                    <AlertTitle className="text-foreground text-sm">
+                      {cryptoNetworks.find((network) => network.assetCode === cryptoNetworkCode)?.label ?? "Réseau de paiement"}
+                    </AlertTitle>
                     <AlertDescription className="text-muted-foreground text-xs mt-1">
-                      Envoyez uniquement des USDT sur le réseau <strong>TRC-20 (Tron)</strong>. Les envois sur d'autres réseaux seront perdus.
+                      Envoyez uniquement des USDT sur le réseau sélectionné. Un envoi depuis un autre réseau peut entraîner la perte des fonds.
                     </AlertDescription>
                   </Alert>
 
                   <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                     onClick={handleCryptoSubmit}
-                    disabled={cryptoLoading || !customerName.trim() || !email.trim()}>
+                    disabled={cryptoLoading || !customerName.trim() || !email.trim() || cryptoNetworksLoading || cryptoNetworksError || !cryptoNetworkCode}>
                     {cryptoLoading ? (
                       <><Loader2 className="w-4 h-4 animate-spin mr-2" />Génération en cours...</>
                     ) : "Générer une adresse de dépôt"}
@@ -956,7 +923,7 @@ export default function Pay() {
                   {/* Address card */}
                   <div className="rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 p-4">
                     <p className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold uppercase mb-3">
-                      Adresse de paiement USDT TRC-20
+                      Adresse de paiement USDT {cryptoResult.network}
                     </p>
                     {cryptoResult.payAddress ? (
                       <>

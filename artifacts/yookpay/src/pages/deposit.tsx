@@ -11,6 +11,9 @@ import { QRCodeSVG } from "qrcode.react";
 import { COUNTRIES, OPERATOR_LABELS, normalizePhone } from "@/lib/countries";
 import { getOperatorFlow } from "@/lib/operator-flow";
 import { Badge } from "@/components/ui/badge";
+import { CountryPicker } from "@/components/country-picker";
+import { YookPayLogo } from "@/components/yookpay-logo";
+import { OperatorPicker } from "@/components/operator-picker";
 
 import {
   Card,
@@ -30,6 +33,14 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -94,6 +105,8 @@ export default function Deposit() {
   const depositMutation = useCreateDeposit();
   const [feeBearer, setFeeBearer] = useState<FeeBearer>("SENDER");
   const [feePreview, setFeePreview] = useState<FeePreview | null>(null);
+  const [confirmationBody, setConfirmationBody] = useState<Record<string, unknown> | null>(null);
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [pendingResult, setPendingResult] = useState<DepositResult | null>(null);
   const [pollStatus, setPollStatus] = useState<PollStatus>("PENDING");
   const [timeLeft, setTimeLeft] = useState(COUNTDOWN_SECONDS);
@@ -371,10 +384,18 @@ export default function Deposit() {
     const otpToSend = isCmOtp ? "0000" : data.omOtp;
     if (otpToSend) body["omOtp"] = otpToSend;
 
+    setConfirmationBody(body);
+    setConfirmationOpen(true);
+  };
+
+  const confirmDeposit = () => {
+    if (!confirmationBody) return;
     depositMutation.mutate(
-      { data: body as Parameters<typeof depositMutation.mutate>[0]["data"] },
+      { data: confirmationBody as Parameters<typeof depositMutation.mutate>[0]["data"] },
       {
         onSuccess: (res) => {
+          setConfirmationOpen(false);
+          setConfirmationBody(null);
           const result = res as DepositResult;
           if (result.pending) {
             setPendingResult(result);
@@ -394,6 +415,8 @@ export default function Deposit() {
           }
         },
         onError: (err: unknown) => {
+          setConfirmationOpen(false);
+          setConfirmationBody(null);
           const raw =
             (err as { error?: { message?: string } })?.error?.message ||
             (err as { message?: string })?.message ||
@@ -406,6 +429,10 @@ export default function Deposit() {
   };
 
   const currency = feePreview?.currency ?? selectedCountry?.currency ?? "";
+  const confirmationCountry = COUNTRIES.find((item) => item.code === String(confirmationBody?.country ?? ""));
+  const confirmationOperator = String(confirmationBody?.operator ?? "");
+  const confirmationAmount = Number(confirmationBody?.amount ?? 0);
+  const confirmationFeeBearer: FeeBearer = confirmationBody?.feeBearer === "RECIPIENT" ? "RECIPIENT" : "SENDER";
 
   // Show pending / Wave result screen
   if (pendingResult) {
@@ -596,12 +623,13 @@ export default function Deposit() {
           <CardContent className="space-y-5">
             <div>
               <label className="text-sm font-medium block mb-1.5">Pays / Devise</label>
-              <select value={cardCountry} onChange={(e) => setCardCountry(e.target.value)}
-                className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring">
-                {cardCountries.map((c) => (
-                  <option key={c.code} value={c.code}>{c.flag} {c.name} : {c.currency}</option>
-                ))}
-              </select>
+              <CountryPicker
+                options={cardCountries}
+                value={cardCountry}
+                onChange={setCardCountry}
+                placeholder="Sélectionner un pays"
+                data-testid="select-card-country"
+              />
             </div>
             <div>
               <label className="text-sm font-medium block mb-1.5">
@@ -647,7 +675,7 @@ export default function Deposit() {
                     <SelectContent>
                       {cryptoNetworks.map((network) => (
                         <SelectItem key={network.assetCode} value={network.assetCode}>
-                          {network.label} — {network.assetCode}
+                          {network.label}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -731,31 +759,30 @@ export default function Deposit() {
               /* ── En attente + spinner ── */
               <div className="space-y-4">
                 {/* Adresse */}
-                <div className="rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 p-4">
-                  <p className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold uppercase mb-3">
+                <div className="rounded-lg bg-primary-soft/35 border border-primary/30 p-4">
+                  <p className="text-xs text-primary-ink font-semibold uppercase mb-3">
                     Adresse de dépôt USDT {cryptoResult.network}
                   </p>
                   {cryptoResult.payAddress ? (
                     <>
                       <div className="flex flex-col items-center gap-2 mb-4">
-                        <div className="rounded-xl border border-emerald-100 bg-white p-3 shadow-sm">
-                          <QRCodeSVG
-                            value={cryptoResult.payAddress}
-                            size={208}
-                            level="H"
-                            marginSize={4}
-                            bgColor="#ffffff"
-                            fgColor="#111827"
-                            title="QR code de l’adresse de dépôt USDT"
-                            imageSettings={{
-                              src: "/logo.png",
-                              width: 42,
-                              height: 42,
-                              excavate: true,
-                            }}
-                          />
+                        <div className="rounded-xl border border-primary/25 bg-white p-3 shadow-sm">
+                          <div className="relative">
+                            <QRCodeSVG
+                              value={cryptoResult.payAddress}
+                              size={208}
+                              level="H"
+                              marginSize={3}
+                              bgColor="#ffffff"
+                              fgColor="#26320c"
+                              title="QR code de l’adresse de dépôt USDT"
+                            />
+                            <div className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border-4 border-white bg-white shadow-sm">
+                              <YookPayLogo size="sm" showText={false} />
+                            </div>
+                          </div>
                         </div>
-                        <p className="text-center text-xs text-emerald-800 dark:text-emerald-200">
+                        <p className="text-center text-xs text-muted-foreground">
                           Scannez avec votre portefeuille USDT, puis vérifiez le réseau et le montant.
                         </p>
                       </div>
@@ -771,9 +798,6 @@ export default function Deposit() {
                         <span className="text-muted-foreground">Montant exact à envoyer</span>
                         <span className="font-bold font-mono">{cryptoResult.payAmount} {cryptoResult.payCurrency}</span>
                       </div>
-                      <p className="text-xs text-muted-foreground mb-2">
-                        Le QR code contient l’adresse uniquement. Saisissez le montant exact affiché ci-dessus dans votre portefeuille.
-                      </p>
                       {cryptoResult.payMemo && (
                         <div className="flex justify-between gap-3 text-sm mb-1">
                           <span className="text-muted-foreground">Mémo requis</span>
@@ -871,31 +895,15 @@ export default function Deposit() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Pays</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-country" className="[&>span]:!line-clamp-none">
-                          <SelectValue placeholder="Sélectionner un pays" className="min-w-0">
-                            {selectedCountry && (
-                              <span>
-                                {selectedCountry.flag} {selectedCountry.name}{" "}
-                                <span className="text-xs text-muted-foreground">{selectedCountry.currency}</span>
-                              </span>
-                            )}
-                          </SelectValue>
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {COUNTRIES.map((c) => (
-                          <SelectItem key={c.code} value={c.code}>
-                            <span className="flex items-center gap-2">
-                              <span>{c.flag}</span>
-                              <span>{c.name}</span>
-                              <span className="text-muted-foreground text-xs">{c.currency}</span>
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <CountryPicker
+                        options={COUNTRIES}
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Sélectionner un pays"
+                        data-testid="select-country"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -909,20 +917,15 @@ export default function Deposit() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Opérateur Mobile Money</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-operator">
-                            <SelectValue placeholder="Sélectionner un opérateur" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {operators.map((op) => (
-                            <SelectItem key={op} value={op}>
-                              {OPERATOR_LABELS[op] ?? op}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <OperatorPicker
+                          operators={operators}
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="Sélectionner un opérateur"
+                          data-testid="select-operator"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -1027,49 +1030,97 @@ export default function Deposit() {
                 )}
               />
 
-              {/* Résumé des frais selon la personne qui les paie. */}
-              {feePreview && (() => {
-                const amt = Number(amount) || 0;
-                const fee = Math.max(Math.round(amt * feePreview.feeRate), 1);
-                // SENDER pays: phone charged amt+fee, wallet gets amt (entered)
-                // RECIPIENT pays: phone charged amt (entered), wallet gets amt-fee
-                const phoneCharged  = feeBearer === "SENDER" ? amt + fee : amt;
-                const walletCredit  = feeBearer === "SENDER" ? amt        : Math.max(amt - fee, 0);
-                return (
-                  <div className="bg-muted rounded-lg p-4 space-y-2 border border-border">
-                    <h4 className="text-sm font-semibold mb-3">Résumé de la transaction</h4>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Montant prélevé sur le téléphone</span>
-                      <span>{formatCurrency(phoneCharged, feePreview.currency)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        Frais YookPay ({(feePreview.feeRate * 100).toFixed(1)}%)
-                        {feeBearer === "SENDER" ? " : à la charge de l'envoyeur" : " : à votre charge"}
-                      </span>
-                      <span className="text-rose-500">− {formatCurrency(fee, feePreview.currency)}</span>
-                    </div>
-                    <Separator className="my-2" />
-                    <div className="flex justify-between font-semibold">
-                      <span>Vous recevrez dans le wallet</span>
-                      <span className="text-emerald-600">{formatCurrency(walletCredit, feePreview.currency)}</span>
-                    </div>
-                  </div>
-                );
-              })()}
-
               <Button
                 type="submit"
                 className="w-full"
                 disabled={depositMutation.isPending || !country || !operator || (flow === "OTP" && country !== "CM" && !form.watch("omOtp"))}
                 data-testid="button-submit-deposit"
               >
-                {depositMutation.isPending ? "Traitement en cours..." : "Initier le dépôt"}
+                {depositMutation.isPending ? "Traitement en cours..." : "Voir le résumé"}
               </Button>
             </form>
           </Form>
         </CardContent>
       </Card>}
+
+      <Dialog
+        open={confirmationOpen}
+        onOpenChange={(open) => {
+          if (depositMutation.isPending) return;
+          setConfirmationOpen(open);
+          if (!open) setConfirmationBody(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md" data-testid="dialog-summary-deposit">
+          <DialogHeader>
+            <DialogTitle>Résumé du dépôt</DialogTitle>
+            <DialogDescription>Vérifiez les détails et les frais avant de confirmer.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
+            <div className="flex justify-between gap-4 text-sm">
+              <span className="text-muted-foreground">Pays et opérateur</span>
+              <span className="text-right font-medium">
+                {confirmationCountry?.name ?? "—"} · {(OPERATOR_LABELS[confirmationOperator] ?? confirmationOperator) || "—"}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4 text-sm">
+              <span className="text-muted-foreground">Montant demandé</span>
+              <span className="font-medium">{formatCurrency(confirmationAmount, confirmationCountry?.currency ?? currency)}</span>
+            </div>
+            {feePreview ? (() => {
+              const fee = Math.max(Math.round(confirmationAmount * feePreview.feeRate), 1);
+              const phoneCharged = confirmationFeeBearer === "SENDER" ? confirmationAmount + fee : confirmationAmount;
+              const walletCredit = confirmationFeeBearer === "SENDER"
+                ? confirmationAmount
+                : Math.max(confirmationAmount - fee, 0);
+              return (
+                <>
+                  <div className="flex justify-between gap-4 text-sm">
+                    <span className="text-muted-foreground">Montant prélevé sur le téléphone</span>
+                    <span className="text-right">{formatCurrency(phoneCharged, feePreview.currency)}</span>
+                  </div>
+                  <div className="flex justify-between gap-4 text-sm">
+                    <span className="text-muted-foreground">
+                      Frais YookPay ({(feePreview.feeRate * 100).toFixed(1)}%)
+                      {confirmationFeeBearer === "SENDER" ? " : à la charge de l'envoyeur" : " : à votre charge"}
+                    </span>
+                    <span className="text-right text-rose-500">− {formatCurrency(fee, feePreview.currency)}</span>
+                  </div>
+                  <Separator />
+                  <div className="flex justify-between gap-4 font-semibold">
+                    <span>Vous recevrez dans le wallet</span>
+                    <span className="text-right text-emerald-600">{formatCurrency(walletCredit, feePreview.currency)}</span>
+                  </div>
+                </>
+              );
+            })() : (
+              <p className="text-sm text-muted-foreground">Aperçu des frais indisponible pour le moment.</p>
+            )}
+          </div>
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={depositMutation.isPending}
+              data-testid="button-edit-deposit-summary"
+              onClick={() => {
+                setConfirmationOpen(false);
+                setConfirmationBody(null);
+              }}
+            >
+              Modifier
+            </Button>
+            <Button
+              type="button"
+              onClick={confirmDeposit}
+              disabled={!confirmationBody || depositMutation.isPending}
+              data-testid="button-confirm-deposit-summary"
+            >
+              {depositMutation.isPending ? "Traitement en cours..." : "Confirmer le dépôt"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

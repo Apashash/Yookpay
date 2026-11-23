@@ -59,6 +59,7 @@ interface Exchange {
   userName: string;
   fromCurrency: string;
   toCurrency: string;
+  toCountry: string | null;
   fromAmount: number;
   usdtAmount: number;
   toAmount: number | null;
@@ -109,6 +110,12 @@ function fmtDateFull(d: string) {
     day: "2-digit", month: "long", year: "numeric",
     hour: "2-digit", minute: "2-digit", second: "2-digit",
   });
+}
+
+function exchangeWalletLabel(countryCode: string | null, currency: string) {
+  if (!countryCode) return currency;
+  const country = COUNTRIES.find((item) => item.code === countryCode);
+  return `${country?.flag ?? ""} ${country?.name ?? countryCode} · ${countryCode}.${currency}`.trim();
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -456,7 +463,7 @@ export default function AdminTransactions() {
                       <p className="font-semibold text-sm truncate">{ex.userName}</p>
                       <p className="text-xs text-muted-foreground truncate">{ex.userEmail}</p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        {ex.usdtAmount.toFixed(4)} USDT → {ex.toCurrency} · {formatDate(ex.createdAt)}
+                        {ex.usdtAmount.toFixed(4)} USDT → {exchangeWalletLabel(ex.toCountry, ex.toCurrency)} · {formatDate(ex.createdAt)}
                       </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -477,7 +484,7 @@ export default function AdminTransactions() {
                 {exExpandedId === ex.id && (
                   <div className="border-t bg-muted/20 p-3 grid grid-cols-2 gap-2 text-sm">
                     <div><span className="text-xs text-muted-foreground block">Montant USDT</span><span className="font-mono font-semibold">{ex.usdtAmount.toFixed(4)} USDT</span></div>
-                    <div><span className="text-xs text-muted-foreground block">Devise cible</span><span className="font-bold">{ex.toCurrency}</span></div>
+                    <div><span className="text-xs text-muted-foreground block">Portefeuille cible</span><span className="font-bold">{exchangeWalletLabel(ex.toCountry, ex.toCurrency)}</span></div>
                     <div><span className="text-xs text-muted-foreground block">Taux indicatif</span><span className="font-mono">{ex.exchangeRate.toFixed(2)} {ex.toCurrency}/USDT</span></div>
                     <div><span className="text-xs text-muted-foreground block">Montant estimé</span><span className="font-semibold text-emerald-600">{((ex.usdtAmount - ex.feeAmount) * ex.exchangeRate).toLocaleString("en-US", { maximumFractionDigits: 0 })} {ex.toCurrency}</span></div>
                     <div><span className="text-xs text-muted-foreground block">Frais</span><span className="text-amber-600">{ex.feeAmount.toFixed(4)} USDT</span></div>
@@ -499,7 +506,7 @@ export default function AdminTransactions() {
             </DialogTitle>
             <DialogDescription>
               {dialog?.type === "approve"
-                ? `Le wallet ${dialog?.exchange.toCurrency} de ${dialog?.exchange.userName} sera crédité du montant estimé.`
+                ? `Le wallet ${exchangeWalletLabel(dialog?.exchange.toCountry ?? null, dialog?.exchange.toCurrency ?? "")} de ${dialog?.exchange.userName} sera crédité du montant estimé.`
                 : `Le USDT sera déverrouillé et rendu à ${dialog?.exchange.userName}.`}
             </DialogDescription>
           </DialogHeader>
@@ -535,7 +542,7 @@ export default function AdminTransactions() {
                 <div className="flex justify-between font-bold text-base">
                   <span>Wallet crédité</span>
                   <span className="text-emerald-700 dark:text-emerald-400">
-                    {finalAmt.toLocaleString("en-US", { maximumFractionDigits: 0 })} {ex.toCurrency}
+                    {finalAmt.toLocaleString("en-US", { maximumFractionDigits: 0 })} {ex.toCountry ? `${ex.toCountry}.${ex.toCurrency}` : ex.toCurrency}
                   </span>
                 </div>
               </div>

@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { CountryPicker } from "@/components/country-picker";
 import { Settings2, Plus, Save, AlertTriangle } from "lucide-react";
 
 type PixPayService = {
@@ -215,17 +216,14 @@ export default function PixPayConfig() {
             {/* Country */}
             <div className="space-y-1.5">
               <Label>Pays (optionnel)</Label>
-              <Select value={form.country || "__global__"} onValueChange={(v) => setForm((f) => ({ ...f, country: v === "__global__" ? "" : v }))}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Global (tous)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__global__">🌍 Global (tous les pays)</SelectItem>
-                  {COUNTRIES.map((c) => (
-                    <SelectItem key={c.code} value={c.code}>{c.flag} {c.name} ({c.code})</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <CountryPicker
+                options={COUNTRIES}
+                value={form.country || "__global__"}
+                onChange={(value) => setForm((current) => ({ ...current, country: value === "__global__" ? "" : value }))}
+                specialOption={{ value: "__global__", label: "Global (tous les pays)" }}
+                placeholder="Global (tous)"
+                searchPlaceholder="Rechercher un pays ou indicatif"
+              />
             </div>
 
             {/* Currency */}

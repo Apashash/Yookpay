@@ -11,6 +11,8 @@ Use a sandbox key for non-production environments and never let a live key creat
 
 YookPay uses an IziChangePay production account; the user clarified that they work with production, not sandbox, and explicitly authorized production operations from the Replit preview. Do not assume a sandbox key is available, and do not initiate test transactions on the user’s behalf.
 
+Treat `acceptedCoins` returned by payment-intent creation as a pay-in allowlist only. The user separately confirmed that the six listed USDT networks are enabled for this account’s payouts; reconfirm with IziChange before expanding that payout list.
+
 **Why:** Provider retries and irregular-payment decisions can arrive late or out of order; trusting webhook snapshots or treating every expired intent as unpaid can duplicate credits or lose track of funds. A production key in development can create real transfers during testing.
 
-**How to apply:** For every webhook, verify raw bytes, retrieve the current intent/payout, and guard wallet changes with a single final-state transition. Keep unresolved irregular payments pending for reconciliation. In YookPay’s Replit development preview, allow the live credential only with the explicit development flag; never create a real test payment or payout yourself.
+**How to apply:** For every webhook, verify raw bytes, retrieve the current intent/payout, and guard wallet changes with a single final-state transition. Keep unresolved irregular payments pending for reconciliation. Keep pay-in and payout asset lists distinct, applying the user-confirmed payout list only to this account. In YookPay’s Replit development preview, allow the live credential only with the explicit development flag; never create a real test payment or payout yourself.

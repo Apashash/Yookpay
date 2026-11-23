@@ -13,13 +13,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Link, useLocation } from "wouter";
 import { Eye, EyeOff } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
@@ -28,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 
 import { COUNTRIES, type CountryCode } from "@/lib/countries";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { CountryPicker } from "@/components/country-picker";
 
 const registerSchema = z
   .object({
@@ -178,24 +172,15 @@ export default function Register() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Pays</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-country">
-                          <SelectValue placeholder="Sélectionner votre pays" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent modal={false} className="max-h-64 overflow-y-auto">
-                        {COUNTRIES.map((c) => (
-                          <SelectItem key={c.code} value={c.code}>
-                            <span className="flex items-center gap-2">
-                              <span>{c.flag}</span>
-                              <span>{c.name}</span>
-                              <span className="text-muted-foreground text-xs">{c.dialCode}</span>
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <CountryPicker
+                        options={COUNTRIES}
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Sélectionner votre pays"
+                        data-testid="select-country"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

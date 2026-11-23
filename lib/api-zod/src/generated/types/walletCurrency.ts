@@ -13,4 +13,7 @@ export const WalletCurrency = {
   XAF: "XAF",
   XOF: "XOF",
   CDF: "CDF",
+  GMD: "GMD",
+  GNF: "GNF",
+  USDT: "USDT",
 } as const;
