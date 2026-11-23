@@ -28,6 +28,7 @@ interface AdminStats {
   totalWalletBalanceXafEstimated: boolean;
   pendingTransactionsXaf: number | null;
   pendingTransactionsXafEstimated: boolean;
+  pendingTransactionCount: number;
   byCurrency: Array<{
     currency: string;
     volume: number;
@@ -40,9 +41,7 @@ interface AdminStats {
 }
 
 function fmtAmount(n: number) {
-  if (n >= 1_000_000) return (n / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " M";
-  if (n >= 1_000) return (n / 1_000).toLocaleString("en-US", { maximumFractionDigits: 1 }) + " K";
-  return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  return Math.round(n).toLocaleString("fr-FR");
 }
 
 function fmtXafTotal(amount: number | null, estimated: boolean) {
@@ -133,9 +132,11 @@ export default function AdminDashboard() {
             isLoading={isLoading}
           />
           <StatCard
-            label="Transactions en attente"
+            label="Transactions en cours"
             value={data ? fmtXafTotal(data.pendingTransactionsXaf, data.pendingTransactionsXafEstimated) : undefined}
-            sub="Montants bruts convertis en FCFA"
+            sub={data
+              ? `${data.pendingTransactionCount.toLocaleString("fr-FR")} transaction${data.pendingTransactionCount === 1 ? "" : "s"} · total en cours, converti en FCFA`
+              : "Total des montants en cours, converti en FCFA"}
             icon={Clock}
             colorClass="bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-300"
             isLoading={isLoading}

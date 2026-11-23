@@ -121,6 +121,7 @@ router.get("/stats", async (req: AuthRequest, res) => {
       db.select({
         currency: transactionsTable.currency,
         amount: sql<string>`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
+        count: count(),
       }).from(transactionsTable)
         .where(eq(transactionsTable.status, "PENDING"))
         .groupBy(transactionsTable.currency),
@@ -165,6 +166,7 @@ router.get("/stats", async (req: AuthRequest, res) => {
       pendingTransactionsXafEstimated: pendingByCurrency.some((row) =>
         Number(row.amount) !== 0 && !["XAF", "XOF"].includes(row.currency.toUpperCase()),
       ),
+      pendingTransactionCount: pendingByCurrency.reduce((total, row) => total + row.count, 0),
       byCurrency: txByCurrency.map((r) => ({
         currency: r.currency,
         volume: parseFloat(r.volume),

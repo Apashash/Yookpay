@@ -750,8 +750,8 @@ var require_depd = __commonJS({
       return deprecate;
     }
     function eehaslisteners(emitter, type) {
-      var count2 = typeof emitter.listenerCount !== "function" ? emitter.listeners(type).length : emitter.listenerCount(type);
-      return count2 > 0;
+      var count3 = typeof emitter.listenerCount !== "function" ? emitter.listeners(type).length : emitter.listenerCount(type);
+      return count3 > 0;
     }
     function isignored(namespace) {
       if (process.noDeprecation) {
@@ -18321,14 +18321,14 @@ var require_urlencoded = __commonJS({
       };
     }
     function parameterCount(body, limit) {
-      let count2 = 0;
+      let count3 = 0;
       let index = -1;
       do {
-        count2++;
-        if (count2 > limit) return void 0;
+        count3++;
+        if (count3 > limit) return void 0;
         index = body.indexOf("&", index + 1);
       } while (index !== -1);
-      return count2;
+      return count3;
     }
   }
 });
@@ -21527,13 +21527,13 @@ var require_mediaType = __commonJS({
       return spec.q > 0;
     }
     function quoteCount(string4) {
-      var count2 = 0;
+      var count3 = 0;
       var index = 0;
       while ((index = string4.indexOf('"', index)) !== -1) {
-        count2++;
+        count3++;
         index++;
       }
-      return count2;
+      return count3;
     }
     function splitKeyValuePair(str) {
       var index = str.indexOf("=");
@@ -22792,8 +22792,8 @@ var require_send = __commonJS({
       }
     }
     function hasListeners(emitter, type) {
-      var count2 = typeof emitter.listenerCount !== "function" ? emitter.listeners(type).length : emitter.listenerCount(type);
-      return count2 > 0;
+      var count3 = typeof emitter.listenerCount !== "function" ? emitter.listeners(type).length : emitter.listenerCount(type);
+      return count3 > 0;
     }
     function normalizeList(val, name) {
       var list = [].concat(val || []);
@@ -30214,7 +30214,7 @@ var require_ring_queue = __commonJS({
         }
         return item;
       }
-      remove(index, count2) {
+      remove(index, count3) {
         if (index !== (index | 0)) {
           return void 0;
         }
@@ -30222,27 +30222,27 @@ var require_ring_queue = __commonJS({
           return void 0;
         }
         const size = this.length;
-        if (index >= size || index < -size || count2 < 1) {
+        if (index >= size || index < -size || count3 < 1) {
           return void 0;
         }
         if (index < 0) {
           index += size;
         }
-        if (count2 === 1 || !count2) {
+        if (count3 === 1 || !count3) {
           return [this.removeOne(index)];
         }
-        if (count2 !== (count2 | 0)) {
+        if (count3 !== (count3 | 0)) {
           return void 0;
         }
-        if (index + count2 > size) {
-          count2 = size - index;
+        if (index + count3 > size) {
+          count3 = size - index;
         }
         const items = this.toArray();
-        const removed = items.splice(index, count2);
+        const removed = items.splice(index, count3);
         this._rebuild(items);
         return removed;
       }
-      splice(index, count2, ...newItems) {
+      splice(index, count3, ...newItems) {
         if (index !== (index | 0)) {
           return void 0;
         }
@@ -30254,12 +30254,12 @@ var require_ring_queue = __commonJS({
           return void 0;
         }
         if (newItems.length === 0) {
-          return this.remove(index, count2);
+          return this.remove(index, count3);
         }
         if (index < 0) {
           return void 0;
         }
-        const removalCount = count2 === void 0 ? 1 : count2;
+        const removalCount = count3 === void 0 ? 1 : count3;
         if (removalCount !== (removalCount | 0) || removalCount < 0) {
           return void 0;
         }
@@ -30290,12 +30290,12 @@ var require_ring_queue = __commonJS({
         }
         const capacity = this._list.length;
         const items = new Array(this.length);
-        let count2 = 0;
+        let count3 = 0;
         for (let slot = head; slot < capacity; slot++) {
-          items[count2++] = this._list[slot];
+          items[count3++] = this._list[slot];
         }
         for (let slot = 0; slot < tail; slot++) {
-          items[count2++] = this._list[slot];
+          items[count3++] = this._list[slot];
         }
         return items;
       }
@@ -30307,12 +30307,12 @@ var require_ring_queue = __commonJS({
           list.length = capacity << 1;
         } else {
           const grown = new Array(capacity << 1);
-          let count2 = 0;
+          let count3 = 0;
           for (let slot = this._head; slot < capacity; slot++) {
-            grown[count2++] = list[slot];
+            grown[count3++] = list[slot];
           }
           for (let slot = 0; slot < this._tail; slot++) {
-            grown[count2++] = list[slot];
+            grown[count3++] = list[slot];
           }
           this._list = grown;
           this._head = 0;
@@ -50273,7 +50273,7 @@ var init_relations = __esm({
 });
 
 // ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/functions/aggregate.js
-function count(expression) {
+function count2(expression) {
   return sql`count(${expression || sql.raw("*")})`.mapWith(Number);
 }
 function sum(expression) {
@@ -58392,8 +58392,8 @@ var init_az = __esm({
 });
 
 // ../../node_modules/.pnpm/zod@3.25.76/node_modules/zod/v4/locales/be.js
-function getBelarusianPlural(count2, one, few, many) {
-  const absCount = Math.abs(count2);
+function getBelarusianPlural(count3, one, few, many) {
+  const absCount = Math.abs(count3);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -61694,8 +61694,8 @@ var init_pt = __esm({
 });
 
 // ../../node_modules/.pnpm/zod@3.25.76/node_modules/zod/v4/locales/ru.js
-function getRussianPlural(count2, one, few, many) {
-  const absCount = Math.abs(count2);
+function getRussianPlural(count3, one, few, many) {
+  const absCount = Math.abs(count3);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -81846,7 +81846,7 @@ router4.get("/", authMiddleware, async (req, res) => {
     const where = and(...conditions);
     const [rows, [{ total }]] = await Promise.all([
       db.select().from(transactionsTable).where(where).orderBy(desc(transactionsTable.createdAt)).limit(limit).offset(offset),
-      db.select({ total: count() }).from(transactionsTable).where(where)
+      db.select({ total: count2() }).from(transactionsTable).where(where)
     ]);
     res.json({
       transactions: rows.map(formatTx),
@@ -83529,7 +83529,7 @@ router5.get("/summary", authMiddleware, async (req, res) => {
         status: transactionsTable.status,
         totalAmount: sum(transactionsTable.amount),
         totalFees: sum(transactionsTable.fee),
-        txCount: count()
+        txCount: count2()
       }).from(transactionsTable).where(dateFilter).groupBy(transactionsTable.type, transactionsTable.status),
       db.select().from(transactionsTable).where(dateFilter).orderBy(desc(transactionsTable.createdAt)).limit(200)
     ]);
@@ -84425,7 +84425,8 @@ router10.get("/stats", async (req, res) => {
       }).from(walletsTable),
       db.select({
         currency: transactionsTable.currency,
-        amount: sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`
+        amount: sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
+        count: count()
       }).from(transactionsTable).where(eq(transactionsTable.status, "PENDING")).groupBy(transactionsTable.currency)
     ]);
     const kp = kycProfileStats.rows[0] ?? { pending_kyc: 0, pending_kyb: 0, verified_kyc: 0, verified_kyb: 0 };
@@ -84466,6 +84467,7 @@ router10.get("/stats", async (req, res) => {
       pendingTransactionsXafEstimated: pendingByCurrency.some(
         (row) => Number(row.amount) !== 0 && !["XAF", "XOF"].includes(row.currency.toUpperCase())
       ),
+      pendingTransactionCount: pendingByCurrency.reduce((total, row) => total + row.count, 0),
       byCurrency: txByCurrency.map((r) => ({
         currency: r.currency,
         volume: parseFloat(r.volume),
