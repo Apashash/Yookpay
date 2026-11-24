@@ -37,11 +37,19 @@ export async function getGlobalOperatorFeeBreakdown(
 ): Promise<OperatorFeeBreakdown | undefined> {
   try {
     const result = await pgQuery<{ provider_fee: string; yook_margin: string }>(
-      `SELECT provider_fee, yook_margin
+      `SELECT
+         COALESCE(
+           CASE WHEN $3 = 'DEPOSIT' THEN provider_fee_deposit ELSE provider_fee_withdrawal END,
+           provider_fee
+         ) AS provider_fee,
+         COALESCE(
+           CASE WHEN $3 = 'DEPOSIT' THEN yook_margin_deposit ELSE yook_margin_withdrawal END,
+           yook_margin
+         ) AS yook_margin
        FROM global_operator_fees
        WHERE country = $1 AND operator = $2
        LIMIT 1`,
-      [country.toUpperCase(), operator.toUpperCase()],
+      [country.toUpperCase(), operator.toUpperCase(), type],
     );
     if (result.rows.length > 0) {
       const providerFee = Number(result.rows[0].provider_fee);

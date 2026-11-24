@@ -24,14 +24,24 @@ import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 
 type Provider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE";
+type TransactionType = "DEPOSIT" | "WITHDRAWAL";
+
+interface OperationDraft {
+  provider: Provider;
+  providerFee: string;
+  yookMargin: string;
+}
 
 interface OperatorFee {
   country: string;
   operator: string;
   provider: Provider;
+  providerDeposit: Provider;
+  providerWithdrawal: Provider;
   providerMatchesBothRoutes: boolean;
   providerIsPayinOnly: boolean;
-  availableProviders: Provider[];
+  availableProvidersDeposit: Provider[];
+  availableProvidersWithdrawal: Provider[];
   providerFeeDeposit: number;
   providerFeeWithdrawal: number;
   yookMarginDeposit: number;
@@ -44,6 +54,8 @@ interface OperatorFeesResponse {
   operators: OperatorFee[];
   defaultMargin: number;
   accountPeConfigured: boolean;
+  accountPePayinConfigured: boolean;
+  accountPePayoutConfigured: boolean;
 }
 
 const PROVIDERS: { value: Provider; label: string }[] = [
@@ -83,10 +95,9 @@ export default function AdminFees() {
   const queryClient = useQueryClient();
   const [expandedCountry, setExpandedCountry] = useState("BJ");
   const [editingRow, setEditingRow] = useState<OperatorFee | null>(null);
+  const [editingOperation, setEditingOperation] = useState<TransactionType>("DEPOSIT");
+  const [operationDrafts, setOperationDrafts] = useState<Record<TransactionType, OperationDraft> | null>(null);
   const [pendingDeactivation, setPendingDeactivation] = useState<OperatorFee | null>(null);
-  const [provider, setProvider] = useState<Provider>("PIXPAY");
-  const [providerFee, setProviderFee] = useState("");
-  const [yookMargin, setYookMargin] = useState("");
   const [defaultMarginDraft, setDefaultMarginDraft] = useState("2.50");
 
   const feesQuery = useQuery({
@@ -106,6 +117,7 @@ export default function AdminFees() {
       country: string;
       operator: string;
       provider: Provider;
+      transactionType: TransactionType;
       providerFeePercent: number;
       yookMarginPercent: number;
     }) =>
@@ -114,10 +126,12 @@ export default function AdminFees() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       }),
-    onSuccess: async () => {
+    onSuccess: async (_result, variables) => {
       await queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] });
-      setEditingRow(null);
-      toast({ title: "Grille mise à jour", description: "Les frais globaux de cet opérateur sont enregistrés." });
+      toast({
+        title: "Grille mise à jour",
+        description: `Les réglages de ${variables.transactionType === "DEPOSIT" ? "dépôt" : "retrait"} sont enregistrés.`,
+      });
     },
     onError: () => toast({
       title: "Enregistrement impossible",
@@ -176,6 +190,13 @@ export default function AdminFees() {
   });
 
   const feeRows = feesQuery.data?.operators ?? [];
+  const activeDraft = operationDrafts?.[editingOperation];
+  const provider = activeDraft?.provider ?? "PIXPAY";
+  const providerFee = activeDraft?.providerFee ?? "";
+  const yookMargin = activeDraft?.yookMargin ?? "";
+  const activeProviders = editingOperation === "DEPOSIT"
+    ? editingRow?.availableProvidersDeposit ?? []
+    : editingRow?.availableProvidersWithdrawal ?? [];
   const groups = useMemo(
     () =>
       COUNTRIES.map((country) => ({
@@ -187,13 +208,25 @@ export default function AdminFees() {
 
   function startEditing(row: OperatorFee) {
     setEditingRow(row);
-    setProvider(row.provider);
-    setProviderFee((row.providerFeeDeposit * 100).toFixed(4));
-    setYookMargin((row.yookMarginDeposit * 100).toFixed(4));
+    setEditingOperation("DEPOSIT");
+    setOperationDrafts({
+      DEPOSIT: {
+        provider: row.providerDeposit,
+        providerFee: (row.providerFeeDeposit * 100).toFixed(4),
+        yookMargin: (row.yookMarginDeposit * 100).toFixed(4),
+      },
+      WITHDRAWAL: {
+        provider: row.providerWithdrawal,
+        providerFee: (row.providerFeeWithdrawal * 100).toFixed(4),
+        yookMargin: (row.yookMarginWithdrawal * 100).toFixed(4),
+      },
+    });
   }
 
   function saveOperatorFees() {
     if (!editingRow) return;
+    const draft = operationDrafts?.[editingOperation];
+    if (!draft) return;
     const feeValue = numberFromPercent(providerFee);
     const marginValue = numberFromPercent(yookMargin);
     if (!Number.isFinite(feeValue) || feeValue < 0 || feeValue > 100 ||
@@ -208,10 +241,17 @@ export default function AdminFees() {
     saveOperatorMutation.mutate({
       country: editingRow.country,
       operator: editingRow.operator,
-      provider,
+      provider: draft.provider,
+      transactionType: editingOperation,
       providerFeePercent: feeValue,
       yookMarginPercent: marginValue,
     });
+  }
+
+  function updateOperationDraft(patch: Partial<OperationDraft>) {
+    setOperationDrafts((current) => current
+      ? { ...current, [editingOperation]: { ...current[editingOperation], ...patch } }
+      : current);
   }
 
   function saveDefaultMargin() {
@@ -312,10 +352,23 @@ export default function AdminFees() {
                               <span className="font-medium">
                                 {OPERATOR_LABELS[row.operator] ?? row.operator}
                               </span>
-                              <Badge className="gap-1 border border-primary/20 bg-primary/10 text-primary-ink">
-                                <Zap className="h-3 w-3" />
-                                {PROVIDER_LABELS[row.provider]}
-                              </Badge>
+                              {row.providerMatchesBothRoutes ? (
+                                <Badge className="gap-1 border border-primary/20 bg-primary/10 text-primary-ink">
+                                  <Zap className="h-3 w-3" />
+                                  {PROVIDER_LABELS[row.providerDeposit]}
+                                </Badge>
+                              ) : (
+                                <>
+                                  <Badge variant="outline" className="gap-1 text-[11px]">
+                                    <Zap className="h-3 w-3" />
+                                    Dépôt · {PROVIDER_LABELS[row.providerDeposit]}
+                                  </Badge>
+                                  <Badge variant="outline" className="gap-1 text-[11px]">
+                                    <Zap className="h-3 w-3" />
+                                    Retrait · {PROVIDER_LABELS[row.providerWithdrawal]}
+                                  </Badge>
+                                </>
+                              )}
                               {row.isCustomized && (
                                 <Badge variant="outline" className="text-[10px]">Configuré</Badge>
                               )}
@@ -448,13 +501,36 @@ export default function AdminFees() {
             </DialogTitle>
             <DialogDescription>
               {provider === "ACCOUNTPE"
-                ? "AccountPe peut traiter les dépôts et les retraits Mobile Money. Le numéro et le nom du bénéficiaire sont requis pour un retrait."
-                : "Le fournisseur et ces taux s’appliquent aux dépôts et retraits des comptes sans frais personnalisés."}
+                ? `Réglez AccountPe et les frais du ${editingOperation === "DEPOSIT" ? "dépôt" : "retrait"} pour les comptes sans frais personnalisés.`
+                : `Le fournisseur et ces taux s’appliquent uniquement aux ${editingOperation === "DEPOSIT" ? "dépôts" : "retraits"} des comptes sans frais personnalisés.`}
             </DialogDescription>
           </DialogHeader>
 
           {editingRow && (
             <div className="space-y-4 py-2">
+              <div
+                className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1"
+                role="tablist"
+                aria-label="Type d’opération à configurer"
+              >
+                {([
+                  { value: "DEPOSIT", label: "Dépôt" },
+                  { value: "WITHDRAWAL", label: "Retrait" },
+                ] as const).map((operation) => (
+                  <Button
+                    key={operation.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={editingOperation === operation.value}
+                    variant={editingOperation === operation.value ? "default" : "ghost"}
+                    onClick={() => setEditingOperation(operation.value)}
+                    data-testid={`tab-fees-${operation.value.toLowerCase()}`}
+                  >
+                    {operation.label}
+                  </Button>
+                ))}
+              </div>
+
               <div className="flex items-center justify-between gap-4 rounded-lg border px-4 py-3">
                 <div>
                   <p className="text-sm font-medium">
@@ -483,14 +559,18 @@ export default function AdminFees() {
 
               <label className="block space-y-2">
                 <span className="text-sm font-medium">Fournisseur de paiement</span>
-                <Select value={provider} onValueChange={(value) => setProvider(value as Provider)}>
+                <Select value={provider} onValueChange={(value) => updateOperationDraft({ provider: value as Provider })}>
                   <SelectTrigger className="h-11">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {PROVIDERS.map((item) => {
-                      const available = editingRow.availableProviders.includes(item.value);
-                      const accountPeNotReady = item.value === "ACCOUNTPE" && !feesQuery.data?.accountPeConfigured;
+                      const available = activeProviders.includes(item.value);
+                      const accountPeNotReady = item.value === "ACCOUNTPE" && !(
+                        editingOperation === "DEPOSIT"
+                          ? feesQuery.data?.accountPePayinConfigured
+                          : feesQuery.data?.accountPePayoutConfigured
+                      );
                       return (
                         <SelectItem
                           key={item.value}
@@ -503,9 +583,9 @@ export default function AdminFees() {
                     })}
                   </SelectContent>
                 </Select>
-                {!editingRow.availableProviders.includes(provider) && (
+                {!activeProviders.includes(provider) && (
                   <span className="block text-xs text-amber-700 dark:text-amber-400">
-                    Aucun service actif n’a été trouvé pour ce fournisseur et ces deux opérations.
+                    Aucun service actif n’a été trouvé pour ce fournisseur et cette opération.
                   </span>
                 )}
               </label>
@@ -518,7 +598,7 @@ export default function AdminFees() {
                   max="100"
                   step="0.0001"
                   value={providerFee}
-                  onChange={(event) => setProviderFee(event.target.value)}
+                  onChange={(event) => updateOperationDraft({ providerFee: event.target.value })}
                 />
                 <span className="block text-xs text-muted-foreground">Frais prélevés par le fournisseur sur la transaction.</span>
               </label>
@@ -531,7 +611,7 @@ export default function AdminFees() {
                   max="50"
                   step="0.0001"
                   value={yookMargin}
-                  onChange={(event) => setYookMargin(event.target.value)}
+                  onChange={(event) => updateOperationDraft({ yookMargin: event.target.value })}
                 />
               </label>
 

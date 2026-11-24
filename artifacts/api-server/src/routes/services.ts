@@ -166,14 +166,30 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
     const globalFeeRows = await pgQuery<{
       country: string;
       operator: string;
-      provider_fee: string;
-      yook_margin: string;
-    }>("SELECT country, operator, provider_fee, yook_margin FROM global_operator_fees");
-    const globalFeeMap: Record<string, { providerFee: number; margin: number }> = {};
+      provider_fee_deposit: string;
+      provider_fee_withdrawal: string;
+      yook_margin_deposit: string;
+      yook_margin_withdrawal: string;
+    }>(`
+      SELECT country, operator,
+        COALESCE(provider_fee_deposit, provider_fee) AS provider_fee_deposit,
+        COALESCE(provider_fee_withdrawal, provider_fee) AS provider_fee_withdrawal,
+        COALESCE(yook_margin_deposit, yook_margin) AS yook_margin_deposit,
+        COALESCE(yook_margin_withdrawal, yook_margin) AS yook_margin_withdrawal
+      FROM global_operator_fees
+    `);
+    const globalFeeMap: Record<string, {
+      providerFeeDeposit: number;
+      providerFeeWithdrawal: number;
+      marginDeposit: number;
+      marginWithdrawal: number;
+    }> = {};
     for (const row of globalFeeRows.rows) {
       globalFeeMap[`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`] = {
-        providerFee: Number(row.provider_fee),
-        margin: Number(row.yook_margin),
+        providerFeeDeposit: Number(row.provider_fee_deposit),
+        providerFeeWithdrawal: Number(row.provider_fee_withdrawal),
+        marginDeposit: Number(row.yook_margin_deposit),
+        marginWithdrawal: Number(row.yook_margin_withdrawal),
       };
     }
 
@@ -198,11 +214,11 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
         const globalFee = globalFeeMap[`${country.toUpperCase()}:${operator.toUpperCase()}`];
         const isCustom = !!override;
 
-        const pixpayD  = override ? override.pixpayD  : globalFee?.providerFee ?? config.DEPOSIT.rate;
-        const pixpayW  = override ? override.pixpayW  : globalFee?.providerFee ?? config.WITHDRAWAL.rate;
+        const pixpayD  = override ? override.pixpayD  : globalFee?.providerFeeDeposit ?? config.DEPOSIT.rate;
+        const pixpayW  = override ? override.pixpayW  : globalFee?.providerFeeWithdrawal ?? config.WITHDRAWAL.rate;
         const pixpayT  = config.TRANSFER.rate;
-        const marginD  = override ? override.marginD  : globalFee?.margin ?? defMargin;
-        const marginW  = override ? override.marginW  : globalFee?.margin ?? defMargin;
+        const marginD  = override ? override.marginD  : globalFee?.marginDeposit ?? defMargin;
+        const marginW  = override ? override.marginW  : globalFee?.marginWithdrawal ?? defMargin;
         const marginT  = override ? override.marginD  : defMargin;
 
         operators.push({
