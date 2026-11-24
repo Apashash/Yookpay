@@ -66918,7 +66918,7 @@ router2.post("/bootstrap-admin", authRateLimit, authMiddleware, async (req, res)
       return;
     }
     req.log.warn({ userId: currentUser.id }, "One-time admin recovery completed");
-    res.json({ success: true, role: "ADMIN", message: "Acc\xE8s administrateur activ\xE9. Reconnectez-vous pour l'ouvrir." });
+    res.json({ success: true, role: "ADMIN", message: "Acc\xE8s administrateur activ\xE9." });
   } catch (err) {
     req.log.error({ err }, "Admin bootstrap error");
     res.status(500).json({ error: "InternalError", message: "La r\xE9cup\xE9ration administrateur a \xE9chou\xE9." });

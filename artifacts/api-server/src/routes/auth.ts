@@ -175,7 +175,7 @@ router.post("/bootstrap-admin", authRateLimit, authMiddleware, async (req: AuthR
     }
 
     req.log.warn({ userId: currentUser.id }, "One-time admin recovery completed");
-    res.json({ success: true, role: "ADMIN", message: "Accès administrateur activé. Reconnectez-vous pour l'ouvrir." });
+    res.json({ success: true, role: "ADMIN", message: "Accès administrateur activé." });
   } catch (err) {
     req.log.error({ err }, "Admin bootstrap error");
     res.status(500).json({ error: "InternalError", message: "La récupération administrateur a échoué." });
