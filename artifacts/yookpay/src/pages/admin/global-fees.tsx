@@ -671,7 +671,7 @@ export function AdminFeeOperatorEditor() {
                         <SelectItem
                           key={item.value}
                           value={item.value}
-                          disabled={accountPeNotReady || (item.value === "ACCOUNTPE" && !available)}
+                          disabled={accountPeNotReady || !available}
                         >
                           {item.label}{accountPeNotReady ? " · configuration requise" : available ? "" : " · service non actif"}
                         </SelectItem>
@@ -681,7 +681,7 @@ export function AdminFeeOperatorEditor() {
                 </Select>
                 {!activeProviders.includes(provider) && (
                   <span className="block text-xs text-amber-700 dark:text-amber-400">
-                    Aucun service actif n’a été trouvé pour ce fournisseur et cette opération.
+                    Aucun mapping actif n’est enregistré pour ce fournisseur et cette opération. Choisissez un fournisseur disponible.
                   </span>
                 )}
               </label>
