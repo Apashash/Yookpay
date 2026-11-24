@@ -28,7 +28,7 @@ import AdminPixPayConfig from "@/pages/admin/pixpay-config";
 import AdminTransactions from "@/pages/admin/transactions";
 import AdminTransactionDetail from "@/pages/admin/transaction-detail";
 import AdminExchanges from "@/pages/admin/exchanges";
-import AdminFees from "@/pages/admin/global-fees";
+import AdminFees, { AdminFeeOperatorEditor } from "@/pages/admin/global-fees";
 import AdminSupportLinks from "@/pages/admin/support-links";
 import AdminEnvCheck from "@/pages/admin/env-check";
 import AdminRecovery from "@/pages/admin-recovery";
@@ -115,6 +115,7 @@ function Router() {
       <Route path="/admin/transactions" component={() => <AdminRoute component={AdminTransactions} />} />
       <Route path="/admin/transactions/:id" component={() => <AdminRoute component={AdminTransactionDetail} />} />
       <Route path="/admin/exchanges"        component={() => <AdminRoute component={AdminExchanges} />} />
+      <Route path="/admin/fees/:country/:operator" component={() => <AdminRoute component={AdminFeeOperatorEditor} />} />
       <Route path="/admin/fees"             component={() => <AdminRoute component={AdminFees} />} />
       <Route path="/admin/support-links"   component={() => <AdminRoute component={AdminSupportLinks} />} />
       <Route path="/admin/env-check"        component={() => <AdminRoute component={AdminEnvCheck} />} />

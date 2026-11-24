@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowLeft,
   AlertTriangle,
   Check,
   ChevronDown,
@@ -9,9 +10,9 @@ import {
   Pencil,
   RotateCw,
   Save,
-  X,
   Zap,
 } from "lucide-react";
+import { useLocation, useRoute } from "wouter";
 import { customFetch } from "@workspace/api-client-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -93,10 +94,8 @@ function getRowTotal(providerFee: number, margin: number) {
 export default function AdminFees() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
   const [expandedCountry, setExpandedCountry] = useState("BJ");
-  const [editingRow, setEditingRow] = useState<OperatorFee | null>(null);
-  const [editingOperation, setEditingOperation] = useState<TransactionType>("DEPOSIT");
-  const [operationDrafts, setOperationDrafts] = useState<Record<TransactionType, OperationDraft> | null>(null);
   const [pendingDeactivation, setPendingDeactivation] = useState<OperatorFee | null>(null);
   const [defaultMarginDraft, setDefaultMarginDraft] = useState("2.50");
 
@@ -111,34 +110,6 @@ export default function AdminFees() {
       setDefaultMarginDraft((feesQuery.data.defaultMargin * 100).toFixed(2));
     }
   }, [feesQuery.data]);
-
-  const saveOperatorMutation = useMutation({
-    mutationFn: (payload: {
-      country: string;
-      operator: string;
-      provider: Provider;
-      transactionType: TransactionType;
-      providerFeePercent: number;
-      yookMarginPercent: number;
-    }) =>
-      customFetch("/api/admin/operator-fees", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      }),
-    onSuccess: async (_result, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] });
-      toast({
-        title: "Grille mise à jour",
-        description: `Les réglages de ${variables.transactionType === "DEPOSIT" ? "dépôt" : "retrait"} sont enregistrés.`,
-      });
-    },
-    onError: () => toast({
-      title: "Enregistrement impossible",
-      description: "Vérifiez les valeurs et réessayez.",
-      variant: "destructive",
-    }),
-  });
 
   const saveDefaultMarginMutation = useMutation({
     mutationFn: (margin: number) =>
@@ -167,13 +138,6 @@ export default function AdminFees() {
       }),
     onSuccess: async (_result, variables) => {
       await queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] });
-      setEditingRow((current) =>
-        current &&
-        current.country === variables.country &&
-        current.operator === variables.operator
-          ? { ...current, enabled: variables.enabled }
-          : current,
-      );
       setPendingDeactivation(null);
       toast({
         title: variables.enabled ? "Opérateur activé" : "Opérateur désactivé",
@@ -190,13 +154,6 @@ export default function AdminFees() {
   });
 
   const feeRows = feesQuery.data?.operators ?? [];
-  const activeDraft = operationDrafts?.[editingOperation];
-  const provider = activeDraft?.provider ?? "PIXPAY";
-  const providerFee = activeDraft?.providerFee ?? "";
-  const yookMargin = activeDraft?.yookMargin ?? "";
-  const activeProviders = editingOperation === "DEPOSIT"
-    ? editingRow?.availableProvidersDeposit ?? []
-    : editingRow?.availableProvidersWithdrawal ?? [];
   const groups = useMemo(
     () =>
       COUNTRIES.map((country) => ({
@@ -207,51 +164,7 @@ export default function AdminFees() {
   );
 
   function startEditing(row: OperatorFee) {
-    setEditingRow(row);
-    setEditingOperation("DEPOSIT");
-    setOperationDrafts({
-      DEPOSIT: {
-        provider: row.providerDeposit,
-        providerFee: (row.providerFeeDeposit * 100).toFixed(4),
-        yookMargin: (row.yookMarginDeposit * 100).toFixed(4),
-      },
-      WITHDRAWAL: {
-        provider: row.providerWithdrawal,
-        providerFee: (row.providerFeeWithdrawal * 100).toFixed(4),
-        yookMargin: (row.yookMarginWithdrawal * 100).toFixed(4),
-      },
-    });
-  }
-
-  function saveOperatorFees() {
-    if (!editingRow) return;
-    const draft = operationDrafts?.[editingOperation];
-    if (!draft) return;
-    const feeValue = numberFromPercent(providerFee);
-    const marginValue = numberFromPercent(yookMargin);
-    if (!Number.isFinite(feeValue) || feeValue < 0 || feeValue > 100 ||
-        !Number.isFinite(marginValue) || marginValue < 0 || marginValue > 50) {
-      toast({
-        title: "Valeurs invalides",
-        description: "Le frais fournisseur doit être entre 0 et 100 %, et la marge entre 0 et 50 %.",
-        variant: "destructive",
-      });
-      return;
-    }
-    saveOperatorMutation.mutate({
-      country: editingRow.country,
-      operator: editingRow.operator,
-      provider: draft.provider,
-      transactionType: editingOperation,
-      providerFeePercent: feeValue,
-      yookMarginPercent: marginValue,
-    });
-  }
-
-  function updateOperationDraft(patch: Partial<OperationDraft>) {
-    setOperationDrafts((current) => current
-      ? { ...current, [editingOperation]: { ...current[editingOperation], ...patch } }
-      : current);
+    navigate(`/admin/fees/${row.country}/${row.operator}`);
   }
 
   function saveDefaultMargin() {
@@ -421,6 +334,7 @@ export default function AdminFees() {
                             variant="ghost"
                             className="shrink-0"
                             aria-label={`Modifier les frais ${OPERATOR_LABELS[row.operator] ?? row.operator}`}
+                            data-testid={`button-edit-fees-${row.country}-${row.operator.toLowerCase()}`}
                             onClick={() => startEditing(row)}
                           >
                             <Pencil className="h-4 w-4" />
@@ -492,67 +406,256 @@ export default function AdminFees() {
         </div>
       </Card>
 
-      <Dialog open={!!editingRow} onOpenChange={(open) => !open && setEditingRow(null)}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <Dialog open={!!pendingDeactivation} onOpenChange={(open) => !open && setPendingDeactivation(null)}>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>
-              Modifier les frais : {editingRow ? (OPERATOR_LABELS[editingRow.operator] ?? editingRow.operator) : ""}
-              {editingRow ? ` (${COUNTRIES.find((item) => item.code === editingRow.country)?.flag ?? ""} ${COUNTRIES.find((item) => item.code === editingRow.country)?.name ?? editingRow.country})` : ""}
-            </DialogTitle>
+            <DialogTitle>Désactiver cet opérateur ?</DialogTitle>
             <DialogDescription>
-              {provider === "ACCOUNTPE"
-                ? `Réglez AccountPe et les frais du ${editingOperation === "DEPOSIT" ? "dépôt" : "retrait"} pour les comptes sans frais personnalisés.`
-                : `Le fournisseur et ces taux s’appliquent uniquement aux ${editingOperation === "DEPOSIT" ? "dépôts" : "retraits"} des comptes sans frais personnalisés.`}
+              {pendingDeactivation
+                ? `${OPERATOR_LABELS[pendingDeactivation.operator] ?? pendingDeactivation.operator} (${pendingDeactivation.country}) sera bloqué pour les nouveaux dépôts et retraits de tous les comptes. Les transactions déjà en cours ne seront pas annulées.`
+                : ""}
             </DialogDescription>
           </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingDeactivation(null)} disabled={saveOperatorStatusMutation.isPending}>
+              Annuler
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={!pendingDeactivation || saveOperatorStatusMutation.isPending}
+              onClick={() => pendingDeactivation && saveOperatorStatusMutation.mutate({
+                country: pendingDeactivation.country,
+                operator: pendingDeactivation.operator,
+                enabled: false,
+              })}
+            >
+              {saveOperatorStatusMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Désactiver
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
 
-          {editingRow && (
-            <div className="space-y-4 py-2">
-              <div
-                className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1"
-                role="tablist"
-                aria-label="Type d’opération à configurer"
+export function AdminFeeOperatorEditor() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
+  const [, params] = useRoute("/admin/fees/:country/:operator");
+  const countryCode = params?.country?.toUpperCase();
+  const operatorCode = params?.operator?.toUpperCase();
+  const [editingOperation, setEditingOperation] = useState<TransactionType>("DEPOSIT");
+  const [operationDrafts, setOperationDrafts] = useState<Record<TransactionType, OperationDraft> | null>(null);
+  const [pendingDeactivation, setPendingDeactivation] = useState(false);
+
+  const feesQuery = useQuery({
+    queryKey: ["/api/admin/operator-fees"],
+    queryFn: () => customFetch("/api/admin/operator-fees") as Promise<OperatorFeesResponse>,
+    retry: 1,
+  });
+
+  const row = feesQuery.data?.operators.find(
+    (item) => item.country === countryCode && item.operator === operatorCode,
+  );
+
+  useEffect(() => {
+    if (!row) return;
+    setOperationDrafts({
+      DEPOSIT: {
+        provider: row.providerDeposit,
+        providerFee: (row.providerFeeDeposit * 100).toFixed(4),
+        yookMargin: (row.yookMarginDeposit * 100).toFixed(4),
+      },
+      WITHDRAWAL: {
+        provider: row.providerWithdrawal,
+        providerFee: (row.providerFeeWithdrawal * 100).toFixed(4),
+        yookMargin: (row.yookMarginWithdrawal * 100).toFixed(4),
+      },
+    });
+    setEditingOperation("DEPOSIT");
+  }, [row?.country, row?.operator]);
+
+  const saveOperatorMutation = useMutation({
+    mutationFn: (payload: {
+      country: string;
+      operator: string;
+      provider: Provider;
+      transactionType: TransactionType;
+      providerFeePercent: number;
+      yookMarginPercent: number;
+    }) =>
+      customFetch("/api/admin/operator-fees", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: async (_result, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] });
+      toast({
+        title: "Grille mise à jour",
+        description: `Les réglages de ${variables.transactionType === "DEPOSIT" ? "dépôt" : "retrait"} sont enregistrés.`,
+      });
+    },
+    onError: () => toast({
+      title: "Enregistrement impossible",
+      description: "Vérifiez les valeurs et réessayez.",
+      variant: "destructive",
+    }),
+  });
+
+  const saveOperatorStatusMutation = useMutation({
+    mutationFn: (enabled: boolean) =>
+      customFetch("/api/admin/operator-status", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ country: countryCode, operator: operatorCode, enabled }),
+      }),
+    onSuccess: async (_result, enabled) => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] });
+      setPendingDeactivation(false);
+      toast({
+        title: enabled ? "Opérateur activé" : "Opérateur désactivé",
+        description: enabled
+          ? "Les nouveaux dépôts et retraits sont de nouveau acceptés."
+          : "Les nouveaux dépôts et retraits sont bloqués pour tous les comptes.",
+      });
+    },
+    onError: () => toast({
+      title: "Modification impossible",
+      description: "Le statut de l’opérateur n’a pas pu être enregistré.",
+      variant: "destructive",
+    }),
+  });
+
+  const activeDraft = operationDrafts?.[editingOperation];
+  const provider = activeDraft?.provider ?? "PIXPAY";
+  const providerFee = activeDraft?.providerFee ?? "";
+  const yookMargin = activeDraft?.yookMargin ?? "";
+  const activeProviders = editingOperation === "DEPOSIT"
+    ? row?.availableProvidersDeposit ?? []
+    : row?.availableProvidersWithdrawal ?? [];
+  const country = COUNTRIES.find((item) => item.code === countryCode);
+  const title = row ? OPERATOR_LABELS[row.operator] ?? row.operator : operatorCode ?? "";
+
+  function updateOperationDraft(patch: Partial<OperationDraft>) {
+    setOperationDrafts((current) => current
+      ? { ...current, [editingOperation]: { ...current[editingOperation], ...patch } }
+      : current);
+  }
+
+  function saveOperatorFees() {
+    if (!row || !activeDraft) return;
+    const feeValue = numberFromPercent(activeDraft.providerFee);
+    const marginValue = numberFromPercent(activeDraft.yookMargin);
+    if (!Number.isFinite(feeValue) || feeValue < 0 || feeValue > 100 ||
+        !Number.isFinite(marginValue) || marginValue < 0 || marginValue > 50) {
+      toast({
+        title: "Valeurs invalides",
+        description: "Les frais fournisseur doivent être entre 0 et 100 %, et la marge entre 0 et 50 %.",
+        variant: "destructive",
+      });
+      return;
+    }
+    saveOperatorMutation.mutate({
+      country: row.country,
+      operator: row.operator,
+      provider: activeDraft.provider,
+      transactionType: editingOperation,
+      providerFeePercent: feeValue,
+      yookMarginPercent: marginValue,
+    });
+  }
+
+  const goBack = () => navigate("/admin/fees");
+
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-5 p-1">
+      <Button type="button" variant="ghost" className="-ml-3" onClick={goBack} data-testid="button-back-to-fees">
+        <ArrowLeft className="mr-2 h-4 w-4" />
+        Retour à la grille
+      </Button>
+
+      <header>
+        <p className="text-sm font-medium text-muted-foreground">Grille des frais</p>
+        <h1 className="mt-1 text-2xl font-bold">
+          {country?.flag ? `${country.flag} ` : ""}{title}
+          {country?.name ? ` · ${country.name}` : countryCode ? ` · ${countryCode}` : ""}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Configurez le fournisseur et les frais globaux de cet opérateur.
+        </p>
+      </header>
+
+      <div className="rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
+        Ces réglages s’appliquent aux comptes sans frais personnalisés. Les tarifs personnalisés restent prioritaires.
+      </div>
+
+      {feesQuery.isLoading ? (
+        <Card className="flex min-h-32 items-center justify-center gap-2 p-6 text-muted-foreground">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          Chargement des réglages…
+        </Card>
+      ) : feesQuery.isError ? (
+        <Card className="flex flex-col items-center gap-3 p-8 text-center">
+          <AlertTriangle className="h-6 w-6 text-destructive" />
+          <p className="text-sm text-muted-foreground">Impossible de charger les réglages de cet opérateur.</p>
+          <Button variant="outline" onClick={() => feesQuery.refetch()} data-testid="button-retry-fee-editor">
+            <RotateCw className="mr-2 h-4 w-4" />
+            Réessayer
+          </Button>
+        </Card>
+      ) : !row ? (
+        <Card className="space-y-4 p-6">
+          <p className="text-sm text-muted-foreground">Cet opérateur n’existe pas dans la grille des frais.</p>
+          <Button variant="outline" onClick={goBack}>Retour à la grille</Button>
+        </Card>
+      ) : (
+        <Card className="space-y-5 p-4 sm:p-6">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="tablist" aria-label="Type d’opération à configurer">
+            {([
+              { value: "DEPOSIT", label: "Dépôt" },
+              { value: "WITHDRAWAL", label: "Retrait" },
+            ] as const).map((operation) => (
+              <Button
+                key={operation.value}
+                type="button"
+                role="tab"
+                aria-selected={editingOperation === operation.value}
+                variant={editingOperation === operation.value ? "default" : "ghost"}
+                onClick={() => setEditingOperation(operation.value)}
+                data-testid={`tab-fees-${operation.value.toLowerCase()}`}
               >
-                {([
-                  { value: "DEPOSIT", label: "Dépôt" },
-                  { value: "WITHDRAWAL", label: "Retrait" },
-                ] as const).map((operation) => (
-                  <Button
-                    key={operation.value}
-                    type="button"
-                    role="tab"
-                    aria-selected={editingOperation === operation.value}
-                    variant={editingOperation === operation.value ? "default" : "ghost"}
-                    onClick={() => setEditingOperation(operation.value)}
-                    data-testid={`tab-fees-${operation.value.toLowerCase()}`}
-                  >
-                    {operation.label}
-                  </Button>
-                ))}
-              </div>
+                {operation.label}
+              </Button>
+            ))}
+          </div>
 
-              <div className="flex items-center justify-between gap-4 rounded-lg border px-4 py-3">
+          {!operationDrafts ? (
+            <div className="flex min-h-24 items-center justify-center text-sm text-muted-foreground">
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Préparation des réglages…
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-4 rounded-xl border px-4 py-3">
                 <div>
-                  <p className="text-sm font-medium">
-                    {editingRow.enabled ? "Opérateur activé" : "Opérateur désactivé"}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {editingRow.enabled
+                  <p className="text-sm font-medium">{row.enabled ? "Opérateur activé" : "Opérateur désactivé"}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {row.enabled
                       ? "Les dépôts et retraits sont disponibles pour tous les comptes."
                       : "Les nouveaux dépôts et retraits sont bloqués."}
                   </p>
                 </div>
                 <Switch
-                  checked={editingRow.enabled}
+                  checked={row.enabled}
                   disabled={saveOperatorStatusMutation.isPending}
-                  aria-label={`${editingRow.enabled ? "Désactiver" : "Activer"} ${OPERATOR_LABELS[editingRow.operator] ?? editingRow.operator}`}
+                  aria-label={`${row.enabled ? "Désactiver" : "Activer"} ${title}`}
+                  data-testid="switch-operator-enabled"
                   onCheckedChange={(enabled) => {
-                    if (!enabled) setPendingDeactivation(editingRow);
-                    else saveOperatorStatusMutation.mutate({
-                      country: editingRow.country,
-                      operator: editingRow.operator,
-                      enabled: true,
-                    });
+                    if (!enabled) setPendingDeactivation(true);
+                    else saveOperatorStatusMutation.mutate(true);
                   }}
                 />
               </div>
@@ -560,7 +663,7 @@ export default function AdminFees() {
               <label className="block space-y-2">
                 <span className="text-sm font-medium">Fournisseur de paiement</span>
                 <Select value={provider} onValueChange={(value) => updateOperationDraft({ provider: value as Provider })}>
-                  <SelectTrigger className="h-11">
+                  <SelectTrigger className="h-11" data-testid="select-payment-provider">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -598,9 +701,12 @@ export default function AdminFees() {
                   max="100"
                   step="0.0001"
                   value={providerFee}
+                  data-testid="input-provider-fee"
                   onChange={(event) => updateOperationDraft({ providerFee: event.target.value })}
                 />
-                <span className="block text-xs text-muted-foreground">Frais prélevés par le fournisseur sur la transaction.</span>
+                <span className="block text-xs text-muted-foreground">
+                  Frais prélevés par le fournisseur sur la transaction.
+                </span>
               </label>
 
               <label className="block space-y-2">
@@ -611,63 +717,55 @@ export default function AdminFees() {
                   max="50"
                   step="0.0001"
                   value={yookMargin}
+                  data-testid="input-yookpay-margin"
                   onChange={(event) => updateOperationDraft({ yookMargin: event.target.value })}
                 />
               </label>
 
-              <div className="flex items-center justify-between rounded-lg bg-muted/50 px-4 py-3">
+              <div className="flex items-center justify-between rounded-xl bg-muted/50 px-4 py-4">
                 <span className="text-sm text-muted-foreground">Total facturé au client</span>
-                <span className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
+                <span className="text-xl font-bold text-emerald-700 dark:text-emerald-400" data-testid="text-total-fee">
                   {getRowTotal(numberFromPercent(providerFee) / 100 || 0, numberFromPercent(yookMargin) / 100 || 0)}
                 </span>
               </div>
-            </div>
+
+              <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+                <Button type="button" variant="outline" onClick={goBack} data-testid="button-cancel-fee-editor">
+                  Retour à la grille
+                </Button>
+                <Button
+                  type="button"
+                  onClick={saveOperatorFees}
+                  disabled={saveOperatorMutation.isPending || saveOperatorStatusMutation.isPending}
+                  data-testid="button-save-fee-editor"
+                >
+                  {saveOperatorMutation.isPending
+                    ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    : <Check className="mr-2 h-4 w-4" />}
+                  Enregistrer les frais
+                </Button>
+              </div>
+            </>
           )}
+        </Card>
+      )}
 
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setEditingRow(null)}
-              disabled={saveOperatorMutation.isPending || saveOperatorStatusMutation.isPending}
-            >
-              <X className="mr-2 h-4 w-4" />
-              Annuler
-            </Button>
-            <Button
-              onClick={saveOperatorFees}
-              disabled={saveOperatorMutation.isPending || saveOperatorStatusMutation.isPending || !editingRow}
-            >
-              {saveOperatorMutation.isPending
-                ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                : <Check className="mr-2 h-4 w-4" />}
-              Enregistrer
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!pendingDeactivation} onOpenChange={(open) => !open && setPendingDeactivation(null)}>
+      <Dialog open={pendingDeactivation} onOpenChange={(open) => !open && setPendingDeactivation(false)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Désactiver cet opérateur ?</DialogTitle>
             <DialogDescription>
-              {pendingDeactivation
-                ? `${OPERATOR_LABELS[pendingDeactivation.operator] ?? pendingDeactivation.operator} (${pendingDeactivation.country}) sera bloqué pour les nouveaux dépôts et retraits de tous les comptes. Les transactions déjà en cours ne seront pas annulées.`
-                : ""}
+              {title} ({countryCode}) sera bloqué pour les nouveaux dépôts et retraits de tous les comptes. Les transactions déjà en cours ne seront pas annulées.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setPendingDeactivation(null)} disabled={saveOperatorStatusMutation.isPending}>
+            <Button variant="outline" onClick={() => setPendingDeactivation(false)} disabled={saveOperatorStatusMutation.isPending}>
               Annuler
             </Button>
             <Button
               variant="destructive"
-              disabled={!pendingDeactivation || saveOperatorStatusMutation.isPending}
-              onClick={() => pendingDeactivation && saveOperatorStatusMutation.mutate({
-                country: pendingDeactivation.country,
-                operator: pendingDeactivation.operator,
-                enabled: false,
-              })}
+              disabled={saveOperatorStatusMutation.isPending}
+              onClick={() => saveOperatorStatusMutation.mutate(false)}
             >
               {saveOperatorStatusMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Désactiver
