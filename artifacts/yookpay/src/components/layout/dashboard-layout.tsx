@@ -26,7 +26,6 @@ import {
   PaymentLinkIcon as Link2,
   SupportIcon as Headphones,
   ServerIcon as ServerCog,
-  ProvidersIcon as Route,
   VerificationIcon,
   IconTile,
 } from "@/components/product-icons";
@@ -114,7 +113,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     { href: "/admin",               label: "Vue d'ensemble", icon: LayoutDashboard },
     { href: "/admin/users",         label: "Utilisateurs",   icon: Users },
     { href: "/admin/kyc",           label: "File KYC",       icon: FileCheck },
-    { href: "/admin/provider-config", label: "Fournisseurs",  icon: Route },
     { href: "/admin/pixpay-config", label: "PixPay",         icon: Zap },
     { href: "/admin/transactions",  label: "Transactions",   icon: History },
     { href: "/admin/fees",          label: "Grille des frais", icon: BadgeDollarSign },
