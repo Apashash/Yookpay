@@ -73440,7 +73440,9 @@ router10.get("/transactions", async (req, res) => {
     params.push(status);
     conditions.push(`t.status = $${params.length}`);
   }
-  if (type) {
+  if (type === "EXCHANGE") {
+    conditions.push(`t.metadata ->> 'exchangeType' IS NOT NULL`);
+  } else if (type) {
     params.push(type);
     conditions.push(`t.type = $${params.length}`);
   }

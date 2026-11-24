@@ -2047,7 +2047,12 @@ router.get("/transactions", async (req: AuthRequest, res) => {
   const conditions: string[] = [];
 
   if (status) { params.push(status); conditions.push(`t.status = $${params.length}`); }
-  if (type)   { params.push(type);   conditions.push(`t.type = $${params.length}`); }
+  if (type === "EXCHANGE") {
+    conditions.push(`t.metadata ->> 'exchangeType' IS NOT NULL`);
+  } else if (type) {
+    params.push(type);
+    conditions.push(`t.type = $${params.length}`);
+  }
   if (search) {
     params.push(`%${search}%`);
     const idx = params.length;

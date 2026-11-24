@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES } from "@/lib/countries";
 import { formatDate } from "@/lib/format";
@@ -338,8 +339,20 @@ function ExpandedDetail({ tx }: { tx: AdminTx }) {
   );
 }
 
-const STATUS_OPTIONS = ["", "SUCCESS", "PENDING", "FAILED", "EXPIRED"];
-const TYPE_OPTIONS   = ["", "DEPOSIT", "WITHDRAWAL", "TRANSFER"];
+const STATUS_OPTIONS = [
+  { value: "", label: "Tous les statuts" },
+  { value: "SUCCESS", label: "Réussi" },
+  { value: "PENDING", label: "En attente" },
+  { value: "FAILED", label: "Échoué" },
+  { value: "EXPIRED", label: "Expiré" },
+];
+const TYPE_OPTIONS = [
+  { value: "", label: "Tous les types" },
+  { value: "DEPOSIT", label: "Dépôt" },
+  { value: "WITHDRAWAL", label: "Retrait" },
+  { value: "TRANSFER", label: "Transfert" },
+  { value: "EXCHANGE", label: "Échange" },
+];
 
 export default function AdminTransactions() {
   const { toast } = useToast();
@@ -574,48 +587,46 @@ export default function AdminTransactions() {
       </Dialog>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-1.5 items-center">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(220px,1fr)_180px_180px_auto] sm:items-center">
         {/* Search */}
-        <div className="flex gap-1 flex-1 min-w-40">
+        <div className="col-span-2 flex min-w-0 gap-1 sm:col-span-1">
           <Input
             placeholder="Référence, email, nom…"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && applySearch()}
-            className="h-7 text-xs"
+            className="h-9 min-w-0 text-sm"
           />
-          <Button size="sm" variant="outline" className="h-7 w-7 p-0" onClick={applySearch}>
-            <Search className="h-3 w-3" />
+          <Button size="sm" variant="outline" className="h-9 w-9 shrink-0 p-0" onClick={applySearch} aria-label="Rechercher">
+            <Search className="h-4 w-4" />
           </Button>
         </div>
 
-        {/* Status pills */}
-        <div className="flex gap-1 flex-wrap">
-          {STATUS_OPTIONS.map((s) => (
-            <button key={s || "ALL"} onClick={() => { setStatus(s); setPage(1); }}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors ${
-                status === s ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:bg-muted"
-              }`}>
-              {s === "" ? "Tous" : s === "SUCCESS" ? "Réussi" : s === "PENDING" ? "Attente" : s === "FAILED" ? "Échoué" : "Expiré"}
-            </button>
-          ))}
-        </div>
+        <Select value={status || "ALL"} onValueChange={(value) => { setStatus(value === "ALL" ? "" : value); setPage(1); }}>
+          <SelectTrigger aria-label="Filtrer par statut" className="h-9 text-sm">
+            <SelectValue placeholder="Tous les statuts" />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUS_OPTIONS.map((option) => (
+              <SelectItem key={option.value || "ALL"} value={option.value || "ALL"}>{option.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-        {/* Type pills */}
-        <div className="flex gap-1 flex-wrap">
-          {TYPE_OPTIONS.map((t) => (
-            <button key={t || "ALL"} onClick={() => { setType(t); setPage(1); }}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors ${
-                type === t ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:bg-muted"
-              }`}>
-              {t === "" ? "Tous" : t === "DEPOSIT" ? "Dépôt" : t === "WITHDRAWAL" ? "Retrait" : "Transfert"}
-            </button>
-          ))}
-        </div>
+        <Select value={type || "ALL"} onValueChange={(value) => { setType(value === "ALL" ? "" : value); setPage(1); }}>
+          <SelectTrigger aria-label="Filtrer par type" className="h-9 text-sm">
+            <SelectValue placeholder="Tous les types" />
+          </SelectTrigger>
+          <SelectContent>
+            {TYPE_OPTIONS.map((option) => (
+              <SelectItem key={option.value || "ALL"} value={option.value || "ALL"}>{option.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {hasFilters && (
-          <Button size="sm" variant="ghost" className="h-7 gap-1 text-[10px] text-muted-foreground" onClick={clearFilters}>
-            <X className="h-2.5 w-2.5" /> Effacer
+          <Button size="sm" variant="ghost" className="col-span-2 h-8 gap-1 text-xs text-muted-foreground sm:col-span-1" onClick={clearFilters}>
+            <X className="h-3 w-3" /> Effacer les filtres
           </Button>
         )}
       </div>
