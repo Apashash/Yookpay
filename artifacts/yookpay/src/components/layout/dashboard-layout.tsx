@@ -24,7 +24,6 @@ import {
   MoneyIcon as BadgeDollarSign,
   PaymentLinkIcon as Link2,
   SupportIcon as Headphones,
-  ServerIcon as ServerCog,
   VerificationIcon,
   IconTile,
 } from "@/components/product-icons";
@@ -115,7 +114,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     { href: "/admin/transactions",  label: "Transactions",   icon: History },
     { href: "/admin/fees",          label: "Grille des frais", icon: BadgeDollarSign },
     { href: "/admin/support-links", label: "Liens support",    icon: Headphones },
-    { href: "/admin/env-check",     label: "Diagnostic ENV",   icon: ServerCog },
   ];
 
   const visibleItems = isAdminPanel ? adminItems : navItems;

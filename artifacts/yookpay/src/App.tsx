@@ -27,7 +27,6 @@ import AdminTransactions from "@/pages/admin/transactions";
 import AdminTransactionDetail from "@/pages/admin/transaction-detail";
 import AdminFees, { AdminFeeOperatorEditor } from "@/pages/admin/global-fees";
 import AdminSupportLinks from "@/pages/admin/support-links";
-import AdminEnvCheck from "@/pages/admin/env-check";
 import AdminRecovery from "@/pages/admin-recovery";
 import Landing from "@/pages/landing";
 import Docs from "@/pages/docs";
@@ -115,7 +114,7 @@ function Router() {
       <Route path="/admin/fees/:country/:operator" component={() => <AdminRoute component={AdminFeeOperatorEditor} />} />
       <Route path="/admin/fees"             component={() => <AdminRoute component={AdminFees} />} />
       <Route path="/admin/support-links"   component={() => <AdminRoute component={AdminSupportLinks} />} />
-      <Route path="/admin/env-check"        component={() => <AdminRoute component={AdminEnvCheck} />} />
+      <Route path="/admin/env-check"        component={() => <Redirect to="/admin" />} />
 
       <Route component={NotFound} />
     </Switch>
