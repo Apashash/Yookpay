@@ -5,7 +5,7 @@ import { usersTable } from "./users";
 
 export const walletsTable = pgTable("wallets", {
   id: serial("id").primaryKey(),
-  userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
   currency: varchar("currency", { length: 10 }).notNull(),
   balance: numeric("balance", { precision: 18, scale: 2 }).notNull().default("0"),
   lockedBalance: numeric("locked_balance", { precision: 18, scale: 2 }).notNull().default("0"),

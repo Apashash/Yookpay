@@ -6,7 +6,7 @@ import { transactionsTable } from "./transactions";
 
 export const cryptoExchangesTable = pgTable("crypto_exchanges", {
   id: serial("id").primaryKey(),
-  userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
   fromCurrency: varchar("from_currency", { length: 10 }).notNull(),
   toCurrency: varchar("to_currency", { length: 10 }).notNull(),
   fromAmount: numeric("from_amount", { precision: 18, scale: 2 }).notNull(),

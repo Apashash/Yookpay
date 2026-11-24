@@ -5,7 +5,7 @@ import { usersTable } from "./users";
 
 export const paymentLinksTable = pgTable("payment_links", {
   id: serial("id").primaryKey(),
-  userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
   token: varchar("token", { length: 32 }).notNull().unique(),
   title: varchar("title", { length: 200 }).notNull(),
   description: text("description"),
@@ -15,7 +15,7 @@ export const paymentLinksTable = pgTable("payment_links", {
   currency: varchar("currency", { length: 10 }),
   countries: text("countries").notNull().default(""),
   isActive: boolean("is_active").notNull().default(true),
-  clickCount: int("click_count").notNull().default(0),
+  clickCount: integer("click_count").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

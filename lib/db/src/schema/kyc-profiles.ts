@@ -5,7 +5,7 @@ import { usersTable } from "./users";
 
 export const kycProfilesTable = pgTable("kyc_profiles", {
   id: serial("id").primaryKey(),
-  userId: int("user_id").notNull().unique().references(() => usersTable.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().unique().references(() => usersTable.id, { onDelete: "cascade" }),
   fullName: varchar("full_name", { length: 255 }),
   dateOfBirth: date("date_of_birth"),
   docType: varchar("doc_type", { length: 30 }),

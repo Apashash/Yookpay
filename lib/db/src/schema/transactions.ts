@@ -5,7 +5,7 @@ import { usersTable } from "./users";
 
 export const transactionsTable = pgTable("transactions", {
   id: serial("id").primaryKey(),
-  userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
   type: varchar("type", { length: 20 }).notNull(), // DEPOSIT | WITHDRAWAL | TRANSFER
   status: varchar("status", { length: 20 }).notNull().default("PENDING"), // PENDING | SUCCESS | FAILED
   amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),

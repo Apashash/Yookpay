@@ -6,11 +6,11 @@ import { transactionsTable } from "./transactions";
 
 export const notificationsTable = pgTable("notifications", {
   id: serial("id").primaryKey(),
-  userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
   type: varchar("type", { length: 30 }).notNull().default("SYSTEM"),
   title: varchar("title", { length: 200 }).notNull(),
   body: text("body").notNull().default(""),
-  transactionId: int("transaction_id").references(() => transactionsTable.id, { onDelete: "set null" }),
+  transactionId: integer("transaction_id").references(() => transactionsTable.id, { onDelete: "set null" }),
   readAt: timestamp("read_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

@@ -3,7 +3,7 @@ import { usersTable } from "./users";
 
 export const kycDocumentsTable = pgTable("kyc_documents", {
   id: serial("id").primaryKey(),
-  userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
   type: varchar("type", { length: 50 }).notNull(),
   status: varchar("status", { length: 20 }).notNull().default("PENDING"),
   fileName: varchar("file_name", { length: 255 }),

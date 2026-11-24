@@ -8,7 +8,7 @@ export const pixpayServicesTable = pgTable("pixpay_services", {
   country: varchar("country", { length: 5 }),
   currency: varchar("currency", { length: 10 }).notNull(),
   type: varchar("type", { length: 20 }).notNull(),
-  serviceId: int("service_id").notNull().default(0),
+  serviceId: integer("service_id").notNull().default(0),
   active: boolean("active").notNull().default(true),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

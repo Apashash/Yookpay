@@ -5,7 +5,7 @@ import { usersTable } from "./users";
 
 export const userOperatorFeesTable = pgTable("user_operator_fees", {
   id: serial("id").primaryKey(),
-  userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
   country: varchar("country", { length: 2 }).notNull(),
   operator: varchar("operator", { length: 20 }).notNull(),
   pixpayDeposit: numeric("pixpay_deposit", { precision: 6, scale: 4 }).notNull(),
