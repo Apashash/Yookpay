@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
   Users, FileCheck, ArrowRightLeft, ShieldCheck,
-  ChevronRight, TrendingUp, BadgeDollarSign, CheckCircle2, History, Coins,
+  ChevronRight, TrendingUp, BadgeDollarSign, CheckCircle2, History,
   ArrowDownCircle, ArrowUpCircle, Clock, UserCheck, Building2, Wallet,
 } from "lucide-react";
 
@@ -338,7 +338,7 @@ export default function AdminDashboard() {
             { href: "/admin/users",        label: "Gérer les utilisateurs",     desc: "Voir, modifier les frais et les rôles",    icon: Users },
             { href: "/admin/kyc",          label: "File KYC / KYB",             desc: "Valider ou rejeter les documents soumis",  icon: FileCheck },
             { href: "/admin/transactions", label: "Historique des transactions", desc: "Consulter et filtrer toutes les transactions", icon: History },
-            { href: "/admin/exchanges",    label: "Échanges USDT",              desc: "Gérer les demandes de conversion USDT → Fiat", icon: Coins },
+            { href: "/admin/fees",         label: "Grille des frais",            desc: "Configurer les frais et taux de conversion USDT", icon: BadgeDollarSign },
           ].map((item) => (
             <Link key={item.href} href={item.href}>
               <div className="group flex cursor-pointer items-center gap-3 px-3.5 py-3.5 transition-colors hover:bg-muted/40 sm:gap-4 sm:px-5 sm:py-4">

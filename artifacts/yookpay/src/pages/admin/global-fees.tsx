@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { UsdtRateSettings } from "@/components/admin/usdt-rate-settings";
 import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 
@@ -72,11 +73,6 @@ const PROVIDER_LABELS: Record<Provider, string> = {
   PAWAPAY: "pawaPay",
   ACCOUNTPE: "AccountPe",
 };
-
-const CRYPTO_FEES = [
-  { operation: "Dépôt USDT (blockchain)", fee: "Frais réseau Tron" },
-  { operation: "Échange USDT → Mobile Money", fee: "Taux admin configurable" },
-];
 
 function percent(rate: number) {
   return `${(rate * 100).toFixed(2)}%`;
@@ -394,16 +390,13 @@ export default function AdminFees() {
           <Badge variant="secondary" className="ml-auto">IziChangePay</Badge>
         </div>
         <p className="mb-3 text-sm text-muted-foreground">
-          Dépôts et retraits USDT. Le taux d’échange se règle dans la page Échanges USDT.
+          Dépôts blockchain et conversions USDT vers les monnaies locales.
         </p>
-        <div className="divide-y rounded-lg border">
-          {CRYPTO_FEES.map((row) => (
-            <div key={row.operation} className="flex flex-wrap justify-between gap-2 px-3 py-2.5 text-sm">
-              <span>{row.operation}</span>
-              <span className="text-muted-foreground">{row.fee}</span>
-            </div>
-          ))}
+        <div className="flex flex-wrap justify-between gap-2 rounded-lg border px-3 py-2.5 text-sm">
+          <span>Dépôt USDT (blockchain)</span>
+          <span className="text-muted-foreground">Frais réseau Tron</span>
         </div>
+        <UsdtRateSettings />
       </Card>
 
       <Dialog open={!!pendingDeactivation} onOpenChange={(open) => !open && setPendingDeactivation(null)}>
