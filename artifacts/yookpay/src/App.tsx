@@ -23,7 +23,6 @@ import AdminDashboard from "@/pages/admin/index";
 import AdminUsers from "@/pages/admin/users";
 import AdminUserDetail from "@/pages/admin/user-detail";
 import AdminKycQueue from "@/pages/admin/kyc-queue";
-import AdminPixPayConfig from "@/pages/admin/pixpay-config";
 import AdminTransactions from "@/pages/admin/transactions";
 import AdminTransactionDetail from "@/pages/admin/transaction-detail";
 import AdminFees, { AdminFeeOperatorEditor } from "@/pages/admin/global-fees";
@@ -109,7 +108,7 @@ function Router() {
       <Route path="/admin/users/:id"  component={() => <AdminRoute component={AdminUserDetail} />} />
       <Route path="/admin/kyc"        component={() => <AdminRoute component={AdminKycQueue} />} />
       <Route path="/admin/provider-config" component={() => <Redirect to="/admin/fees" />} />
-      <Route path="/admin/pixpay-config" component={() => <AdminRoute component={AdminPixPayConfig} />} />
+      <Route path="/admin/pixpay-config" component={() => <Redirect to="/admin/fees" />} />
       <Route path="/admin/transactions" component={() => <AdminRoute component={AdminTransactions} />} />
       <Route path="/admin/transactions/:id" component={() => <AdminRoute component={AdminTransactionDetail} />} />
       <Route path="/admin/exchanges"        component={() => <Redirect to="/admin/fees" />} />
