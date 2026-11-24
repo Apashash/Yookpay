@@ -288,7 +288,7 @@ router.get("/users", async (req: AuthRequest, res) => {
 
 // GET /admin/users/:id — user detail with fee overrides and KYC docs
 router.get("/users/:id", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -408,7 +408,7 @@ router.get("/users/:id", async (req: AuthRequest, res) => {
 
 // PUT /admin/users/:id/global-fees — set global rate override (all countries/operators)
 router.put("/users/:id/global-fees", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -466,8 +466,8 @@ router.put("/users/:id/global-fees", async (req: AuthRequest, res) => {
 
 // DELETE /admin/users/:id/global-fees/:type — reset a global fee to default
 router.delete("/users/:id/global-fees/:type", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.id);
-  const type = req.params.type;
+  const userId = parseInt(String(req.params.id), 10);
+  const type = String(req.params.type);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -490,7 +490,7 @@ router.delete("/users/:id/global-fees/:type", async (req: AuthRequest, res) => {
 
 // PUT /admin/users/:id/fees — set custom fee overrides for a user
 router.put("/users/:id/fees", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -543,8 +543,8 @@ router.put("/users/:id/fees", async (req: AuthRequest, res) => {
 
 // DELETE /admin/users/:id/fees/:feeId — remove a custom fee override
 router.delete("/users/:id/fees/:feeId", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.id);
-  const feeId = parseInt(req.params.feeId);
+  const userId = parseInt(String(req.params.id), 10);
+  const feeId = parseInt(String(req.params.feeId), 10);
   if (isNaN(userId) || isNaN(feeId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid ID" });
     return;
@@ -599,7 +599,7 @@ const ALL_OPERATOR_FEES: Array<{ country: string; operator: string; pixpayDeposi
 
 // GET /admin/users/:id/operator-fees — get all operator fees for a user (merged defaults + overrides)
 router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -647,7 +647,7 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
 
 // PUT /admin/users/:id/operator-fees — bulk upsert operator fees for a user
 router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -673,11 +673,11 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
       await pgQuery(
         `INSERT INTO user_operator_fees (user_id, country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
-         ON DUPLICATE KEY UPDATE
-           pixpay_deposit = VALUES(pixpay_deposit),
-           pixpay_withdrawal = VALUES(pixpay_withdrawal),
-           margin_deposit = VALUES(margin_deposit),
-           margin_withdrawal = VALUES(margin_withdrawal),
+         ON CONFLICT (user_id, country, operator) DO UPDATE SET
+           pixpay_deposit = EXCLUDED.pixpay_deposit,
+           pixpay_withdrawal = EXCLUDED.pixpay_withdrawal,
+           margin_deposit = EXCLUDED.margin_deposit,
+           margin_withdrawal = EXCLUDED.margin_withdrawal,
            updated_at = NOW()`,
         [userId, row.country, row.operator, row.pixpayDeposit, row.pixpayWithdrawal, row.marginDeposit, row.marginWithdrawal]
       );
@@ -692,7 +692,7 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
 
 // PATCH /admin/kyc/:docId — verify or reject a KYC document
 router.patch("/kyc/:docId", async (req: AuthRequest, res) => {
-  const docId = parseInt(req.params.docId);
+  const docId = parseInt(String(req.params.docId), 10);
   if (isNaN(docId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid document ID" });
     return;
@@ -751,12 +751,12 @@ router.get("/kyc", async (req: AuthRequest, res) => {
     const userIds = profilesRes.rows.map((r: any) => r.user_id);
     let docRows: any[] = [];
     if (userIds.length > 0) {
-      const [rows] = await pool.query(`
+      const { rows } = await pool.query(`
         SELECT id, user_id, type, status, file_name, notes, created_at, updated_at
         FROM kyc_documents
-        WHERE user_id IN (?)
+        WHERE user_id = ANY($1::int[])
       `, [userIds]);
-      docRows = rows as any[];
+      docRows = rows;
     }
 
     const docsMap: Record<number, any[]> = {};
@@ -803,7 +803,7 @@ router.get("/kyc", async (req: AuthRequest, res) => {
 
 // GET /admin/kyc/doc/:docId/file — return base64 file data for a specific doc
 router.get("/kyc/doc/:docId/file", async (req: AuthRequest, res) => {
-  const docId = parseInt(req.params.docId);
+  const docId = parseInt(String(req.params.docId), 10);
   if (isNaN(docId)) { res.status(400).json({ error: "ValidationError", message: "ID invalide" }); return; }
   const result = await pgQuery<any>(`SELECT file_data, file_name, type FROM kyc_documents WHERE id = $1`, [docId]);
   if (!result.rows[0]) { res.status(404).json({ error: "NotFound", message: "Document introuvable" }); return; }
@@ -812,7 +812,7 @@ router.get("/kyc/doc/:docId/file", async (req: AuthRequest, res) => {
 
 // GET /admin/kyc/signature/:userId — return signature data for a user
 router.get("/kyc/signature/:userId", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.userId);
+  const userId = parseInt(String(req.params.userId), 10);
   if (isNaN(userId)) { res.status(400).json({ error: "ValidationError", message: "ID invalide" }); return; }
   const result = await pgQuery<any>(`SELECT signature_data FROM kyc_profiles WHERE user_id = $1`, [userId]);
   if (!result.rows[0]) { res.status(404).json({ error: "NotFound" }); return; }
@@ -821,7 +821,7 @@ router.get("/kyc/signature/:userId", async (req: AuthRequest, res) => {
 
 // PATCH /admin/kyc/profile/:userId — update KYC/KYB profile status
 router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.userId);
+  const userId = parseInt(String(req.params.userId), 10);
   if (isNaN(userId)) { res.status(400).json({ error: "ValidationError", message: "ID invalide" }); return; }
   const schema = z.object({
     kycStatus: z.enum(["NOT_STARTED", "PENDING", "APPROVED", "VERIFIED", "REJECTED"]).optional(),
@@ -838,7 +838,7 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
     await pgQuery(
       `INSERT INTO kyc_profiles (user_id, kyc_status, kyb_status, admin_notes, updated_at)
        VALUES ($1, COALESCE($2, 'NOT_STARTED'), COALESCE($3, 'NOT_STARTED'), $4, NOW())
-       ON DUPLICATE KEY UPDATE
+       ON CONFLICT (user_id) DO UPDATE SET
          kyc_status   = CASE WHEN $2 IS NOT NULL THEN $2 ELSE kyc_profiles.kyc_status END,
          kyb_status   = CASE WHEN $3 IS NOT NULL THEN $3 ELSE kyc_profiles.kyb_status END,
          admin_notes  = CASE WHEN $4 IS NOT NULL THEN $4 ELSE kyc_profiles.admin_notes END,
@@ -855,7 +855,7 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
 
 // PATCH /admin/users/:id/role — promote/demote user
 router.patch("/users/:id/role", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -895,7 +895,7 @@ router.get("/conversion", async (req: AuthRequest, res) => {
 
 // PUT /admin/conversion/:pair — update conversion fee for a pair
 router.put("/conversion/:pair", async (req: AuthRequest, res) => {
-  const pair = req.params.pair; // e.g. "XAF:XOF"
+  const pair = String(req.params.pair); // e.g. "XAF:XOF"
   const VALID_PAIRS = ["XAF:XOF", "XAF:CDF", "XOF:CDF"];
   if (!VALID_PAIRS.includes(pair)) {
     res.status(400).json({ error: "ValidationError", message: "Paire invalide. Valeurs acceptées : XAF:XOF, XAF:CDF, XOF:CDF" });
@@ -930,7 +930,7 @@ router.put("/conversion/:pair", async (req: AuthRequest, res) => {
 
 // PATCH /admin/users/:id/ban — ban or unban a user
 router.patch("/users/:id/ban", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -973,7 +973,7 @@ router.patch("/users/:id/ban", async (req: AuthRequest, res) => {
 
 // POST /admin/transactions/:id/refund-crypto — refund a stuck PENDING USDT crypto withdrawal
 router.post("/transactions/:id/refund-crypto", async (req: AuthRequest, res) => {
-  const txId = parseInt(req.params.id);
+  const txId = parseInt(String(req.params.id), 10);
   if (isNaN(txId)) { res.status(400).json({ error: "ValidationError", message: "Invalid ID" }); return; }
   try {
     const [tx] = await db.select().from(transactionsTable)
@@ -1151,7 +1151,8 @@ router.put("/maviance/services", async (req: AuthRequest, res) => {
     await db.execute(sql`
       INSERT INTO maviance_services (operator, country, currency, type, service_id, active, notes, updated_at)
       VALUES (${operator}, ${country ?? null}, ${currency}, ${type}, ${serviceId}, ${active}, ${notes ?? null}, NOW())
-      ON DUPLICATE KEY UPDATE service_id = ${serviceId}, active = ${active}, notes = ${notes ?? null}, updated_at = NOW()
+      ON CONFLICT (operator, country, currency, type) DO UPDATE SET
+        service_id = EXCLUDED.service_id, active = EXCLUDED.active, notes = EXCLUDED.notes, updated_at = NOW()
     `);
     req.log.info({ adminId: req.userId, operator, country, currency, type, serviceId, active }, "Maviance service upserted");
     res.json({ success: true, message: `Service Maviance ${operator} (${country ?? "global"}) ${currency} ${type} mis à jour` });
@@ -1289,7 +1290,8 @@ router.post("/maviance/sync-services", async (req: AuthRequest, res) => {
         await db.execute(sql`
           INSERT INTO maviance_services (operator, country, currency, type, service_id, active, notes, updated_at)
           VALUES (${info.operator}, ${info.country}, ${info.currency}, ${ourType}, ${serviceIdNum}, true, ${notes}, NOW())
-          ON DUPLICATE KEY UPDATE service_id = ${serviceIdNum}, active = true, notes = ${notes}, updated_at = NOW()
+          ON CONFLICT (operator, country, currency, type) DO UPDATE SET
+            service_id = EXCLUDED.service_id, active = true, notes = EXCLUDED.notes, updated_at = NOW()
         `);
         synced.push({ serviceId: serviceIdNum, operator: info.operator, country: info.country, currency: info.currency, type: ourType, merchant });
       }
@@ -1462,8 +1464,8 @@ router.post("/pawapay/sync-services", async (req: AuthRequest, res) => {
       await db.execute(sql`
         INSERT INTO pawapay_services (operator,country,currency,type,provider_code,active,notes)
         VALUES (${service.operator},${service.country},${service.currency},${service.type},${service.providerCode},true,${service.notes})
-        ON DUPLICATE KEY UPDATE
-          provider_code=${service.providerCode},active=true,notes=${service.notes},updated_at=NOW()
+        ON CONFLICT (operator, country, currency, type) DO UPDATE SET
+          provider_code=EXCLUDED.provider_code,active=true,notes=EXCLUDED.notes,updated_at=NOW()
       `);
     }
     res.json({ success: true, synced: discovered, total: discovered.length });
@@ -1641,9 +1643,9 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
           ${String(providerFeePercent / 100)},
           ${String(yookMarginPercent / 100)}
         )
-        ON DUPLICATE KEY UPDATE
-          provider_fee = VALUES(provider_fee),
-          yook_margin = VALUES(yook_margin),
+        ON CONFLICT (country, operator) DO UPDATE SET
+          provider_fee = EXCLUDED.provider_fee,
+          yook_margin = EXCLUDED.yook_margin,
           updated_at = NOW()
       `);
       const routeTypes = ["DEPOSIT", "WITHDRAWAL"] as const;
@@ -1651,7 +1653,7 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
         await tx.execute(sql`
           INSERT INTO payment_provider_config (country, operator, type, provider)
           VALUES (${normalizedCountry}, ${normalizedOperator}, ${type}, ${provider})
-          ON DUPLICATE KEY UPDATE provider = VALUES(provider), updated_at = NOW()
+          ON CONFLICT (country, operator, type) DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
         `);
       }
     });
@@ -1691,8 +1693,8 @@ router.put("/operator-status", async (req: AuthRequest, res) => {
     await pgQuery(
       `INSERT INTO global_operator_status (country, operator, active)
        VALUES ($1, $2, $3)
-       ON DUPLICATE KEY UPDATE active = VALUES(active), updated_at = NOW()`,
-      [country, operator, parsed.data.enabled ? 1 : 0],
+       ON CONFLICT (country, operator) DO UPDATE SET active = EXCLUDED.active, updated_at = NOW()`,
+      [country, operator, parsed.data.enabled],
     );
     req.log.info(
       { adminId: req.userId, country, operator, enabled: parsed.data.enabled },
@@ -1765,7 +1767,7 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
     await db.execute(sql`
       INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
       VALUES (${country}, ${operator}, ${type}, ${provider}, NOW())
-      ON DUPLICATE KEY UPDATE provider = ${provider}, updated_at = NOW()
+      ON CONFLICT (country, operator, type) DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
     `);
     req.log.info({ adminId: req.userId, country, operator, type, provider }, "Provider config updated");
     res.json({ success: true, message: `Fournisseur pour ${operator} ${country} ${type} → ${provider}` });
@@ -1868,7 +1870,8 @@ router.put("/pixpay/services", async (req: AuthRequest, res) => {
     await db.execute(sql`
       INSERT INTO pixpay_services (operator, country, currency, type, service_id, active, notes, updated_at)
       VALUES (${operator}, ${country ?? null}, ${currency}, ${type}, ${serviceId}, ${active}, ${notes ?? null}, NOW())
-      ON DUPLICATE KEY UPDATE service_id = ${serviceId}, active = ${active}, notes = ${notes ?? null}, updated_at = NOW()
+      ON CONFLICT (operator, country, currency, type) DO UPDATE SET
+        service_id = EXCLUDED.service_id, active = EXCLUDED.active, notes = EXCLUDED.notes, updated_at = NOW()
     `);
 
     req.log.info({ adminId: req.userId, operator, country, currency, type, serviceId, active }, "PixPay service upserted");
@@ -1882,7 +1885,7 @@ router.put("/pixpay/services", async (req: AuthRequest, res) => {
 // GET /admin/pixpay/config — list platform_config keys
 router.get("/pixpay/config", async (_req, res) => {
   try {
-    const result = await db.execute(sql`SELECT \`key\`, value, updated_at FROM platform_config ORDER BY \`key\``);
+    const result = await db.execute(sql`SELECT "key", value, updated_at FROM platform_config ORDER BY "key"`);
     res.json({ config: result.rows });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la configuration" });
@@ -1906,9 +1909,9 @@ router.put("/pixpay/config", async (req: AuthRequest, res) => {
 
   try {
     await db.execute(sql`
-      INSERT INTO platform_config (\`key\`, value, updated_at)
+      INSERT INTO platform_config ("key", value, updated_at)
       VALUES (${key}, ${value}, NOW())
-      ON DUPLICATE KEY UPDATE value = ${value}, updated_at = NOW()
+      ON CONFLICT ("key") DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
     `);
 
     req.log.info({ adminId: req.userId, key }, "Platform config updated");
@@ -1923,7 +1926,7 @@ router.put("/pixpay/config", async (req: AuthRequest, res) => {
 router.get("/margin", async (_req, res) => {
   try {
     const result = await db.execute(
-      sql`SELECT value FROM platform_config WHERE \`key\` = 'default_margin' LIMIT 1`
+      sql`SELECT value FROM platform_config WHERE "key" = 'default_margin' LIMIT 1`
     );
     const value = result.rows.length ? parseFloat((result.rows[0] as { value: string }).value) : 0.025;
     res.json({ margin: isNaN(value) ? 0.025 : value });
@@ -1943,9 +1946,9 @@ router.put("/margin", async (req: AuthRequest, res) => {
   const { margin } = parse.data;
   try {
     await db.execute(sql`
-      INSERT INTO platform_config (\`key\`, value, updated_at)
+      INSERT INTO platform_config ("key", value, updated_at)
       VALUES ('default_margin', ${margin.toString()}, NOW())
-      ON DUPLICATE KEY UPDATE value = ${margin.toString()}, updated_at = NOW()
+      ON CONFLICT ("key") DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
     `);
     invalidateMarginCache();
     req.log.info({ adminId: req.userId, margin }, "Default margin updated");
@@ -2036,7 +2039,7 @@ router.get("/transactions", async (req: AuthRequest, res) => {
 
 // GET /admin/transactions/:id
 router.get("/transactions/:id", async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "BadRequest", message: "ID invalide" }); return; }
 
   try {
@@ -2078,7 +2081,7 @@ router.get("/transactions/:id", async (req: AuthRequest, res) => {
 
 // PATCH /admin/transactions/:id/status — manually set transaction status + wallet adjustment
 router.patch("/transactions/:id/status", async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "BadRequest", message: "ID invalide" }); return; }
 
   const parse = z.object({
@@ -2217,7 +2220,7 @@ router.get("/exchanges", async (req: AuthRequest, res) => {
 
 // PATCH /admin/exchanges/:id/approve — approve a USDT→fiat exchange request
 router.patch("/exchanges/:id/approve", async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   const { notes, finalAmount } = req.body as { notes?: string; finalAmount?: number };
 
   try {
@@ -2304,7 +2307,7 @@ router.patch("/exchanges/:id/approve", async (req: AuthRequest, res) => {
 
 // PATCH /admin/exchanges/:id/reject — reject a USDT→fiat exchange request
 router.patch("/exchanges/:id/reject", async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   const { notes } = req.body as { notes?: string };
 
   try {
@@ -2372,7 +2375,7 @@ router.get("/usdt-rates", async (req: AuthRequest, res) => {
 
 // PUT /admin/usdt-rates/:pair — set rate for a USDT pair (0 = use live rate)
 router.put("/usdt-rates/:pair", async (req: AuthRequest, res) => {
-  const pair = req.params.pair;
+  const pair = String(req.params.pair);
   if (!(USDT_PAIRS as readonly string[]).includes(pair)) {
     res.status(400).json({ error: "ValidationError", message: `Paire invalide. Valides: ${USDT_PAIRS.join(", ")}` });
     return;
@@ -2433,7 +2436,7 @@ const USDT_OP_WITHDRAW = "CRYPTO";
 
 // GET /admin/users/:id/usdt-fees
 router.get("/users/:id/usdt-fees", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) { res.status(400).json({ error: "ValidationError", message: "Invalid user ID" }); return; }
   try {
     const rows = await db.select().from(userFeesTable).where(
@@ -2454,7 +2457,7 @@ router.get("/users/:id/usdt-fees", async (req: AuthRequest, res) => {
 
 // PUT /admin/users/:id/usdt-fees
 router.put("/users/:id/usdt-fees", async (req: AuthRequest, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) { res.status(400).json({ error: "ValidationError", message: "Invalid user ID" }); return; }
 
   const schema = z.object({

@@ -534,11 +534,12 @@ async function handleEnkapNotification(
         },
         updatedAt,
       })
-      .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+      .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")))
+      .returning({ id: transactionsTable.id });
 
     // Only the request that actually claimed the PENDING→final transition may
     // credit/notify (prevents double-credit when ITNs race the polling routes)
-    const claimed = (updRes as unknown as [{ affectedRows: number }])[0]?.affectedRows > 0;
+    const claimed = updRes.length > 0;
     if (!claimed) {
       res.status(200).json({ ok: true, note: "already_processed" });
       return;
@@ -559,12 +560,12 @@ async function handleEnkapNotification(
 // e-nkap ITN officiel : PUT <notificationUrl>/<merchantReference> body { status }
 router.put("/enkap/:reference", async (req: Request, res: Response) => {
   const body = req.body as EnkapIpnBody;
-  await handleEnkapNotification(req, res, req.params["reference"], body.status ?? "", body.payToken);
+  await handleEnkapNotification(req, res, String(req.params["reference"] ?? ""), body.status ?? "", body.payToken);
 });
 // Certains environnements envoient POST — accepté aussi
 router.post("/enkap/:reference", async (req: Request, res: Response) => {
   const body = req.body as EnkapIpnBody;
-  await handleEnkapNotification(req, res, req.params["reference"], body.status ?? "", body.payToken);
+  await handleEnkapNotification(req, res, String(req.params["reference"] ?? ""), body.status ?? "", body.payToken);
 });
 // Compatibilité : ancien format POST /enkap avec référence dans le corps
 router.post("/enkap", async (req: Request, res: Response) => {

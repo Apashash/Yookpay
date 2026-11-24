@@ -1,32 +1,32 @@
 import { z } from "zod/v4";
-export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
+export declare const usersTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
     name: "users";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/mysql-core").MySqlColumn<{
+        id: import("drizzle-orm/pg-core").PgColumn<{
             name: "id";
             tableName: "users";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgSerial";
             data: number;
-            driverParam: string | number;
+            driverParam: number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: true;
+            isAutoincrement: false;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        email: import("drizzle-orm/mysql-core").MySqlColumn<{
+        email: import("drizzle-orm/pg-core").PgColumn<{
             name: "email";
             tableName: "users";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -36,12 +36,14 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        passwordHash: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 255;
+        }>;
+        passwordHash: import("drizzle-orm/pg-core").PgColumn<{
             name: "password_hash";
             tableName: "users";
             dataType: "string";
-            columnType: "MySqlText";
+            columnType: "PgText";
             data: string;
             driverParam: string;
             notNull: true;
@@ -54,13 +56,13 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        name: import("drizzle-orm/mysql-core").MySqlColumn<{
+        name: import("drizzle-orm/pg-core").PgColumn<{
             name: "name";
             tableName: "users";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -70,14 +72,16 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        phone: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 255;
+        }>;
+        phone: import("drizzle-orm/pg-core").PgColumn<{
             name: "phone";
             tableName: "users";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: false;
             hasDefault: false;
             isPrimaryKey: false;
@@ -87,14 +91,16 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        country: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 50;
+        }>;
+        country: import("drizzle-orm/pg-core").PgColumn<{
             name: "country";
             tableName: "users";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: false;
             hasDefault: false;
             isPrimaryKey: false;
@@ -104,14 +110,16 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        role: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 2;
+        }>;
+        role: import("drizzle-orm/pg-core").PgColumn<{
             name: "role";
             tableName: "users";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -121,14 +129,16 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        status: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 20;
+        }>;
+        status: import("drizzle-orm/pg-core").PgColumn<{
             name: "status";
             tableName: "users";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -138,12 +148,14 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        webhookUrl: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 20;
+        }>;
+        webhookUrl: import("drizzle-orm/pg-core").PgColumn<{
             name: "webhook_url";
             tableName: "users";
             dataType: "string";
-            columnType: "MySqlText";
+            columnType: "PgText";
             data: string;
             driverParam: string;
             notNull: false;
@@ -156,13 +168,13 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        createdAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "created_at";
             tableName: "users";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -173,13 +185,13 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "updated_at";
             tableName: "users";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -191,12 +203,12 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "mysql";
+    dialect: "pg";
 }>;
 export declare const insertUserSchema: z.ZodObject<{
+    name: z.ZodString;
     email: z.ZodString;
     passwordHash: z.ZodString;
-    name: z.ZodString;
     phone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     country: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     role: z.ZodOptional<z.ZodString>;

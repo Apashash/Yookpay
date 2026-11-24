@@ -200,7 +200,8 @@ router.post("/", authMiddleware, async (req: AuthRequest, res) => {
   try {
     const ins = await pgQuery(
       `INSERT INTO payment_links (user_id, token, title, description, photo_data, price_type, price_amount, currency, countries)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id`,
       [req.userId, token, title, description ?? null, photoData ?? null,
        priceType, priceAmount ?? null, currency ?? null, serializeCountries(countries)]
     );
@@ -228,7 +229,7 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
          SUM(CASE WHEN t.status = 'FAILED' THEN 1 ELSE 0 END) AS rejected_count,
          COALESCE(SUM(CASE WHEN t.status IN ('COMPLETED','SUCCESS') THEN CAST(t.net_amount AS DECIMAL(30,10)) ELSE 0 END), 0) AS total_collected
        FROM payment_links pl
-       LEFT JOIN transactions t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.metadata, '$.paymentLinkId')) AS SIGNED) = pl.id
+       LEFT JOIN transactions t ON CAST(t.metadata->>'paymentLinkId' AS INTEGER) = pl.id
        WHERE pl.user_id = $1
        GROUP BY pl.id
        ORDER BY pl.created_at DESC`,
@@ -243,7 +244,7 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
 
 // GET /api/payment-links/:id/stats — detailed stats for one link
 router.get("/:id/stats", authMiddleware, async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid ID" }); return; }
   try {
     const r = await pgQuery(
@@ -253,7 +254,7 @@ router.get("/:id/stats", authMiddleware, async (req: AuthRequest, res) => {
          COALESCE(SUM(CASE WHEN t.status IN ('COMPLETED','SUCCESS') THEN CAST(t.net_amount AS DECIMAL(30,10)) ELSE 0 END), 0) AS total_collected,
          pl.currency
        FROM payment_links pl
-       LEFT JOIN transactions t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.metadata, '$.paymentLinkId')) AS SIGNED) = pl.id
+       LEFT JOIN transactions t ON CAST(t.metadata->>'paymentLinkId' AS INTEGER) = pl.id
        WHERE pl.id = $1 AND pl.user_id = $2
        GROUP BY pl.id, pl.click_count, pl.currency`,
       [id, req.userId]
@@ -275,7 +276,7 @@ router.get("/:id/stats", authMiddleware, async (req: AuthRequest, res) => {
 
 // PUT /api/payment-links/:id — update a link
 router.put("/:id", authMiddleware, async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid ID" }); return; }
 
   const schema = z.object({
@@ -316,7 +317,7 @@ router.put("/:id", authMiddleware, async (req: AuthRequest, res) => {
 
 // DELETE /api/payment-links/:id — delete a link
 router.delete("/:id", authMiddleware, async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid ID" }); return; }
   try {
     const r = await pgQuery(
@@ -483,7 +484,8 @@ router.post("/public/:token/pay", async (req, res) => {
     // Create transaction in merchant's wallet
     const txIns = await pgQuery(
       `INSERT INTO transactions (user_id, type, status, amount, fee, net_amount, currency, country, operator, phone, reference, fee_rate, yookpay_margin, metadata)
-       VALUES ($1, 'DEPOSIT', 'PENDING', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+       VALUES ($1, 'DEPOSIT', 'PENDING', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+       RETURNING id`,
       [merchantId, amount.toString(), feeAmt.toString(), walletNetAmount.toString(),
        currency, country, operator, phone, reference,
        feeBreakdown.feeRate.toString(), yookpayMarginAmount.toString(),
@@ -525,7 +527,7 @@ router.post("/public/:token/pay", async (req, res) => {
         await pgQuery(
           `UPDATE transactions
            SET provider_reference=$1,
-               metadata=JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2),
+               metadata=COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
                updated_at=NOW()
            WHERE id=$3 AND status='PENDING'`,
           [
@@ -554,7 +556,7 @@ router.post("/public/:token/pay", async (req, res) => {
         await pgQuery(
           `UPDATE transactions
            SET status='FAILED',
-               metadata=JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1),
+               metadata=COALESCE(metadata, '{}'::jsonb) || $1::jsonb,
                updated_at=NOW()
            WHERE id=$2`,
           [JSON.stringify({ provider: "ACCOUNTPE", accountPeError: message }), tx.id],
@@ -574,12 +576,12 @@ router.post("/public/:token/pay", async (req, res) => {
       try {
         const result = await pawaDeposit({ amount: providerAmount, currency, phone: normalizePawaPayPhone(phone, country), provider: String(serviceId), depositId: pawaId });
         const state = pawaResultStatus(result); const final = state.status.toUpperCase() === "REJECTED" ? "FAILED" : pawaFinalStatus(state.status);
-        await pgQuery(`UPDATE transactions SET provider_reference=$1, metadata=JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2), updated_at=NOW() WHERE id=$3 AND status='PENDING'`,
+        await pgQuery(`UPDATE transactions SET provider_reference=$1, metadata=COALESCE(metadata, '{}'::jsonb) || $2::jsonb, updated_at=NOW() WHERE id=$3 AND status='PENDING'`,
           [state.depositId ?? pawaId, JSON.stringify({ pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode }), tx.id]);
         if (final) await settleProviderTransaction(tx.id, final);
         if (final === "FAILED") { res.status(422).json({ error: "PawaPayError", message: state.failureReason?.failureMessage ?? "Paiement refusé" }); return; }
         res.status(201).json({ transaction: { id: tx.id, amount: parseFloat(tx.amount), currency: tx.currency, status: "PENDING" }, provider: "PAWAPAY", pending: true, message: "Validez le paiement Mobile Money sur votre téléphone." }); return;
-      } catch (err) { await pgQuery("UPDATE transactions SET metadata=JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1), updated_at=NOW() WHERE id=$2 AND status='PENDING'", [JSON.stringify({ pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" }), tx.id]); res.status(202).json({ transaction: { id: tx.id, amount: parseFloat(tx.amount), currency: tx.currency, status: "PENDING" }, provider: "PAWAPAY", pending: true, message: "Paiement en cours de réconciliation." }); return; }
+      } catch (err) { await pgQuery("UPDATE transactions SET metadata=COALESCE(metadata, '{}'::jsonb) || $1::jsonb, updated_at=NOW() WHERE id=$2 AND status='PENDING'", [JSON.stringify({ pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" }), tx.id]); res.status(202).json({ transaction: { id: tx.id, amount: parseFloat(tx.amount), currency: tx.currency, status: "PENDING" }, provider: "PAWAPAY", pending: true, message: "Paiement en cours de réconciliation." }); return; }
     }
     if (provider === "MAVIANCE") {
       let mavResult: Awaited<ReturnType<typeof mavInitDeposit>>;
@@ -596,7 +598,7 @@ router.post("/public/:token/pay", async (req, res) => {
         await pgQuery(
           `UPDATE transactions
            SET status = 'FAILED',
-               metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1),
+               metadata = COALESCE(metadata, '{}'::jsonb) || $1::jsonb,
                updated_at = NOW()
            WHERE id = $2`,
           [
@@ -616,7 +618,7 @@ router.post("/public/:token/pay", async (req, res) => {
       await pgQuery(
         `UPDATE transactions
          SET provider_reference = $1, status = $2,
-             metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $3), updated_at = NOW()
+             metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb, updated_at = NOW()
          WHERE id = $4`,
         [
           mavResult.payToken,
@@ -656,9 +658,10 @@ router.post("/public/:token/pay", async (req, res) => {
     };
 
     const pixResult = await callPixPayAirtime(pixParams);
-    const pixTxId = pixResult?.transaction_id ?? pixResult?.id ?? null;
+    const pixTxId = pixResult.pixTransactionId;
 
-    if (pixResult?.status === "FAILED" || pixResult?.error) {
+    const finalStatus = pixResult.state.toUpperCase();
+    if (finalStatus === "FAILED" || finalStatus === "REJECTED") {
       await pgQuery("UPDATE transactions SET status = 'FAILED' WHERE id = $1", [tx.id]);
       res.status(400).json({ error: "PixPayError", message: pixResult?.message ?? "Transaction échouée côté opérateur" });
       return;
@@ -668,11 +671,8 @@ router.post("/public/:token/pay", async (req, res) => {
       await pgQuery("UPDATE transactions SET pix_transaction_id = $1 WHERE id = $2", [String(pixTxId), tx.id]);
     }
 
-    const finalStatus = pixResult?.status ?? "PENDING";
     const pending = finalStatus !== "SUCCESS" && finalStatus !== "FAILED";
-    let smsLink: string | null = null;
-    if (flow === "SMS" && pixResult?.sms_link) smsLink = pixResult.sms_link;
-    if (flow === "SMS" && pixResult?.payment_url) smsLink = pixResult.payment_url;
+    const smsLink = pixResult.smsLink;
 
     res.status(201).json({
       transaction: { id: tx.id, amount: parseFloat(tx.amount), currency: tx.currency, status: tx.status },
@@ -756,7 +756,8 @@ router.post("/public/:token/pay-card", async (req, res) => {
   try {
     const txIns = await pgQuery(
       `INSERT INTO transactions (user_id, type, status, amount, fee, net_amount, currency, country, operator, phone, reference, fee_rate, yookpay_margin, metadata)
-       VALUES ($1, 'DEPOSIT', 'PENDING', $2, $3, $4, $5, $6, 'CARD', $7, $8, $9, $10, $11)`,
+       VALUES ($1, 'DEPOSIT', 'PENDING', $2, $3, $4, $5, $6, 'CARD', $7, $8, $9, $10, $11)
+       RETURNING id`,
       [merchantId, amount.toString(), feeAmt.toString(), walletNetAmount.toString(),
        currency, country, phone ?? null, reference,
        defMargin.toString(), feeAmt.toString(),
@@ -797,7 +798,7 @@ router.post("/public/:token/pay-card", async (req, res) => {
       await pgQuery(
         `UPDATE transactions
          SET status = 'FAILED',
-             metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1),
+             metadata = COALESCE(metadata, '{}'::jsonb) || $1::jsonb,
              updated_at = NOW()
          WHERE id = $2`,
         [JSON.stringify({ providerError: err instanceof Error ? err.message : String(err) }), tx.id],
@@ -812,7 +813,7 @@ router.post("/public/:token/pay-card", async (req, res) => {
     await pgQuery(
       `UPDATE transactions
        SET provider_reference = $1,
-           metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2),
+           metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
            updated_at = NOW()
        WHERE id = $3`,
       [order.orderTransactionId,
@@ -858,7 +859,7 @@ router.post("/public/fee-preview", async (req, res) => {
 
 // GET /api/payment-links/public/tx/:txId — public status polling for payment link transactions
 router.get("/public/tx/:txId", async (req, res) => {
-  const txId = parseInt(req.params.txId);
+    const txId = parseInt(String(req.params.txId), 10);
   if (isNaN(txId)) { res.status(400).json({ error: "Invalid ID" }); return; }
   try {
     const r = await pgQuery<{
@@ -875,7 +876,7 @@ router.get("/public/tx/:txId", async (req, res) => {
       `SELECT id, user_id, status, amount, net_amount, currency, reference,
               provider_reference, metadata
        FROM transactions WHERE id = $1
-       AND JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.paymentLinkId')) IS NOT NULL`,
+       AND metadata ? 'paymentLinkId'`,
       [txId]
     );
     if (!r.rows.length) { res.status(404).json({ error: "NotFound" }); return; }
@@ -933,7 +934,7 @@ router.get("/public/tx/:txId", async (req, res) => {
             const update = await pgQuery(
               `UPDATE transactions
                SET status = $1,
-                   metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2),
+                   metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
                    updated_at = NOW()
                WHERE id = $3 AND status = 'PENDING'`,
               [
@@ -983,7 +984,7 @@ router.get("/public/tx/:txId", async (req, res) => {
               `UPDATE transactions
                SET status = $1,
                    provider_reference = COALESCE($2, provider_reference),
-                   metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $3),
+                   metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb,
                    updated_at = NOW()
                WHERE id = $4 AND status = 'PENDING'`,
               [
@@ -1086,7 +1087,8 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
     // Create pending transaction in merchant's wallet
     const txRes = await pgQuery(
       `INSERT INTO transactions (user_id, type, status, amount, fee, net_amount, currency, country, operator, phone, reference, fee_rate, yookpay_margin, metadata)
-       VALUES ($1,'DEPOSIT','PENDING',$2,'0',$3,'USDT','ZZ','CRYPTO','',$4,'0','0',$5)`,
+       VALUES ($1,'DEPOSIT','PENDING',$2,'0',$3,'USDT','ZZ','CRYPTO','',$4,'0','0',$5)
+       RETURNING id`,
       [merchantId, amountUsdt.toFixed(2), amountUsdt.toFixed(2), reference,
         JSON.stringify({
           provider: "IZICHANGE",
@@ -1118,7 +1120,7 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
       });
       if (!result.id || !result.depositAddress) {
         await pgQuery(
-          `UPDATE transactions SET metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1) WHERE id = $2`,
+          `UPDATE transactions SET metadata = COALESCE(metadata, '{}'::jsonb) || $1::jsonb WHERE id = $2`,
           [JSON.stringify({ creationOutcomeUnknown: true, providerResponseMissingAddress: true }), txId],
         );
         res.status(502).json({
@@ -1131,7 +1133,7 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
 
       await pgQuery(
         `UPDATE transactions
-         SET provider_reference = $1, metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2)
+         SET provider_reference = $1, metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb
          WHERE id = $3`,
         [
           result.id,
@@ -1170,7 +1172,7 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
       if (definiteRejection) {
         await pgQuery(
           `UPDATE transactions SET status = 'FAILED',
-             metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1)
+             metadata = COALESCE(metadata, '{}'::jsonb) || $1::jsonb
            WHERE id = $2 AND status = 'PENDING'`,
           [JSON.stringify({ creationRejected: true, providerError: providerError.message }), txId],
         );
@@ -1178,7 +1180,7 @@ router.post("/public/:token/pay-crypto", async (req, res) => {
         return;
       }
       await pgQuery(
-        `UPDATE transactions SET metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1) WHERE id = $2`,
+        `UPDATE transactions SET metadata = COALESCE(metadata, '{}'::jsonb) || $1::jsonb WHERE id = $2`,
         [JSON.stringify({ creationOutcomeUnknown: true, lastProviderError: providerError instanceof Error ? providerError.message : "unknown" }), txId],
       );
       res.status(503).json({

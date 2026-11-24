@@ -237,13 +237,13 @@ export async function claimMavianceVerifySlot(
 
   const result = await pgQuery(
     `UPDATE transactions
-     SET metadata = JSON_SET(COALESCE(metadata, JSON_OBJECT()), '$.mavLastVerifyAttemptAtMs', $1),
+     SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{mavLastVerifyAttemptAtMs}', to_jsonb($1::bigint), true),
          updated_at = NOW()
      WHERE id = $2
        AND status = 'PENDING'
        AND (
-         JSON_EXTRACT(metadata, '$.mavLastVerifyAttemptAtMs') IS NULL
-         OR CAST(JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.mavLastVerifyAttemptAtMs')) AS UNSIGNED) <= $3
+         metadata->>'mavLastVerifyAttemptAtMs' IS NULL
+         OR (metadata->>'mavLastVerifyAttemptAtMs')::bigint <= $3
        )`,
     [now, transactionId, now - 10_000],
   );

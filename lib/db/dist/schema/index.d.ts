@@ -14,4 +14,10 @@ export * from "./crypto-exchanges";
 export * from "./user-operator-fees";
 export * from "./payment-links";
 export * from "./notifications";
+export * from "./pawapay-services";
+export * from "./maviance-services";
+export * from "./payment-provider-config";
+export * from "./global-operator-fees";
+export * from "./global-operator-status";
+export * from "./wallet-ledger";
 //# sourceMappingURL=index.d.ts.map

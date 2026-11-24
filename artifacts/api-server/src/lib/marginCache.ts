@@ -12,7 +12,7 @@ export async function getDefaultMargin(): Promise<number> {
   }
   try {
     const result = await pgQuery<{ value: string }>(
-      "SELECT value FROM platform_config WHERE `key` = 'default_margin' LIMIT 1"
+      'SELECT value FROM platform_config WHERE "key" = \'default_margin\' LIMIT 1'
     );
     if (result.rows.length && result.rows[0].value) {
       const val = parseFloat(result.rows[0].value);

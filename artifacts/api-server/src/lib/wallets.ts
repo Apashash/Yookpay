@@ -18,8 +18,9 @@ export async function getOrCreateWallet(userId: number, currency: string, countr
 
   // The database unique key makes this safe when payment initiation/IPNs race.
   await db.execute(sql`
-    INSERT IGNORE INTO wallets (user_id, currency, country, balance, locked_balance)
+    INSERT INTO wallets (user_id, currency, country, balance, locked_balance)
     VALUES (${userId}, ${normalizedCurrency}, ${normalizedCountry}, 0, 0)
+    ON CONFLICT (user_id, currency, country) DO NOTHING
   `);
   const [wallet] = await db.select().from(walletsTable)
     .where(and(

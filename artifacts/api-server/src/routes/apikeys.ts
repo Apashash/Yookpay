@@ -84,8 +84,9 @@ router.post("/", authMiddleware, async (req: AuthRequest, res) => {
 
     const keyInsert = await db
       .insert(apiKeysTable)
-      .values({ userId: req.userId!, keyHash: hash, keyPrefix: prefix, name, keyType: type });
-    const [key] = await db.select().from(apiKeysTable).where(eq(apiKeysTable.id, keyInsert[0].insertId)).limit(1);
+      .values({ userId: req.userId!, keyHash: hash, keyPrefix: prefix, name, keyType: type })
+      .returning();
+    const [key] = keyInsert;
 
     req.log.info({ userId: req.userId, keyId: key!.id, type }, "API key created");
 
@@ -106,7 +107,7 @@ router.post("/", authMiddleware, async (req: AuthRequest, res) => {
 
 // GET /api-keys/:id — get a single key (no raw key)
 router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid key ID" });
     return;
@@ -130,7 +131,7 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
 
 // POST /api-keys/:id/regenerate — revoke old key, create new one of same type
 router.post("/:id/regenerate", authMiddleware, async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid key ID" });
     return;
@@ -154,8 +155,9 @@ router.post("/:id/regenerate", authMiddleware, async (req: AuthRequest, res) => 
     const { raw, hash, prefix } = generateKey(type);
     const newKeyInsert = await db
       .insert(apiKeysTable)
-      .values({ userId: req.userId!, keyHash: hash, keyPrefix: prefix, name: key.name, keyType: type });
-    const [newKey] = await db.select().from(apiKeysTable).where(eq(apiKeysTable.id, newKeyInsert[0].insertId)).limit(1);
+      .values({ userId: req.userId!, keyHash: hash, keyPrefix: prefix, name: key.name, keyType: type })
+      .returning();
+    const [newKey] = newKeyInsert;
 
     req.log.info({ userId: req.userId, oldKeyId: id, newKeyId: newKey!.id }, "API key regenerated");
 
@@ -176,7 +178,7 @@ router.post("/:id/regenerate", authMiddleware, async (req: AuthRequest, res) => 
 
 // DELETE /api-keys/:id — revoke a key
 router.delete("/:id", authMiddleware, async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid key ID" });
     return;

@@ -72,21 +72,15 @@ vite.config.ts    ← Vite config → dist/public/
 - **French language interface**
 - French interface copy should be direct and natural. Avoid AI-style filler, dramatic em dashes, decorative emojis in headings, excessive bold, and canned conclusions. Keep technical values and placeholders unchanged.
 
-## Database (MariaDB — Plesk)
+## Database (Replit PostgreSQL)
 
-- Replit preview uses an isolated local MariaDB via `scripts/start-local-db.sh` and `scripts/start-local-api.sh`.
-- Data lives in `.local/mysql` (ignored by Git/deployment); the server accepts Unix-socket connections only.
-- Start `Local development database` before the API workflow. The schema is imported only on first initialization; restarting preserves local data.
-- This is a fresh development database, not a copy of Plesk. Production continues to use `MYSQL_DATABASE_URL`; local socket selection is explicit in the preview workflow.
-
-- **Serveur** : localhost:3306 (MariaDB 11.4.12, Plesk)
-- **Base** : ashtechp_Ashtech237
-- **ORM** : Drizzle ORM + mysql2
-- **Tables** : users, wallets, transactions, api_keys, kyc_documents, kyc_profiles, user_fees, user_operator_fees, crypto_exchanges, conversion_fees, pixpay_services, platform_config, notifications, payment_links, support_links, usdt_rates, maviance_services, payment_provider_config
-- **Schéma SQL** : `yookpay_mysql.sql` (à importer via phpMyAdmin)
+- YookPay uses Replit-managed PostgreSQL through `DATABASE_URL` in development and production.
+- The schema is defined in `lib/db/src/schema`; apply development schema changes with the workspace database workflow and let Replit Publish apply production schema changes.
+- Do not use or import from MySQL/Plesk for the current setup. The Replit database is the active data source.
+- Do not start the obsolete local MariaDB workflow or use `MYSQL_DATABASE_URL`.
 
 ## Environment Variables (Secrets)
-- `MYSQL_DATABASE_URL` — Connexion MySQL : `mysql://USER:PASSWORD@HOST:3306/DB_NAME`
+- `DATABASE_URL` — Managed by Replit for PostgreSQL; do not set manually.
 - `SESSION_SECRET` — Clé JWT (déjà configurée)
 - `PIXPAY_API_KEY_CDF` — PixPay API key for CDF
 - `PIXPAY_API_KEY_XAF` — PixPay API key for XAF

@@ -41,28 +41,31 @@ router.post("/register", authRateLimit, async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const userInsert = await db
-      .insert(usersTable)
-      .values({ email, passwordHash, name, phone, country });
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userInsert[0].insertId)).limit(1);
+    const user = await db.transaction(async (tx) => {
+      const [createdUser] = await tx
+        .insert(usersTable)
+        .values({ email, passwordHash, name, phone, country })
+        .returning();
 
-    // Wallet identity includes country, so every supported fiat jurisdiction
-    // gets its own balance; USDT remains the global ZZ wallet.
-    await db.insert(walletsTable).values([
-      { userId: user.id, currency: "XAF", balance: "0", country: "CM" },
-      { userId: user.id, currency: "XAF", balance: "0", country: "CG" },
-      { userId: user.id, currency: "XAF", balance: "0", country: "GA" },
-      { userId: user.id, currency: "XOF", balance: "0", country: "BJ" },
-      { userId: user.id, currency: "XOF", balance: "0", country: "BF" },
-      { userId: user.id, currency: "XOF", balance: "0", country: "CI" },
-      { userId: user.id, currency: "GMD", balance: "0", country: "GM" },
-      { userId: user.id, currency: "GNF", balance: "0", country: "GN" },
-      { userId: user.id, currency: "XOF", balance: "0", country: "ML" },
-      { userId: user.id, currency: "XOF", balance: "0", country: "SN" },
-      { userId: user.id, currency: "XOF", balance: "0", country: "TG" },
-      { userId: user.id, currency: "CDF", balance: "0", country: "CD" },
-      { userId: user.id, currency: "USDT", balance: "0", country: "ZZ" },
-    ]);
+      // Wallet identity includes country, so every supported fiat jurisdiction
+      // gets its own balance; USDT remains the global ZZ wallet.
+      await tx.insert(walletsTable).values([
+        { userId: createdUser.id, currency: "XAF", balance: "0", country: "CM" },
+        { userId: createdUser.id, currency: "XAF", balance: "0", country: "CG" },
+        { userId: createdUser.id, currency: "XAF", balance: "0", country: "GA" },
+        { userId: createdUser.id, currency: "XOF", balance: "0", country: "BJ" },
+        { userId: createdUser.id, currency: "XOF", balance: "0", country: "BF" },
+        { userId: createdUser.id, currency: "XOF", balance: "0", country: "CI" },
+        { userId: createdUser.id, currency: "GMD", balance: "0", country: "GM" },
+        { userId: createdUser.id, currency: "GNF", balance: "0", country: "GN" },
+        { userId: createdUser.id, currency: "XOF", balance: "0", country: "ML" },
+        { userId: createdUser.id, currency: "XOF", balance: "0", country: "SN" },
+        { userId: createdUser.id, currency: "XOF", balance: "0", country: "TG" },
+        { userId: createdUser.id, currency: "CDF", balance: "0", country: "CD" },
+        { userId: createdUser.id, currency: "USDT", balance: "0", country: "ZZ" },
+      ]);
+      return createdUser;
+    });
 
     const token = signToken(user.id);
     req.log.info({ userId: user.id, email: user.email }, "User registered");

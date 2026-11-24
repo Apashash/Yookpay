@@ -273,7 +273,7 @@ router.get("/usdt-fee-rates", authMiddleware, async (req: AuthRequest, res) => {
 
 // GET /transactions/:id  — status polling endpoint
 router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id, 10);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid transaction id" });
     return;
@@ -700,8 +700,9 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
         feeRate: feeBreakdown.feeRate.toString(),
         yookpayMargin: yookpayMarginAmount.toString(),
         metadata: { initiatedAt: new Date().toISOString(), feeBearer, flow, providerAmount, provider },
-      });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txDepInsert[0].insertId)).limit(1);
+      })
+      .returning();
+    const [tx] = txDepInsert;
 
     req.log.info(
       { txId: tx.id, reference, userId: req.userId, amount, providerAmount, walletNetAmount, currency, operator, country, flow, feeBearer, provider },
@@ -1083,8 +1084,9 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
         feeRate: feeBreakdown.feeRate.toString(),
         yookpayMargin: yookpayMarginAmount.toString(),
         metadata: { initiatedAt: new Date().toISOString(), feeBearer, flow, walletDebit, providerAmount: pixPayAmount, provider },
-      });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txWdInsert[0].insertId)).limit(1);
+      })
+      .returning();
+    const [tx] = txWdInsert;
     if (provider === "PAWAPAY" || provider === "ACCOUNTPE") {
       try {
         await reserveWithdrawal(tx.id, wallet.id, walletDebit);
@@ -1413,8 +1415,8 @@ router.post("/card-deposit", authMiddleware, transactionRateLimit, async (req: A
         failUrl,
         ipnBase,
       },
-    });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txCardInsert[0].insertId)).limit(1);
+    }).returning();
+    const [tx] = txCardInsert;
 
     req.log.info({ txId: tx.id, reference, amount, currency, country }, "Card deposit created — calling Maviance e-nkap");
 
@@ -1550,8 +1552,9 @@ router.post("/transfer", authMiddleware, transactionRateLimit, async (req: AuthR
         reference,
         feeRate: globalTransferRate.toString(),
         metadata: { fromCurrency, toCurrency, initiatedAt: new Date().toISOString() },
-      });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txTrfInsert[0].insertId)).limit(1);
+      })
+      .returning();
+    const [tx] = txTrfInsert;
 
     // Deduct from source wallet
     await db
@@ -1679,8 +1682,9 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
           requestedAssetCode: requestedCoin,
           initiatedAt: new Date().toISOString(),
         },
-      });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txUsdtDepInsert[0].insertId)).limit(1);
+      })
+      .returning();
+    const [tx] = txUsdtDepInsert;
 
     try {
       const result = await createIziDirectCharge({
@@ -1877,8 +1881,9 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
           idempotencyKey: reference,
           initiatedAt: new Date().toISOString(),
         },
-      });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txUsdtWdInsert[0].insertId)).limit(1);
+      })
+      .returning();
+    const [tx] = txUsdtWdInsert;
 
     try {
       const assetCode = requestedAssetCode;
@@ -2056,8 +2061,9 @@ router.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req:
         reference,
         feeRate: feeRate.toString(),
         metadata: exchangeMetadata,
-      });
-    const transactionId = txEx1Insert[0].insertId;
+      })
+      .returning();
+    const transactionId = txEx1Insert[0].id;
 
     await new Promise<void>((resolve) => setTimeout(resolve, settlementDelayMs));
 
@@ -2256,8 +2262,9 @@ router.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req:
           rate,
           pendingSince: new Date().toISOString(),
         },
-      });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txEx2Insert[0].insertId)).limit(1);
+      })
+      .returning();
+    const [tx] = txEx2Insert;
 
     // Create crypto_exchange record with PENDING_ADMIN status
     await db.execute(sql`
@@ -2355,7 +2362,7 @@ router.post("/webhook", async (req, res) => {
 
 // POST /transactions/:id/notify — send webhook notification to merchant's configured URL
 router.post("/:id/notify", authMiddleware, async (req: AuthRequest, res) => {
-  const txId = parseInt(req.params.id);
+  const txId = parseInt(String(req.params.id), 10);
   if (isNaN(txId)) {
     res.status(400).json({ error: "ValidationError", message: "ID de transaction invalide." });
     return;

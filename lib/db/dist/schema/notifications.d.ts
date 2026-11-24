@@ -1,30 +1,30 @@
 import { z } from "zod/v4";
-export declare const notificationsTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
+export declare const notificationsTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
     name: "notifications";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/mysql-core").MySqlColumn<{
+        id: import("drizzle-orm/pg-core").PgColumn<{
             name: "id";
             tableName: "notifications";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgSerial";
             data: number;
-            driverParam: string | number;
+            driverParam: number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: true;
+            isAutoincrement: false;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        userId: import("drizzle-orm/mysql-core").MySqlColumn<{
+        userId: import("drizzle-orm/pg-core").PgColumn<{
             name: "user_id";
             tableName: "notifications";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgInteger";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -37,13 +37,13 @@ export declare const notificationsTable: import("drizzle-orm/mysql-core").MySqlT
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        type: import("drizzle-orm/mysql-core").MySqlColumn<{
+        type: import("drizzle-orm/pg-core").PgColumn<{
             name: "type";
             tableName: "notifications";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -53,14 +53,16 @@ export declare const notificationsTable: import("drizzle-orm/mysql-core").MySqlT
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        title: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 30;
+        }>;
+        title: import("drizzle-orm/pg-core").PgColumn<{
             name: "title";
             tableName: "notifications";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -70,12 +72,14 @@ export declare const notificationsTable: import("drizzle-orm/mysql-core").MySqlT
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        body: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 200;
+        }>;
+        body: import("drizzle-orm/pg-core").PgColumn<{
             name: "body";
             tableName: "notifications";
             dataType: "string";
-            columnType: "MySqlText";
+            columnType: "PgText";
             data: string;
             driverParam: string;
             notNull: true;
@@ -88,11 +92,11 @@ export declare const notificationsTable: import("drizzle-orm/mysql-core").MySqlT
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        transactionId: import("drizzle-orm/mysql-core").MySqlColumn<{
+        transactionId: import("drizzle-orm/pg-core").PgColumn<{
             name: "transaction_id";
             tableName: "notifications";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgInteger";
             data: number;
             driverParam: string | number;
             notNull: false;
@@ -105,13 +109,13 @@ export declare const notificationsTable: import("drizzle-orm/mysql-core").MySqlT
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        readAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        readAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "read_at";
             tableName: "notifications";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: false;
             hasDefault: false;
             isPrimaryKey: false;
@@ -122,13 +126,13 @@ export declare const notificationsTable: import("drizzle-orm/mysql-core").MySqlT
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        createdAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "created_at";
             tableName: "notifications";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -140,11 +144,11 @@ export declare const notificationsTable: import("drizzle-orm/mysql-core").MySqlT
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "mysql";
+    dialect: "pg";
 }>;
 export declare const insertNotificationSchema: z.ZodObject<{
-    userId: z.ZodInt;
     type: z.ZodOptional<z.ZodString>;
+    userId: z.ZodInt;
     title: z.ZodString;
     body: z.ZodOptional<z.ZodString>;
     transactionId: z.ZodOptional<z.ZodNullable<z.ZodInt>>;

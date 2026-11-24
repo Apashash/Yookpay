@@ -9,7 +9,7 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
   try {
     // Auto-purge old notifications (>24h)
     await pgQuery(
-      `DELETE FROM notifications WHERE user_id = $1 AND created_at < NOW() - INTERVAL 24 HOUR`,
+      `DELETE FROM notifications WHERE user_id = $1 AND created_at < NOW() - INTERVAL '24 hours'`,
       [req.userId],
     );
 
@@ -52,7 +52,7 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
 
 // Mark single notification as read
 router.patch("/:id/read", authMiddleware, async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
 
   try {
@@ -69,7 +69,7 @@ router.patch("/:id/read", authMiddleware, async (req: AuthRequest, res) => {
 
 // Delete single notification
 router.delete("/:id", authMiddleware, async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
 
   try {

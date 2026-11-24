@@ -33501,7 +33501,7 @@ var require_lib5 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/entity.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/entity.js
 function is(value, type) {
   if (!value || typeof value !== "object") {
     return false;
@@ -33527,15 +33527,15 @@ function is(value, type) {
 }
 var entityKind;
 var init_entity = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/entity.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/entity.js"() {
     entityKind = /* @__PURE__ */ Symbol.for("drizzle:entityKind");
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/logger.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/logger.js
 var ConsoleLogWriter, DefaultLogger, NoopLogger;
 var init_logger = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/logger.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/logger.js"() {
     init_entity();
     ConsoleLogWriter = class {
       static [entityKind] = "ConsoleLogWriter";
@@ -33569,10 +33569,10 @@ var init_logger = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/query-promise.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/query-promise.js
 var QueryPromise;
 var init_query_promise = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/query-promise.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/query-promise.js"() {
     init_entity();
     QueryPromise = class {
       static [entityKind] = "QueryPromise";
@@ -33599,10 +33599,10 @@ var init_query_promise = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/column.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/column.js
 var Column;
 var init_column = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/column.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/column.js"() {
     init_entity();
     Column = class {
       constructor(table, config2) {
@@ -33656,10 +33656,10 @@ var init_column = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/column-builder.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/column-builder.js
 var ColumnBuilder;
 var init_column_builder = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/column-builder.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/column-builder.js"() {
     init_entity();
     ColumnBuilder = class {
       static [entityKind] = "ColumnBuilder";
@@ -33765,18 +33765,18 @@ var init_column_builder = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/table.utils.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/table.utils.js
 var TableName;
 var init_table_utils = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/table.utils.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/table.utils.js"() {
     TableName = /* @__PURE__ */ Symbol.for("drizzle:Name");
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/foreign-keys.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/foreign-keys.js
 var ForeignKeyBuilder, ForeignKey;
 var init_foreign_keys = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/foreign-keys.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/foreign-keys.js"() {
     init_entity();
     init_table_utils();
     ForeignKeyBuilder = class {
@@ -33837,16 +33837,16 @@ var init_foreign_keys = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/tracing-utils.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/tracing-utils.js
 function iife(fn, ...args) {
   return fn(...args);
 }
 var init_tracing_utils = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/tracing-utils.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/tracing-utils.js"() {
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/unique-constraint.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/unique-constraint.js
 function unique(name) {
   return new UniqueOnConstraintBuilder(name);
 }
@@ -33855,7 +33855,7 @@ function uniqueKeyName(table, columns) {
 }
 var UniqueConstraintBuilder, UniqueOnConstraintBuilder, UniqueConstraint;
 var init_unique_constraint = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/unique-constraint.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/unique-constraint.js"() {
     init_entity();
     init_table_utils();
     UniqueConstraintBuilder = class {
@@ -33906,7 +33906,7 @@ var init_unique_constraint = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/utils/array.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/utils/array.js
 function parsePgArrayValue(arrayString, startFrom, inQuotes) {
   for (let i = startFrom; i < arrayString.length; i++) {
     const char2 = arrayString[i];
@@ -33982,14 +33982,14 @@ function makePgArray(array2) {
   }).join(",")}}`;
 }
 var init_array = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/utils/array.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/utils/array.js"() {
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/common.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/common.js
 var PgColumnBuilder, PgColumn, ExtraConfigColumn, IndexedColumn, PgArrayBuilder, PgArray;
 var init_common = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/common.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/common.js"() {
     init_column_builder();
     init_column();
     init_entity();
@@ -34182,7 +34182,7 @@ var init_common = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/enum.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/enum.js
 function isPgEnum(obj) {
   return !!obj && typeof obj === "function" && isPgEnumSym in obj && obj[isPgEnumSym] === true;
 }
@@ -34212,7 +34212,7 @@ function pgEnumObjectWithSchema(enumName, values, schema) {
 }
 var PgEnumObjectColumnBuilder, PgEnumObjectColumn, isPgEnumSym, PgEnumColumnBuilder, PgEnumColumn;
 var init_enum = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/enum.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/enum.js"() {
     init_entity();
     init_common();
     PgEnumObjectColumnBuilder = class extends PgColumnBuilder {
@@ -34271,10 +34271,10 @@ var init_enum = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/subquery.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/subquery.js
 var Subquery, WithSubquery;
 var init_subquery = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/subquery.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/subquery.js"() {
     init_entity();
     Subquery = class {
       static [entityKind] = "Subquery";
@@ -34298,18 +34298,18 @@ var init_subquery = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/version.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/version.js
 var version;
 var init_version = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/version.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/version.js"() {
     version = "0.45.1";
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/tracing.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/tracing.js
 var otel, rawTracer, tracer;
 var init_tracing = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/tracing.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/tracing.js"() {
     init_tracing_utils();
     init_version();
     tracer = {
@@ -34346,15 +34346,15 @@ var init_tracing = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/view-common.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/view-common.js
 var ViewBaseConfig;
 var init_view_common = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/view-common.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/view-common.js"() {
     ViewBaseConfig = /* @__PURE__ */ Symbol.for("drizzle:ViewBaseConfig");
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/table.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/table.js
 function isTable(table) {
   return typeof table === "object" && table !== null && IsDrizzleTable in table;
 }
@@ -34366,7 +34366,7 @@ function getTableUniqueName(table) {
 }
 var Schema, Columns, ExtraConfigColumns, OriginalName, BaseName, IsAlias, ExtraConfigBuilder, IsDrizzleTable, Table;
 var init_table = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/table.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/table.js"() {
     init_entity();
     init_table_utils();
     Schema = /* @__PURE__ */ Symbol.for("drizzle:Schema");
@@ -34426,7 +34426,7 @@ var init_table = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/sql.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/sql.js
 function isSQLWrapper(value) {
   return value !== null && value !== void 0 && typeof value.getSQL === "function";
 }
@@ -34479,7 +34479,7 @@ function isView(view) {
 }
 var FakePrimitiveParam, StringChunk, SQL, Name, noopDecoder, noopEncoder, noopMapper, Param, Placeholder, IsDrizzleView, View;
 var init_sql = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/sql.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/sql.js"() {
     init_entity();
     init_enum();
     init_subquery();
@@ -34835,7 +34835,7 @@ var init_sql = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/alias.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/alias.js
 function aliasedTable(table, tableAlias) {
   return new Proxy(table, new TableAliasProxyHandler(tableAlias, false));
 }
@@ -34864,7 +34864,7 @@ function mapColumnsInSQLToAlias(query, alias) {
 }
 var ColumnAliasProxyHandler, TableAliasProxyHandler, RelationTableAliasProxyHandler;
 var init_alias = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/alias.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/alias.js"() {
     init_column();
     init_entity();
     init_sql();
@@ -34941,10 +34941,10 @@ var init_alias = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/selection-proxy.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/selection-proxy.js
 var SelectionProxyHandler;
 var init_selection_proxy = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/selection-proxy.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/selection-proxy.js"() {
     init_alias();
     init_column();
     init_entity();
@@ -35020,7 +35020,7 @@ var init_selection_proxy = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/utils.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/utils.js
 function mapResultRow(columns, row, joinsNotNullableMap) {
   const nullifyMap = {};
   const result = columns.reduce(
@@ -35174,7 +35174,7 @@ function isConfig(data) {
 }
 var textDecoder;
 var init_utils = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/utils.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/utils.js"() {
     init_column();
     init_entity();
     init_sql();
@@ -35185,10 +35185,10 @@ var init_utils = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/int.common.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/int.common.js
 var PgIntColumnBaseBuilder;
 var init_int_common = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/int.common.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/int.common.js"() {
     init_entity();
     init_common();
     PgIntColumnBaseBuilder = class extends PgColumnBuilder {
@@ -35231,7 +35231,7 @@ var init_int_common = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/bigint.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/bigint.js
 function bigint(a, b) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   if (config2.mode === "number") {
@@ -35241,7 +35241,7 @@ function bigint(a, b) {
 }
 var PgBigInt53Builder, PgBigInt53, PgBigInt64Builder, PgBigInt64;
 var init_bigint = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/bigint.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/bigint.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -35294,7 +35294,7 @@ var init_bigint = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/bigserial.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/bigserial.js
 function bigserial(a, b) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   if (config2.mode === "number") {
@@ -35304,7 +35304,7 @@ function bigserial(a, b) {
 }
 var PgBigSerial53Builder, PgBigSerial53, PgBigSerial64Builder, PgBigSerial64;
 var init_bigserial = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/bigserial.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/bigserial.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -35362,13 +35362,13 @@ var init_bigserial = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/boolean.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/boolean.js
 function boolean(name) {
   return new PgBooleanBuilder(name ?? "");
 }
 var PgBooleanBuilder, PgBoolean;
 var init_boolean = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/boolean.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/boolean.js"() {
     init_entity();
     init_common();
     PgBooleanBuilder = class extends PgColumnBuilder {
@@ -35390,14 +35390,14 @@ var init_boolean = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/char.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/char.js
 function char(a, b = {}) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   return new PgCharBuilder(name, config2);
 }
 var PgCharBuilder, PgChar;
 var init_char = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/char.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/char.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -35427,13 +35427,13 @@ var init_char = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/cidr.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/cidr.js
 function cidr(name) {
   return new PgCidrBuilder(name ?? "");
 }
 var PgCidrBuilder, PgCidr;
 var init_cidr = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/cidr.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/cidr.js"() {
     init_entity();
     init_common();
     PgCidrBuilder = class extends PgColumnBuilder {
@@ -35455,7 +35455,7 @@ var init_cidr = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/custom.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/custom.js
 function customType(customTypeParams) {
   return (a, b) => {
     const { name, config: config2 } = getColumnNameAndConfig(a, b);
@@ -35464,7 +35464,7 @@ function customType(customTypeParams) {
 }
 var PgCustomColumnBuilder, PgCustomColumn;
 var init_custom = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/custom.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/custom.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -35507,10 +35507,10 @@ var init_custom = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/date.common.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/date.common.js
 var PgDateColumnBaseBuilder;
 var init_date_common = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/date.common.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/date.common.js"() {
     init_entity();
     init_sql();
     init_common();
@@ -35523,7 +35523,7 @@ var init_date_common = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/date.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/date.js
 function date(a, b) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   if (config2?.mode === "date") {
@@ -35533,7 +35533,7 @@ function date(a, b) {
 }
 var PgDateBuilder, PgDate, PgDateStringBuilder, PgDateString;
 var init_date = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/date.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/date.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -35587,13 +35587,13 @@ var init_date = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/double-precision.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/double-precision.js
 function doublePrecision(name) {
   return new PgDoublePrecisionBuilder(name ?? "");
 }
 var PgDoublePrecisionBuilder, PgDoublePrecision;
 var init_double_precision = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/double-precision.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/double-precision.js"() {
     init_entity();
     init_common();
     PgDoublePrecisionBuilder = class extends PgColumnBuilder {
@@ -35624,13 +35624,13 @@ var init_double_precision = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/inet.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/inet.js
 function inet(name) {
   return new PgInetBuilder(name ?? "");
 }
 var PgInetBuilder, PgInet;
 var init_inet = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/inet.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/inet.js"() {
     init_entity();
     init_common();
     PgInetBuilder = class extends PgColumnBuilder {
@@ -35652,13 +35652,13 @@ var init_inet = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/integer.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/integer.js
 function integer(name) {
   return new PgIntegerBuilder(name ?? "");
 }
 var PgIntegerBuilder, PgInteger;
 var init_integer = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/integer.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/integer.js"() {
     init_entity();
     init_common();
     init_int_common();
@@ -35687,14 +35687,14 @@ var init_integer = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/interval.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/interval.js
 function interval(a, b = {}) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   return new PgIntervalBuilder(name, config2);
 }
 var PgIntervalBuilder, PgInterval;
 var init_interval = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/interval.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/interval.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -35722,13 +35722,13 @@ var init_interval = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/json.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/json.js
 function json(name) {
   return new PgJsonBuilder(name ?? "");
 }
 var PgJsonBuilder, PgJson;
 var init_json = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/json.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/json.js"() {
     init_entity();
     init_common();
     PgJsonBuilder = class extends PgColumnBuilder {
@@ -35766,13 +35766,13 @@ var init_json = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/jsonb.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/jsonb.js
 function jsonb(name) {
   return new PgJsonbBuilder(name ?? "");
 }
 var PgJsonbBuilder, PgJsonb;
 var init_jsonb = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/jsonb.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/jsonb.js"() {
     init_entity();
     init_common();
     PgJsonbBuilder = class extends PgColumnBuilder {
@@ -35810,7 +35810,7 @@ var init_jsonb = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/line.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/line.js
 function line(a, b) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   if (!config2?.mode || config2.mode === "tuple") {
@@ -35820,7 +35820,7 @@ function line(a, b) {
 }
 var PgLineBuilder, PgLineTuple, PgLineABCBuilder, PgLineABC;
 var init_line = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/line.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/line.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -35879,13 +35879,13 @@ var init_line = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/macaddr.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/macaddr.js
 function macaddr(name) {
   return new PgMacaddrBuilder(name ?? "");
 }
 var PgMacaddrBuilder, PgMacaddr;
 var init_macaddr = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/macaddr.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/macaddr.js"() {
     init_entity();
     init_common();
     PgMacaddrBuilder = class extends PgColumnBuilder {
@@ -35907,13 +35907,13 @@ var init_macaddr = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/macaddr8.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/macaddr8.js
 function macaddr8(name) {
   return new PgMacaddr8Builder(name ?? "");
 }
 var PgMacaddr8Builder, PgMacaddr8;
 var init_macaddr8 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/macaddr8.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/macaddr8.js"() {
     init_entity();
     init_common();
     PgMacaddr8Builder = class extends PgColumnBuilder {
@@ -35935,7 +35935,7 @@ var init_macaddr8 = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/numeric.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/numeric.js
 function numeric(a, b) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   const mode = config2?.mode;
@@ -35943,7 +35943,7 @@ function numeric(a, b) {
 }
 var PgNumericBuilder, PgNumeric, PgNumericNumberBuilder, PgNumericNumber, PgNumericBigIntBuilder, PgNumericBigInt;
 var init_numeric = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/numeric.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/numeric.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -36060,7 +36060,7 @@ var init_numeric = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/point.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/point.js
 function point(a, b) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   if (!config2?.mode || config2.mode === "tuple") {
@@ -36070,7 +36070,7 @@ function point(a, b) {
 }
 var PgPointTupleBuilder, PgPointTuple, PgPointObjectBuilder, PgPointObject;
 var init_point = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/point.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/point.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -36135,7 +36135,7 @@ var init_point = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js
 function hexToBytes(hex) {
   const bytes = [];
   for (let c = 0; c < hex.length; c += 2) {
@@ -36174,11 +36174,11 @@ function parseEWKB(hex) {
   throw new Error("Unsupported geometry type");
 }
 var init_utils2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js"() {
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js
 function geometry(a, b) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   if (!config2?.mode || config2.mode === "tuple") {
@@ -36188,7 +36188,7 @@ function geometry(a, b) {
 }
 var PgGeometryBuilder, PgGeometry, PgGeometryObjectBuilder, PgGeometryObject;
 var init_geometry = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -36247,13 +36247,13 @@ var init_geometry = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/real.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/real.js
 function real(name) {
   return new PgRealBuilder(name ?? "");
 }
 var PgRealBuilder, PgReal;
 var init_real = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/real.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/real.js"() {
     init_entity();
     init_common();
     PgRealBuilder = class extends PgColumnBuilder {
@@ -36285,13 +36285,13 @@ var init_real = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/serial.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/serial.js
 function serial(name) {
   return new PgSerialBuilder(name ?? "");
 }
 var PgSerialBuilder, PgSerial;
 var init_serial = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/serial.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/serial.js"() {
     init_entity();
     init_common();
     PgSerialBuilder = class extends PgColumnBuilder {
@@ -36315,13 +36315,13 @@ var init_serial = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/smallint.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/smallint.js
 function smallint(name) {
   return new PgSmallIntBuilder(name ?? "");
 }
 var PgSmallIntBuilder, PgSmallInt;
 var init_smallint = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/smallint.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/smallint.js"() {
     init_entity();
     init_common();
     init_int_common();
@@ -36350,13 +36350,13 @@ var init_smallint = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/smallserial.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/smallserial.js
 function smallserial(name) {
   return new PgSmallSerialBuilder(name ?? "");
 }
 var PgSmallSerialBuilder, PgSmallSerial;
 var init_smallserial = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/smallserial.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/smallserial.js"() {
     init_entity();
     init_common();
     PgSmallSerialBuilder = class extends PgColumnBuilder {
@@ -36383,14 +36383,14 @@ var init_smallserial = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/text.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/text.js
 function text(a, b = {}) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   return new PgTextBuilder(name, config2);
 }
 var PgTextBuilder, PgText;
 var init_text = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/text.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/text.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -36415,14 +36415,14 @@ var init_text = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/time.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/time.js
 function time(a, b = {}) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   return new PgTimeBuilder(name, config2.withTimezone ?? false, config2.precision);
 }
 var PgTimeBuilder, PgTime;
 var init_time = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/time.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/time.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -36458,7 +36458,7 @@ var init_time = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/timestamp.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/timestamp.js
 function timestamp(a, b = {}) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   if (config2?.mode === "string") {
@@ -36468,7 +36468,7 @@ function timestamp(a, b = {}) {
 }
 var PgTimestampBuilder, PgTimestamp, PgTimestampStringBuilder, PgTimestampString;
 var init_timestamp = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/timestamp.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/timestamp.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -36548,13 +36548,13 @@ var init_timestamp = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/uuid.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/uuid.js
 function uuid(name) {
   return new PgUUIDBuilder(name ?? "");
 }
 var PgUUIDBuilder, PgUUID;
 var init_uuid = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/uuid.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/uuid.js"() {
     init_entity();
     init_sql();
     init_common();
@@ -36583,14 +36583,14 @@ var init_uuid = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/varchar.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/varchar.js
 function varchar(a, b = {}) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   return new PgVarcharBuilder(name, config2);
 }
 var PgVarcharBuilder, PgVarchar;
 var init_varchar = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/varchar.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/varchar.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -36620,14 +36620,14 @@ var init_varchar = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js
 function bit(a, b) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   return new PgBinaryVectorBuilder(name, config2);
 }
 var PgBinaryVectorBuilder, PgBinaryVector;
 var init_bit = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -36655,14 +36655,14 @@ var init_bit = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js
 function halfvec(a, b) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   return new PgHalfVectorBuilder(name, config2);
 }
 var PgHalfVectorBuilder, PgHalfVector;
 var init_halfvec = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -36696,14 +36696,14 @@ var init_halfvec = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js
 function sparsevec(a, b) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   return new PgSparseVectorBuilder(name, config2);
 }
 var PgSparseVectorBuilder, PgSparseVector;
 var init_sparsevec = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -36731,14 +36731,14 @@ var init_sparsevec = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js
 function vector(a, b) {
   const { name, config: config2 } = getColumnNameAndConfig(a, b);
   return new PgVectorBuilder(name, config2);
 }
 var PgVectorBuilder, PgVector;
 var init_vector = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -36772,7 +36772,7 @@ var init_vector = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/all.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/all.js
 function getPgColumnBuilders() {
   return {
     bigint,
@@ -36810,7 +36810,7 @@ function getPgColumnBuilders() {
   };
 }
 var init_all = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/all.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/all.js"() {
     init_bigint();
     init_bigserial();
     init_boolean();
@@ -36846,7 +36846,7 @@ var init_all = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/table.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/table.js
 function pgTableWithSchema(name, columns, extraConfig, schema, baseName = name) {
   const rawTable = new PgTable(name, schema, baseName);
   const parsedColumns = typeof columns === "function" ? columns(getPgColumnBuilders()) : columns;
@@ -36882,7 +36882,7 @@ function pgTableWithSchema(name, columns, extraConfig, schema, baseName = name) 
 }
 var InlineForeignKeys, EnableRLS, PgTable, pgTable;
 var init_table2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/table.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/table.js"() {
     init_entity();
     init_table();
     init_all();
@@ -36910,10 +36910,10 @@ var init_table2 = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/checks.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/checks.js
 var CheckBuilder, Check;
 var init_checks = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/checks.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/checks.js"() {
     init_entity();
     CheckBuilder = class {
       constructor(name, value) {
@@ -36940,9 +36940,9 @@ var init_checks = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/index.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/index.js
 var init_columns = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/index.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/index.js"() {
     init_bigint();
     init_bigserial();
     init_boolean();
@@ -36981,7 +36981,7 @@ var init_columns = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/indexes.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/indexes.js
 function index(name) {
   return new IndexBuilderOn(false, name);
 }
@@ -36990,7 +36990,7 @@ function uniqueIndex(name) {
 }
 var IndexBuilderOn, IndexBuilder, Index;
 var init_indexes = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/indexes.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/indexes.js"() {
     init_sql();
     init_entity();
     init_columns();
@@ -37101,10 +37101,10 @@ var init_indexes = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/policies.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/policies.js
 var PgPolicy;
 var init_policies = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/policies.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/policies.js"() {
     init_entity();
     PgPolicy = class {
       constructor(name, config2) {
@@ -37133,10 +37133,10 @@ var init_policies = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/primary-keys.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/primary-keys.js
 var PrimaryKeyBuilder, PrimaryKey;
 var init_primary_keys = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/primary-keys.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/primary-keys.js"() {
     init_entity();
     init_table2();
     PrimaryKeyBuilder = class {
@@ -37170,15 +37170,15 @@ var init_primary_keys = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/view-common.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/view-common.js
 var PgViewConfig;
 var init_view_common2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/view-common.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/view-common.js"() {
     PgViewConfig = /* @__PURE__ */ Symbol.for("drizzle:PgViewConfig");
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/casing.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/casing.js
 function toSnakeCase(input) {
   const words = input.replace(/['\u2019]/g, "").match(/[\da-z]+|[A-Z]+(?![a-z])|[A-Z][\da-z]+/g) ?? [];
   return words.map((word) => word.toLowerCase()).join("_");
@@ -37195,7 +37195,7 @@ function noopCase(input) {
 }
 var CasingCache;
 var init_casing = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/casing.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/casing.js"() {
     init_entity();
     init_table();
     CasingCache = class {
@@ -37237,10 +37237,10 @@ var init_casing = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/errors.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/errors.js
 var DrizzleError, DrizzleQueryError, TransactionRollbackError;
 var init_errors = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/errors.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/errors.js"() {
     init_entity();
     DrizzleError = class extends Error {
       static [entityKind] = "DrizzleError";
@@ -37270,7 +37270,7 @@ params: ${params}`);
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/expressions/conditions.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/expressions/conditions.js
 function bindIfParam(value, column) {
   if (isDriverValueEncoder(column) && !isSQLWrapper(value) && !is(value, Param) && !is(value, Placeholder) && !is(value, Column) && !is(value, Table) && !is(value, View)) {
     return new Param(value, column);
@@ -37368,7 +37368,7 @@ function notIlike(column, value) {
 }
 var eq, ne, gt, gte, lt, lte;
 var init_conditions = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/expressions/conditions.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/expressions/conditions.js"() {
     init_column();
     init_entity();
     init_table();
@@ -37394,7 +37394,7 @@ var init_conditions = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/expressions/select.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/expressions/select.js
 function asc(column) {
   return sql`${column} asc`;
 }
@@ -37402,20 +37402,20 @@ function desc(column) {
   return sql`${column} desc`;
 }
 var init_select = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/expressions/select.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/expressions/select.js"() {
     init_sql();
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/expressions/index.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/expressions/index.js
 var init_expressions = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/expressions/index.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/expressions/index.js"() {
     init_conditions();
     init_select();
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/relations.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/relations.js
 function getOperators() {
   return {
     and,
@@ -37625,7 +37625,7 @@ function mapRelationalRow(tablesConfig, tableConfig, row, buildQueryResultSelect
 }
 var Relation, Relations, One, Many;
 var init_relations = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/relations.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/relations.js"() {
     init_table();
     init_column();
     init_entity();
@@ -37687,7 +37687,7 @@ var init_relations = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/functions/aggregate.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/functions/aggregate.js
 function count(expression) {
   return sql`count(${expression || sql.raw("*")})`.mapWith(Number);
 }
@@ -37695,38 +37695,38 @@ function sum(expression) {
   return sql`sum(${expression})`.mapWith(String);
 }
 var init_aggregate = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/functions/aggregate.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/functions/aggregate.js"() {
     init_sql();
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/functions/vector.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/functions/vector.js
 var init_vector2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/functions/vector.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/functions/vector.js"() {
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/functions/index.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/functions/index.js
 var init_functions = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/functions/index.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/functions/index.js"() {
     init_aggregate();
     init_vector2();
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/index.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/index.js
 var init_sql2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/sql/index.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/index.js"() {
     init_expressions();
     init_functions();
     init_sql();
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/view-base.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/view-base.js
 var PgViewBase;
 var init_view_base = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/view-base.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/view-base.js"() {
     init_entity();
     init_sql();
     PgViewBase = class extends View {
@@ -37735,10 +37735,10 @@ var init_view_base = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/dialect.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/dialect.js
 var PgDialect;
 var init_dialect = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/dialect.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/dialect.js"() {
     init_alias();
     init_casing();
     init_column();
@@ -38860,10 +38860,10 @@ var init_dialect = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/query-builders/query-builder.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/query-builders/query-builder.js
 var TypedQueryBuilder;
 var init_query_builder = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/query-builders/query-builder.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/query-builders/query-builder.js"() {
     init_entity();
     TypedQueryBuilder = class {
       static [entityKind] = "TypedQueryBuilder";
@@ -38875,7 +38875,7 @@ var init_query_builder = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/select.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/select.js
 function createSetOperator(type, isAll) {
   return (leftSelect, rightSelect, ...restSelects) => {
     const setOperators = [rightSelect, ...restSelects].map((select) => ({
@@ -38895,7 +38895,7 @@ function createSetOperator(type, isAll) {
 }
 var PgSelectBuilder, PgSelectQueryBuilderBase, PgSelectBase, getPgSetOperators, union, unionAll, intersect, intersectAll, except, exceptAll;
 var init_select2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/select.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/select.js"() {
     init_entity();
     init_view_base();
     init_query_builder();
@@ -39709,10 +39709,10 @@ var init_select2 = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/query-builder.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/query-builder.js
 var QueryBuilder;
 var init_query_builder2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/query-builder.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/query-builder.js"() {
     init_entity();
     init_dialect();
     init_selection_proxy();
@@ -39806,7 +39806,7 @@ var init_query_builder2 = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/view.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/view.js
 function pgViewWithSchema(name, selection, schema) {
   if (selection) {
     return new ManualViewBuilder(name, selection, schema);
@@ -39821,7 +39821,7 @@ function pgMaterializedViewWithSchema(name, selection, schema) {
 }
 var DefaultViewBuilderCore, ViewBuilder, ManualViewBuilder, MaterializedViewBuilderCore, MaterializedViewBuilder, ManualMaterializedViewBuilder, PgView, PgMaterializedViewConfig, PgMaterializedView;
 var init_view = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/view.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/view.js"() {
     init_entity();
     init_selection_proxy();
     init_utils();
@@ -40055,7 +40055,7 @@ var init_view = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/utils.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/utils.js
 function extractUsedTable(table) {
   if (is(table, PgTable)) {
     return [table[Schema] ? `${table[Schema]}.${table[Table.Symbol.BaseName]}` : table[Table.Symbol.BaseName]];
@@ -40069,7 +40069,7 @@ function extractUsedTable(table) {
   return [];
 }
 var init_utils3 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/utils.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/utils.js"() {
     init_entity();
     init_table2();
     init_sql();
@@ -40078,10 +40078,10 @@ var init_utils3 = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/delete.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/delete.js
 var PgDeleteBase;
 var init_delete = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/delete.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/delete.js"() {
     init_entity();
     init_query_promise();
     init_selection_proxy();
@@ -40186,10 +40186,10 @@ var init_delete = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/insert.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/insert.js
 var PgInsertBuilder, PgInsertBase;
 var init_insert = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/insert.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/insert.js"() {
     init_entity();
     init_query_promise();
     init_selection_proxy();
@@ -40393,10 +40393,10 @@ var init_insert = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/refresh-materialized-view.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/refresh-materialized-view.js
 var PgRefreshMaterializedView;
 var init_refresh_materialized_view = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/refresh-materialized-view.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/refresh-materialized-view.js"() {
     init_entity();
     init_query_promise();
     init_tracing();
@@ -40455,16 +40455,16 @@ var init_refresh_materialized_view = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/select.types.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/select.types.js
 var init_select_types = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/select.types.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/select.types.js"() {
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/update.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/update.js
 var PgUpdateBuilder, PgUpdateBase;
 var init_update = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/update.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/update.js"() {
     init_entity();
     init_table2();
     init_query_promise();
@@ -40688,9 +40688,9 @@ var init_update = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/index.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/index.js
 var init_query_builders = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/index.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/index.js"() {
     init_delete();
     init_insert();
     init_query_builder2();
@@ -40701,10 +40701,10 @@ var init_query_builders = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/count.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/count.js
 var PgCountBuilder;
 var init_count = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/count.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/count.js"() {
     init_entity();
     init_sql();
     PgCountBuilder = class _PgCountBuilder extends SQL {
@@ -40759,10 +40759,10 @@ var init_count = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/query.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/query.js
 var RelationalQueryBuilder, PgRelationalQuery;
 var init_query = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/query.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/query.js"() {
     init_entity();
     init_query_promise();
     init_relations();
@@ -40881,10 +40881,10 @@ var init_query = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/raw.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/raw.js
 var PgRaw;
 var init_raw = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/raw.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/raw.js"() {
     init_entity();
     init_query_promise();
     PgRaw = class extends QueryPromise {
@@ -40917,10 +40917,10 @@ var init_raw = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/db.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/db.js
 var PgDatabase;
 var init_db = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/db.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/db.js"() {
     init_entity();
     init_query_builders();
     init_selection_proxy();
@@ -41210,7 +41210,7 @@ var init_db = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/cache/core/cache.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/cache/core/cache.js
 async function hashQuery(sql2, params) {
   const dataToHash = `${sql2}-${JSON.stringify(params)}`;
   const encoder = new TextEncoder();
@@ -41222,7 +41222,7 @@ async function hashQuery(sql2, params) {
 }
 var Cache, NoopCache;
 var init_cache = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/cache/core/cache.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/cache/core/cache.js"() {
     init_entity();
     Cache = class {
       static [entityKind] = "Cache";
@@ -41243,16 +41243,16 @@ var init_cache = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/alias.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/alias.js
 var init_alias2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/alias.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/alias.js"() {
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/roles.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/roles.js
 var PgRole;
 var init_roles = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/roles.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/roles.js"() {
     init_entity();
     PgRole = class {
       constructor(name, config2) {
@@ -41280,13 +41280,13 @@ var init_roles = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/sequence.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/sequence.js
 function pgSequenceWithSchema(name, options, schema) {
   return new PgSequence(name, options, schema);
 }
 var PgSequence;
 var init_sequence = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/sequence.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/sequence.js"() {
     init_entity();
     PgSequence = class {
       constructor(seqName, seqOptions, schema) {
@@ -41299,10 +41299,10 @@ var init_sequence = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/schema.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/schema.js
 var PgSchema;
 var init_schema = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/schema.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/schema.js"() {
     init_entity();
     init_sql();
     init_enum();
@@ -41343,10 +41343,10 @@ var init_schema = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/session.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/session.js
 var PgPreparedQuery, PgSession, PgTransaction;
 var init_session = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/session.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/session.js"() {
     init_cache();
     init_entity();
     init_errors();
@@ -41514,22 +41514,22 @@ var init_session = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/subquery.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/subquery.js
 var init_subquery2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/subquery.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/subquery.js"() {
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/utils/index.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/utils/index.js
 var init_utils4 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/utils/index.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/utils/index.js"() {
     init_array();
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/index.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/index.js
 var init_pg_core = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/pg-core/index.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/index.js"() {
     init_alias2();
     init_checks();
     init_columns();
@@ -53163,15 +53163,15 @@ var init_v4 = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/operations.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/operations.js
 var init_operations = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/operations.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/operations.js"() {
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/index.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/index.js
 var init_drizzle_orm = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/index.js"() {
+  "../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/index.js"() {
     init_alias();
     init_column_builder();
     init_column();
@@ -53189,7 +53189,7 @@ var init_drizzle_orm = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-zod@0.8.3_drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0__zod@3.25.76/node_modules/drizzle-zod/index.mjs
+// ../../node_modules/.pnpm/drizzle-zod@0.8.3_drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0__zod@3.25.76/node_modules/drizzle-zod/index.mjs
 function isColumnType(column, columnTypes) {
   return columnTypes.includes(column.columnType);
 }
@@ -53401,7 +53401,7 @@ function handleColumns(columns, refinements, conditions, factory) {
 }
 var CONSTANTS, literalSchema, jsonSchema, bufferSchema, insertConditions, createInsertSchema;
 var init_drizzle_zod = __esm({
-  "../../node_modules/.pnpm/drizzle-zod@0.8.3_drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0__zod@3.25.76/node_modules/drizzle-zod/index.mjs"() {
+  "../../node_modules/.pnpm/drizzle-zod@0.8.3_drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0__zod@3.25.76/node_modules/drizzle-zod/index.mjs"() {
     init_v4();
     init_drizzle_orm();
     CONSTANTS = {
@@ -65465,7 +65465,7 @@ var TypeOverrides = import_lib.default.TypeOverrides;
 var defaults = import_lib.default.defaults;
 var esm_default = import_lib.default;
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/node-postgres/driver.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/node-postgres/driver.js
 init_entity();
 init_logger();
 init_db();
@@ -65473,7 +65473,7 @@ init_dialect();
 init_relations();
 init_utils();
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/node-postgres/session.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/node-postgres/session.js
 init_entity();
 init_logger();
 init_pg_core();
@@ -65696,7 +65696,7 @@ var NodePgTransaction = class _NodePgTransaction extends PgTransaction {
   }
 };
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_mysql2@3.23.3_@types+node@25.3.5__pg@8.20.0/node_modules/drizzle-orm/node-postgres/driver.js
+// ../../node_modules/.pnpm/drizzle-orm@0.45.1_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/node-postgres/driver.js
 var NodePgDriver = class {
   constructor(client, dialect, options = {}) {
     this.client = client;
@@ -66781,7 +66781,7 @@ var authRateLimit = rate_limit_default({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "TooManyRequests", message: "Too many authentication attempts. Please wait 15 minutes." },
-  keyGenerator: (req) => ipKeyGenerator(req)
+  keyGenerator: (req) => ipKeyGenerator(req.ip ?? "")
 });
 var transactionRateLimit = rate_limit_default({
   windowMs: 60 * 1e3,
@@ -66792,7 +66792,7 @@ var transactionRateLimit = rate_limit_default({
   message: { error: "TooManyRequests", message: "Transaction rate limit exceeded. Max 5 transactions per minute." },
   keyGenerator: (req) => {
     const authReq = req;
-    return authReq.userId ? `user-${authReq.userId}` : ipKeyGenerator(req);
+    return authReq.userId ? `user-${authReq.userId}` : ipKeyGenerator(req.ip ?? "");
   },
   validate: { xForwardedForHeader: false }
 });
@@ -66826,23 +66826,25 @@ router2.post("/register", authRateLimit, async (req, res) => {
       return;
     }
     const passwordHash = await bcryptjs_default.hash(password, 10);
-    const userInsert = await db.insert(usersTable).values({ email: email3, passwordHash, name, phone, country });
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userInsert[0].insertId)).limit(1);
-    await db.insert(walletsTable).values([
-      { userId: user.id, currency: "XAF", balance: "0", country: "CM" },
-      { userId: user.id, currency: "XAF", balance: "0", country: "CG" },
-      { userId: user.id, currency: "XAF", balance: "0", country: "GA" },
-      { userId: user.id, currency: "XOF", balance: "0", country: "BJ" },
-      { userId: user.id, currency: "XOF", balance: "0", country: "BF" },
-      { userId: user.id, currency: "XOF", balance: "0", country: "CI" },
-      { userId: user.id, currency: "GMD", balance: "0", country: "GM" },
-      { userId: user.id, currency: "GNF", balance: "0", country: "GN" },
-      { userId: user.id, currency: "XOF", balance: "0", country: "ML" },
-      { userId: user.id, currency: "XOF", balance: "0", country: "SN" },
-      { userId: user.id, currency: "XOF", balance: "0", country: "TG" },
-      { userId: user.id, currency: "CDF", balance: "0", country: "CD" },
-      { userId: user.id, currency: "USDT", balance: "0", country: "ZZ" }
-    ]);
+    const user = await db.transaction(async (tx) => {
+      const [createdUser] = await tx.insert(usersTable).values({ email: email3, passwordHash, name, phone, country }).returning();
+      await tx.insert(walletsTable).values([
+        { userId: createdUser.id, currency: "XAF", balance: "0", country: "CM" },
+        { userId: createdUser.id, currency: "XAF", balance: "0", country: "CG" },
+        { userId: createdUser.id, currency: "XAF", balance: "0", country: "GA" },
+        { userId: createdUser.id, currency: "XOF", balance: "0", country: "BJ" },
+        { userId: createdUser.id, currency: "XOF", balance: "0", country: "BF" },
+        { userId: createdUser.id, currency: "XOF", balance: "0", country: "CI" },
+        { userId: createdUser.id, currency: "GMD", balance: "0", country: "GM" },
+        { userId: createdUser.id, currency: "GNF", balance: "0", country: "GN" },
+        { userId: createdUser.id, currency: "XOF", balance: "0", country: "ML" },
+        { userId: createdUser.id, currency: "XOF", balance: "0", country: "SN" },
+        { userId: createdUser.id, currency: "XOF", balance: "0", country: "TG" },
+        { userId: createdUser.id, currency: "CDF", balance: "0", country: "CD" },
+        { userId: createdUser.id, currency: "USDT", balance: "0", country: "ZZ" }
+      ]);
+      return createdUser;
+    });
     const token = signToken(user.id);
     req.log.info({ userId: user.id, email: user.email }, "User registered");
     res.status(201).json({
@@ -67044,8 +67046,7 @@ var import_express4 = __toESM(require_express2(), 1);
 
 // src/lib/dbResult.ts
 function affectedRows(result) {
-  if (Array.isArray(result)) return Number(result[0]?.affectedRows ?? 0);
-  return Number(result?.affectedRows ?? 0);
+  return Number(result?.rowCount ?? 0);
 }
 
 // src/routes/transactions.ts
@@ -67466,8 +67467,9 @@ async function getOrCreateWallet(userId, currency, country) {
   const normalizedCountry = walletCountry(normalizedCurrency, country);
   if (!normalizedCountry) throw new Error("A country is required for a fiat wallet");
   await db.execute(sql`
-    INSERT IGNORE INTO wallets (user_id, currency, country, balance, locked_balance)
+    INSERT INTO wallets (user_id, currency, country, balance, locked_balance)
     VALUES (${userId}, ${normalizedCurrency}, ${normalizedCountry}, 0, 0)
+    ON CONFLICT (user_id, currency, country) DO NOTHING
   `);
   const [wallet] = await db.select().from(walletsTable).where(and(
     eq(walletsTable.userId, userId),
@@ -67639,7 +67641,7 @@ async function setUsdtRate(pair, rate) {
   await db.execute(sql`
     INSERT INTO usdt_rates (pair, rate, updated_at)
     VALUES (${pair}, ${rate}, NOW())
-    ON DUPLICATE KEY UPDATE rate = ${rate}, updated_at = NOW()
+    ON CONFLICT (pair) DO UPDATE SET rate = EXCLUDED.rate, updated_at = NOW()
   `);
 }
 async function convertWithAdminRate(amount2, from, to) {
@@ -67810,7 +67812,7 @@ async function getDefaultMargin() {
   }
   try {
     const result = await pgQuery(
-      "SELECT value FROM platform_config WHERE `key` = 'default_margin' LIMIT 1"
+      `SELECT value FROM platform_config WHERE "key" = 'default_margin' LIMIT 1`
     );
     if (result.rows.length && result.rows[0].value) {
       const val = parseFloat(result.rows[0].value);
@@ -68091,13 +68093,13 @@ async function claimMavianceVerifySlot(transactionId, operation, initiatedAt, no
   }
   const result = await pgQuery(
     `UPDATE transactions
-     SET metadata = JSON_SET(COALESCE(metadata, JSON_OBJECT()), '$.mavLastVerifyAttemptAtMs', $1),
+     SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{mavLastVerifyAttemptAtMs}', to_jsonb($1::bigint), true),
          updated_at = NOW()
      WHERE id = $2
        AND status = 'PENDING'
        AND (
-         JSON_EXTRACT(metadata, '$.mavLastVerifyAttemptAtMs') IS NULL
-         OR CAST(JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.mavLastVerifyAttemptAtMs')) AS UNSIGNED) <= $3
+         metadata->>'mavLastVerifyAttemptAtMs' IS NULL
+         OR (metadata->>'mavLastVerifyAttemptAtMs')::bigint <= $3
        )`,
     [now, transactionId, now - 1e4]
   );
@@ -68440,66 +68442,80 @@ var import_crypto6 = require("crypto");
 
 // src/lib/walletSettlement.ts
 async function reserveWithdrawal(transactionId, walletId, amount2) {
-  const conn = await pool.getConnection();
+  const conn = await pool.connect();
   try {
-    await conn.beginTransaction();
-    const [transactions] = await conn.query(
-      "SELECT status FROM transactions WHERE id=? FOR UPDATE",
+    await conn.query("BEGIN");
+    const { rows: transactions } = await conn.query(
+      "SELECT status FROM transactions WHERE id=$1 FOR UPDATE",
       [transactionId]
     );
     if (!transactions[0] || transactions[0].status !== "PENDING") {
-      await conn.rollback();
+      await conn.query("ROLLBACK");
       return false;
     }
-    const [ledger] = await conn.query(
-      "INSERT IGNORE INTO wallet_ledger (transaction_id, wallet_id, movement_type, amount) VALUES (?,?,?,?)",
+    const ledger = await conn.query(
+      `INSERT INTO wallet_ledger (transaction_id, wallet_id, movement_type, amount)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (transaction_id, movement_type) DO NOTHING
+       RETURNING id`,
       [transactionId, walletId, "RESERVATION", amount2]
     );
-    if (ledger.affectedRows === 0) {
-      await conn.commit();
+    if (ledger.rowCount === 0) {
+      await conn.query("COMMIT");
       return true;
     }
-    const [debit] = await conn.query(
-      "UPDATE wallets SET balance=balance-?, updated_at=NOW() WHERE id=? AND balance>=?",
+    const debit = await conn.query(
+      "UPDATE wallets SET balance=balance-$1, updated_at=NOW() WHERE id=$2 AND balance >= $3",
       [amount2, walletId, amount2]
     );
-    if (debit.affectedRows === 0) {
+    if (debit.rowCount === 0) {
       throw new Error("Insufficient country-wallet balance");
     }
-    await conn.commit();
+    await conn.query("COMMIT");
     return true;
   } catch (err) {
-    await conn.rollback();
+    await conn.query("ROLLBACK");
     throw err;
   } finally {
     conn.release();
   }
 }
 async function settleProviderTransaction(transactionId, status) {
-  const conn = await pool.getConnection();
+  const conn = await pool.connect();
   try {
-    await conn.beginTransaction();
-    const [rows] = await conn.query("SELECT * FROM transactions WHERE id=? FOR UPDATE", [transactionId]);
+    await conn.query("BEGIN");
+    const { rows } = await conn.query("SELECT * FROM transactions WHERE id=$1 FOR UPDATE", [transactionId]);
     const tx = rows[0];
     if (!tx || tx.status !== "PENDING") {
-      await conn.rollback();
+      await conn.query("ROLLBACK");
       return false;
     }
     const country = tx.currency === "USDT" ? "ZZ" : tx.country;
     if (!country) throw new Error("Cannot settle fiat transaction without a country");
     const movement = status === "SUCCESS" && (tx.type === "DEPOSIT" || tx.type === "CARD_DEPOSIT") ? "CREDIT" : status === "FAILED" && tx.type === "WITHDRAWAL" ? "REFUND" : null;
     if (movement) {
-      const [wallets] = await conn.query("SELECT id FROM wallets WHERE user_id=? AND currency=? AND country=? FOR UPDATE", [tx.user_id, tx.currency, country]);
+      const { rows: wallets } = await conn.query(
+        "SELECT id FROM wallets WHERE user_id=$1 AND currency=$2 AND country=$3 FOR UPDATE",
+        [tx.user_id, tx.currency, country]
+      );
       if (!wallets[0]) throw new Error("Country wallet missing during settlement");
       const amount2 = movement === "CREDIT" ? Number(tx.net_amount) : Number(tx.net_amount) + Number(tx.fee);
-      const [ledger] = await conn.query("INSERT IGNORE INTO wallet_ledger (transaction_id, wallet_id, movement_type, amount) VALUES (?,?,?,?)", [tx.id, wallets[0].id, movement, amount2]);
-      if (ledger.affectedRows > 0) await conn.query("UPDATE wallets SET balance=balance+?, updated_at=NOW() WHERE id=?", [amount2, wallets[0].id]);
+      const ledger = await conn.query(
+        `INSERT INTO wallet_ledger (transaction_id, wallet_id, movement_type, amount)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (transaction_id, movement_type) DO NOTHING
+         RETURNING id`,
+        [tx.id, wallets[0].id, movement, amount2]
+      );
+      if ((ledger.rowCount ?? 0) > 0) {
+        await conn.query("UPDATE wallets SET balance=balance+$1, updated_at=NOW() WHERE id=$2", [amount2, wallets[0].id]);
+      }
     }
-    await conn.query("UPDATE transactions SET status=?, updated_at=NOW() WHERE id=? AND status='PENDING'", [status, tx.id]);
-    await conn.commit();
+    await conn.query("UPDATE transactions SET status=$1, updated_at=NOW() WHERE id=$2 AND status='PENDING'", [status, tx.id]);
+    await conn.query("COMMIT");
     return true;
   } catch (err) {
-    await conn.rollback();
+    await conn.query("ROLLBACK");
     throw err;
   } finally {
     conn.release();
@@ -68958,7 +68974,7 @@ router4.get("/usdt-fee-rates", authMiddleware, async (req, res) => {
   res.json({ depositRate, withdrawRate });
 });
 router4.get("/:id", authMiddleware, async (req, res) => {
-  const id = parseInt(req.params.id, 10);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid transaction id" });
     return;
@@ -69300,8 +69316,8 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
       feeRate: feeBreakdown.feeRate.toString(),
       yookpayMargin: yookpayMarginAmount.toString(),
       metadata: { initiatedAt: (/* @__PURE__ */ new Date()).toISOString(), feeBearer, flow, providerAmount, provider }
-    });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txDepInsert[0].insertId)).limit(1);
+    }).returning();
+    const [tx] = txDepInsert;
     req.log.info(
       { txId: tx.id, reference, userId: req.userId, amount: amount2, providerAmount, walletNetAmount, currency, operator, country, flow, feeBearer, provider },
       `Deposit transaction created \u2014 calling ${provider}`
@@ -69632,8 +69648,8 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
       feeRate: feeBreakdown.feeRate.toString(),
       yookpayMargin: yookpayMarginAmount.toString(),
       metadata: { initiatedAt: (/* @__PURE__ */ new Date()).toISOString(), feeBearer, flow, walletDebit, providerAmount: pixPayAmount, provider }
-    });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txWdInsert[0].insertId)).limit(1);
+    }).returning();
+    const [tx] = txWdInsert;
     if (provider === "PAWAPAY" || provider === "ACCOUNTPE") {
       try {
         await reserveWithdrawal(tx.id, wallet.id, walletDebit);
@@ -69926,8 +69942,8 @@ router4.post("/card-deposit", authMiddleware, transactionRateLimit, async (req, 
         failUrl,
         ipnBase
       }
-    });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txCardInsert[0].insertId)).limit(1);
+    }).returning();
+    const [tx] = txCardInsert;
     req.log.info({ txId: tx.id, reference, amount: amount2, currency, country }, "Card deposit created \u2014 calling Maviance e-nkap");
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
     let order;
@@ -70036,8 +70052,8 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
       reference,
       feeRate: globalTransferRate.toString(),
       metadata: { fromCurrency, toCurrency, initiatedAt: (/* @__PURE__ */ new Date()).toISOString() }
-    });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txTrfInsert[0].insertId)).limit(1);
+    }).returning();
+    const [tx] = txTrfInsert;
     await db.update(walletsTable).set({
       balance: (parseFloat(fromWallet.balance) - amount2).toString(),
       updatedAt: /* @__PURE__ */ new Date()
@@ -70140,8 +70156,8 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
         requestedAssetCode: requestedCoin,
         initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
       }
-    });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txUsdtDepInsert[0].insertId)).limit(1);
+    }).returning();
+    const [tx] = txUsdtDepInsert;
     try {
       const result = await createIziDirectCharge({
         requestedCoin,
@@ -70312,8 +70328,8 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
         idempotencyKey: reference,
         initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
       }
-    });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txUsdtWdInsert[0].insertId)).limit(1);
+    }).returning();
+    const [tx] = txUsdtWdInsert;
     try {
       const assetCode = requestedAssetCode;
       const result = await createIziPayout({
@@ -70460,8 +70476,8 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
       reference,
       feeRate: feeRate.toString(),
       metadata: exchangeMetadata
-    });
-    const transactionId = txEx1Insert[0].insertId;
+    }).returning();
+    const transactionId = txEx1Insert[0].id;
     await new Promise((resolve) => setTimeout(resolve, settlementDelayMs));
     const settlement = await db.transaction(async (txdb) => {
       const [pendingTx] = await txdb.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).for("update").limit(1);
@@ -70605,8 +70621,8 @@ router4.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req
         rate,
         pendingSince: (/* @__PURE__ */ new Date()).toISOString()
       }
-    });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txEx2Insert[0].insertId)).limit(1);
+    }).returning();
+    const [tx] = txEx2Insert;
     await db.execute(sql`
       INSERT INTO crypto_exchanges (user_id, from_currency, to_currency, from_amount, usdt_amount, to_amount, exchange_rate, fee_amount, status, tx_step2_id)
       VALUES (${req.userId}, 'USDT', ${toCurrency}, ${amountUsdt}, ${amountUsdt}, ${estimatedFiat}, ${rate}, ${fee}, 'PENDING_ADMIN', ${tx.id})
@@ -70676,7 +70692,7 @@ router4.post("/webhook", async (req, res) => {
   }
 });
 router4.post("/:id/notify", authMiddleware, async (req, res) => {
-  const txId = parseInt(req.params.id);
+  const txId = parseInt(String(req.params.id), 10);
   if (isNaN(txId)) {
     res.status(400).json({ error: "ValidationError", message: "ID de transaction invalide." });
     return;
@@ -71216,8 +71232,8 @@ router7.post("/", authMiddleware, async (req, res) => {
       return;
     }
     const { raw, hash: hash2, prefix } = generateKey(type);
-    const keyInsert = await db.insert(apiKeysTable).values({ userId: req.userId, keyHash: hash2, keyPrefix: prefix, name, keyType: type });
-    const [key] = await db.select().from(apiKeysTable).where(eq(apiKeysTable.id, keyInsert[0].insertId)).limit(1);
+    const keyInsert = await db.insert(apiKeysTable).values({ userId: req.userId, keyHash: hash2, keyPrefix: prefix, name, keyType: type }).returning();
+    const [key] = keyInsert;
     req.log.info({ userId: req.userId, keyId: key.id, type }, "API key created");
     res.status(201).json({
       id: key.id,
@@ -71234,7 +71250,7 @@ router7.post("/", authMiddleware, async (req, res) => {
   }
 });
 router7.get("/:id", authMiddleware, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid key ID" });
     return;
@@ -71252,7 +71268,7 @@ router7.get("/:id", authMiddleware, async (req, res) => {
   }
 });
 router7.post("/:id/regenerate", authMiddleware, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid key ID" });
     return;
@@ -71266,8 +71282,8 @@ router7.post("/:id/regenerate", authMiddleware, async (req, res) => {
     await db.update(apiKeysTable).set({ active: false }).where(eq(apiKeysTable.id, id));
     const type = key.keyType ?? "payin";
     const { raw, hash: hash2, prefix } = generateKey(type);
-    const newKeyInsert = await db.insert(apiKeysTable).values({ userId: req.userId, keyHash: hash2, keyPrefix: prefix, name: key.name, keyType: type });
-    const [newKey] = await db.select().from(apiKeysTable).where(eq(apiKeysTable.id, newKeyInsert[0].insertId)).limit(1);
+    const newKeyInsert = await db.insert(apiKeysTable).values({ userId: req.userId, keyHash: hash2, keyPrefix: prefix, name: key.name, keyType: type }).returning();
+    const [newKey] = newKeyInsert;
     req.log.info({ userId: req.userId, oldKeyId: id, newKeyId: newKey.id }, "API key regenerated");
     res.status(201).json({
       id: newKey.id,
@@ -71284,7 +71300,7 @@ router7.post("/:id/regenerate", authMiddleware, async (req, res) => {
   }
 });
 router7.delete("/:id", authMiddleware, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid key ID" });
     return;
@@ -71372,11 +71388,11 @@ router8.post("/identity", authMiddleware, async (req, res) => {
     await pgQuery(`
       INSERT INTO kyc_profiles (user_id, full_name, date_of_birth, doc_type, doc_number, kyc_status, updated_at)
       VALUES ($1, $2, $3, $4, $5, 'PENDING', NOW())
-      ON DUPLICATE KEY UPDATE
-        full_name = VALUES(full_name),
-        date_of_birth = VALUES(date_of_birth),
-        doc_type = VALUES(doc_type),
-        doc_number = VALUES(doc_number),
+      ON CONFLICT (user_id) DO UPDATE SET
+        full_name = EXCLUDED.full_name,
+        date_of_birth = EXCLUDED.date_of_birth,
+        doc_type = EXCLUDED.doc_type,
+        doc_number = EXCLUDED.doc_number,
         kyc_status = 'PENDING',
         updated_at = NOW()
     `, [req.userId, fullName, dateOfBirth, docType, docNumber]);
@@ -71471,14 +71487,14 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
     await pgQuery(`
       INSERT INTO kyc_profiles (user_id, business_description, business_website, business_category, business_type, niu_number, rccm_number, signature_data, kyb_status, updated_at)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'PENDING', NOW())
-      ON DUPLICATE KEY UPDATE
-        business_description = VALUES(business_description),
-        business_website = VALUES(business_website),
-        business_category = VALUES(business_category),
-        business_type = VALUES(business_type),
-        niu_number = VALUES(niu_number),
-        rccm_number = VALUES(rccm_number),
-        signature_data = VALUES(signature_data),
+      ON CONFLICT (user_id) DO UPDATE SET
+        business_description = EXCLUDED.business_description,
+        business_website = EXCLUDED.business_website,
+        business_category = EXCLUDED.business_category,
+        business_type = EXCLUDED.business_type,
+        niu_number = EXCLUDED.niu_number,
+        rccm_number = EXCLUDED.rccm_number,
+        signature_data = EXCLUDED.signature_data,
         kyb_status = 'PENDING',
         updated_at = NOW()
     `, [req.userId, businessDescription, businessWebsite, businessCategory, businessType, niuNumber, rccmNumber, signatureData]);
@@ -71490,7 +71506,7 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
   }
 });
 router8.delete("/:id", authMiddleware, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "ValidationError", message: "ID invalide" });
     return;
@@ -71835,7 +71851,7 @@ router10.get("/users", async (req, res) => {
   }
 });
 router10.get("/users/:id", async (req, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -71921,7 +71937,7 @@ router10.get("/users/:id", async (req, res) => {
   }
 });
 router10.put("/users/:id/global-fees", async (req, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -71965,8 +71981,8 @@ router10.put("/users/:id/global-fees", async (req, res) => {
   }
 });
 router10.delete("/users/:id/global-fees/:type", async (req, res) => {
-  const userId = parseInt(req.params.id);
-  const type = req.params.type;
+  const userId = parseInt(String(req.params.id), 10);
+  const type = String(req.params.type);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -71986,7 +72002,7 @@ router10.delete("/users/:id/global-fees/:type", async (req, res) => {
   }
 });
 router10.put("/users/:id/fees", async (req, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -72025,8 +72041,8 @@ router10.put("/users/:id/fees", async (req, res) => {
   }
 });
 router10.delete("/users/:id/fees/:feeId", async (req, res) => {
-  const userId = parseInt(req.params.id);
-  const feeId = parseInt(req.params.feeId);
+  const userId = parseInt(String(req.params.id), 10);
+  const feeId = parseInt(String(req.params.feeId), 10);
   if (isNaN(userId) || isNaN(feeId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid ID" });
     return;
@@ -72076,7 +72092,7 @@ var ALL_OPERATOR_FEES = [
   { country: "CD", operator: "AFRICELL", pixpayDeposit: 0.03, pixpayWithdrawal: 0.035 }
 ];
 router10.get("/users/:id/operator-fees", async (req, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -72111,7 +72127,7 @@ router10.get("/users/:id/operator-fees", async (req, res) => {
   }
 });
 router10.put("/users/:id/operator-fees", async (req, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -72135,11 +72151,11 @@ router10.put("/users/:id/operator-fees", async (req, res) => {
       await pgQuery(
         `INSERT INTO user_operator_fees (user_id, country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
-         ON DUPLICATE KEY UPDATE
-           pixpay_deposit = VALUES(pixpay_deposit),
-           pixpay_withdrawal = VALUES(pixpay_withdrawal),
-           margin_deposit = VALUES(margin_deposit),
-           margin_withdrawal = VALUES(margin_withdrawal),
+         ON CONFLICT (user_id, country, operator) DO UPDATE SET
+           pixpay_deposit = EXCLUDED.pixpay_deposit,
+           pixpay_withdrawal = EXCLUDED.pixpay_withdrawal,
+           margin_deposit = EXCLUDED.margin_deposit,
+           margin_withdrawal = EXCLUDED.margin_withdrawal,
            updated_at = NOW()`,
         [userId, row.country, row.operator, row.pixpayDeposit, row.pixpayWithdrawal, row.marginDeposit, row.marginWithdrawal]
       );
@@ -72152,7 +72168,7 @@ router10.put("/users/:id/operator-fees", async (req, res) => {
   }
 });
 router10.patch("/kyc/:docId", async (req, res) => {
-  const docId = parseInt(req.params.docId);
+  const docId = parseInt(String(req.params.docId), 10);
   if (isNaN(docId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid document ID" });
     return;
@@ -72201,10 +72217,10 @@ router10.get("/kyc", async (req, res) => {
     const userIds = profilesRes.rows.map((r) => r.user_id);
     let docRows = [];
     if (userIds.length > 0) {
-      const [rows] = await pool.query(`
+      const { rows } = await pool.query(`
         SELECT id, user_id, type, status, file_name, notes, created_at, updated_at
         FROM kyc_documents
-        WHERE user_id IN (?)
+        WHERE user_id = ANY($1::int[])
       `, [userIds]);
       docRows = rows;
     }
@@ -72254,7 +72270,7 @@ router10.get("/kyc", async (req, res) => {
   }
 });
 router10.get("/kyc/doc/:docId/file", async (req, res) => {
-  const docId = parseInt(req.params.docId);
+  const docId = parseInt(String(req.params.docId), 10);
   if (isNaN(docId)) {
     res.status(400).json({ error: "ValidationError", message: "ID invalide" });
     return;
@@ -72267,7 +72283,7 @@ router10.get("/kyc/doc/:docId/file", async (req, res) => {
   res.json({ fileData: result.rows[0].file_data, fileName: result.rows[0].file_name, type: result.rows[0].type });
 });
 router10.get("/kyc/signature/:userId", async (req, res) => {
-  const userId = parseInt(req.params.userId);
+  const userId = parseInt(String(req.params.userId), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "ID invalide" });
     return;
@@ -72280,7 +72296,7 @@ router10.get("/kyc/signature/:userId", async (req, res) => {
   res.json({ signatureData: result.rows[0].signature_data });
 });
 router10.patch("/kyc/profile/:userId", async (req, res) => {
-  const userId = parseInt(req.params.userId);
+  const userId = parseInt(String(req.params.userId), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "ID invalide" });
     return;
@@ -72301,7 +72317,7 @@ router10.patch("/kyc/profile/:userId", async (req, res) => {
     await pgQuery(
       `INSERT INTO kyc_profiles (user_id, kyc_status, kyb_status, admin_notes, updated_at)
        VALUES ($1, COALESCE($2, 'NOT_STARTED'), COALESCE($3, 'NOT_STARTED'), $4, NOW())
-       ON DUPLICATE KEY UPDATE
+       ON CONFLICT (user_id) DO UPDATE SET
          kyc_status   = CASE WHEN $2 IS NOT NULL THEN $2 ELSE kyc_profiles.kyc_status END,
          kyb_status   = CASE WHEN $3 IS NOT NULL THEN $3 ELSE kyc_profiles.kyb_status END,
          admin_notes  = CASE WHEN $4 IS NOT NULL THEN $4 ELSE kyc_profiles.admin_notes END,
@@ -72316,7 +72332,7 @@ router10.patch("/kyc/profile/:userId", async (req, res) => {
   }
 });
 router10.patch("/users/:id/role", async (req, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -72350,7 +72366,7 @@ router10.get("/conversion", async (req, res) => {
   }
 });
 router10.put("/conversion/:pair", async (req, res) => {
-  const pair = req.params.pair;
+  const pair = String(req.params.pair);
   const VALID_PAIRS = ["XAF:XOF", "XAF:CDF", "XOF:CDF"];
   if (!VALID_PAIRS.includes(pair)) {
     res.status(400).json({ error: "ValidationError", message: "Paire invalide. Valeurs accept\xE9es : XAF:XOF, XAF:CDF, XOF:CDF" });
@@ -72380,7 +72396,7 @@ router10.put("/conversion/:pair", async (req, res) => {
   }
 });
 router10.patch("/users/:id/ban", async (req, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -72414,7 +72430,7 @@ router10.patch("/users/:id/ban", async (req, res) => {
   }
 });
 router10.post("/transactions/:id/refund-crypto", async (req, res) => {
-  const txId = parseInt(req.params.id);
+  const txId = parseInt(String(req.params.id), 10);
   if (isNaN(txId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid ID" });
     return;
@@ -72559,7 +72575,8 @@ router10.put("/maviance/services", async (req, res) => {
     await db.execute(sql`
       INSERT INTO maviance_services (operator, country, currency, type, service_id, active, notes, updated_at)
       VALUES (${operator}, ${country ?? null}, ${currency}, ${type}, ${serviceId}, ${active}, ${notes ?? null}, NOW())
-      ON DUPLICATE KEY UPDATE service_id = ${serviceId}, active = ${active}, notes = ${notes ?? null}, updated_at = NOW()
+      ON CONFLICT (operator, country, currency, type) DO UPDATE SET
+        service_id = EXCLUDED.service_id, active = EXCLUDED.active, notes = EXCLUDED.notes, updated_at = NOW()
     `);
     req.log.info({ adminId: req.userId, operator, country, currency, type, serviceId, active }, "Maviance service upserted");
     res.json({ success: true, message: `Service Maviance ${operator} (${country ?? "global"}) ${currency} ${type} mis \xE0 jour` });
@@ -72674,7 +72691,8 @@ router10.post("/maviance/sync-services", async (req, res) => {
         await db.execute(sql`
           INSERT INTO maviance_services (operator, country, currency, type, service_id, active, notes, updated_at)
           VALUES (${info.operator}, ${info.country}, ${info.currency}, ${ourType}, ${serviceIdNum}, true, ${notes}, NOW())
-          ON DUPLICATE KEY UPDATE service_id = ${serviceIdNum}, active = true, notes = ${notes}, updated_at = NOW()
+          ON CONFLICT (operator, country, currency, type) DO UPDATE SET
+            service_id = EXCLUDED.service_id, active = true, notes = EXCLUDED.notes, updated_at = NOW()
         `);
         synced.push({ serviceId: serviceIdNum, operator: info.operator, country: info.country, currency: info.currency, type: ourType, merchant });
       }
@@ -72847,8 +72865,8 @@ router10.post("/pawapay/sync-services", async (req, res) => {
       await db.execute(sql`
         INSERT INTO pawapay_services (operator,country,currency,type,provider_code,active,notes)
         VALUES (${service.operator},${service.country},${service.currency},${service.type},${service.providerCode},true,${service.notes})
-        ON DUPLICATE KEY UPDATE
-          provider_code=${service.providerCode},active=true,notes=${service.notes},updated_at=NOW()
+        ON CONFLICT (operator, country, currency, type) DO UPDATE SET
+          provider_code=EXCLUDED.provider_code,active=true,notes=EXCLUDED.notes,updated_at=NOW()
       `);
     }
     res.json({ success: true, synced: discovered, total: discovered.length });
@@ -73005,9 +73023,9 @@ router10.put("/operator-fees", async (req, res) => {
           ${String(providerFeePercent / 100)},
           ${String(yookMarginPercent / 100)}
         )
-        ON DUPLICATE KEY UPDATE
-          provider_fee = VALUES(provider_fee),
-          yook_margin = VALUES(yook_margin),
+        ON CONFLICT (country, operator) DO UPDATE SET
+          provider_fee = EXCLUDED.provider_fee,
+          yook_margin = EXCLUDED.yook_margin,
           updated_at = NOW()
       `);
       const routeTypes = ["DEPOSIT", "WITHDRAWAL"];
@@ -73015,7 +73033,7 @@ router10.put("/operator-fees", async (req, res) => {
         await tx.execute(sql`
           INSERT INTO payment_provider_config (country, operator, type, provider)
           VALUES (${normalizedCountry}, ${normalizedOperator}, ${type}, ${provider})
-          ON DUPLICATE KEY UPDATE provider = VALUES(provider), updated_at = NOW()
+          ON CONFLICT (country, operator, type) DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
         `);
       }
     });
@@ -73050,8 +73068,8 @@ router10.put("/operator-status", async (req, res) => {
     await pgQuery(
       `INSERT INTO global_operator_status (country, operator, active)
        VALUES ($1, $2, $3)
-       ON DUPLICATE KEY UPDATE active = VALUES(active), updated_at = NOW()`,
-      [country, operator, parsed.data.enabled ? 1 : 0]
+       ON CONFLICT (country, operator) DO UPDATE SET active = EXCLUDED.active, updated_at = NOW()`,
+      [country, operator, parsed.data.enabled]
     );
     req.log.info(
       { adminId: req.userId, country, operator, enabled: parsed.data.enabled },
@@ -73116,7 +73134,7 @@ router10.put("/provider-config", async (req, res) => {
     await db.execute(sql`
       INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
       VALUES (${country}, ${operator}, ${type}, ${provider}, NOW())
-      ON DUPLICATE KEY UPDATE provider = ${provider}, updated_at = NOW()
+      ON CONFLICT (country, operator, type) DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
     `);
     req.log.info({ adminId: req.userId, country, operator, type, provider }, "Provider config updated");
     res.json({ success: true, message: `Fournisseur pour ${operator} ${country} ${type} \u2192 ${provider}` });
@@ -73204,7 +73222,8 @@ router10.put("/pixpay/services", async (req, res) => {
     await db.execute(sql`
       INSERT INTO pixpay_services (operator, country, currency, type, service_id, active, notes, updated_at)
       VALUES (${operator}, ${country ?? null}, ${currency}, ${type}, ${serviceId}, ${active}, ${notes ?? null}, NOW())
-      ON DUPLICATE KEY UPDATE service_id = ${serviceId}, active = ${active}, notes = ${notes ?? null}, updated_at = NOW()
+      ON CONFLICT (operator, country, currency, type) DO UPDATE SET
+        service_id = EXCLUDED.service_id, active = EXCLUDED.active, notes = EXCLUDED.notes, updated_at = NOW()
     `);
     req.log.info({ adminId: req.userId, operator, country, currency, type, serviceId, active }, "PixPay service upserted");
     res.json({ success: true, message: `Service PixPay ${operator} (${country ?? "global"}) ${currency} ${type} mis \xE0 jour` });
@@ -73215,7 +73234,7 @@ router10.put("/pixpay/services", async (req, res) => {
 });
 router10.get("/pixpay/config", async (_req, res) => {
   try {
-    const result = await db.execute(sql`SELECT \`key\`, value, updated_at FROM platform_config ORDER BY \`key\``);
+    const result = await db.execute(sql`SELECT "key", value, updated_at FROM platform_config ORDER BY "key"`);
     res.json({ config: result.rows });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la configuration" });
@@ -73234,9 +73253,9 @@ router10.put("/pixpay/config", async (req, res) => {
   const { key, value } = parse3.data;
   try {
     await db.execute(sql`
-      INSERT INTO platform_config (\`key\`, value, updated_at)
+      INSERT INTO platform_config ("key", value, updated_at)
       VALUES (${key}, ${value}, NOW())
-      ON DUPLICATE KEY UPDATE value = ${value}, updated_at = NOW()
+      ON CONFLICT ("key") DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
     `);
     req.log.info({ adminId: req.userId, key }, "Platform config updated");
     res.json({ success: true, message: `Configuration ${key} mise \xE0 jour` });
@@ -73248,7 +73267,7 @@ router10.put("/pixpay/config", async (req, res) => {
 router10.get("/margin", async (_req, res) => {
   try {
     const result = await db.execute(
-      sql`SELECT value FROM platform_config WHERE \`key\` = 'default_margin' LIMIT 1`
+      sql`SELECT value FROM platform_config WHERE "key" = 'default_margin' LIMIT 1`
     );
     const value = result.rows.length ? parseFloat(result.rows[0].value) : 0.025;
     res.json({ margin: isNaN(value) ? 0.025 : value });
@@ -73266,9 +73285,9 @@ router10.put("/margin", async (req, res) => {
   const { margin } = parse3.data;
   try {
     await db.execute(sql`
-      INSERT INTO platform_config (\`key\`, value, updated_at)
+      INSERT INTO platform_config ("key", value, updated_at)
       VALUES ('default_margin', ${margin.toString()}, NOW())
-      ON DUPLICATE KEY UPDATE value = ${margin.toString()}, updated_at = NOW()
+      ON CONFLICT ("key") DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
     `);
     invalidateMarginCache();
     req.log.info({ adminId: req.userId, margin }, "Default margin updated");
@@ -73353,7 +73372,7 @@ router10.get("/transactions", async (req, res) => {
   }
 });
 router10.get("/transactions/:id", async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "BadRequest", message: "ID invalide" });
     return;
@@ -73398,7 +73417,7 @@ router10.get("/transactions/:id", async (req, res) => {
   }
 });
 router10.patch("/transactions/:id/status", async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "BadRequest", message: "ID invalide" });
     return;
@@ -73521,7 +73540,7 @@ router10.get("/exchanges", async (req, res) => {
   }
 });
 router10.patch("/exchanges/:id/approve", async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   const { notes, finalAmount } = req.body;
   try {
     const result = await db.execute(sql`
@@ -73586,7 +73605,7 @@ router10.patch("/exchanges/:id/approve", async (req, res) => {
   }
 });
 router10.patch("/exchanges/:id/reject", async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   const { notes } = req.body;
   try {
     const result = await db.execute(sql`
@@ -73638,7 +73657,7 @@ router10.get("/usdt-rates", async (req, res) => {
   }
 });
 router10.put("/usdt-rates/:pair", async (req, res) => {
-  const pair = req.params.pair;
+  const pair = String(req.params.pair);
   if (!USDT_PAIRS.includes(pair)) {
     res.status(400).json({ error: "ValidationError", message: `Paire invalide. Valides: ${USDT_PAIRS.join(", ")}` });
     return;
@@ -73692,7 +73711,7 @@ var USDT_COUNTRY = "USDT";
 var USDT_OP_DEPOSIT = "IZICHANGE";
 var USDT_OP_WITHDRAW = "CRYPTO";
 router10.get("/users/:id/usdt-fees", async (req, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -73714,7 +73733,7 @@ router10.get("/users/:id/usdt-fees", async (req, res) => {
   }
 });
 router10.put("/users/:id/usdt-fees", async (req, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid user ID" });
     return;
@@ -74220,8 +74239,8 @@ async function handleEnkapNotification(req, res, reference, rawStatusIn, payToke
         ipnReceivedAt: (/* @__PURE__ */ new Date()).toISOString()
       },
       updatedAt
-    }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
-    const claimed = updRes[0]?.affectedRows > 0;
+    }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING"))).returning({ id: transactionsTable.id });
+    const claimed = updRes.length > 0;
     if (!claimed) {
       res.status(200).json({ ok: true, note: "already_processed" });
       return;
@@ -74236,11 +74255,11 @@ async function handleEnkapNotification(req, res, reference, rawStatusIn, payToke
 }
 router11.put("/enkap/:reference", async (req, res) => {
   const body = req.body;
-  await handleEnkapNotification(req, res, req.params["reference"], body.status ?? "", body.payToken);
+  await handleEnkapNotification(req, res, String(req.params["reference"] ?? ""), body.status ?? "", body.payToken);
 });
 router11.post("/enkap/:reference", async (req, res) => {
   const body = req.body;
-  await handleEnkapNotification(req, res, req.params["reference"], body.status ?? "", body.payToken);
+  await handleEnkapNotification(req, res, String(req.params["reference"] ?? ""), body.status ?? "", body.payToken);
 });
 router11.post("/enkap", async (req, res) => {
   const body = req.body;
@@ -74513,7 +74532,8 @@ router13.post("/", authMiddleware, async (req, res) => {
   try {
     const ins = await pgQuery(
       `INSERT INTO payment_links (user_id, token, title, description, photo_data, price_type, price_amount, currency, countries)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id`,
       [
         req.userId,
         token,
@@ -74544,7 +74564,7 @@ router13.get("/", authMiddleware, async (req, res) => {
          SUM(CASE WHEN t.status = 'FAILED' THEN 1 ELSE 0 END) AS rejected_count,
          COALESCE(SUM(CASE WHEN t.status IN ('COMPLETED','SUCCESS') THEN CAST(t.net_amount AS DECIMAL(30,10)) ELSE 0 END), 0) AS total_collected
        FROM payment_links pl
-       LEFT JOIN transactions t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.metadata, '$.paymentLinkId')) AS SIGNED) = pl.id
+       LEFT JOIN transactions t ON CAST(t.metadata->>'paymentLinkId' AS INTEGER) = pl.id
        WHERE pl.user_id = $1
        GROUP BY pl.id
        ORDER BY pl.created_at DESC`,
@@ -74557,7 +74577,7 @@ router13.get("/", authMiddleware, async (req, res) => {
   }
 });
 router13.get("/:id/stats", authMiddleware, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid ID" });
     return;
@@ -74570,7 +74590,7 @@ router13.get("/:id/stats", authMiddleware, async (req, res) => {
          COALESCE(SUM(CASE WHEN t.status IN ('COMPLETED','SUCCESS') THEN CAST(t.net_amount AS DECIMAL(30,10)) ELSE 0 END), 0) AS total_collected,
          pl.currency
        FROM payment_links pl
-       LEFT JOIN transactions t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.metadata, '$.paymentLinkId')) AS SIGNED) = pl.id
+       LEFT JOIN transactions t ON CAST(t.metadata->>'paymentLinkId' AS INTEGER) = pl.id
        WHERE pl.id = $1 AND pl.user_id = $2
        GROUP BY pl.id, pl.click_count, pl.currency`,
       [id, req.userId]
@@ -74593,7 +74613,7 @@ router13.get("/:id/stats", authMiddleware, async (req, res) => {
   }
 });
 router13.put("/:id", authMiddleware, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid ID" });
     return;
@@ -74646,7 +74666,7 @@ router13.put("/:id", authMiddleware, async (req, res) => {
   }
 });
 router13.delete("/:id", authMiddleware, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid ID" });
     return;
@@ -74780,7 +74800,8 @@ router13.post("/public/:token/pay", async (req, res) => {
   try {
     const txIns = await pgQuery(
       `INSERT INTO transactions (user_id, type, status, amount, fee, net_amount, currency, country, operator, phone, reference, fee_rate, yookpay_margin, metadata)
-       VALUES ($1, 'DEPOSIT', 'PENDING', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+       VALUES ($1, 'DEPOSIT', 'PENDING', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+       RETURNING id`,
       [
         merchantId,
         amount2.toString(),
@@ -74831,7 +74852,7 @@ router13.post("/public/:token/pay", async (req, res) => {
         await pgQuery(
           `UPDATE transactions
            SET provider_reference=$1,
-               metadata=JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2),
+               metadata=COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
                updated_at=NOW()
            WHERE id=$3 AND status='PENDING'`,
           [
@@ -74858,7 +74879,7 @@ router13.post("/public/:token/pay", async (req, res) => {
         await pgQuery(
           `UPDATE transactions
            SET status='FAILED',
-               metadata=JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1),
+               metadata=COALESCE(metadata, '{}'::jsonb) || $1::jsonb,
                updated_at=NOW()
            WHERE id=$2`,
           [JSON.stringify({ provider: "ACCOUNTPE", accountPeError: message }), tx.id]
@@ -74879,7 +74900,7 @@ router13.post("/public/:token/pay", async (req, res) => {
         const state = pawaResultStatus(result);
         const final = state.status.toUpperCase() === "REJECTED" ? "FAILED" : pawaFinalStatus(state.status);
         await pgQuery(
-          `UPDATE transactions SET provider_reference=$1, metadata=JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2), updated_at=NOW() WHERE id=$3 AND status='PENDING'`,
+          `UPDATE transactions SET provider_reference=$1, metadata=COALESCE(metadata, '{}'::jsonb) || $2::jsonb, updated_at=NOW() WHERE id=$3 AND status='PENDING'`,
           [state.depositId ?? pawaId, JSON.stringify({ pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode }), tx.id]
         );
         if (final) await settleProviderTransaction(tx.id, final);
@@ -74890,7 +74911,7 @@ router13.post("/public/:token/pay", async (req, res) => {
         res.status(201).json({ transaction: { id: tx.id, amount: parseFloat(tx.amount), currency: tx.currency, status: "PENDING" }, provider: "PAWAPAY", pending: true, message: "Validez le paiement Mobile Money sur votre t\xE9l\xE9phone." });
         return;
       } catch (err) {
-        await pgQuery("UPDATE transactions SET metadata=JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1), updated_at=NOW() WHERE id=$2 AND status='PENDING'", [JSON.stringify({ pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" }), tx.id]);
+        await pgQuery("UPDATE transactions SET metadata=COALESCE(metadata, '{}'::jsonb) || $1::jsonb, updated_at=NOW() WHERE id=$2 AND status='PENDING'", [JSON.stringify({ pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" }), tx.id]);
         res.status(202).json({ transaction: { id: tx.id, amount: parseFloat(tx.amount), currency: tx.currency, status: "PENDING" }, provider: "PAWAPAY", pending: true, message: "Paiement en cours de r\xE9conciliation." });
         return;
       }
@@ -74910,7 +74931,7 @@ router13.post("/public/:token/pay", async (req, res) => {
         await pgQuery(
           `UPDATE transactions
            SET status = 'FAILED',
-               metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1),
+               metadata = COALESCE(metadata, '{}'::jsonb) || $1::jsonb,
                updated_at = NOW()
            WHERE id = $2`,
           [
@@ -74930,7 +74951,7 @@ router13.post("/public/:token/pay", async (req, res) => {
       await pgQuery(
         `UPDATE transactions
          SET provider_reference = $1, status = $2,
-             metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $3), updated_at = NOW()
+             metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb, updated_at = NOW()
          WHERE id = $4`,
         [
           mavResult.payToken,
@@ -74968,8 +74989,9 @@ router13.post("/public/:token/pay", async (req, res) => {
       omOtp
     };
     const pixResult = await callPixPayAirtime(pixParams);
-    const pixTxId = pixResult?.transaction_id ?? pixResult?.id ?? null;
-    if (pixResult?.status === "FAILED" || pixResult?.error) {
+    const pixTxId = pixResult.pixTransactionId;
+    const finalStatus = pixResult.state.toUpperCase();
+    if (finalStatus === "FAILED" || finalStatus === "REJECTED") {
       await pgQuery("UPDATE transactions SET status = 'FAILED' WHERE id = $1", [tx.id]);
       res.status(400).json({ error: "PixPayError", message: pixResult?.message ?? "Transaction \xE9chou\xE9e c\xF4t\xE9 op\xE9rateur" });
       return;
@@ -74977,11 +74999,8 @@ router13.post("/public/:token/pay", async (req, res) => {
     if (pixTxId) {
       await pgQuery("UPDATE transactions SET pix_transaction_id = $1 WHERE id = $2", [String(pixTxId), tx.id]);
     }
-    const finalStatus = pixResult?.status ?? "PENDING";
     const pending = finalStatus !== "SUCCESS" && finalStatus !== "FAILED";
-    let smsLink = null;
-    if (flow === "SMS" && pixResult?.sms_link) smsLink = pixResult.sms_link;
-    if (flow === "SMS" && pixResult?.payment_url) smsLink = pixResult.payment_url;
+    const smsLink = pixResult.smsLink;
     res.status(201).json({
       transaction: { id: tx.id, amount: parseFloat(tx.amount), currency: tx.currency, status: tx.status },
       provider: "PIXPAY",
@@ -75051,7 +75070,8 @@ router13.post("/public/:token/pay-card", async (req, res) => {
   try {
     const txIns = await pgQuery(
       `INSERT INTO transactions (user_id, type, status, amount, fee, net_amount, currency, country, operator, phone, reference, fee_rate, yookpay_margin, metadata)
-       VALUES ($1, 'DEPOSIT', 'PENDING', $2, $3, $4, $5, $6, 'CARD', $7, $8, $9, $10, $11)`,
+       VALUES ($1, 'DEPOSIT', 'PENDING', $2, $3, $4, $5, $6, 'CARD', $7, $8, $9, $10, $11)
+       RETURNING id`,
       [
         merchantId,
         amount2.toString(),
@@ -75099,7 +75119,7 @@ router13.post("/public/:token/pay-card", async (req, res) => {
       await pgQuery(
         `UPDATE transactions
          SET status = 'FAILED',
-             metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1),
+             metadata = COALESCE(metadata, '{}'::jsonb) || $1::jsonb,
              updated_at = NOW()
          WHERE id = $2`,
         [JSON.stringify({ providerError: err instanceof Error ? err.message : String(err) }), tx.id]
@@ -75113,7 +75133,7 @@ router13.post("/public/:token/pay-card", async (req, res) => {
     await pgQuery(
       `UPDATE transactions
        SET provider_reference = $1,
-           metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2),
+           metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
            updated_at = NOW()
        WHERE id = $3`,
       [
@@ -75159,7 +75179,7 @@ router13.post("/public/fee-preview", async (req, res) => {
   }
 });
 router13.get("/public/tx/:txId", async (req, res) => {
-  const txId = parseInt(req.params.txId);
+  const txId = parseInt(String(req.params.txId), 10);
   if (isNaN(txId)) {
     res.status(400).json({ error: "Invalid ID" });
     return;
@@ -75169,7 +75189,7 @@ router13.get("/public/tx/:txId", async (req, res) => {
       `SELECT id, user_id, status, amount, net_amount, currency, reference,
               provider_reference, metadata
        FROM transactions WHERE id = $1
-       AND JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.paymentLinkId')) IS NOT NULL`,
+       AND metadata ? 'paymentLinkId'`,
       [txId]
     );
     if (!r.rows.length) {
@@ -75217,7 +75237,7 @@ router13.get("/public/tx/:txId", async (req, res) => {
             const update = await pgQuery(
               `UPDATE transactions
                SET status = $1,
-                   metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2),
+                   metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
                    updated_at = NOW()
                WHERE id = $3 AND status = 'PENDING'`,
               [
@@ -75260,7 +75280,7 @@ router13.get("/public/tx/:txId", async (req, res) => {
               `UPDATE transactions
                SET status = $1,
                    provider_reference = COALESCE($2, provider_reference),
-                   metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $3),
+                   metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb,
                    updated_at = NOW()
                WHERE id = $4 AND status = 'PENDING'`,
               [
@@ -75352,7 +75372,8 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
   try {
     const txRes = await pgQuery(
       `INSERT INTO transactions (user_id, type, status, amount, fee, net_amount, currency, country, operator, phone, reference, fee_rate, yookpay_margin, metadata)
-       VALUES ($1,'DEPOSIT','PENDING',$2,'0',$3,'USDT','ZZ','CRYPTO','',$4,'0','0',$5)`,
+       VALUES ($1,'DEPOSIT','PENDING',$2,'0',$3,'USDT','ZZ','CRYPTO','',$4,'0','0',$5)
+       RETURNING id`,
       [
         merchantId,
         amountUsdt.toFixed(2),
@@ -75388,7 +75409,7 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
       });
       if (!result.id || !result.depositAddress) {
         await pgQuery(
-          `UPDATE transactions SET metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1) WHERE id = $2`,
+          `UPDATE transactions SET metadata = COALESCE(metadata, '{}'::jsonb) || $1::jsonb WHERE id = $2`,
           [JSON.stringify({ creationOutcomeUnknown: true, providerResponseMissingAddress: true }), txId]
         );
         res.status(502).json({
@@ -75400,7 +75421,7 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
       }
       await pgQuery(
         `UPDATE transactions
-         SET provider_reference = $1, metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $2)
+         SET provider_reference = $1, metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb
          WHERE id = $3`,
         [
           result.id,
@@ -75435,7 +75456,7 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
       if (definiteRejection) {
         await pgQuery(
           `UPDATE transactions SET status = 'FAILED',
-             metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1)
+             metadata = COALESCE(metadata, '{}'::jsonb) || $1::jsonb
            WHERE id = $2 AND status = 'PENDING'`,
           [JSON.stringify({ creationRejected: true, providerError: providerError.message }), txId]
         );
@@ -75443,7 +75464,7 @@ router13.post("/public/:token/pay-crypto", async (req, res) => {
         return;
       }
       await pgQuery(
-        `UPDATE transactions SET metadata = JSON_MERGE_PATCH(COALESCE(metadata, '{}'), $1) WHERE id = $2`,
+        `UPDATE transactions SET metadata = COALESCE(metadata, '{}'::jsonb) || $1::jsonb WHERE id = $2`,
         [JSON.stringify({ creationOutcomeUnknown: true, lastProviderError: providerError instanceof Error ? providerError.message : "unknown" }), txId]
       );
       res.status(503).json({
@@ -75498,7 +75519,7 @@ var router14 = (0, import_express14.Router)();
 router14.get("/", authMiddleware, async (req, res) => {
   try {
     await pgQuery(
-      `DELETE FROM notifications WHERE user_id = $1 AND created_at < NOW() - INTERVAL 24 HOUR`,
+      `DELETE FROM notifications WHERE user_id = $1 AND created_at < NOW() - INTERVAL '24 hours'`,
       [req.userId]
     );
     const result = await pgQuery(
@@ -75527,7 +75548,7 @@ router14.get("/", authMiddleware, async (req, res) => {
   }
 });
 router14.patch("/:id/read", authMiddleware, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid id" });
     return;
@@ -75544,7 +75565,7 @@ router14.patch("/:id/read", authMiddleware, async (req, res) => {
   }
 });
 router14.delete("/:id", authMiddleware, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid id" });
     return;
@@ -75750,8 +75771,8 @@ router16.post("/v1/payin", async (req, res) => {
       status: "PENDING",
       yookpayMargin: String(Math.round(amount2 * (feeConfig?.margin ?? 0))),
       metadata: transactionMetadata
-    });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txInsert1[0].insertId)).limit(1);
+    }).returning();
+    const [tx] = txInsert1;
     logger.info({ merchantUserId: merchant.userId, ref: reference, amount: amount2, flow, provider }, "Merchant payin initiated");
     const resp = {
       success: true,
@@ -76034,8 +76055,8 @@ router16.post("/v1/payout", async (req, res) => {
       reference,
       yookpayMargin: String(Math.round(amount2 * (feeConfig?.margin ?? 0))),
       metadata: transactionMetadata
-    });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txInsert2[0].insertId)).limit(1);
+    }).returning();
+    const [tx] = txInsert2;
     if (provider === "PAWAPAY" || provider === "ACCOUNTPE") {
       try {
         await reserveWithdrawal(tx.id, wallet.id, walletDebit);

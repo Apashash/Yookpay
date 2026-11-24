@@ -14,7 +14,7 @@ export const authRateLimit = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "TooManyRequests", message: "Too many authentication attempts. Please wait 15 minutes." },
-  keyGenerator: (req) => ipKeyGenerator(req),
+  keyGenerator: (req) => ipKeyGenerator(req.ip ?? ""),
 });
 
 export const transactionRateLimit = rateLimit({
@@ -25,7 +25,7 @@ export const transactionRateLimit = rateLimit({
   message: { error: "TooManyRequests", message: "Transaction rate limit exceeded. Max 5 transactions per minute." },
   keyGenerator: (req) => {
     const authReq = req as { userId?: number };
-    return authReq.userId ? `user-${authReq.userId}` : ipKeyGenerator(req);
+    return authReq.userId ? `user-${authReq.userId}` : ipKeyGenerator(req.ip ?? "");
   },
   validate: { xForwardedForHeader: false },
 });

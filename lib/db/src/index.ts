@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
+import type { QueryResultRow } from "pg";
 import * as schema from "./schema";
 
 let poolInstance: pg.Pool | null = null;
@@ -40,7 +41,7 @@ export const db = new Proxy({} as ReturnType<typeof drizzle>, {
   },
 });
 
-export async function pgQuery<T = any>(
+export async function pgQuery<T extends QueryResultRow = QueryResultRow>(
   text: string,
   params: unknown[] = [],
 ): Promise<{ rows: T[]; insertId: number; affectedRows: number }> {

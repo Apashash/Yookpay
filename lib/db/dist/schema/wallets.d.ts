@@ -1,30 +1,30 @@
 import { z } from "zod/v4";
-export declare const walletsTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
+export declare const walletsTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
     name: "wallets";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/mysql-core").MySqlColumn<{
+        id: import("drizzle-orm/pg-core").PgColumn<{
             name: "id";
             tableName: "wallets";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgSerial";
             data: number;
-            driverParam: string | number;
+            driverParam: number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: true;
+            isAutoincrement: false;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        userId: import("drizzle-orm/mysql-core").MySqlColumn<{
+        userId: import("drizzle-orm/pg-core").PgColumn<{
             name: "user_id";
             tableName: "wallets";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgInteger";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -37,13 +37,13 @@ export declare const walletsTable: import("drizzle-orm/mysql-core").MySqlTableWi
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        currency: import("drizzle-orm/mysql-core").MySqlColumn<{
+        currency: import("drizzle-orm/pg-core").PgColumn<{
             name: "currency";
             tableName: "wallets";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -53,12 +53,14 @@ export declare const walletsTable: import("drizzle-orm/mysql-core").MySqlTableWi
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        balance: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 10;
+        }>;
+        balance: import("drizzle-orm/pg-core").PgColumn<{
             name: "balance";
             tableName: "wallets";
             dataType: "string";
-            columnType: "MySqlDecimal";
+            columnType: "PgNumeric";
             data: string;
             driverParam: string;
             notNull: true;
@@ -71,11 +73,11 @@ export declare const walletsTable: import("drizzle-orm/mysql-core").MySqlTableWi
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        lockedBalance: import("drizzle-orm/mysql-core").MySqlColumn<{
+        lockedBalance: import("drizzle-orm/pg-core").PgColumn<{
             name: "locked_balance";
             tableName: "wallets";
             dataType: "string";
-            columnType: "MySqlDecimal";
+            columnType: "PgNumeric";
             data: string;
             driverParam: string;
             notNull: true;
@@ -88,13 +90,13 @@ export declare const walletsTable: import("drizzle-orm/mysql-core").MySqlTableWi
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        country: import("drizzle-orm/mysql-core").MySqlColumn<{
+        country: import("drizzle-orm/pg-core").PgColumn<{
             name: "country";
             tableName: "wallets";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -104,14 +106,16 @@ export declare const walletsTable: import("drizzle-orm/mysql-core").MySqlTableWi
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 10;
+        }>;
+        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "updated_at";
             tableName: "wallets";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -123,7 +127,7 @@ export declare const walletsTable: import("drizzle-orm/mysql-core").MySqlTableWi
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "mysql";
+    dialect: "pg";
 }>;
 export declare const insertWalletSchema: z.ZodObject<{
     country: z.ZodString;

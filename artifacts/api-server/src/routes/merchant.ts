@@ -252,8 +252,8 @@ router.post("/v1/payin", async (req, res) => {
       status: "PENDING",
       yookpayMargin: String(Math.round(amount * (feeConfig?.margin ?? 0))),
       metadata: transactionMetadata,
-    });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txInsert1[0].insertId)).limit(1);
+    }).returning();
+    const [tx] = txInsert1;
 
     logger.info({ merchantUserId: merchant.userId, ref: reference, amount, flow, provider }, "Merchant payin initiated");
 
@@ -572,8 +572,8 @@ router.post("/v1/payout", async (req, res) => {
       reference,
       yookpayMargin: String(Math.round(amount * (feeConfig?.margin ?? 0))),
       metadata: transactionMetadata,
-    });
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txInsert2[0].insertId)).limit(1);
+    }).returning();
+    const [tx] = txInsert2;
 
     if (provider === "PAWAPAY" || provider === "ACCOUNTPE") {
       try {

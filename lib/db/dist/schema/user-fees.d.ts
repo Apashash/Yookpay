@@ -1,29 +1,29 @@
-export declare const userFeesTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
+export declare const userFeesTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
     name: "user_fees";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/mysql-core").MySqlColumn<{
+        id: import("drizzle-orm/pg-core").PgColumn<{
             name: "id";
             tableName: "user_fees";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgSerial";
             data: number;
-            driverParam: string | number;
+            driverParam: number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: true;
+            isAutoincrement: false;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        userId: import("drizzle-orm/mysql-core").MySqlColumn<{
+        userId: import("drizzle-orm/pg-core").PgColumn<{
             name: "user_id";
             tableName: "user_fees";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgInteger";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -36,13 +36,13 @@ export declare const userFeesTable: import("drizzle-orm/mysql-core").MySqlTableW
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        country: import("drizzle-orm/mysql-core").MySqlColumn<{
+        country: import("drizzle-orm/pg-core").PgColumn<{
             name: "country";
             tableName: "user_fees";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -52,14 +52,16 @@ export declare const userFeesTable: import("drizzle-orm/mysql-core").MySqlTableW
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        operator: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 10;
+        }>;
+        operator: import("drizzle-orm/pg-core").PgColumn<{
             name: "operator";
             tableName: "user_fees";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -69,14 +71,16 @@ export declare const userFeesTable: import("drizzle-orm/mysql-core").MySqlTableW
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        transactionType: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 20;
+        }>;
+        transactionType: import("drizzle-orm/pg-core").PgColumn<{
             name: "transaction_type";
             tableName: "user_fees";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -86,12 +90,14 @@ export declare const userFeesTable: import("drizzle-orm/mysql-core").MySqlTableW
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        rate: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 20;
+        }>;
+        rate: import("drizzle-orm/pg-core").PgColumn<{
             name: "rate";
             tableName: "user_fees";
             dataType: "string";
-            columnType: "MySqlDecimal";
+            columnType: "PgNumeric";
             data: string;
             driverParam: string;
             notNull: true;
@@ -104,11 +110,11 @@ export declare const userFeesTable: import("drizzle-orm/mysql-core").MySqlTableW
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        minFee: import("drizzle-orm/mysql-core").MySqlColumn<{
+        minFee: import("drizzle-orm/pg-core").PgColumn<{
             name: "min_fee";
             tableName: "user_fees";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgInteger";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -121,11 +127,11 @@ export declare const userFeesTable: import("drizzle-orm/mysql-core").MySqlTableW
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        maxFee: import("drizzle-orm/mysql-core").MySqlColumn<{
+        maxFee: import("drizzle-orm/pg-core").PgColumn<{
             name: "max_fee";
             tableName: "user_fees";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgInteger";
             data: number;
             driverParam: string | number;
             notNull: false;
@@ -138,13 +144,13 @@ export declare const userFeesTable: import("drizzle-orm/mysql-core").MySqlTableW
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        createdAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "created_at";
             tableName: "user_fees";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -155,13 +161,13 @@ export declare const userFeesTable: import("drizzle-orm/mysql-core").MySqlTableW
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "updated_at";
             tableName: "user_fees";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -173,7 +179,7 @@ export declare const userFeesTable: import("drizzle-orm/mysql-core").MySqlTableW
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "mysql";
+    dialect: "pg";
 }>;
 export type UserFee = typeof userFeesTable.$inferSelect;
 //# sourceMappingURL=user-fees.d.ts.map

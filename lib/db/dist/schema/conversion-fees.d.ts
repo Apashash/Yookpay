@@ -1,32 +1,32 @@
 import { z } from "zod/v4";
-export declare const conversionFeesTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
+export declare const conversionFeesTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
     name: "conversion_fees";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/mysql-core").MySqlColumn<{
+        id: import("drizzle-orm/pg-core").PgColumn<{
             name: "id";
             tableName: "conversion_fees";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgSerial";
             data: number;
-            driverParam: string | number;
+            driverParam: number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: true;
+            isAutoincrement: false;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        pair: import("drizzle-orm/mysql-core").MySqlColumn<{
+        pair: import("drizzle-orm/pg-core").PgColumn<{
             name: "pair";
             tableName: "conversion_fees";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -36,12 +36,14 @@ export declare const conversionFeesTable: import("drizzle-orm/mysql-core").MySql
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        rate: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 10;
+        }>;
+        rate: import("drizzle-orm/pg-core").PgColumn<{
             name: "rate";
             tableName: "conversion_fees";
             dataType: "string";
-            columnType: "MySqlDecimal";
+            columnType: "PgNumeric";
             data: string;
             driverParam: string;
             notNull: true;
@@ -54,11 +56,11 @@ export declare const conversionFeesTable: import("drizzle-orm/mysql-core").MySql
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        minAmount: import("drizzle-orm/mysql-core").MySqlColumn<{
+        minAmount: import("drizzle-orm/pg-core").PgColumn<{
             name: "min_amount";
             tableName: "conversion_fees";
             dataType: "string";
-            columnType: "MySqlDecimal";
+            columnType: "PgNumeric";
             data: string;
             driverParam: string;
             notNull: true;
@@ -71,13 +73,13 @@ export declare const conversionFeesTable: import("drizzle-orm/mysql-core").MySql
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        createdAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "created_at";
             tableName: "conversion_fees";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -88,13 +90,13 @@ export declare const conversionFeesTable: import("drizzle-orm/mysql-core").MySql
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "updated_at";
             tableName: "conversion_fees";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -106,7 +108,7 @@ export declare const conversionFeesTable: import("drizzle-orm/mysql-core").MySql
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "mysql";
+    dialect: "pg";
 }>;
 export declare const insertConversionFeeSchema: z.ZodObject<{
     rate: z.ZodOptional<z.ZodString>;

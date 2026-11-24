@@ -1,32 +1,32 @@
 import { z } from "zod/v4";
-export declare const pixpayServicesTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
+export declare const pixpayServicesTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
     name: "pixpay_services";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/mysql-core").MySqlColumn<{
+        id: import("drizzle-orm/pg-core").PgColumn<{
             name: "id";
             tableName: "pixpay_services";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgSerial";
             data: number;
-            driverParam: string | number;
+            driverParam: number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: true;
+            isAutoincrement: false;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        operator: import("drizzle-orm/mysql-core").MySqlColumn<{
+        operator: import("drizzle-orm/pg-core").PgColumn<{
             name: "operator";
             tableName: "pixpay_services";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -36,14 +36,16 @@ export declare const pixpayServicesTable: import("drizzle-orm/mysql-core").MySql
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        country: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 30;
+        }>;
+        country: import("drizzle-orm/pg-core").PgColumn<{
             name: "country";
             tableName: "pixpay_services";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: false;
             hasDefault: false;
             isPrimaryKey: false;
@@ -53,14 +55,16 @@ export declare const pixpayServicesTable: import("drizzle-orm/mysql-core").MySql
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        currency: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 5;
+        }>;
+        currency: import("drizzle-orm/pg-core").PgColumn<{
             name: "currency";
             tableName: "pixpay_services";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -70,14 +74,16 @@ export declare const pixpayServicesTable: import("drizzle-orm/mysql-core").MySql
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        type: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 10;
+        }>;
+        type: import("drizzle-orm/pg-core").PgColumn<{
             name: "type";
             tableName: "pixpay_services";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -87,12 +93,14 @@ export declare const pixpayServicesTable: import("drizzle-orm/mysql-core").MySql
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        serviceId: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 20;
+        }>;
+        serviceId: import("drizzle-orm/pg-core").PgColumn<{
             name: "service_id";
             tableName: "pixpay_services";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgInteger";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -105,13 +113,13 @@ export declare const pixpayServicesTable: import("drizzle-orm/mysql-core").MySql
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        active: import("drizzle-orm/mysql-core").MySqlColumn<{
+        active: import("drizzle-orm/pg-core").PgColumn<{
             name: "active";
             tableName: "pixpay_services";
             dataType: "boolean";
-            columnType: "MySqlBoolean";
+            columnType: "PgBoolean";
             data: boolean;
-            driverParam: number | boolean;
+            driverParam: boolean;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -122,11 +130,11 @@ export declare const pixpayServicesTable: import("drizzle-orm/mysql-core").MySql
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        notes: import("drizzle-orm/mysql-core").MySqlColumn<{
+        notes: import("drizzle-orm/pg-core").PgColumn<{
             name: "notes";
             tableName: "pixpay_services";
             dataType: "string";
-            columnType: "MySqlText";
+            columnType: "PgText";
             data: string;
             driverParam: string;
             notNull: false;
@@ -139,13 +147,13 @@ export declare const pixpayServicesTable: import("drizzle-orm/mysql-core").MySql
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        createdAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "created_at";
             tableName: "pixpay_services";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -156,13 +164,13 @@ export declare const pixpayServicesTable: import("drizzle-orm/mysql-core").MySql
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "updated_at";
             tableName: "pixpay_services";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -174,12 +182,12 @@ export declare const pixpayServicesTable: import("drizzle-orm/mysql-core").MySql
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "mysql";
+    dialect: "pg";
 }>;
 export declare const insertPixpayServiceSchema: z.ZodObject<{
+    type: z.ZodString;
     country: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     currency: z.ZodString;
-    type: z.ZodString;
     operator: z.ZodString;
     active: z.ZodOptional<z.ZodBoolean>;
     notes: z.ZodOptional<z.ZodNullable<z.ZodString>>;

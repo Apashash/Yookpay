@@ -83,11 +83,11 @@ router.post("/identity", authMiddleware, async (req: AuthRequest, res) => {
     await pgQuery(`
       INSERT INTO kyc_profiles (user_id, full_name, date_of_birth, doc_type, doc_number, kyc_status, updated_at)
       VALUES ($1, $2, $3, $4, $5, 'PENDING', NOW())
-      ON DUPLICATE KEY UPDATE
-        full_name = VALUES(full_name),
-        date_of_birth = VALUES(date_of_birth),
-        doc_type = VALUES(doc_type),
-        doc_number = VALUES(doc_number),
+      ON CONFLICT (user_id) DO UPDATE SET
+        full_name = EXCLUDED.full_name,
+        date_of_birth = EXCLUDED.date_of_birth,
+        doc_type = EXCLUDED.doc_type,
+        doc_number = EXCLUDED.doc_number,
         kyc_status = 'PENDING',
         updated_at = NOW()
     `, [req.userId, fullName, dateOfBirth, docType, docNumber]);
@@ -205,14 +205,14 @@ router.post("/kyb", authMiddleware, async (req: AuthRequest, res) => {
     await pgQuery(`
       INSERT INTO kyc_profiles (user_id, business_description, business_website, business_category, business_type, niu_number, rccm_number, signature_data, kyb_status, updated_at)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'PENDING', NOW())
-      ON DUPLICATE KEY UPDATE
-        business_description = VALUES(business_description),
-        business_website = VALUES(business_website),
-        business_category = VALUES(business_category),
-        business_type = VALUES(business_type),
-        niu_number = VALUES(niu_number),
-        rccm_number = VALUES(rccm_number),
-        signature_data = VALUES(signature_data),
+      ON CONFLICT (user_id) DO UPDATE SET
+        business_description = EXCLUDED.business_description,
+        business_website = EXCLUDED.business_website,
+        business_category = EXCLUDED.business_category,
+        business_type = EXCLUDED.business_type,
+        niu_number = EXCLUDED.niu_number,
+        rccm_number = EXCLUDED.rccm_number,
+        signature_data = EXCLUDED.signature_data,
         kyb_status = 'PENDING',
         updated_at = NOW()
     `, [req.userId, businessDescription, businessWebsite, businessCategory, businessType, niuNumber, rccmNumber, signatureData]);
@@ -227,7 +227,7 @@ router.post("/kyb", authMiddleware, async (req: AuthRequest, res) => {
 
 // DELETE /kyc/:id — delete a document
 router.delete("/:id", authMiddleware, async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "ValidationError", message: "ID invalide" });
     return;

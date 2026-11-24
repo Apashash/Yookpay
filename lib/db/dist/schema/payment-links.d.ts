@@ -1,30 +1,30 @@
 import { z } from "zod/v4";
-export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
+export declare const paymentLinksTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
     name: "payment_links";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/mysql-core").MySqlColumn<{
+        id: import("drizzle-orm/pg-core").PgColumn<{
             name: "id";
             tableName: "payment_links";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgSerial";
             data: number;
-            driverParam: string | number;
+            driverParam: number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: true;
+            isAutoincrement: false;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        userId: import("drizzle-orm/mysql-core").MySqlColumn<{
+        userId: import("drizzle-orm/pg-core").PgColumn<{
             name: "user_id";
             tableName: "payment_links";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgInteger";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -37,13 +37,13 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        token: import("drizzle-orm/mysql-core").MySqlColumn<{
+        token: import("drizzle-orm/pg-core").PgColumn<{
             name: "token";
             tableName: "payment_links";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -53,14 +53,16 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        title: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 32;
+        }>;
+        title: import("drizzle-orm/pg-core").PgColumn<{
             name: "title";
             tableName: "payment_links";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -70,12 +72,14 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        description: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 200;
+        }>;
+        description: import("drizzle-orm/pg-core").PgColumn<{
             name: "description";
             tableName: "payment_links";
             dataType: "string";
-            columnType: "MySqlText";
+            columnType: "PgText";
             data: string;
             driverParam: string;
             notNull: false;
@@ -88,11 +92,11 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        photoData: import("drizzle-orm/mysql-core").MySqlColumn<{
+        photoData: import("drizzle-orm/pg-core").PgColumn<{
             name: "photo_data";
             tableName: "payment_links";
             dataType: "string";
-            columnType: "MySqlText";
+            columnType: "PgText";
             data: string;
             driverParam: string;
             notNull: false;
@@ -105,13 +109,13 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        priceType: import("drizzle-orm/mysql-core").MySqlColumn<{
+        priceType: import("drizzle-orm/pg-core").PgColumn<{
             name: "price_type";
             tableName: "payment_links";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -121,12 +125,14 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        priceAmount: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 10;
+        }>;
+        priceAmount: import("drizzle-orm/pg-core").PgColumn<{
             name: "price_amount";
             tableName: "payment_links";
             dataType: "string";
-            columnType: "MySqlDecimal";
+            columnType: "PgNumeric";
             data: string;
             driverParam: string;
             notNull: false;
@@ -139,13 +145,13 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        currency: import("drizzle-orm/mysql-core").MySqlColumn<{
+        currency: import("drizzle-orm/pg-core").PgColumn<{
             name: "currency";
             tableName: "payment_links";
             dataType: "string";
-            columnType: "MySqlVarChar";
+            columnType: "PgVarchar";
             data: string;
-            driverParam: string | number;
+            driverParam: string;
             notNull: false;
             hasDefault: false;
             isPrimaryKey: false;
@@ -155,12 +161,14 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {}>;
-        countries: import("drizzle-orm/mysql-core").MySqlColumn<{
+        }, {}, {
+            length: 10;
+        }>;
+        countries: import("drizzle-orm/pg-core").PgColumn<{
             name: "countries";
             tableName: "payment_links";
             dataType: "string";
-            columnType: "MySqlText";
+            columnType: "PgText";
             data: string;
             driverParam: string;
             notNull: true;
@@ -173,13 +181,13 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        isActive: import("drizzle-orm/mysql-core").MySqlColumn<{
+        isActive: import("drizzle-orm/pg-core").PgColumn<{
             name: "is_active";
             tableName: "payment_links";
             dataType: "boolean";
-            columnType: "MySqlBoolean";
+            columnType: "PgBoolean";
             data: boolean;
-            driverParam: number | boolean;
+            driverParam: boolean;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -190,11 +198,11 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        clickCount: import("drizzle-orm/mysql-core").MySqlColumn<{
+        clickCount: import("drizzle-orm/pg-core").PgColumn<{
             name: "click_count";
             tableName: "payment_links";
             dataType: "number";
-            columnType: "MySqlInt";
+            columnType: "PgInteger";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -207,13 +215,13 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        createdAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "created_at";
             tableName: "payment_links";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -224,13 +232,13 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "updated_at";
             tableName: "payment_links";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "PgTimestamp";
             data: Date;
-            driverParam: string | number;
+            driverParam: string;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -242,14 +250,14 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "mysql";
+    dialect: "pg";
 }>;
 export declare const insertPaymentLinkSchema: z.ZodObject<{
+    description: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     userId: z.ZodInt;
     currency: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     token: z.ZodString;
     title: z.ZodString;
-    description: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     photoData: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     priceType: z.ZodOptional<z.ZodString>;
     priceAmount: z.ZodOptional<z.ZodNullable<z.ZodString>>;
