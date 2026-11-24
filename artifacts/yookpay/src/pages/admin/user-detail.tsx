@@ -430,6 +430,19 @@ function OperatorFeesSection({ userId }: { userId: number }) {
               </AccordionContent>
             </AccordionItem>
           ))}
+          <AccordionItem value="USDT" className="border-0">
+            <AccordionTrigger className="px-4 py-3 text-left hover:no-underline hover:bg-muted/20 [&[data-state=open]]:bg-muted/30">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">Frais USDT personnalisés</p>
+                <p className="mt-0.5 text-xs font-normal text-muted-foreground">
+                  Dépôt et retrait crypto pour cet utilisateur
+                </p>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="p-0">
+              <UsdtFeesSection userId={userId} />
+            </AccordionContent>
+          </AccordionItem>
         </Accordion>
       </CardContent>
     </Card>
@@ -482,22 +495,16 @@ function UsdtFeesSection({ userId }: { userId: number }) {
   const wdPlaceholder  = `Défaut : ${((data?.withdrawDefault ?? 0.01) * 100).toFixed(2)}%`;
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-base">Frais USDT personnalisés</CardTitle>
-            <p className="text-xs text-muted-foreground mt-1">
-              Définissez des frais spécifiques pour les opérations USDT de cet utilisateur. Laissez vide pour utiliser le défaut.
-            </p>
-          </div>
-          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => refetch()}>
+      <div className="space-y-4 border-t px-4 py-4">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-xs text-muted-foreground">
+            Définissez des frais spécifiques pour cet utilisateur. Laissez vide pour utiliser le défaut.
+          </p>
+          <Button size="sm" variant="outline" className="h-8 shrink-0 gap-1.5 text-xs" onClick={() => refetch()}>
             <RefreshCw className="h-3 w-3" />
             Actualiser
           </Button>
         </div>
-      </CardHeader>
-      <CardContent>
         {isLoading ? (
           <div className="space-y-3"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
         ) : (
@@ -578,8 +585,7 @@ function UsdtFeesSection({ userId }: { userId: number }) {
             </div>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
   );
 }
 
@@ -823,9 +829,6 @@ export default function AdminUserDetail() {
 
       {/* Operator Fees Editor */}
       <OperatorFeesSection userId={userId} />
-
-      {/* USDT Custom Fees */}
-      <UsdtFeesSection userId={userId} />
 
       {/* KYC Documents */}
       <Card>
