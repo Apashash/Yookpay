@@ -72960,11 +72960,11 @@ router10.get("/operator-fees", async (req, res) => {
       pgQuery("SELECT country, operator, provider_fee, yook_margin FROM global_operator_fees"),
       pgQuery("SELECT country, operator, type, provider FROM payment_provider_config"),
       pgQuery(`
-        SELECT 'PIXPAY' AS provider, country, operator, type FROM pixpay_services WHERE active = 1
+        SELECT 'PIXPAY' AS provider, country, operator, type FROM pixpay_services WHERE active = TRUE
         UNION ALL
-        SELECT 'MAVIANCE' AS provider, country, operator, type FROM maviance_services WHERE active = 1
+        SELECT 'MAVIANCE' AS provider, country, operator, type FROM maviance_services WHERE active = TRUE
         UNION ALL
-        SELECT 'PAWAPAY' AS provider, country, operator, type FROM pawapay_services WHERE active = 1
+        SELECT 'PAWAPAY' AS provider, country, operator, type FROM pawapay_services WHERE active = TRUE
       `),
       pgQuery(
         "SELECT country, operator, active FROM global_operator_status"
@@ -75693,7 +75693,7 @@ async function getProviderService(provider, country, operator, currency, type) {
   }
   if (provider === "PAWAPAY") {
     const result2 = await pgQuery(
-      "SELECT provider_code FROM pawapay_services WHERE country = $1 AND operator = $2 AND currency = $3 AND type = $4 AND active = 1 LIMIT 1",
+      "SELECT provider_code FROM pawapay_services WHERE country = $1 AND operator = $2 AND currency = $3 AND type = $4 AND active = TRUE LIMIT 1",
       [country.toUpperCase(), operator.toUpperCase(), currency.toUpperCase(), type]
     ).catch(() => ({ rows: [] }));
     return result2.rows[0]?.provider_code ?? null;
@@ -75701,7 +75701,7 @@ async function getProviderService(provider, country, operator, currency, type) {
   const table = provider === "MAVIANCE" ? "maviance_services" : "pixpay_services";
   const result = await pgQuery(
     `SELECT service_id FROM ${table}
-     WHERE (country = $1 OR country IS NULL) AND operator = $2 AND currency = $3 AND type = $4 AND active = 1
+     WHERE (country = $1 OR country IS NULL) AND operator = $2 AND currency = $3 AND type = $4 AND active = TRUE
      ORDER BY (country IS NOT NULL) DESC
      LIMIT 1`,
     [country.toUpperCase(), operator.toUpperCase(), currency.toUpperCase(), type]

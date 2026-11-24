@@ -78,7 +78,7 @@ async function getProviderService(
   }
   if (provider === "PAWAPAY") {
     const result = await pgQuery<{ provider_code: string }>(
-      "SELECT provider_code FROM pawapay_services WHERE country = $1 AND operator = $2 AND currency = $3 AND type = $4 AND active = 1 LIMIT 1",
+      "SELECT provider_code FROM pawapay_services WHERE country = $1 AND operator = $2 AND currency = $3 AND type = $4 AND active = TRUE LIMIT 1",
       [country.toUpperCase(), operator.toUpperCase(), currency.toUpperCase(), type],
     ).catch(() => ({ rows: [] as { provider_code: string }[] }));
     return result.rows[0]?.provider_code ?? null;
@@ -87,7 +87,7 @@ async function getProviderService(
   const table = provider === "MAVIANCE" ? "maviance_services" : "pixpay_services";
   const result = await pgQuery<{ service_id: number }>(
     `SELECT service_id FROM ${table}
-     WHERE (country = $1 OR country IS NULL) AND operator = $2 AND currency = $3 AND type = $4 AND active = 1
+     WHERE (country = $1 OR country IS NULL) AND operator = $2 AND currency = $3 AND type = $4 AND active = TRUE
      ORDER BY (country IS NOT NULL) DESC
      LIMIT 1`,
     [country.toUpperCase(), operator.toUpperCase(), currency.toUpperCase(), type],

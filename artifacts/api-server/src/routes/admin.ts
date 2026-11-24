@@ -1508,11 +1508,11 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
         operator: string;
         type: string;
       }>(`
-        SELECT 'PIXPAY' AS provider, country, operator, type FROM pixpay_services WHERE active = 1
+        SELECT 'PIXPAY' AS provider, country, operator, type FROM pixpay_services WHERE active = TRUE
         UNION ALL
-        SELECT 'MAVIANCE' AS provider, country, operator, type FROM maviance_services WHERE active = 1
+        SELECT 'MAVIANCE' AS provider, country, operator, type FROM maviance_services WHERE active = TRUE
         UNION ALL
-        SELECT 'PAWAPAY' AS provider, country, operator, type FROM pawapay_services WHERE active = 1
+        SELECT 'PAWAPAY' AS provider, country, operator, type FROM pawapay_services WHERE active = TRUE
       `),
       pgQuery<{ country: string; operator: string; active: number | string }>(
         "SELECT country, operator, active FROM global_operator_status",
