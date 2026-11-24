@@ -15792,9 +15792,9 @@ var require_object_inspect = __commonJS({
       }
       var sepRegex = /[0-9](?=(?:[0-9]{3})+(?![0-9]))/g;
       if (typeof num === "number") {
-        var int3 = num < 0 ? -$floor(-num) : $floor(num);
-        if (int3 !== num) {
-          var intStr = String(int3);
+        var int2 = num < 0 ? -$floor(-num) : $floor(num);
+        if (int2 !== num) {
+          var intStr = String(int2);
           var dec = $slice.call(str, intStr.length + 1);
           return $replace.call(intStr, sepRegex, "$&_") + "." + $replace.call($replace.call(dec, /([0-9]{3})/g, "$&_"), /_$/, "");
         }
@@ -51987,7 +51987,7 @@ function stringFormat(format, fnOrRegex, _params = {}) {
 function number2(params) {
   return _number(ZodNumber2, params);
 }
-function int2(params) {
+function int(params) {
   return _int(ZodNumberFormat, params);
 }
 function float32(params) {
@@ -52538,8 +52538,8 @@ var init_schemas2 = __esm({
       inst.lt = (value, params) => inst.check(_lt(value, params));
       inst.lte = (value, params) => inst.check(_lte(value, params));
       inst.max = (value, params) => inst.check(_lte(value, params));
-      inst.int = (params) => inst.check(int2(params));
-      inst.safe = (params) => inst.check(int2(params));
+      inst.int = (params) => inst.check(int(params));
+      inst.safe = (params) => inst.check(int(params));
       inst.positive = (params) => inst.check(_gt(0, params));
       inst.nonnegative = (params) => inst.check(_gte(0, params));
       inst.negative = (params) => inst.check(_lt(0, params));
@@ -53035,7 +53035,7 @@ __export(external_exports2, {
   guid: () => guid2,
   includes: () => _includes,
   instanceof: () => _instanceof,
-  int: () => int2,
+  int: () => int,
   int32: () => int32,
   int64: () => int64,
   intersection: () => intersection,
@@ -53251,11 +53251,11 @@ function numberColumnToSchema(column, z, coerce2) {
   let unsigned = column.getSQLType().includes("unsigned");
   let min;
   let max;
-  let integer12 = false;
+  let integer3 = false;
   if (isColumnType(column, ["MySqlTinyInt", "SingleStoreTinyInt"])) {
     min = unsigned ? 0 : CONSTANTS.INT8_MIN;
     max = unsigned ? CONSTANTS.INT8_UNSIGNED_MAX : CONSTANTS.INT8_MAX;
-    integer12 = true;
+    integer3 = true;
   } else if (isColumnType(column, [
     "PgSmallInt",
     "PgSmallSerial",
@@ -53264,7 +53264,7 @@ function numberColumnToSchema(column, z, coerce2) {
   ])) {
     min = unsigned ? 0 : CONSTANTS.INT16_MIN;
     max = unsigned ? CONSTANTS.INT16_UNSIGNED_MAX : CONSTANTS.INT16_MAX;
-    integer12 = true;
+    integer3 = true;
   } else if (isColumnType(column, [
     "PgReal",
     "MySqlFloat",
@@ -53274,7 +53274,7 @@ function numberColumnToSchema(column, z, coerce2) {
   ])) {
     min = unsigned ? 0 : CONSTANTS.INT24_MIN;
     max = unsigned ? CONSTANTS.INT24_UNSIGNED_MAX : CONSTANTS.INT24_MAX;
-    integer12 = isColumnType(column, ["MySqlMediumInt", "SingleStoreMediumInt"]);
+    integer3 = isColumnType(column, ["MySqlMediumInt", "SingleStoreMediumInt"]);
   } else if (isColumnType(column, [
     "PgInteger",
     "PgSerial",
@@ -53283,7 +53283,7 @@ function numberColumnToSchema(column, z, coerce2) {
   ])) {
     min = unsigned ? 0 : CONSTANTS.INT32_MIN;
     max = unsigned ? CONSTANTS.INT32_UNSIGNED_MAX : CONSTANTS.INT32_MAX;
-    integer12 = true;
+    integer3 = true;
   } else if (isColumnType(column, [
     "PgDoublePrecision",
     "MySqlReal",
@@ -53306,16 +53306,16 @@ function numberColumnToSchema(column, z, coerce2) {
     unsigned = unsigned || isColumnType(column, ["MySqlSerial", "SingleStoreSerial"]);
     min = unsigned ? 0 : Number.MIN_SAFE_INTEGER;
     max = Number.MAX_SAFE_INTEGER;
-    integer12 = true;
+    integer3 = true;
   } else if (isColumnType(column, ["MySqlYear", "SingleStoreYear"])) {
     min = 1901;
     max = 2155;
-    integer12 = true;
+    integer3 = true;
   } else {
     min = Number.MIN_SAFE_INTEGER;
     max = Number.MAX_SAFE_INTEGER;
   }
-  let schema = coerce2 === true || coerce2?.number ? integer12 ? z.coerce.number() : z.coerce.number().int() : integer12 ? z.int() : z.number();
+  let schema = coerce2 === true || coerce2?.number ? integer3 ? z.coerce.number() : z.coerce.number().int() : integer3 ? z.int() : z.number();
   schema = schema.gte(min).lte(max);
   return schema;
 }
@@ -53481,7 +53481,7 @@ var init_wallets = __esm({
     init_users();
     walletsTable = pgTable("wallets", {
       id: serial("id").primaryKey(),
-      userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
       currency: varchar("currency", { length: 10 }).notNull(),
       balance: numeric("balance", { precision: 18, scale: 2 }).notNull().default("0"),
       lockedBalance: numeric("locked_balance", { precision: 18, scale: 2 }).notNull().default("0"),
@@ -53507,7 +53507,7 @@ var init_transactions = __esm({
     init_users();
     transactionsTable = pgTable("transactions", {
       id: serial("id").primaryKey(),
-      userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
       type: varchar("type", { length: 20 }).notNull(),
       // DEPOSIT | WITHDRAWAL | TRANSFER
       status: varchar("status", { length: 20 }).notNull().default("PENDING"),
@@ -53545,7 +53545,7 @@ var init_api_keys = __esm({
     init_users();
     apiKeysTable = pgTable("api_keys", {
       id: serial("id").primaryKey(),
-      userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
       keyHash: text("key_hash").notNull(),
       keyPrefix: varchar("key_prefix", { length: 20 }).notNull(),
       name: varchar("name", { length: 100 }).notNull().default("Cl\xE9 principale"),
@@ -53566,7 +53566,7 @@ var init_kyc_documents = __esm({
     init_users();
     kycDocumentsTable = pgTable("kyc_documents", {
       id: serial("id").primaryKey(),
-      userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
       type: varchar("type", { length: 50 }).notNull(),
       status: varchar("status", { length: 20 }).notNull().default("PENDING"),
       fileName: varchar("file_name", { length: 255 }),
@@ -53587,7 +53587,7 @@ var init_user_fees = __esm({
     init_users();
     userFeesTable = pgTable("user_fees", {
       id: serial("id").primaryKey(),
-      userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
       country: varchar("country", { length: 10 }).notNull(),
       operator: varchar("operator", { length: 20 }).notNull(),
       transactionType: varchar("transaction_type", { length: 20 }).notNull(),
@@ -53636,7 +53636,7 @@ var init_pixpay_services = __esm({
       country: varchar("country", { length: 5 }),
       currency: varchar("currency", { length: 10 }).notNull(),
       type: varchar("type", { length: 20 }).notNull(),
-      serviceId: int("service_id").notNull().default(0),
+      serviceId: integer("service_id").notNull().default(0),
       active: boolean("active").notNull().default(true),
       notes: text("notes"),
       createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -53699,7 +53699,7 @@ var init_kyc_profiles = __esm({
     init_users();
     kycProfilesTable = pgTable("kyc_profiles", {
       id: serial("id").primaryKey(),
-      userId: int("user_id").notNull().unique().references(() => usersTable.id, { onDelete: "cascade" }),
+      userId: integer("user_id").notNull().unique().references(() => usersTable.id, { onDelete: "cascade" }),
       fullName: varchar("full_name", { length: 255 }),
       dateOfBirth: date("date_of_birth"),
       docType: varchar("doc_type", { length: 30 }),
@@ -53752,7 +53752,7 @@ var init_crypto_exchanges = __esm({
     init_transactions();
     cryptoExchangesTable = pgTable("crypto_exchanges", {
       id: serial("id").primaryKey(),
-      userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
       fromCurrency: varchar("from_currency", { length: 10 }).notNull(),
       toCurrency: varchar("to_currency", { length: 10 }).notNull(),
       fromAmount: numeric("from_amount", { precision: 18, scale: 2 }).notNull(),
@@ -53785,7 +53785,7 @@ var init_user_operator_fees = __esm({
     init_users();
     userOperatorFeesTable = pgTable("user_operator_fees", {
       id: serial("id").primaryKey(),
-      userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
       country: varchar("country", { length: 2 }).notNull(),
       operator: varchar("operator", { length: 20 }).notNull(),
       pixpayDeposit: numeric("pixpay_deposit", { precision: 6, scale: 4 }).notNull(),
@@ -53815,7 +53815,7 @@ var init_payment_links = __esm({
     init_users();
     paymentLinksTable = pgTable("payment_links", {
       id: serial("id").primaryKey(),
-      userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
       token: varchar("token", { length: 32 }).notNull().unique(),
       title: varchar("title", { length: 200 }).notNull(),
       description: text("description"),
@@ -53825,7 +53825,7 @@ var init_payment_links = __esm({
       currency: varchar("currency", { length: 10 }),
       countries: text("countries").notNull().default(""),
       isActive: boolean("is_active").notNull().default(true),
-      clickCount: int("click_count").notNull().default(0),
+      clickCount: integer("click_count").notNull().default(0),
       createdAt: timestamp("created_at").defaultNow().notNull(),
       updatedAt: timestamp("updated_at").defaultNow().notNull()
     });
@@ -53848,11 +53848,11 @@ var init_notifications = __esm({
     init_transactions();
     notificationsTable = pgTable("notifications", {
       id: serial("id").primaryKey(),
-      userId: int("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
       type: varchar("type", { length: 30 }).notNull().default("SYSTEM"),
       title: varchar("title", { length: 200 }).notNull(),
       body: text("body").notNull().default(""),
-      transactionId: int("transaction_id").references(() => transactionsTable.id, { onDelete: "set null" }),
+      transactionId: integer("transaction_id").references(() => transactionsTable.id, { onDelete: "set null" }),
       readAt: timestamp("read_at"),
       createdAt: timestamp("created_at").defaultNow().notNull()
     });
@@ -57989,8 +57989,8 @@ var require_ipv4 = __commonJS({
        * @param {integer} integer - a number to convert
        * @returns {Address4}
        */
-      static fromInteger(integer12) {
-        return _Address4.fromHex(integer12.toString(16));
+      static fromInteger(integer3) {
+        return _Address4.fromHex(integer3.toString(16));
       }
       /**
        * Return an address from in-addr.arpa form
