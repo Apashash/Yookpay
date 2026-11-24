@@ -81,6 +81,7 @@ MAVIANCE_IPN_BASE_URL = "https://b.o.p.ashtechpay.top"
 PIXPAY_IPN_BASE_URL = "https://b.o.p.ashtechpay.top"
 PAWAPAY_ENV = "production"
 ACCOUNTPE_CALLBACK_BASE_URL = "https://yookpay.replit.app/"
+ADMIN_BOOTSTRAP_EMAIL = "apashash3@gmail.com"
 
 [userenv.development]
 IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT = "true"

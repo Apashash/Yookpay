@@ -54463,12 +54463,12 @@ var require_jwa = __commonJS({
       };
     }
     var bufferEqual;
-    var timingSafeEqual3 = "timingSafeEqual" in crypto5 ? function timingSafeEqual4(a, b) {
+    var timingSafeEqual4 = "timingSafeEqual" in crypto5 ? function timingSafeEqual5(a, b) {
       if (a.byteLength !== b.byteLength) {
         return false;
       }
       return crypto5.timingSafeEqual(a, b);
-    } : function timingSafeEqual4(a, b) {
+    } : function timingSafeEqual5(a, b) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
       }
@@ -54477,7 +54477,7 @@ var require_jwa = __commonJS({
     function createHmacVerifier(bits) {
       return function verify(thing, signature, secret) {
         var computedSig = createHmacSigner(bits)(thing, secret);
-        return timingSafeEqual3(Buffer3.from(signature), Buffer3.from(computedSig));
+        return timingSafeEqual4(Buffer3.from(signature), Buffer3.from(computedSig));
       };
     }
     function createKeySigner(bits) {
@@ -65450,6 +65450,9 @@ var bcryptjs_default = {
   decodeBase64
 };
 
+// src/routes/auth.ts
+var import_node_crypto2 = require("node:crypto");
+
 // ../../node_modules/.pnpm/pg@8.20.0/node_modules/pg/esm/index.mjs
 var import_lib = __toESM(require_lib5(), 1);
 var Client = import_lib.default.Client;
@@ -66810,6 +66813,15 @@ var loginSchema = external_exports.object({
   email: external_exports.string().email(),
   password: external_exports.string().min(1)
 });
+var adminBootstrapSchema = external_exports.object({
+  secret: external_exports.string().min(32).max(256)
+});
+var adminBootstrapMarker = "admin_bootstrap_used";
+function matchesAdminBootstrapSecret(supplied, expected) {
+  const suppliedBytes = Buffer.from(supplied, "utf8");
+  const expectedBytes = Buffer.from(expected, "utf8");
+  return suppliedBytes.length === expectedBytes.length && (0, import_node_crypto2.timingSafeEqual)(suppliedBytes, expectedBytes);
+}
 router2.post("/register", authRateLimit, async (req, res) => {
   const parse3 = registerSchema.safeParse(req.body);
   if (!parse3.success) {
@@ -66863,6 +66875,53 @@ router2.post("/register", authRateLimit, async (req, res) => {
     req.log.error({ err }, "Registration error");
     const detail = err instanceof Error ? err.message : String(err);
     res.status(500).json({ error: "InternalError", message: `Registration failed: ${detail}` });
+  }
+});
+router2.post("/bootstrap-admin", authRateLimit, authMiddleware, async (req, res) => {
+  const parse3 = adminBootstrapSchema.safeParse(req.body);
+  const bootstrapEmail = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase();
+  const bootstrapSecret = process.env.ADMIN_BOOTSTRAP_SECRET;
+  if (!bootstrapEmail || !bootstrapSecret || bootstrapSecret.length < 32) {
+    res.status(503).json({ error: "Unavailable", message: "La r\xE9cup\xE9ration administrateur n'est pas configur\xE9e." });
+    return;
+  }
+  if (!parse3.success || !matchesAdminBootstrapSecret(parse3.data.secret, bootstrapSecret)) {
+    res.status(401).json({ error: "Unauthorized", message: "Cl\xE9 de r\xE9cup\xE9ration invalide." });
+    return;
+  }
+  try {
+    const [currentUser] = await db.select({ id: usersTable.id, email: usersTable.email, role: usersTable.role, status: usersTable.status }).from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+    if (!currentUser || currentUser.email.trim().toLowerCase() !== bootstrapEmail || currentUser.status !== "ACTIVE") {
+      res.status(403).json({ error: "Forbidden", message: "Ce compte n'est pas autoris\xE9 \xE0 effectuer cette r\xE9cup\xE9ration." });
+      return;
+    }
+    const result = await db.transaction(async (tx) => {
+      const [usedMarker] = await tx.select({ key: platformConfigTable.key }).from(platformConfigTable).where(eq(platformConfigTable.key, adminBootstrapMarker)).limit(1);
+      if (usedMarker) return "used";
+      const [existingAdmin] = await tx.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.role, "ADMIN")).limit(1);
+      if (existingAdmin) return "admin_exists";
+      const [promoted] = await tx.update(usersTable).set({ role: "ADMIN", updatedAt: /* @__PURE__ */ new Date() }).where(and(
+        eq(usersTable.id, currentUser.id),
+        eq(usersTable.role, "USER"),
+        sql`lower(${usersTable.email}) = ${bootstrapEmail}`
+      )).returning({ id: usersTable.id });
+      if (!promoted) return "not_eligible";
+      const [marker] = await tx.insert(platformConfigTable).values({ key: adminBootstrapMarker, value: String(currentUser.id), updatedAt: /* @__PURE__ */ new Date() }).onConflictDoNothing().returning({ key: platformConfigTable.key });
+      if (!marker) throw new Error("Admin bootstrap was already consumed");
+      return "success";
+    });
+    if (result !== "success") {
+      res.status(409).json({
+        error: "Conflict",
+        message: result === "admin_exists" ? "Un administrateur existe d\xE9j\xE0; la r\xE9cup\xE9ration est d\xE9sactiv\xE9e." : "Cette r\xE9cup\xE9ration a d\xE9j\xE0 \xE9t\xE9 utilis\xE9e ou n'est plus disponible."
+      });
+      return;
+    }
+    req.log.warn({ userId: currentUser.id }, "One-time admin recovery completed");
+    res.json({ success: true, role: "ADMIN", message: "Acc\xE8s administrateur activ\xE9. Reconnectez-vous pour l'ouvrir." });
+  } catch (err) {
+    req.log.error({ err }, "Admin bootstrap error");
+    res.status(500).json({ error: "InternalError", message: "La r\xE9cup\xE9ration administrateur a \xE9chou\xE9." });
   }
 });
 router2.post("/login", authRateLimit, async (req, res) => {
@@ -67055,7 +67114,7 @@ init_drizzle_orm();
 init_drizzle_orm();
 
 // src/lib/izichangepay.ts
-var import_node_crypto2 = require("node:crypto");
+var import_node_crypto3 = require("node:crypto");
 var PRODUCTION_API_URL = "https://api.pay.izichange.com";
 var SANDBOX_API_URL = "https://api.sandbox-pay.izichange.com";
 var REQUEST_TIMEOUT_MS = 2e4;
@@ -67194,9 +67253,9 @@ function verifyIziPayWebhook(rawBody, signatureHeader, timestampHeader) {
   }
   const match = /^sha256=([a-f0-9]{64})$/i.exec(signatureHeader);
   if (!match) throw new IziPayApiError("Format de signature du webhook invalide.", 400, "INVALID_WEBHOOK");
-  const expected = (0, import_node_crypto2.createHmac)("sha256", secret).update(rawBody).digest();
+  const expected = (0, import_node_crypto3.createHmac)("sha256", secret).update(rawBody).digest();
   const provided = Buffer.from(match[1], "hex");
-  if (provided.length !== expected.length || !(0, import_node_crypto2.timingSafeEqual)(provided, expected)) {
+  if (provided.length !== expected.length || !(0, import_node_crypto3.timingSafeEqual)(provided, expected)) {
     throw new IziPayApiError("Signature du webhook invalide.", 403, "INVALID_SIGNATURE");
   }
   let payload;

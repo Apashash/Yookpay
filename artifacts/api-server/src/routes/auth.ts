@@ -1,8 +1,9 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
+import { timingSafeEqual } from "node:crypto";
 import { db } from "@workspace/db";
-import { usersTable, walletsTable } from "@workspace/db/schema";
-import { eq } from "drizzle-orm";
+import { platformConfigTable, usersTable, walletsTable } from "@workspace/db/schema";
+import { and, eq, sql } from "drizzle-orm";
 import { authMiddleware, signToken, type AuthRequest } from "../middlewares/authMiddleware";
 import { authRateLimit } from "../middlewares/rateLimitMiddleware";
 import { z } from "zod";
@@ -21,6 +22,18 @@ const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
 });
+
+const adminBootstrapSchema = z.object({
+  secret: z.string().min(32).max(256),
+});
+
+const adminBootstrapMarker = "admin_bootstrap_used";
+
+function matchesAdminBootstrapSecret(supplied: string, expected: string): boolean {
+  const suppliedBytes = Buffer.from(supplied, "utf8");
+  const expectedBytes = Buffer.from(expected, "utf8");
+  return suppliedBytes.length === expectedBytes.length && timingSafeEqual(suppliedBytes, expectedBytes);
+}
 
 router.post("/register", authRateLimit, async (req, res) => {
   const parse = registerSchema.safeParse(req.body);
@@ -86,6 +99,86 @@ router.post("/register", authRateLimit, async (req, res) => {
     req.log.error({ err }, "Registration error");
     const detail = err instanceof Error ? err.message : String(err);
     res.status(500).json({ error: "InternalError", message: `Registration failed: ${detail}` });
+  }
+});
+
+router.post("/bootstrap-admin", authRateLimit, authMiddleware, async (req: AuthRequest, res) => {
+  const parse = adminBootstrapSchema.safeParse(req.body);
+  const bootstrapEmail = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase();
+  const bootstrapSecret = process.env.ADMIN_BOOTSTRAP_SECRET;
+
+  if (!bootstrapEmail || !bootstrapSecret || bootstrapSecret.length < 32) {
+    res.status(503).json({ error: "Unavailable", message: "La récupération administrateur n'est pas configurée." });
+    return;
+  }
+  if (!parse.success || !matchesAdminBootstrapSecret(parse.data.secret, bootstrapSecret)) {
+    res.status(401).json({ error: "Unauthorized", message: "Clé de récupération invalide." });
+    return;
+  }
+
+  try {
+    const [currentUser] = await db
+      .select({ id: usersTable.id, email: usersTable.email, role: usersTable.role, status: usersTable.status })
+      .from(usersTable)
+      .where(eq(usersTable.id, req.userId!))
+      .limit(1);
+
+    if (!currentUser || currentUser.email.trim().toLowerCase() !== bootstrapEmail || currentUser.status !== "ACTIVE") {
+      res.status(403).json({ error: "Forbidden", message: "Ce compte n'est pas autorisé à effectuer cette récupération." });
+      return;
+    }
+
+    const result = await db.transaction(async (tx) => {
+      const [usedMarker] = await tx
+        .select({ key: platformConfigTable.key })
+        .from(platformConfigTable)
+        .where(eq(platformConfigTable.key, adminBootstrapMarker))
+        .limit(1);
+      if (usedMarker) return "used" as const;
+
+      const [existingAdmin] = await tx
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(eq(usersTable.role, "ADMIN"))
+        .limit(1);
+      if (existingAdmin) return "admin_exists" as const;
+
+      const [promoted] = await tx
+        .update(usersTable)
+        .set({ role: "ADMIN", updatedAt: new Date() })
+        .where(and(
+          eq(usersTable.id, currentUser.id),
+          eq(usersTable.role, "USER"),
+          sql`lower(${usersTable.email}) = ${bootstrapEmail}`,
+        ))
+        .returning({ id: usersTable.id });
+      if (!promoted) return "not_eligible" as const;
+
+      const [marker] = await tx
+        .insert(platformConfigTable)
+        .values({ key: adminBootstrapMarker, value: String(currentUser.id), updatedAt: new Date() })
+        .onConflictDoNothing()
+        .returning({ key: platformConfigTable.key });
+      if (!marker) throw new Error("Admin bootstrap was already consumed");
+
+      return "success" as const;
+    });
+
+    if (result !== "success") {
+      res.status(409).json({
+        error: "Conflict",
+        message: result === "admin_exists"
+          ? "Un administrateur existe déjà; la récupération est désactivée."
+          : "Cette récupération a déjà été utilisée ou n'est plus disponible.",
+      });
+      return;
+    }
+
+    req.log.warn({ userId: currentUser.id }, "One-time admin recovery completed");
+    res.json({ success: true, role: "ADMIN", message: "Accès administrateur activé. Reconnectez-vous pour l'ouvrir." });
+  } catch (err) {
+    req.log.error({ err }, "Admin bootstrap error");
+    res.status(500).json({ error: "InternalError", message: "La récupération administrateur a échoué." });
   }
 });
 

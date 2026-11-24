@@ -31,6 +31,7 @@ import AdminExchanges from "@/pages/admin/exchanges";
 import AdminFees from "@/pages/admin/global-fees";
 import AdminSupportLinks from "@/pages/admin/support-links";
 import AdminEnvCheck from "@/pages/admin/env-check";
+import AdminRecovery from "@/pages/admin-recovery";
 import Landing from "@/pages/landing";
 import Docs from "@/pages/docs";
 import Health from "@/pages/health";
@@ -83,6 +84,7 @@ function Router() {
       <Route path="/health" component={Health} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+      <Route path="/admin-recovery" component={() => <ProtectedRoute component={AdminRecovery} />} />
       
       {/* Protected Routes */}
       <Route path="/dashboard" component={() => <ProtectedRoute component={Dashboard} />} />
