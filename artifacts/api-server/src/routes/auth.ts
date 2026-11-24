@@ -6,6 +6,7 @@ import { platformConfigTable, usersTable, walletsTable } from "@workspace/db/sch
 import { and, eq, sql } from "drizzle-orm";
 import { authMiddleware, signToken, type AuthRequest } from "../middlewares/authMiddleware";
 import { authRateLimit } from "../middlewares/rateLimitMiddleware";
+import { isMaintenanceEnabled, MAINTENANCE_MESSAGE } from "../lib/maintenance";
 import { z } from "zod";
 
 const router = Router();
@@ -47,6 +48,15 @@ router.post("/register", authRateLimit, async (req, res) => {
   const { email, password, name, phone, country } = parse.data;
 
   try {
+    if (await isMaintenanceEnabled()) {
+      res.status(503).json({
+        error: "MaintenanceMode",
+        maintenance: true,
+        message: MAINTENANCE_MESSAGE,
+      });
+      return;
+    }
+
     const existing = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
     if (existing.length > 0) {
       res.status(400).json({ error: "Conflict", message: "Email already registered" });
@@ -202,6 +212,15 @@ router.post("/login", authRateLimit, async (req, res) => {
     if (!valid) {
       req.log.warn({ email }, "Failed login attempt");
       res.status(401).json({ error: "Unauthorized", message: "Invalid email or password" });
+      return;
+    }
+
+    if (user.role !== "ADMIN" && await isMaintenanceEnabled()) {
+      res.status(503).json({
+        error: "MaintenanceMode",
+        maintenance: true,
+        message: MAINTENANCE_MESSAGE,
+      });
       return;
     }
 

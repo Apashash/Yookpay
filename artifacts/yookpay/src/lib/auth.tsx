@@ -44,11 +44,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     initAuth();
   }, []);
 
+  useEffect(() => {
+    const handleMaintenance = () => {
+      localStorage.removeItem("yookpay_token");
+      setToken(null);
+      setUser(null);
+      queryClient.clear();
+      setLocation("/maintenance");
+    };
+
+    window.addEventListener("yookpay:maintenance", handleMaintenance);
+    return () => window.removeEventListener("yookpay:maintenance", handleMaintenance);
+  }, [queryClient, setLocation]);
+
   const login = (newToken: string, newUser: User) => {
     localStorage.setItem("yookpay_token", newToken);
     setToken(newToken);
     setUser(newUser);
-    setLocation("/dashboard");
+    setLocation((newUser as User & { role?: string }).role === "ADMIN" ? "/admin" : "/dashboard");
   };
 
   const logout = () => {

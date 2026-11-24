@@ -114,6 +114,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     { href: "/admin/transactions",  label: "Transactions",   icon: History },
     { href: "/admin/fees",          label: "Grille des frais", icon: BadgeDollarSign },
     { href: "/admin/support-links", label: "Liens support",    icon: Headphones },
+    { href: "/admin/settings",      label: "Paramètres",       icon: Settings },
   ];
 
   const visibleItems = isAdminPanel ? adminItems : navItems;

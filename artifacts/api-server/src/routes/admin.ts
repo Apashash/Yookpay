@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { affectedRows } from "../lib/dbResult";
 import { db, pool, pgQuery } from "@workspace/db";
-import { usersTable, walletsTable, transactionsTable, kycDocumentsTable, userFeesTable } from "@workspace/db/schema";
+import { usersTable, walletsTable, transactionsTable, kycDocumentsTable, userFeesTable, platformConfigTable } from "@workspace/db/schema";
 import { eq, desc, sql, and, count } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { adminMiddleware } from "../middlewares/adminMiddleware";
@@ -27,6 +27,46 @@ const router = Router();
 router.use(authMiddleware);
 router.use(adminMiddleware);
 router.use(adminUserDeletionRouter);
+
+router.get("/maintenance", async (_req, res) => {
+  try {
+    const [setting] = await db
+      .select({ value: platformConfigTable.value })
+      .from(platformConfigTable)
+      .where(eq(platformConfigTable.key, "maintenance_mode"))
+      .limit(1);
+    res.json({ enabled: setting?.value === "true" });
+  } catch {
+    res.status(500).json({ error: "InternalError", message: "Impossible de charger le mode maintenance." });
+  }
+});
+
+router.put("/maintenance", async (req: AuthRequest, res) => {
+  const parse = z.object({ enabled: z.boolean() }).safeParse(req.body);
+  if (!parse.success) {
+    res.status(400).json({ error: "ValidationError", message: "État de maintenance invalide." });
+    return;
+  }
+
+  try {
+    await db
+      .insert(platformConfigTable)
+      .values({
+        key: "maintenance_mode",
+        value: String(parse.data.enabled),
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: platformConfigTable.key,
+        set: { value: String(parse.data.enabled), updatedAt: new Date() },
+      });
+    req.log.info({ adminId: req.userId, enabled: parse.data.enabled }, "Maintenance mode updated");
+    res.json({ enabled: parse.data.enabled });
+  } catch (error) {
+    req.log.error({ error }, "Admin maintenance mode update failed");
+    res.status(500).json({ error: "InternalError", message: "Impossible d’enregistrer le mode maintenance." });
+  }
+});
 
 // Default rates (must mirror feeService.ts)
 const DEFAULT_RATES: Record<string, number> = {

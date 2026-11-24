@@ -14,9 +14,11 @@ import paymentLinksRouter from "./payment-links";
 import notificationsRouter from "./notifications";
 import supportRouter from "./support";
 import merchantRouter from "./merchant";
+import { maintenanceMiddleware } from "../lib/maintenance";
 
 const router: IRouter = Router();
 
+router.use(maintenanceMiddleware);
 router.use(healthRouter);
 router.use("/auth", authRouter);
 router.use("/wallets", walletsRouter);

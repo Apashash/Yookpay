@@ -1,5 +1,7 @@
-import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { customFetch } from "@workspace/api-client-react";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/lib/auth";
@@ -27,6 +29,7 @@ import AdminTransactions from "@/pages/admin/transactions";
 import AdminTransactionDetail from "@/pages/admin/transaction-detail";
 import AdminFees, { AdminFeeOperatorEditor } from "@/pages/admin/global-fees";
 import AdminSupportLinks from "@/pages/admin/support-links";
+import AdminSettings from "@/pages/admin/settings";
 import AdminRecovery from "@/pages/admin-recovery";
 import Landing from "@/pages/landing";
 import Docs from "@/pages/docs";
@@ -34,6 +37,7 @@ import Health from "@/pages/health";
 import YookLink from "@/pages/yooklink";
 import YookLinkDetail from "@/pages/yooklink-detail";
 import Pay from "@/pages/pay";
+import Maintenance from "@/pages/maintenance";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -64,7 +68,7 @@ function AdminRoute({ component: Component }: { component: React.ComponentType }
   }
   
   if (!user) return <Redirect to="/login" />;
-  if (user.role !== "ADMIN") return <Redirect to="/dashboard" />;
+  if ((user as typeof user & { role?: string }).role !== "ADMIN") return <Redirect to="/dashboard" />;
   
   return (
     <DashboardLayout>
@@ -73,11 +77,57 @@ function AdminRoute({ component: Component }: { component: React.ComponentType }
   );
 }
 
+interface MaintenanceStatus {
+  enabled: boolean;
+  message: string | null;
+}
+
+function MaintenanceGate({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const role = (user as (typeof user & { role?: string }) | null)?.role;
+  const [location, setLocation] = useLocation();
+  const { data } = useQuery<MaintenanceStatus>({
+    queryKey: ["maintenance-status"],
+    queryFn: () => customFetch<MaintenanceStatus>("/api/maintenance/status"),
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+  });
+
+  useEffect(() => {
+    if (data?.enabled) {
+      if (user && role !== "ADMIN") {
+        window.dispatchEvent(new CustomEvent("yookpay:maintenance"));
+      } else if (role === "ADMIN" && location === "/maintenance") {
+        setLocation("/admin");
+      } else if (
+        !user &&
+        location !== "/maintenance" &&
+        location !== "/login"
+      ) {
+        setLocation("/maintenance");
+      }
+      return;
+    }
+
+    if (data && !data.enabled && location === "/maintenance") {
+      setLocation(role === "ADMIN" ? "/admin" : user ? "/dashboard" : "/login");
+    }
+  }, [data, user, role, location, setLocation]);
+
+  if (data?.enabled && role !== "ADMIN" && location !== "/login") {
+    return <Maintenance />;
+  }
+
+  return <>{children}</>;
+}
+
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Landing} />
       <Route path="/health" component={Health} />
+      <Route path="/maintenance" component={Maintenance} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/admin-recovery" component={() => <ProtectedRoute component={AdminRecovery} />} />
@@ -114,6 +164,7 @@ function Router() {
       <Route path="/admin/fees/:country/:operator" component={() => <AdminRoute component={AdminFeeOperatorEditor} />} />
       <Route path="/admin/fees"             component={() => <AdminRoute component={AdminFees} />} />
       <Route path="/admin/support-links"   component={() => <AdminRoute component={AdminSupportLinks} />} />
+      <Route path="/admin/settings"        component={() => <AdminRoute component={AdminSettings} />} />
       <Route path="/admin/env-check"        component={() => <Redirect to="/admin" />} />
 
       <Route component={NotFound} />
@@ -128,7 +179,9 @@ function App() {
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <AuthProvider>
-              <Router />
+              <MaintenanceGate>
+                <Router />
+              </MaintenanceGate>
             </AuthProvider>
           </WouterRouter>
           <Toaster />

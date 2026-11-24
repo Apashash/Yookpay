@@ -364,6 +364,17 @@ export async function customFetch<T = unknown>(
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);
+    const errorCode =
+      errorData && typeof errorData === "object"
+        ? (errorData as Record<string, unknown>).error
+        : undefined;
+    if (
+      response.status === 503 &&
+      errorCode === "MaintenanceMode" &&
+      typeof window !== "undefined"
+    ) {
+      window.dispatchEvent(new CustomEvent("yookpay:maintenance"));
+    }
     throw new ApiError(response, errorData, requestInfo);
   }
 

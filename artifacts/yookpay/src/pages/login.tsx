@@ -2,7 +2,8 @@ import { useAuth } from "@/lib/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useLogin } from "@workspace/api-client-react";
+import { customFetch, useLogin } from "@workspace/api-client-react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -26,11 +27,23 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
+interface MaintenanceStatus {
+  enabled: boolean;
+  message: string | null;
+}
+
 export default function Login() {
-  const { login: setAuth, token, isLoading } = useAuth();
+  const { login: setAuth, token, user, isLoading } = useAuth();
+  const userRole = (user as (typeof user & { role?: string }) | null)?.role;
   const [, setLocation] = useLocation();
   const loginMutation = useLogin();
   const { toast } = useToast();
+  const { data: maintenance } = useQuery<MaintenanceStatus>({
+    queryKey: ["maintenance-status"],
+    queryFn: () => customFetch<MaintenanceStatus>("/api/maintenance/status"),
+    refetchInterval: 10_000,
+    staleTime: 0,
+  });
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -42,9 +55,9 @@ export default function Login() {
 
   useEffect(() => {
     if (!isLoading && token) {
-      setLocation("/dashboard");
+      setLocation(userRole === "ADMIN" ? "/admin" : "/dashboard");
     }
-  }, [token, isLoading, setLocation]);
+  }, [token, userRole, isLoading, setLocation]);
 
   const onSubmit = (data: LoginFormValues) => {
     loginMutation.mutate(
@@ -59,12 +72,13 @@ export default function Login() {
         },
         onError: (err) => {
           const isBanned = (err as any)?.error === "Banned";
+          const errorMessage = (err as { error?: { message?: string } })?.error?.message;
           toast({
             variant: "destructive",
             title: isBanned ? "Compte suspendu" : "Connexion échouée",
             description: isBanned
               ? "Votre compte a été suspendu. Contactez le support YookPay."
-              : err.error?.message || "Vérifiez vos identifiants et réessayez.",
+              : errorMessage || "Vérifiez vos identifiants et réessayez.",
           });
         },
       }
@@ -94,6 +108,18 @@ export default function Login() {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+        {maintenance?.enabled && (
+          <div
+            role="status"
+            className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+          >
+            <p className="font-semibold">Maintenance en cours</p>
+            <p className="mt-1">
+              {maintenance.message ?? "YookPay est temporairement en maintenance. Réessayez plus tard."}
+              {" "}Seuls les administrateurs peuvent se connecter pendant cette période.
+            </p>
+          </div>
+        )}
         <div className="bg-card py-8 px-4 shadow sm:rounded-lg sm:px-10 border border-border">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
