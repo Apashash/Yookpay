@@ -1,14 +1,14 @@
-import { pgTable, serial, integer, varchar, boolean, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { mysqlTable, int, varchar, boolean, text, timestamp, unique } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
-export const pixpayServicesTable = pgTable("pixpay_services", {
-  id: serial("id").primaryKey(),
+export const pixpayServicesTable = mysqlTable("pixpay_services", {
+  id: int("id").autoincrement().primaryKey(),
   operator: varchar("operator", { length: 30 }).notNull(),
   country: varchar("country", { length: 5 }),
   currency: varchar("currency", { length: 10 }).notNull(),
   type: varchar("type", { length: 20 }).notNull(),
-  serviceId: integer("service_id").notNull().default(0),
+  serviceId: int("service_id").notNull().default(0),
   active: boolean("active").notNull().default(true),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

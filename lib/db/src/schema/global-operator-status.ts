@@ -1,7 +1,7 @@
-import { pgTable, serial, varchar, boolean, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { mysqlTable, int, varchar, boolean, timestamp, uniqueIndex } from "drizzle-orm/mysql-core";
 
-export const globalOperatorStatusTable = pgTable("global_operator_status", {
-  id: serial("id").primaryKey(),
+export const globalOperatorStatusTable = mysqlTable("global_operator_status", {
+  id: int("id").autoincrement().primaryKey(),
   country: varchar("country", { length: 5 }).notNull(),
   operator: varchar("operator", { length: 30 }).notNull(),
   active: boolean("active").notNull().default(true),

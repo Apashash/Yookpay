@@ -1,31 +1,31 @@
-export declare const mavianceServicesTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
+export declare const mavianceServicesTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
     name: "maviance_services";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/pg-core").PgColumn<{
+        id: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "id";
             tableName: "maviance_services";
             dataType: "number";
-            columnType: "PgSerial";
+            columnType: "MySqlInt";
             data: number;
-            driverParam: number;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: false;
+            isAutoincrement: true;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        operator: import("drizzle-orm/pg-core").PgColumn<{
+        operator: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "operator";
             tableName: "maviance_services";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -35,16 +35,14 @@ export declare const mavianceServicesTable: import("drizzle-orm/pg-core").PgTabl
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 30;
-        }>;
-        country: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        country: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "country";
             tableName: "maviance_services";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: false;
             hasDefault: false;
             isPrimaryKey: false;
@@ -54,16 +52,14 @@ export declare const mavianceServicesTable: import("drizzle-orm/pg-core").PgTabl
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 5;
-        }>;
-        currency: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        currency: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "currency";
             tableName: "maviance_services";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -73,16 +69,14 @@ export declare const mavianceServicesTable: import("drizzle-orm/pg-core").PgTabl
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 10;
-        }>;
-        type: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        type: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "type";
             tableName: "maviance_services";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -92,14 +86,12 @@ export declare const mavianceServicesTable: import("drizzle-orm/pg-core").PgTabl
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 20;
-        }>;
-        serviceId: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        serviceId: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "service_id";
             tableName: "maviance_services";
             dataType: "number";
-            columnType: "PgInteger";
+            columnType: "MySqlInt";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -112,13 +104,13 @@ export declare const mavianceServicesTable: import("drizzle-orm/pg-core").PgTabl
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        active: import("drizzle-orm/pg-core").PgColumn<{
+        active: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "active";
             tableName: "maviance_services";
             dataType: "boolean";
-            columnType: "PgBoolean";
+            columnType: "MySqlBoolean";
             data: boolean;
-            driverParam: boolean;
+            driverParam: number | boolean;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -129,11 +121,11 @@ export declare const mavianceServicesTable: import("drizzle-orm/pg-core").PgTabl
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        notes: import("drizzle-orm/pg-core").PgColumn<{
+        notes: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "notes";
             tableName: "maviance_services";
             dataType: "string";
-            columnType: "PgText";
+            columnType: "MySqlText";
             data: string;
             driverParam: string;
             notNull: false;
@@ -146,13 +138,13 @@ export declare const mavianceServicesTable: import("drizzle-orm/pg-core").PgTabl
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        createdAt: import("drizzle-orm/pg-core").PgColumn<{
+        createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "created_at";
             tableName: "maviance_services";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlTimestamp";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -163,13 +155,13 @@ export declare const mavianceServicesTable: import("drizzle-orm/pg-core").PgTabl
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
+        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "updated_at";
             tableName: "maviance_services";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlTimestamp";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -181,6 +173,6 @@ export declare const mavianceServicesTable: import("drizzle-orm/pg-core").PgTabl
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "pg";
+    dialect: "mysql";
 }>;
 //# sourceMappingURL=maviance-services.d.ts.map

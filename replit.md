@@ -72,12 +72,13 @@ vite.config.ts    ← Vite config → dist/public/
 - **French language interface**
 - French interface copy should be direct and natural. Avoid AI-style filler, dramatic em dashes, decorative emojis in headings, excessive bold, and canned conclusions. Keep technical values and placeholders unchanged.
 
-## Database (Replit PostgreSQL)
+## Database (Hostinger MySQL migration in progress)
 
-- YookPay uses Replit-managed PostgreSQL through `DATABASE_URL` in development and production.
-- The schema is defined in `lib/db/src/schema`; apply development schema changes with the workspace database workflow and let Replit Publish apply production schema changes.
-- Do not use or import from MySQL/Plesk for the current setup. The Replit database is the active data source.
-- Do not start the obsolete local MariaDB workflow or use `MYSQL_DATABASE_URL`.
+- The user selected Hostinger MySQL as YookPay's eventual production database and requested migration of all existing tables and data from Replit PostgreSQL.
+- Until the schema, queries, and data are fully migrated and verified, Replit PostgreSQL remains the active source. Do not change the production connection or stop the current database before the user approves cutover.
+- Use a dedicated MySQL database for `yookpay.com`; do not reuse a database assigned to another site or the legacy `yookpay_mysql.sql` schema without reconciling it against the current PostgreSQL schema.
+- Do not use the existing `MYSQL_DATABASE_URL` secret for YookPay. Keep any dedicated Hostinger connection in a separate secret and never print or commit its value.
+- Do not start or use the obsolete local MariaDB workflow as the production target.
 
 ## Environment Variables (Secrets)
 - `DATABASE_URL` — Managed by Replit for PostgreSQL; do not set manually.

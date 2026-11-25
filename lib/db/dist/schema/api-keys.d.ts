@@ -1,29 +1,29 @@
-export declare const apiKeysTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
+export declare const apiKeysTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
     name: "api_keys";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/pg-core").PgColumn<{
+        id: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "id";
             tableName: "api_keys";
             dataType: "number";
-            columnType: "PgSerial";
+            columnType: "MySqlInt";
             data: number;
-            driverParam: number;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: false;
+            isAutoincrement: true;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        userId: import("drizzle-orm/pg-core").PgColumn<{
+        userId: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "user_id";
             tableName: "api_keys";
             dataType: "number";
-            columnType: "PgInteger";
+            columnType: "MySqlInt";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -36,11 +36,11 @@ export declare const apiKeysTable: import("drizzle-orm/pg-core").PgTableWithColu
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        keyHash: import("drizzle-orm/pg-core").PgColumn<{
+        keyHash: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "key_hash";
             tableName: "api_keys";
             dataType: "string";
-            columnType: "PgText";
+            columnType: "MySqlText";
             data: string;
             driverParam: string;
             notNull: true;
@@ -53,13 +53,13 @@ export declare const apiKeysTable: import("drizzle-orm/pg-core").PgTableWithColu
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        keyPrefix: import("drizzle-orm/pg-core").PgColumn<{
+        keyPrefix: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "key_prefix";
             tableName: "api_keys";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -69,16 +69,14 @@ export declare const apiKeysTable: import("drizzle-orm/pg-core").PgTableWithColu
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 20;
-        }>;
-        name: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        name: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "name";
             tableName: "api_keys";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -88,16 +86,14 @@ export declare const apiKeysTable: import("drizzle-orm/pg-core").PgTableWithColu
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 100;
-        }>;
-        keyType: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        keyType: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "key_type";
             tableName: "api_keys";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -107,16 +103,14 @@ export declare const apiKeysTable: import("drizzle-orm/pg-core").PgTableWithColu
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 10;
-        }>;
-        active: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        active: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "active";
             tableName: "api_keys";
             dataType: "boolean";
-            columnType: "PgBoolean";
+            columnType: "MySqlBoolean";
             data: boolean;
-            driverParam: boolean;
+            driverParam: number | boolean;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -127,13 +121,13 @@ export declare const apiKeysTable: import("drizzle-orm/pg-core").PgTableWithColu
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        lastUsedAt: import("drizzle-orm/pg-core").PgColumn<{
+        lastUsedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "last_used_at";
             tableName: "api_keys";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlTimestamp";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: false;
             hasDefault: false;
             isPrimaryKey: false;
@@ -144,13 +138,13 @@ export declare const apiKeysTable: import("drizzle-orm/pg-core").PgTableWithColu
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        createdAt: import("drizzle-orm/pg-core").PgColumn<{
+        createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "created_at";
             tableName: "api_keys";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlTimestamp";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -162,7 +156,7 @@ export declare const apiKeysTable: import("drizzle-orm/pg-core").PgTableWithColu
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "pg";
+    dialect: "mysql";
 }>;
 export type ApiKey = typeof apiKeysTable.$inferSelect;
 //# sourceMappingURL=api-keys.d.ts.map

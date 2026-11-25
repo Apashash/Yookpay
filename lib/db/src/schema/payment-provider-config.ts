@@ -1,7 +1,7 @@
-import { pgTable, serial, varchar, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { mysqlTable, int, varchar, timestamp, uniqueIndex } from "drizzle-orm/mysql-core";
 
-export const paymentProviderConfigTable = pgTable("payment_provider_config", {
-  id: serial("id").primaryKey(),
+export const paymentProviderConfigTable = mysqlTable("payment_provider_config", {
+  id: int("id").autoincrement().primaryKey(),
   country: varchar("country", { length: 5 }).notNull(),
   operator: varchar("operator", { length: 30 }).notNull(),
   type: varchar("type", { length: 20 }).notNull(),

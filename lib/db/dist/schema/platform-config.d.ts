@@ -1,15 +1,15 @@
 import { z } from "zod/v4";
-export declare const platformConfigTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
+export declare const platformConfigTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
     name: "platform_config";
     schema: undefined;
     columns: {
-        key: import("drizzle-orm/pg-core").PgColumn<{
+        key: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "key";
             tableName: "platform_config";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: true;
@@ -19,14 +19,12 @@ export declare const platformConfigTable: import("drizzle-orm/pg-core").PgTableW
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 100;
-        }>;
-        value: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        value: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "value";
             tableName: "platform_config";
             dataType: "string";
-            columnType: "PgText";
+            columnType: "MySqlText";
             data: string;
             driverParam: string;
             notNull: true;
@@ -39,13 +37,13 @@ export declare const platformConfigTable: import("drizzle-orm/pg-core").PgTableW
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
+        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "updated_at";
             tableName: "platform_config";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlTimestamp";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -57,16 +55,16 @@ export declare const platformConfigTable: import("drizzle-orm/pg-core").PgTableW
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "pg";
+    dialect: "mysql";
 }>;
 export declare const insertPlatformConfigSchema: import("drizzle-zod").BuildSchema<"insert", {
-    key: import("drizzle-orm/pg-core").PgColumn<{
+    key: import("drizzle-orm/mysql-core").MySqlColumn<{
         name: "key";
         tableName: "platform_config";
         dataType: "string";
-        columnType: "PgVarchar";
+        columnType: "MySqlVarChar";
         data: string;
-        driverParam: string;
+        driverParam: string | number;
         notNull: true;
         hasDefault: false;
         isPrimaryKey: true;
@@ -76,14 +74,12 @@ export declare const insertPlatformConfigSchema: import("drizzle-zod").BuildSche
         baseColumn: never;
         identity: undefined;
         generated: undefined;
-    }, {}, {
-        length: 100;
-    }>;
-    value: import("drizzle-orm/pg-core").PgColumn<{
+    }, {}, {}>;
+    value: import("drizzle-orm/mysql-core").MySqlColumn<{
         name: "value";
         tableName: "platform_config";
         dataType: "string";
-        columnType: "PgText";
+        columnType: "MySqlText";
         data: string;
         driverParam: string;
         notNull: true;
@@ -96,13 +92,13 @@ export declare const insertPlatformConfigSchema: import("drizzle-zod").BuildSche
         identity: undefined;
         generated: undefined;
     }, {}, {}>;
-    updatedAt: import("drizzle-orm/pg-core").PgColumn<{
+    updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
         name: "updated_at";
         tableName: "platform_config";
         dataType: "date";
-        columnType: "PgTimestamp";
+        columnType: "MySqlTimestamp";
         data: Date;
-        driverParam: string;
+        driverParam: string | number;
         notNull: true;
         hasDefault: true;
         isPrimaryKey: false;

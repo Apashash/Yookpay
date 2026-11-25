@@ -1,29 +1,29 @@
-export declare const walletLedgerTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
+export declare const walletLedgerTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
     name: "wallet_ledger";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/pg-core").PgColumn<{
+        id: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "id";
             tableName: "wallet_ledger";
             dataType: "number";
-            columnType: "PgBigSerial53";
+            columnType: "MySqlBigInt53";
             data: number;
-            driverParam: number;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: false;
+            isAutoincrement: true;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        transactionId: import("drizzle-orm/pg-core").PgColumn<{
+        transactionId: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "transaction_id";
             tableName: "wallet_ledger";
             dataType: "number";
-            columnType: "PgInteger";
+            columnType: "MySqlInt";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -36,11 +36,11 @@ export declare const walletLedgerTable: import("drizzle-orm/pg-core").PgTableWit
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        walletId: import("drizzle-orm/pg-core").PgColumn<{
+        walletId: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "wallet_id";
             tableName: "wallet_ledger";
             dataType: "number";
-            columnType: "PgInteger";
+            columnType: "MySqlInt";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -53,13 +53,13 @@ export declare const walletLedgerTable: import("drizzle-orm/pg-core").PgTableWit
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        movementType: import("drizzle-orm/pg-core").PgColumn<{
+        movementType: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "movement_type";
             tableName: "wallet_ledger";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -69,14 +69,12 @@ export declare const walletLedgerTable: import("drizzle-orm/pg-core").PgTableWit
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 20;
-        }>;
-        amount: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        amount: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "amount";
             tableName: "wallet_ledger";
             dataType: "string";
-            columnType: "PgNumeric";
+            columnType: "MySqlDecimal";
             data: string;
             driverParam: string;
             notNull: true;
@@ -89,13 +87,13 @@ export declare const walletLedgerTable: import("drizzle-orm/pg-core").PgTableWit
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        createdAt: import("drizzle-orm/pg-core").PgColumn<{
+        createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "created_at";
             tableName: "wallet_ledger";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlTimestamp";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -107,6 +105,6 @@ export declare const walletLedgerTable: import("drizzle-orm/pg-core").PgTableWit
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "pg";
+    dialect: "mysql";
 }>;
 //# sourceMappingURL=wallet-ledger.d.ts.map

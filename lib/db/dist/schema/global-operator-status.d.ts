@@ -1,31 +1,31 @@
-export declare const globalOperatorStatusTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
+export declare const globalOperatorStatusTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
     name: "global_operator_status";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/pg-core").PgColumn<{
+        id: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "id";
             tableName: "global_operator_status";
             dataType: "number";
-            columnType: "PgSerial";
+            columnType: "MySqlInt";
             data: number;
-            driverParam: number;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: false;
+            isAutoincrement: true;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        country: import("drizzle-orm/pg-core").PgColumn<{
+        country: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "country";
             tableName: "global_operator_status";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -35,16 +35,14 @@ export declare const globalOperatorStatusTable: import("drizzle-orm/pg-core").Pg
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 5;
-        }>;
-        operator: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        operator: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "operator";
             tableName: "global_operator_status";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -54,16 +52,14 @@ export declare const globalOperatorStatusTable: import("drizzle-orm/pg-core").Pg
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 30;
-        }>;
-        active: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        active: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "active";
             tableName: "global_operator_status";
             dataType: "boolean";
-            columnType: "PgBoolean";
+            columnType: "MySqlBoolean";
             data: boolean;
-            driverParam: boolean;
+            driverParam: number | boolean;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -74,13 +70,13 @@ export declare const globalOperatorStatusTable: import("drizzle-orm/pg-core").Pg
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
+        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "updated_at";
             tableName: "global_operator_status";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlTimestamp";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -92,6 +88,6 @@ export declare const globalOperatorStatusTable: import("drizzle-orm/pg-core").Pg
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "pg";
+    dialect: "mysql";
 }>;
 //# sourceMappingURL=global-operator-status.d.ts.map

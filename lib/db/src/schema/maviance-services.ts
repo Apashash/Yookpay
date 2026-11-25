@@ -1,12 +1,12 @@
-import { pgTable, serial, varchar, integer, boolean, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { mysqlTable, int, varchar, boolean, text, timestamp, uniqueIndex } from "drizzle-orm/mysql-core";
 
-export const mavianceServicesTable = pgTable("maviance_services", {
-  id: serial("id").primaryKey(),
+export const mavianceServicesTable = mysqlTable("maviance_services", {
+  id: int("id").autoincrement().primaryKey(),
   operator: varchar("operator", { length: 30 }).notNull(),
   country: varchar("country", { length: 5 }),
   currency: varchar("currency", { length: 10 }).notNull(),
   type: varchar("type", { length: 20 }).notNull(),
-  serviceId: integer("service_id").notNull().default(0),
+  serviceId: int("service_id").notNull().default(0),
   active: boolean("active").notNull().default(true),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

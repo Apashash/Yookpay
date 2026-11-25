@@ -1,15 +1,15 @@
 import { z } from "zod/v4";
-export declare const usdtRatesTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
+export declare const usdtRatesTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
     name: "usdt_rates";
     schema: undefined;
     columns: {
-        pair: import("drizzle-orm/pg-core").PgColumn<{
+        pair: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "pair";
             tableName: "usdt_rates";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: true;
@@ -19,14 +19,12 @@ export declare const usdtRatesTable: import("drizzle-orm/pg-core").PgTableWithCo
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 20;
-        }>;
-        rate: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        rate: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "rate";
             tableName: "usdt_rates";
             dataType: "string";
-            columnType: "PgNumeric";
+            columnType: "MySqlDecimal";
             data: string;
             driverParam: string;
             notNull: true;
@@ -39,13 +37,13 @@ export declare const usdtRatesTable: import("drizzle-orm/pg-core").PgTableWithCo
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
+        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "updated_at";
             tableName: "usdt_rates";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlTimestamp";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: false;
             hasDefault: true;
             isPrimaryKey: false;
@@ -57,16 +55,16 @@ export declare const usdtRatesTable: import("drizzle-orm/pg-core").PgTableWithCo
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "pg";
+    dialect: "mysql";
 }>;
 export declare const insertUsdtRateSchema: import("drizzle-zod").BuildSchema<"insert", {
-    pair: import("drizzle-orm/pg-core").PgColumn<{
+    pair: import("drizzle-orm/mysql-core").MySqlColumn<{
         name: "pair";
         tableName: "usdt_rates";
         dataType: "string";
-        columnType: "PgVarchar";
+        columnType: "MySqlVarChar";
         data: string;
-        driverParam: string;
+        driverParam: string | number;
         notNull: true;
         hasDefault: false;
         isPrimaryKey: true;
@@ -76,14 +74,12 @@ export declare const insertUsdtRateSchema: import("drizzle-zod").BuildSchema<"in
         baseColumn: never;
         identity: undefined;
         generated: undefined;
-    }, {}, {
-        length: 20;
-    }>;
-    rate: import("drizzle-orm/pg-core").PgColumn<{
+    }, {}, {}>;
+    rate: import("drizzle-orm/mysql-core").MySqlColumn<{
         name: "rate";
         tableName: "usdt_rates";
         dataType: "string";
-        columnType: "PgNumeric";
+        columnType: "MySqlDecimal";
         data: string;
         driverParam: string;
         notNull: true;
@@ -96,13 +92,13 @@ export declare const insertUsdtRateSchema: import("drizzle-zod").BuildSchema<"in
         identity: undefined;
         generated: undefined;
     }, {}, {}>;
-    updatedAt: import("drizzle-orm/pg-core").PgColumn<{
+    updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
         name: "updated_at";
         tableName: "usdt_rates";
         dataType: "date";
-        columnType: "PgTimestamp";
+        columnType: "MySqlTimestamp";
         data: Date;
-        driverParam: string;
+        driverParam: string | number;
         notNull: false;
         hasDefault: true;
         isPrimaryKey: false;
