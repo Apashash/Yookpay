@@ -68820,6 +68820,26 @@ var ACCOUNTPE_CATALOG_COUNTRY_CODES = [
   "TZ",
   "UG"
 ];
+var ACCOUNTPE_VERIFIED_CATALOG = Object.freeze({
+  BJ: ["MOOV", "MTN"],
+  BF: ["MOOV", "ORANGE", "TOUCHCASH"],
+  CM: ["SWYCHPE", "ORANGE", "MTN"],
+  CD: ["AIRTEL", "AFRICELL", "VODACOM", "ORANGE"],
+  CG: ["MTN", "AIRTEL"],
+  CI: ["WAVE", "MOOV", "MTN", "ORANGE"],
+  GA: ["AIRTEL", "MOOV"],
+  GN: ["MTN", "ORANGE"],
+  ML: ["ORANGE", "MOOV", "WAVE"],
+  SN: ["ORANGE", "FREE", "WAVE"],
+  TG: ["TOGOCEL", "MOOV"],
+  GH: ["VODAFONE", "MTN", "AIRTEL"],
+  KE: ["TKASH", "MPESA", "AIRTEL"],
+  NG: ["BANK_TRANSFER"],
+  RW: ["MTN", "AIRTEL"],
+  TZ: ["TTCL", "MPESA", "AIRTEL", "TIGO_PESA", "EZY_PESA", "HALO_PESA"],
+  UG: ["MTN", "AIRTEL"],
+  NE: ["AIRTEL"]
+});
 var AccountPeError = class extends Error {
   constructor(message, status, code) {
     super(message);
@@ -73329,6 +73349,72 @@ router10.post("/accountpe/sync-catalog", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "AccountPe catalogue synchronization failed");
     res.status(500).json({ error: "InternalError", message: "Impossible de synchroniser les services AccountPe." });
+  }
+});
+router10.post("/accountpe/activate-verified-catalog", async (req, res) => {
+  if (!isAccountPePayinConfigured() || !isAccountPePayoutConfigured()) {
+    res.status(503).json({
+      error: "ProviderNotConfigured",
+      message: "AccountPe doit \xEAtre configur\xE9 pour les d\xE9p\xF4ts et les retraits avant l\u2019activation."
+    });
+    return;
+  }
+  const verifiedRoutes = Object.entries(ACCOUNTPE_VERIFIED_CATALOG).flatMap(
+    ([country, operators]) => operators.map((operator) => ({ country, operator }))
+  );
+  const unmappedRoutes = verifiedRoutes.filter(
+    ({ country, operator }) => !FEE_TABLE[country]?.[operator]
+  );
+  if (unmappedRoutes.length > 0) {
+    req.log.error({ unmappedRoutes }, "AccountPe verified catalogue contains unmapped routes");
+    res.status(500).json({
+      error: "InvalidVerifiedCatalog",
+      message: "La liste v\xE9rifi\xE9e contient des op\xE9rateurs absents de la grille."
+    });
+    return;
+  }
+  try {
+    await db.transaction(async (tx) => {
+      for (const { country, operator } of verifiedRoutes) {
+        for (const type of ["DEPOSIT", "WITHDRAWAL"]) {
+          await tx.execute(sql`
+            INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
+            VALUES (${country}, ${operator}, ${type}, 'ACCOUNTPE', NOW())
+            ON CONFLICT (country, operator, type)
+            DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
+          `);
+        }
+        await tx.execute(sql`
+          INSERT INTO global_operator_status (country, operator, active, updated_at)
+          VALUES (${country}, ${operator}, TRUE, NOW())
+          ON CONFLICT (country, operator)
+          DO UPDATE SET active = TRUE, updated_at = NOW()
+        `);
+      }
+    });
+    const countries = Object.keys(ACCOUNTPE_VERIFIED_CATALOG);
+    req.log.info(
+      {
+        adminId: req.userId,
+        verifiedCountries: countries.length,
+        verifiedMethods: verifiedRoutes.length,
+        configuredRoutes: verifiedRoutes.length * 2
+      },
+      "AccountPe verified catalogue activated"
+    );
+    res.json({
+      success: true,
+      source: "verified_snapshot",
+      verifiedOn: "2026-11-25",
+      countries,
+      inactiveCountries: ["GM"],
+      configuredMethods: verifiedRoutes.length,
+      configuredRoutes: verifiedRoutes.length * 2,
+      warning: "Cette liste a \xE9t\xE9 v\xE9rifi\xE9e pr\xE9c\xE9demment; l\u2019acc\xE8s direct \xE0 AccountPe doit rester fonctionnel pour traiter les paiements."
+    });
+  } catch (err) {
+    req.log.error({ err }, "AccountPe verified catalogue activation failed");
+    res.status(500).json({ error: "InternalError", message: "Impossible d\u2019activer la liste v\xE9rifi\xE9e AccountPe." });
   }
 });
 router10.get("/operator-fees", async (req, res) => {

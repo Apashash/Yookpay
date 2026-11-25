@@ -60,12 +60,12 @@ interface OperatorFeesResponse {
   accountPePayoutConfigured: boolean;
 }
 
-interface AccountPeSyncResult {
+interface AccountPeActivationResult {
+  configuredMethods: number;
   configuredRoutes: number;
   countries: string[];
-  unavailableCountries: string[];
-  failures: Array<{ country: string; message: string }>;
-  unmappedMethods: Array<{ country: string; method: string }>;
+  inactiveCountries: string[];
+  warning: string;
 }
 
 const PROVIDERS: { value: Provider; label: string }[] = [
@@ -157,9 +157,9 @@ export default function AdminFees() {
     }),
   });
 
-  const syncAccountPeMutation = useMutation({
+  const activateAccountPeMutation = useMutation({
     mutationFn: () =>
-      customFetch<AccountPeSyncResult>("/api/admin/accountpe/sync-catalog", {
+      customFetch<AccountPeActivationResult>("/api/admin/accountpe/activate-verified-catalog", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
@@ -170,24 +170,15 @@ export default function AdminFees() {
         queryClient.invalidateQueries({ queryKey: ["available-operators"] }),
       ]);
       toast({
-        title: `${result.configuredRoutes} routes AccountPe activées`,
-        description: [
-          result.failures.length
-            ? `Pays sans réponse : ${result.failures.map((failure) => failure.country).join(", ")}.`
-            : "",
-          `Pays sans service : ${result.unavailableCountries.join(", ") || "aucun"}.`,
-          result.unmappedMethods.length
-            ? `Méthodes à ajouter à la grille : ${result.unmappedMethods.map((item) => `${item.country} ${item.method}`).join(", ")}.`
-            : "",
-          "Les frais personnalisés n’ont pas été modifiés.",
-        ].filter(Boolean).join(" "),
+        title: `${result.configuredMethods} méthodes AccountPe activées`,
+        description: `${result.countries.length} pays · ${result.configuredRoutes} routes dépôt/retrait. Pays non activé : ${result.inactiveCountries.join(", ")}. Les frais personnalisés n’ont pas été modifiés. ${result.warning}`,
       });
     },
     onError: (error: unknown) => {
       const raw =
         (error as { error?: { message?: string } })?.error?.message ||
         (error as { message?: string })?.message ||
-        "La synchronisation AccountPe a échoué.";
+          "L’activation de la liste AccountPe a échoué.";
       toast({ title: "Activation impossible", description: raw, variant: "destructive" });
     },
   });
@@ -230,14 +221,14 @@ export default function AdminFees() {
         </div>
         <Button
           variant="outline"
-          onClick={() => syncAccountPeMutation.mutate()}
-          disabled={syncAccountPeMutation.isPending || !feesQuery.data?.accountPePayinConfigured || !feesQuery.data?.accountPePayoutConfigured}
-          title="Utilise le catalogue AccountPe en direct sans modifier les frais personnalisés."
+          onClick={() => activateAccountPeMutation.mutate()}
+          disabled={activateAccountPeMutation.isPending || !feesQuery.data?.accountPePayinConfigured || !feesQuery.data?.accountPePayoutConfigured}
+          title="Active la liste AccountPe vérifiée précédemment. L’accès du serveur au fournisseur reste nécessaire pour traiter les paiements."
         >
-          {syncAccountPeMutation.isPending
+          {activateAccountPeMutation.isPending
             ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             : <RotateCw className="mr-2 h-4 w-4" />}
-          Activer les services AccountPe
+          Activer la liste vérifiée
         </Button>
       </header>
 

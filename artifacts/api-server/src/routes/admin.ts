@@ -15,6 +15,7 @@ import { getOrCreateWallet } from "../lib/wallets";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
 import {
   ACCOUNTPE_CATALOG_COUNTRY_CODES,
+  ACCOUNTPE_VERIFIED_CATALOG,
   AccountPeError,
   getAccountPeMethod,
   getAccountPePaymentMethods,
@@ -1622,6 +1623,78 @@ router.post("/accountpe/sync-catalog", async (req: AuthRequest, res) => {
   } catch (err) {
     req.log.error({ err }, "AccountPe catalogue synchronization failed");
     res.status(500).json({ error: "InternalError", message: "Impossible de synchroniser les services AccountPe." });
+  }
+});
+
+// POST /admin/accountpe/activate-verified-catalog — activate the previously
+// verified AccountPe snapshot without making outbound catalogue requests.
+router.post("/accountpe/activate-verified-catalog", async (req: AuthRequest, res) => {
+  if (!isAccountPePayinConfigured() || !isAccountPePayoutConfigured()) {
+    res.status(503).json({
+      error: "ProviderNotConfigured",
+      message: "AccountPe doit être configuré pour les dépôts et les retraits avant l’activation.",
+    });
+    return;
+  }
+
+  const verifiedRoutes = Object.entries(ACCOUNTPE_VERIFIED_CATALOG).flatMap(([country, operators]) =>
+    operators.map((operator) => ({ country, operator })),
+  );
+  const unmappedRoutes = verifiedRoutes.filter(({ country, operator }) =>
+    !FEE_TABLE[country as Country]?.[operator as Operator],
+  );
+  if (unmappedRoutes.length > 0) {
+    req.log.error({ unmappedRoutes }, "AccountPe verified catalogue contains unmapped routes");
+    res.status(500).json({
+      error: "InvalidVerifiedCatalog",
+      message: "La liste vérifiée contient des opérateurs absents de la grille.",
+    });
+    return;
+  }
+
+  try {
+    await db.transaction(async (tx) => {
+      for (const { country, operator } of verifiedRoutes) {
+        for (const type of ["DEPOSIT", "WITHDRAWAL"] as const) {
+          await tx.execute(sql`
+            INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
+            VALUES (${country}, ${operator}, ${type}, 'ACCOUNTPE', NOW())
+            ON CONFLICT (country, operator, type)
+            DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
+          `);
+        }
+        await tx.execute(sql`
+          INSERT INTO global_operator_status (country, operator, active, updated_at)
+          VALUES (${country}, ${operator}, TRUE, NOW())
+          ON CONFLICT (country, operator)
+          DO UPDATE SET active = TRUE, updated_at = NOW()
+        `);
+      }
+    });
+
+    const countries = Object.keys(ACCOUNTPE_VERIFIED_CATALOG);
+    req.log.info(
+      {
+        adminId: req.userId,
+        verifiedCountries: countries.length,
+        verifiedMethods: verifiedRoutes.length,
+        configuredRoutes: verifiedRoutes.length * 2,
+      },
+      "AccountPe verified catalogue activated",
+    );
+    res.json({
+      success: true,
+      source: "verified_snapshot",
+      verifiedOn: "2026-11-25",
+      countries,
+      inactiveCountries: ["GM"],
+      configuredMethods: verifiedRoutes.length,
+      configuredRoutes: verifiedRoutes.length * 2,
+      warning: "Cette liste a été vérifiée précédemment; l’accès direct à AccountPe doit rester fonctionnel pour traiter les paiements.",
+    });
+  } catch (err) {
+    req.log.error({ err }, "AccountPe verified catalogue activation failed");
+    res.status(500).json({ error: "InternalError", message: "Impossible d’activer la liste vérifiée AccountPe." });
   }
 });
 
