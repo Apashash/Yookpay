@@ -6,9 +6,30 @@ import { db, pgQuery } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { createQuote, getServiceList } from "../lib/maviance";
 import { z } from "zod";
-import { getAccountPeMethod, isAccountPePayinConfigured, isAccountPePayoutConfigured } from "../lib/accountpe";
+import {
+  getAccountPeMethod,
+  getAccountPeNigeriaBanks,
+  isAccountPePayinConfigured,
+  isAccountPePayoutConfigured,
+} from "../lib/accountpe";
 
 const router = Router();
+
+router.get("/accountpe/nigeria-banks", authMiddleware, async (_req: AuthRequest, res) => {
+  if (!isAccountPePayoutConfigured()) {
+    res.status(503).json({ error: "ProviderNotConfigured", message: "AccountPe retrait n’est pas configuré." });
+    return;
+  }
+  try {
+    const banks = await getAccountPeNigeriaBanks();
+    res.json({ banks });
+  } catch (error) {
+    res.status(502).json({
+      error: "ProviderError",
+      message: error instanceof Error ? error.message : "La liste des banques du Nigeria est indisponible.",
+    });
+  }
+});
 
 // GET /services/maviance — configured Maviance countries, operators and services.
 // This is the local catalogue. Fees are not included because Maviance calculates

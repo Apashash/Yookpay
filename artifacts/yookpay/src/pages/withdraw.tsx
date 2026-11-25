@@ -53,6 +53,8 @@ const withdrawSchema = z.object({
   operator: z.string().min(2, "Veuillez sélectionner un opérateur"),
   phone:    z.string().min(6, "Numéro de téléphone invalide"),
   beneficiaryName: z.string().trim().max(120).optional(),
+  bankCode: z.string().optional(),
+  accountNumber: z.string().trim().max(32).optional(),
 });
 
 type WithdrawFormValues = z.infer<typeof withdrawSchema>;
@@ -192,6 +194,20 @@ export default function Withdraw() {
   const operators = selectedCountry?.operators.filter((item) =>
     countryWithdrawalOperators ? countryWithdrawalOperators.includes(item) : !operatorAvailability,
   ) ?? [];
+  const isNigeriaAccountPeBankTransfer = country === "NG" &&
+    operator === "BANK_TRANSFER" &&
+    Boolean(operatorAvailability?.available[country]?.providers["BANK_TRANSFER:WITHDRAWAL"]?.includes("ACCOUNTPE"));
+  const [bankSearch, setBankSearch] = useState("");
+  const nigeriaBanksQuery = useQuery<{ banks: Array<{ name: string; code: string }> }>({
+    queryKey: ["accountpe-nigeria-banks"],
+    queryFn: () => customFetch("/api/services/accountpe/nigeria-banks"),
+    enabled: isNigeriaAccountPeBankTransfer,
+    staleTime: 24 * 60 * 60 * 1000,
+    retry: 1,
+  });
+  const visibleNigeriaBanks = (nigeriaBanksQuery.data?.banks ?? []).filter((bank) =>
+    bank.name.toLowerCase().includes(bankSearch.trim().toLowerCase()),
+  );
   const flow = operator ? getOperatorFlow(operator) : null;
   const countryMinAmount = selectedCountry?.minAmount ?? 200;
 
@@ -235,6 +251,9 @@ export default function Withdraw() {
 
   useEffect(() => {
     form.setValue("operator", "");
+    form.setValue("bankCode", "");
+    form.setValue("accountNumber", "");
+    setBankSearch("");
     setFeePreview(null);
     setPendingResult(null);
   }, [country]);
@@ -269,6 +288,12 @@ export default function Withdraw() {
       form.setError("beneficiaryName", { message: "Le nom complet du bénéficiaire est requis." });
       return;
     }
+    if (isNigeriaAccountPeBankTransfer && (!data.bankCode || !data.accountNumber?.trim())) {
+      form.setError(!data.bankCode ? "bankCode" : "accountNumber", {
+        message: "La banque et le numéro de compte sont obligatoires pour ce retrait.",
+      });
+      return;
+    }
     // Validate against PixPay's per-country minimum amount
     if (data.amount < countryMinAmount) {
       form.setError("amount", {
@@ -294,7 +319,9 @@ export default function Withdraw() {
         phone: normalizePhone(data.phone, data.country),
         feeBearer: confirmedFeeBearer,
         ...(data.beneficiaryName?.trim() ? { beneficiaryName: data.beneficiaryName.trim() } : {}),
-      } },
+        ...(data.bankCode ? { bankCode: data.bankCode } : {}),
+        ...(data.accountNumber?.trim() ? { accountNumber: data.accountNumber.trim() } : {}),
+      } as any },
       {
         onSuccess: (res) => {
           setConfirmationOpen(false);
@@ -649,7 +676,7 @@ export default function Withdraw() {
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Numéro Mobile Money destinataire</FormLabel>
+                    <FormLabel>{isNigeriaAccountPeBankTransfer ? "Numéro de contact du bénéficiaire" : "Numéro Mobile Money destinataire"}</FormLabel>
                     <FormControl>
                       <div className="flex">
                         {selectedCountry && (
@@ -666,11 +693,75 @@ export default function Withdraw() {
                         />
                       </div>
                     </FormControl>
-                    <FormDescription>Le numéro qui recevra les fonds.</FormDescription>
+                    <FormDescription>
+                      {isNigeriaAccountPeBankTransfer ? "Numéro de contact du titulaire du compte bancaire." : "Le numéro qui recevra les fonds."}
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
+              {isNigeriaAccountPeBankTransfer && (
+                <>
+                  <FormItem>
+                    <FormLabel>Rechercher une banque</FormLabel>
+                    <Input
+                      value={bankSearch}
+                      onChange={(event) => setBankSearch(event.target.value)}
+                      placeholder="Saisir le nom de la banque"
+                      autoComplete="off"
+                    />
+                    <FormDescription>
+                      {nigeriaBanksQuery.isLoading
+                        ? "Chargement de la liste AccountPe…"
+                        : `${nigeriaBanksQuery.data?.banks.length ?? 0} banques disponibles`}
+                    </FormDescription>
+                    {nigeriaBanksQuery.isError && (
+                      <Button type="button" variant="outline" size="sm" onClick={() => nigeriaBanksQuery.refetch()}>
+                        Réessayer de charger les banques
+                      </Button>
+                    )}
+                  </FormItem>
+                  <FormField
+                    control={form.control}
+                    name="bankCode"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Banque du bénéficiaire</FormLabel>
+                        <FormControl>
+                          <select
+                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            disabled={nigeriaBanksQuery.isLoading || nigeriaBanksQuery.isError}
+                            data-testid="select-nigeria-bank"
+                          >
+                            <option value="">Sélectionner une banque</option>
+                            {visibleNigeriaBanks.map((bank) => (
+                              <option key={bank.code} value={bank.code}>{bank.name}</option>
+                            ))}
+                          </select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="accountNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Numéro du compte bancaire</FormLabel>
+                        <FormControl>
+                          <Input inputMode="numeric" autoComplete="off" placeholder="Numéro de compte" {...field} />
+                        </FormControl>
+                        <FormDescription>Le code banque AccountPe sera envoyé avec ce numéro.</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </>
+              )}
 
               {usesAccountPePayout && (
                 <FormField
@@ -682,12 +773,14 @@ export default function Withdraw() {
                       <FormControl>
                         <Input
                           autoComplete="name"
-                          placeholder="Nom figurant sur le compte Mobile Money"
+                          placeholder={isNigeriaAccountPeBankTransfer ? "Nom du titulaire du compte bancaire" : "Nom figurant sur le compte Mobile Money"}
                           data-testid="input-beneficiary-name"
                           {...field}
                         />
                       </FormControl>
-                      <FormDescription>AccountPe exige le nom du titulaire du numéro destinataire.</FormDescription>
+                      <FormDescription>
+                        AccountPe exige le nom complet du bénéficiaire.
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -773,9 +866,21 @@ export default function Withdraw() {
               </span>
             </div>
             <div className="flex justify-between gap-4 text-sm">
-              <span className="text-muted-foreground">Numéro destinataire</span>
+              <span className="text-muted-foreground">{confirmation?.data.country === "NG" && confirmation?.data.operator === "BANK_TRANSFER" ? "Téléphone de contact" : "Numéro destinataire"}</span>
               <span className="text-right font-medium">{confirmation?.data.phone ?? "—"}</span>
             </div>
+            {confirmation?.data.operator === "BANK_TRANSFER" && (
+              <>
+                <div className="flex justify-between gap-4 text-sm">
+                  <span className="text-muted-foreground">Code banque</span>
+                  <span className="text-right font-medium">{confirmation.data.bankCode ?? "—"}</span>
+                </div>
+                <div className="flex justify-between gap-4 text-sm">
+                  <span className="text-muted-foreground">Compte bancaire</span>
+                  <span className="text-right font-medium">{confirmation.data.accountNumber ?? "—"}</span>
+                </div>
+              </>
+            )}
             {usesAccountPePayout && confirmation?.data.beneficiaryName && (
               <div className="flex justify-between gap-4 text-sm">
                 <span className="text-muted-foreground">Bénéficiaire</span>

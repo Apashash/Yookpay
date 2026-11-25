@@ -2,6 +2,10 @@ import { createHmac, timingSafeEqual } from "crypto";
 
 const ACCOUNTPE_API_BASE = "https://api.accountpe.com";
 const METHODS_CACHE_MS = 2 * 60 * 1000;
+export const ACCOUNTPE_CATALOG_COUNTRY_CODES = [
+  "BJ", "BF", "CM", "CD", "CG", "CI", "GA", "GM", "GH", "GN",
+  "KE", "ML", "NE", "NG", "RW", "SN", "TG", "TZ", "UG",
+] as const;
 
 export type AccountPePaymentMethod = {
   payment_method: string;
@@ -314,7 +318,8 @@ export function normalizeAccountPeMobile(
   const localPattern = localFormat?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/X/g, "\\d");
   const fullPattern = format?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/X/g, "\\d");
 
-  const hasInternationalFormat = Number.isInteger(expectedLength) &&
+  const hasInternationalFormat = Boolean(dialCode && format?.startsWith(dialCode)) &&
+    Number.isInteger(expectedLength) &&
     expectedLength > 0 &&
     formatLength === expectedLength;
   if (

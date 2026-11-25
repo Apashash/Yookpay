@@ -51,6 +51,22 @@ router.post("/pawapay", async (req: Request, res: Response) => {
 // AccountPe/Swychr status callbacks are accepted only when the v2 raw-body
 // signature and timestamp are valid. The transaction settlement helper is
 // idempotent, so provider retries cannot credit a wallet twice.
+router.get("/accountpe", (req: Request, res: Response) => {
+  const appBase = process.env.ACCOUNTPE_CALLBACK_BASE_URL ?? process.env.APP_URL;
+  if (!appBase || !/^https:\/\//i.test(appBase)) {
+    res.status(503).send("Retour de paiement indisponible.");
+    return;
+  }
+  const returnUrl = new URL("/transactions", appBase);
+  const reference = typeof req.query.transaction_id === "string"
+    ? req.query.transaction_id
+    : typeof req.query.reference === "string"
+      ? req.query.reference
+      : "";
+  if (/^[A-Z0-9_-]{1,80}$/i.test(reference)) returnUrl.searchParams.set("reference", reference);
+  res.redirect(302, returnUrl.toString());
+});
+
 router.post("/accountpe", async (req: Request, res: Response) => {
   const request = req as Request & { rawBody?: Buffer };
   const body = req.body as {

@@ -166,7 +166,7 @@ async function resolveMerchantFromAnyKey(rawKey: string): Promise<{ userId: numb
 const payinSchema = z.object({
   country:         z.string().length(2).toUpperCase(),
   operator:        z.string().min(2).max(20).toUpperCase(),
-  phone:           z.string().min(6).max(20),
+  phone:           z.string().min(6).max(20).optional().default(""),
   name:            z.string().trim().min(1).max(100).optional(),
   email:           z.string().email().optional(),
   amount:          z.number().int().positive(),
@@ -212,6 +212,11 @@ router.post("/v1/payin", async (req, res) => {
     const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
     const fee = calculateFeeWithRate(amount, country as Country, operator as Operator, "DEPOSIT", feeConfig?.total);
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT");
+    const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country === "NG";
+    if (!isAccountPeHostedNigeria && phone.length < 6) {
+      res.status(400).json({ error: "PhoneRequired", message: "Le champ phone doit contenir un numéro valide." });
+      return;
+    }
     if (flow === "OTP" && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
       res.status(400).json({
         error: "OtpRequired",
@@ -247,7 +252,7 @@ router.post("/v1/payin", async (req, res) => {
       currency,
       country,
       operator,
-      phone,
+      phone: phone || null,
       reference,
       status: "PENDING",
       yookpayMargin: String(Math.round(amount * (feeConfig?.margin ?? 0))),
@@ -281,10 +286,10 @@ router.post("/v1/payin", async (req, res) => {
           country_code: country,
           name,
           email,
-          mobile: normalizeAccountPeMobile(phone, country, method),
+          ...(isAccountPeHostedNigeria ? {} : { mobile: normalizeAccountPeMobile(phone, country, method) }),
           transaction_id: reference,
           amount,
-          payment_method: method.payment_method,
+          ...(isAccountPeHostedNigeria ? {} : { payment_method: method.payment_method }),
           description: `Paiement YookPay ${reference}`,
           om_otp: omOtp,
         });
@@ -435,6 +440,8 @@ const payoutSchema = z.object({
   operator:        z.string().min(2).max(20).toUpperCase(),
   phone:           z.string().min(6).max(20),
   beneficiaryName: z.string().trim().min(2).max(120).optional(),
+  bankCode:        z.string().trim().max(20).optional(),
+  accountNumber:   z.string().trim().max(32).optional(),
   amount:          z.number().int().positive(),
   feeBearer:       z.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
   notificationUrl: z.string().url().optional(),
@@ -471,7 +478,7 @@ router.post("/v1/payout", async (req, res) => {
     return;
   }
 
-  const { country, operator, phone, amount, beneficiaryName, feeBearer, notificationUrl, metadata } = parse.data;
+  const { country, operator, phone, amount, beneficiaryName, bankCode, accountNumber, feeBearer, notificationUrl, metadata } = parse.data;
   const currency = CURRENCY_MAP[country as Country];
   if (!currency) {
     res.status(400).json({ error: "ValidationError", message: `Pays non supporté : ${country}` });
@@ -504,9 +511,14 @@ router.post("/v1/payout", async (req, res) => {
     const accountPeMethod = provider === "ACCOUNTPE"
       ? await getAccountPeMethod(country, operator).catch(() => null)
       : null;
+    const isAccountPeNigeriaBank = provider === "ACCOUNTPE" && country === "NG" && operator === "BANK_TRANSFER";
     const serviceId = await getProviderService(provider, country, operator, currency, "WITHDRAWAL");
     if (provider === "ACCOUNTPE" && !beneficiaryName) {
       res.status(400).json({ error: "BeneficiaryRequired", message: "Le nom complet du bénéficiaire est requis pour ce retrait." });
+      return;
+    }
+    if (isAccountPeNigeriaBank && (!bankCode || !accountNumber)) {
+      res.status(400).json({ error: "BankDetailsRequired", message: "bankCode et accountNumber sont requis pour un virement au Nigeria." });
       return;
     }
     if (serviceId === null) {
@@ -660,7 +672,8 @@ router.post("/v1/payout", async (req, res) => {
           amount: phoneAmount,
           transaction_id: reference,
           payment_method: accountPeMethod.payment_method,
-          type: "TRANSFER",
+          type: isAccountPeNigeriaBank ? "CASHOUT" : "TRANSFER",
+          ...(isAccountPeNigeriaBank ? { bank_code: bankCode, account_number: accountNumber } : {}),
           remarks: `Retrait marchand YookPay ${reference}`,
         });
         const providerStatus = String(result.data?.status ?? "PENDING").toUpperCase();

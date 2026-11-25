@@ -596,7 +596,7 @@ const COUNTRY_MIN_AMOUNTS: Partial<Record<Country, number>> = {
   CI: 50, SN: 50, GM: 50,
   TG: 50, BJ: 50, ML: 50, BF: 50,
   CM: 50, CG: 50, GA: 50, CD: 50,
-  GN: 50,
+  GN: 50, GH: 50, KE: 50, NE: 50, RW: 50, TZ: 50, UG: 50, NG: 100,
 };
 
 // POST /transactions/deposit
@@ -605,7 +605,7 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
     amount: z.number().min(1),
     country: z.string().min(2),
     operator: z.string().min(2),
-    phone: z.string().min(6),
+    phone: z.string().min(6).optional().default(""),
     feeBearer: z.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
     omOtp: z.string().optional(),
   });
@@ -646,6 +646,11 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
 
     // ─── Provider selection ──────────────────────────────────────────────────
     const provider = await getProviderForRoute(country, operator, "DEPOSIT");
+    const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country.toUpperCase() === "NG";
+    if (!isAccountPeHostedNigeria && phone.length < 6) {
+      res.status(400).json({ error: "PhoneRequired", message: "Un numéro de téléphone valide est requis pour ce dépôt." });
+      return;
+    }
     if (flow === "OTP" && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
       res.status(400).json({
         error: "OtpRequired",
@@ -695,7 +700,7 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
         currency,
         country,
         operator,
-        phone,
+        phone: phone || null,
         reference,
         feeRate: feeBreakdown.feeRate.toString(),
         yookpayMargin: yookpayMarginAmount.toString(),
@@ -726,10 +731,10 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
           country_code: country,
           name: account.name,
           email: account.email,
-          mobile: normalizeAccountPeMobile(phone, country, accountPeMethod),
+          ...(isAccountPeHostedNigeria ? {} : { mobile: normalizeAccountPeMobile(phone, country, accountPeMethod) }),
           transaction_id: reference,
           amount: providerAmount,
-          payment_method: accountPeMethod.payment_method,
+          ...(isAccountPeHostedNigeria ? {} : { payment_method: accountPeMethod.payment_method }),
           description: `Dépôt YookPay ${reference}`,
           om_otp: omOtp,
         });
@@ -940,6 +945,8 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
     phone: z.string().min(6),
     operator: z.string().min(2),
     beneficiaryName: z.string().trim().min(2).max(120).optional(),
+    bankCode: z.string().trim().max(20).optional(),
+    accountNumber: z.string().trim().max(32).optional(),
     feeBearer: z.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
   });
 
@@ -949,7 +956,7 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
     return;
   }
 
-  const { amount, currency, country, phone, operator, beneficiaryName, feeBearer } = parse.data;
+  const { amount, currency, country, phone, operator, beneficiaryName, bankCode, accountNumber, feeBearer } = parse.data;
 
   // Validate against PixPay's per-country minimum amount
   const countryMinWd = COUNTRY_MIN_AMOUNTS[country as Country];
@@ -1027,6 +1034,9 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
     const accountPeMethod = provider === "ACCOUNTPE"
       ? await getAccountPeMethod(country, operator).catch(() => null)
       : null;
+    const isAccountPeNigeriaBank = provider === "ACCOUNTPE" &&
+      country.toUpperCase() === "NG" &&
+      operator.toUpperCase() === "BANK_TRANSFER";
     const serviceId = provider === "ACCOUNTPE"
       ? accountPeMethod?.payment_method ?? null
       : provider === "PAWAPAY"
@@ -1037,6 +1047,13 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
 
     if (provider === "ACCOUNTPE" && !beneficiaryName) {
       res.status(400).json({ error: "BeneficiaryRequired", message: "Le nom complet du bénéficiaire est requis pour ce retrait." });
+      return;
+    }
+    if (isAccountPeNigeriaBank && (!bankCode || !accountNumber)) {
+      res.status(400).json({
+        error: "BankDetailsRequired",
+        message: "Sélectionnez une banque nigériane et saisissez le numéro du compte bénéficiaire.",
+      });
       return;
     }
     if (serviceId === null) {
@@ -1133,7 +1150,8 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
           amount: phoneNetAmount,
           transaction_id: reference,
           payment_method: accountPeMethod.payment_method,
-          type: "TRANSFER",
+          type: isAccountPeNigeriaBank ? "CASHOUT" : "TRANSFER",
+          ...(isAccountPeNigeriaBank ? { bank_code: bankCode, account_number: accountNumber } : {}),
           ...(phone ? { remarks: `Retrait YookPay ${reference}` } : {}),
         });
         const providerStatus = String(result.data?.status ?? "PENDING").toUpperCase();

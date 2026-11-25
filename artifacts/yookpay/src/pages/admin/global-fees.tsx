@@ -60,6 +60,14 @@ interface OperatorFeesResponse {
   accountPePayoutConfigured: boolean;
 }
 
+interface AccountPeSyncResult {
+  configuredRoutes: number;
+  countries: string[];
+  unavailableCountries: string[];
+  failures: Array<{ country: string; message: string }>;
+  unmappedMethods: Array<{ country: string; method: string }>;
+}
+
 const PROVIDERS: { value: Provider; label: string }[] = [
   { value: "PIXPAY", label: "PixPay" },
   { value: "MAVIANCE", label: "Maviance" },
@@ -149,6 +157,41 @@ export default function AdminFees() {
     }),
   });
 
+  const syncAccountPeMutation = useMutation({
+    mutationFn: () =>
+      customFetch<AccountPeSyncResult>("/api/admin/accountpe/sync-catalog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      }),
+    onSuccess: async (result) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] }),
+        queryClient.invalidateQueries({ queryKey: ["available-operators"] }),
+      ]);
+      toast({
+        title: `${result.configuredRoutes} routes AccountPe activées`,
+        description: [
+          result.failures.length
+            ? `Pays sans réponse : ${result.failures.map((failure) => failure.country).join(", ")}.`
+            : "",
+          `Pays sans service : ${result.unavailableCountries.join(", ") || "aucun"}.`,
+          result.unmappedMethods.length
+            ? `Méthodes à ajouter à la grille : ${result.unmappedMethods.map((item) => `${item.country} ${item.method}`).join(", ")}.`
+            : "",
+          "Les frais personnalisés n’ont pas été modifiés.",
+        ].filter(Boolean).join(" "),
+      });
+    },
+    onError: (error: unknown) => {
+      const raw =
+        (error as { error?: { message?: string } })?.error?.message ||
+        (error as { message?: string })?.message ||
+        "La synchronisation AccountPe a échoué.";
+      toast({ title: "Activation impossible", description: raw, variant: "destructive" });
+    },
+  });
+
   const feeRows = feesQuery.data?.operators ?? [];
   const groups = useMemo(
     () =>
@@ -178,11 +221,24 @@ export default function AdminFees() {
 
   return (
     <div className="space-y-5 p-1">
-      <header>
-        <h1 className="text-2xl font-bold">Grille des frais</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Choisissez le fournisseur et les frais globaux pour chaque opérateur.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Grille des frais</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Choisissez le fournisseur et les frais globaux pour chaque opérateur.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => syncAccountPeMutation.mutate()}
+          disabled={syncAccountPeMutation.isPending || !feesQuery.data?.accountPePayinConfigured || !feesQuery.data?.accountPePayoutConfigured}
+          title="Utilise le catalogue AccountPe en direct sans modifier les frais personnalisés."
+        >
+          {syncAccountPeMutation.isPending
+            ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            : <RotateCw className="mr-2 h-4 w-4" />}
+          Activer les services AccountPe
+        </Button>
       </header>
 
       <div className="rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">

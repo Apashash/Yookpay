@@ -52,7 +52,7 @@ const depositSchema = z.object({
   amount:   z.coerce.number().min(1, "Montant requis"),
   country:  z.string().min(2, "Veuillez sélectionner un pays"),
   operator: z.string().min(2, "Veuillez sélectionner un opérateur"),
-  phone:    z.string().min(6, "Numéro de téléphone invalide"),
+  phone:    z.string().optional(),
   omOtp:    z.string().optional(),
 });
 
@@ -72,6 +72,7 @@ type DepositResult = {
   smsLink?: string | null;
   pending?: boolean;
   message?: string;
+  paymentLink?: string | null;
 };
 
 type PollStatus = "PENDING" | "SUCCESS" | "FAILED";
@@ -304,11 +305,15 @@ export default function Deposit() {
   const country  = form.watch("country");
   const operator = form.watch("operator");
 
-  const [activeOps, setActiveOps] = useState<Record<string, { deposit: string[]; withdrawal: string[] }> | null>(null);
+  const [activeOps, setActiveOps] = useState<Record<string, {
+    deposit: string[];
+    withdrawal: string[];
+    providers?: Record<string, string[]>;
+  }> | null>(null);
   useEffect(() => {
     fetch("/api/services/available-operators")
       .then((r) => r.json())
-      .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[] }> }) => setActiveOps(d.available))
+      .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[]; providers?: Record<string, string[]> }> }) => setActiveOps(d.available))
       .catch(() => {});
   }, []);
 
@@ -317,6 +322,9 @@ export default function Deposit() {
   const operators = activeOps && country && activeOps[country]
     ? allOperators.filter((op) => activeOps[country].deposit.includes(op))
     : allOperators;
+  const isAccountPeHostedNigeria = country === "NG" &&
+    operator === "BANK_TRANSFER" &&
+    Boolean(activeOps?.[country]?.providers?.["BANK_TRANSFER:DEPOSIT"]?.includes("ACCOUNTPE"));
   const flow = operator ? getOperatorFlow(operator) : null;
 
   useEffect(() => {
@@ -357,6 +365,10 @@ export default function Deposit() {
   }, [amount, country, operator]);
 
   const onSubmit = (data: DepositFormValues) => {
+    if (!isAccountPeHostedNigeria && (data.phone?.replace(/\D/g, "").length ?? 0) < 6) {
+      form.setError("phone", { message: "Un numéro de téléphone valide est requis." });
+      return;
+    }
     // Validate against PixPay's per-country minimum amount
     const countryMin = selectedCountry?.minAmount ?? 200;
     if (data.amount < countryMin) {
@@ -370,9 +382,11 @@ export default function Deposit() {
       amount: data.amount,
       country: data.country,
       operator: data.operator,
-      phone: normalizePhone(data.phone, data.country),
       feeBearer,
     };
+    if (!isAccountPeHostedNigeria) {
+      body.phone = normalizePhone(data.phone ?? "", data.country);
+    }
     // In Cameroon, OTP "0000" is sent automatically and needs no user input.
     const isCmOtp = flow === "OTP" && data.country === "CM";
     const otpToSend = isCmOtp ? "0000" : data.omOtp;
@@ -391,6 +405,10 @@ export default function Deposit() {
           setConfirmationOpen(false);
           setConfirmationBody(null);
           const result = res as DepositResult;
+          if (result.paymentLink) {
+            window.location.assign(result.paymentLink);
+            return;
+          }
           if (result.pending) {
             setPendingResult(result);
             toast({
@@ -930,34 +948,46 @@ export default function Deposit() {
                 </Alert>
               )}
 
+              {isAccountPeHostedNigeria && (
+                <Alert className="border-primary/30 bg-primary/5">
+                  <ExternalLink className="h-4 w-4 text-primary" />
+                  <AlertTitle className="text-sm">Paiement par virement bancaire</AlertTitle>
+                  <AlertDescription className="text-sm">
+                    Après validation, vous serez redirigé vers la page sécurisée de paiement AccountPe.
+                  </AlertDescription>
+                </Alert>
+              )}
+
               {/* Téléphone */}
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Numéro Mobile Money</FormLabel>
-                    <FormControl>
-                      <div className="flex">
-                        {selectedCountry && (
-                          <div className="flex items-center px-3 border border-r-0 border-input rounded-l-md bg-muted text-sm text-muted-foreground font-medium select-none">
-                            {selectedCountry.dialCode}
-                          </div>
-                        )}
-                        <Input
-                          type="tel"
-                          placeholder="600 000 000"
-                          className={selectedCountry ? "rounded-l-none" : ""}
-                          data-testid="input-phone"
-                          {...field}
-                        />
-                      </div>
-                    </FormControl>
-                    <FormDescription>Le numéro à débiter.</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {!isAccountPeHostedNigeria && (
+                <FormField
+                  control={form.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Numéro Mobile Money</FormLabel>
+                      <FormControl>
+                        <div className="flex">
+                          {selectedCountry && (
+                            <div className="flex items-center px-3 border border-r-0 border-input rounded-l-md bg-muted text-sm text-muted-foreground font-medium select-none">
+                              {selectedCountry.dialCode}
+                            </div>
+                          )}
+                          <Input
+                            type="tel"
+                            placeholder="600 000 000"
+                            className={selectedCountry ? "rounded-l-none" : ""}
+                            data-testid="input-phone"
+                            {...field}
+                          />
+                        </div>
+                      </FormControl>
+                      <FormDescription>Le numéro à débiter.</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               {/* Le code OTP Orange Money est envoyé automatiquement au Cameroun. */}
               {flow === "OTP" && country !== "CM" && (

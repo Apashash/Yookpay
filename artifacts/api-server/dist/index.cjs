@@ -67813,11 +67813,17 @@ async function getExchangeFeeRate() {
 }
 
 // src/services/feeService.ts
+var accountPeDefaultFees = (rate = 0.025) => ({
+  DEPOSIT: { rate, minFee: 1, maxFee: null },
+  WITHDRAWAL: { rate, minFee: 1, maxFee: null },
+  TRANSFER: { rate, minFee: 1, maxFee: null }
+});
 var FEE_TABLE = {
   // ─── XAF — commission PixPay 1.5% ─────────────────────────────────────────
   CM: {
     MTN: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } },
-    ORANGE: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } }
+    ORANGE: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } },
+    SWYCHPE: accountPeDefaultFees()
   },
   CG: {
     MTN: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } },
@@ -67825,7 +67831,8 @@ var FEE_TABLE = {
   },
   GA: {
     AIRTEL: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } },
-    MTN: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } }
+    MTN: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } },
+    MOOV: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } }
   },
   // ─── XOF — commission PixPay 1.9% ─────────────────────────────────────────
   CI: {
@@ -67841,7 +67848,8 @@ var FEE_TABLE = {
   },
   BF: {
     ORANGE: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
-    MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
+    MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    TOUCHCASH: accountPeDefaultFees()
   },
   BJ: {
     MTN: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
@@ -67858,11 +67866,41 @@ var FEE_TABLE = {
   },
   ML: {
     ORANGE: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
-    MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
+    MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    WAVE: accountPeDefaultFees()
   },
   TG: {
     TOGOCEL: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
+  },
+  GH: {
+    MTN: accountPeDefaultFees(),
+    AIRTEL: accountPeDefaultFees(),
+    VODAFONE: accountPeDefaultFees()
+  },
+  KE: {
+    AIRTEL: accountPeDefaultFees(),
+    MPESA: accountPeDefaultFees(),
+    TKASH: accountPeDefaultFees()
+  },
+  NE: {
+    AIRTEL: accountPeDefaultFees()
+  },
+  RW: {
+    MTN: accountPeDefaultFees(),
+    AIRTEL: accountPeDefaultFees()
+  },
+  TZ: {
+    TTCL: accountPeDefaultFees(),
+    MPESA: accountPeDefaultFees(),
+    AIRTEL: accountPeDefaultFees(),
+    TIGO_PESA: accountPeDefaultFees(),
+    EZY_PESA: accountPeDefaultFees(),
+    HALO_PESA: accountPeDefaultFees()
+  },
+  UG: {
+    MTN: accountPeDefaultFees(),
+    AIRTEL: accountPeDefaultFees()
   },
   // ─── CDF — commission PixPay 3.0% dépôt / 3.5% retrait ───────────────────
   CD: {
@@ -67871,7 +67909,9 @@ var FEE_TABLE = {
     ORANGE: { DEPOSIT: { rate: 0.03, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     AFRICELL: { DEPOSIT: { rate: 0.03, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
   },
-  NG: {},
+  NG: {
+    BANK_TRANSFER: accountPeDefaultFees()
+  },
   US: {},
   FR: {},
   GB: {},
@@ -67889,8 +67929,14 @@ var CURRENCY_MAP = {
   GN: "GNF",
   ML: "XOF",
   TG: "XOF",
+  NE: "XOF",
   CD: "CDF",
+  GH: "GHS",
+  KE: "KES",
   NG: "NGN",
+  RW: "RWF",
+  TZ: "TZS",
+  UG: "UGX",
   US: "USD",
   FR: "EUR",
   GB: "GBP",
@@ -68753,6 +68799,27 @@ function pawaFinalStatus(status) {
 var import_crypto5 = require("crypto");
 var ACCOUNTPE_API_BASE = "https://api.accountpe.com";
 var METHODS_CACHE_MS = 2 * 60 * 1e3;
+var ACCOUNTPE_CATALOG_COUNTRY_CODES = [
+  "BJ",
+  "BF",
+  "CM",
+  "CD",
+  "CG",
+  "CI",
+  "GA",
+  "GM",
+  "GH",
+  "GN",
+  "KE",
+  "ML",
+  "NE",
+  "NG",
+  "RW",
+  "SN",
+  "TG",
+  "TZ",
+  "UG"
+];
 var AccountPeError = class extends Error {
   constructor(message, status, code) {
     super(message);
@@ -68846,8 +68913,49 @@ async function getAccountPePaymentMethods(countryCode) {
 }
 async function getAccountPeMethod(countryCode, operator) {
   const data = await getAccountPePaymentMethods(countryCode);
-  const normalized = operator.trim().toUpperCase();
-  return data.payment_methods?.find((item) => item.payment_method.trim().toUpperCase() === normalized) ?? null;
+  const normalized = normalizeAccountPeMethodName(countryCode, operator);
+  return data.payment_methods?.find(
+    (item) => normalizeAccountPeMethodName(countryCode, item.payment_method) === normalized
+  ) ?? null;
+}
+var ACCOUNTPE_METHOD_ALIASES = {
+  CD: { MPESA: "VODACOM", AFRIMONEY: "AFRICELL" },
+  TG: { TMONEY: "TOGOCEL" },
+  NG: { ALL_BANKS_TRANSFER: "BANK_TRANSFER" }
+};
+function normalizeAccountPeMethodName(countryCode, method) {
+  const normalized = method.trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+  return ACCOUNTPE_METHOD_ALIASES[countryCode.toUpperCase()]?.[normalized] ?? normalized;
+}
+var nigeriaBanksCache = null;
+var nigeriaBanksInFlight = null;
+async function getAccountPeNigeriaBanks() {
+  if (nigeriaBanksCache && nigeriaBanksCache.expiresAt > Date.now()) {
+    return nigeriaBanksCache.banks;
+  }
+  if (nigeriaBanksInFlight) return nigeriaBanksInFlight;
+  nigeriaBanksInFlight = (async () => {
+    const response = await fetch(`${ACCOUNTPE_API_BASE}/api/payout/nigeria_banks`, {
+      headers: { "Api-Key": apiKey(), Accept: "application/json" },
+      signal: AbortSignal.timeout(15e3)
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || payload?.status !== 200 || !Array.isArray(payload.data?.data)) {
+      throw new AccountPeError(
+        payload?.message ?? "La liste des banques AccountPe n\u2019est pas disponible.",
+        payload?.status ?? response.status,
+        "BANK_LIST_UNAVAILABLE"
+      );
+    }
+    const banks = payload.data.data.filter(
+      (bank) => typeof bank?.name === "string" && typeof bank?.code === "string"
+    );
+    nigeriaBanksCache = { banks, expiresAt: Date.now() + 24 * 60 * 60 * 1e3 };
+    return banks;
+  })().finally(() => {
+    nigeriaBanksInFlight = null;
+  });
+  return nigeriaBanksInFlight;
 }
 var COUNTRY_DIAL_CODES = {
   BJ: "229",
@@ -68858,36 +68966,50 @@ var COUNTRY_DIAL_CODES = {
   CI: "225",
   GA: "241",
   GM: "220",
-  GN: "224",
-  ML: "223",
-  SN: "221",
-  TG: "228",
   GH: "233",
+  GN: "224",
   KE: "254",
+  ML: "223",
+  NE: "227",
   NG: "234",
   RW: "250",
+  SN: "221",
+  TG: "228",
   TZ: "255",
   UG: "256"
 };
 function normalizeAccountPeMobile(phone, countryCode, method) {
   const digits = phone.replace(/\D/g, "");
-  const dialCode = COUNTRY_DIAL_CODES[countryCode.toUpperCase()];
-  let local = dialCode && digits.startsWith(dialCode) ? digits.slice(dialCode.length) : digits;
-  const expectedLength = Number(method.applicable_mobileno_length);
+  const country = countryCode.toUpperCase();
+  const dialCode = COUNTRY_DIAL_CODES[country] ?? "";
   const format = method.mobile_format?.replace(/\s/g, "");
-  if (local.startsWith("0") && format && !format.startsWith("0")) {
-    if (!Number.isInteger(expectedLength) || local.length !== expectedLength) local = local.slice(1);
-  } else if (!local.startsWith("0") && format?.startsWith("0")) {
-    local = `0${local}`;
+  const expectedLength = Number(method.applicable_mobileno_length);
+  let local = dialCode && digits.startsWith(dialCode) ? digits.slice(dialCode.length) : digits;
+  if (local.startsWith("0") && format && !format.startsWith("0") && local.length !== expectedLength) {
+    local = local.slice(1);
   }
-  if (Number.isInteger(expectedLength) && expectedLength > 0 && local.length !== expectedLength) {
+  if (format?.startsWith("0") && !local.startsWith("0")) local = `0${local}`;
+  const formatLength = format?.replace(/X/g, "0").length ?? 0;
+  const localFormat = dialCode && format?.startsWith(dialCode) ? format.slice(dialCode.length) : format;
+  const localPattern = localFormat?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/X/g, "\\d");
+  const fullPattern = format?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/X/g, "\\d");
+  const hasInternationalFormat = Boolean(dialCode && format?.startsWith(dialCode)) && Number.isInteger(expectedLength) && expectedLength > 0 && formatLength === expectedLength;
+  if (Number.isInteger(expectedLength) && expectedLength > 0 && !hasInternationalFormat && local.length !== expectedLength) {
     throw new AccountPeError("Le num\xE9ro ne respecte pas le format requis par AccountPe pour ce pays.", 400, "INVALID_MOBILE");
   }
-  if (format) {
-    const pattern = format.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/X/g, "\\d");
-    if (!new RegExp(`^${pattern}$`).test(local)) {
+  if (hasInternationalFormat && fullPattern) {
+    const international = digits.startsWith(dialCode) ? digits : `${dialCode}${local}`;
+    if (!new RegExp(`^${fullPattern}$`).test(international)) {
       throw new AccountPeError("Le num\xE9ro ne respecte pas le format requis par AccountPe pour cet op\xE9rateur.", 400, "INVALID_MOBILE");
     }
+    return international;
+  }
+  if (localPattern && !new RegExp(`^${localPattern}$`).test(local)) {
+    throw new AccountPeError("Le num\xE9ro ne respecte pas le format requis par AccountPe pour cet op\xE9rateur.", 400, "INVALID_MOBILE");
+  }
+  if (!format) {
+    const normalizedLocal = local.startsWith("0") ? local.slice(1) : local;
+    return dialCode ? `${dialCode}${normalizedLocal}` : normalizedLocal;
   }
   return local;
 }
@@ -68918,6 +69040,10 @@ async function createAccountPePaymentRequest(input) {
     pass_digital_charge: input.pass_digital_charge ?? false,
     source: input.source ?? "YOOKPAY"
   };
+  if (payload.country_code === "NG") {
+    delete payload.mobile;
+    delete payload.payment_method;
+  }
   const response = await request2("/api/payin/create_payment_request", payload);
   if (!response.data?.transaction_id || response.data.transaction_id !== payload.transaction_id) {
     throw new AccountPeError("La r\xE9ponse AccountPe ne correspond pas \xE0 la transaction demand\xE9e.", 502, "INVALID_PAYMENT_RESPONSE");
@@ -68947,7 +69073,7 @@ async function createAccountPePayout(input) {
     ...input,
     country_code: input.country_code.toUpperCase(),
     transaction_id: input.transaction_id.trim(),
-    type: "TRANSFER"
+    type: input.type
   };
   const response = await request2("/api/payout/create_transaction", payload);
   const returnedId = response.data?.transaction_id ?? response.transaction_id;
@@ -69396,14 +69522,21 @@ var COUNTRY_MIN_AMOUNTS = {
   CG: 50,
   GA: 50,
   CD: 50,
-  GN: 50
+  GN: 50,
+  GH: 50,
+  KE: 50,
+  NE: 50,
+  RW: 50,
+  TZ: 50,
+  UG: 50,
+  NG: 100
 };
 router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) => {
   const schema = external_exports.object({
     amount: external_exports.number().min(1),
     country: external_exports.string().min(2),
     operator: external_exports.string().min(2),
-    phone: external_exports.string().min(6),
+    phone: external_exports.string().min(6).optional().default(""),
     feeBearer: external_exports.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
     omOtp: external_exports.string().optional()
   });
@@ -69435,6 +69568,11 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     const feeBreakdown = userRate !== void 0 ? calculateFeeWithRate(amount2, country, operator, "DEPOSIT", userRate) : calculateFee(amount2, country, operator, "DEPOSIT");
     const yookpayMarginAmount = Math.round(amount2 * (opBreakdown?.margin ?? await getDefaultMargin()));
     const provider = await getProviderForRoute(country, operator, "DEPOSIT");
+    const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country.toUpperCase() === "NG";
+    if (!isAccountPeHostedNigeria && phone.length < 6) {
+      res.status(400).json({ error: "PhoneRequired", message: "Un num\xE9ro de t\xE9l\xE9phone valide est requis pour ce d\xE9p\xF4t." });
+      return;
+    }
     if (flow === "OTP" && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
       res.status(400).json({
         error: "OtpRequired",
@@ -69464,7 +69602,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
       currency,
       country,
       operator,
-      phone,
+      phone: phone || null,
       reference,
       feeRate: feeBreakdown.feeRate.toString(),
       yookpayMargin: yookpayMarginAmount.toString(),
@@ -69488,10 +69626,10 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
           country_code: country,
           name: account.name,
           email: account.email,
-          mobile: normalizeAccountPeMobile(phone, country, accountPeMethod),
+          ...isAccountPeHostedNigeria ? {} : { mobile: normalizeAccountPeMobile(phone, country, accountPeMethod) },
           transaction_id: reference,
           amount: providerAmount,
-          payment_method: accountPeMethod.payment_method,
+          ...isAccountPeHostedNigeria ? {} : { payment_method: accountPeMethod.payment_method },
           description: `D\xE9p\xF4t YookPay ${reference}`,
           om_otp: omOtp
         });
@@ -69696,6 +69834,8 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
     phone: external_exports.string().min(6),
     operator: external_exports.string().min(2),
     beneficiaryName: external_exports.string().trim().min(2).max(120).optional(),
+    bankCode: external_exports.string().trim().max(20).optional(),
+    accountNumber: external_exports.string().trim().max(32).optional(),
     feeBearer: external_exports.enum(["SENDER", "RECIPIENT"]).default("SENDER")
   });
   const parse3 = schema.safeParse(req.body);
@@ -69703,7 +69843,7 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
     res.status(400).json({ error: "ValidationError", message: "Invalid withdrawal parameters" });
     return;
   }
-  const { amount: amount2, currency, country, phone, operator, beneficiaryName, feeBearer } = parse3.data;
+  const { amount: amount2, currency, country, phone, operator, beneficiaryName, bankCode, accountNumber, feeBearer } = parse3.data;
   const countryMinWd = COUNTRY_MIN_AMOUNTS[country];
   if (countryMinWd !== void 0 && amount2 < countryMinWd) {
     res.status(400).json({
@@ -69760,9 +69900,17 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
       return;
     }
     const accountPeMethod = provider === "ACCOUNTPE" ? await getAccountPeMethod(country, operator).catch(() => null) : null;
+    const isAccountPeNigeriaBank = provider === "ACCOUNTPE" && country.toUpperCase() === "NG" && operator.toUpperCase() === "BANK_TRANSFER";
     const serviceId = provider === "ACCOUNTPE" ? accountPeMethod?.payment_method ?? null : provider === "PAWAPAY" ? await getPawaPayProviderCode(operator, currency, "WITHDRAWAL", country) : provider === "MAVIANCE" ? await getMavianceServiceId(operator, currency, "WITHDRAWAL", country) : await getPixPayServiceId(operator, currency, "WITHDRAWAL", country);
     if (provider === "ACCOUNTPE" && !beneficiaryName) {
       res.status(400).json({ error: "BeneficiaryRequired", message: "Le nom complet du b\xE9n\xE9ficiaire est requis pour ce retrait." });
+      return;
+    }
+    if (isAccountPeNigeriaBank && (!bankCode || !accountNumber)) {
+      res.status(400).json({
+        error: "BankDetailsRequired",
+        message: "S\xE9lectionnez une banque nig\xE9riane et saisissez le num\xE9ro du compte b\xE9n\xE9ficiaire."
+      });
       return;
     }
     if (serviceId === null) {
@@ -69852,7 +70000,8 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
           amount: phoneNetAmount,
           transaction_id: reference,
           payment_method: accountPeMethod.payment_method,
-          type: "TRANSFER",
+          type: isAccountPeNigeriaBank ? "CASHOUT" : "TRANSFER",
+          ...isAccountPeNigeriaBank ? { bank_code: bankCode, account_number: accountNumber } : {},
           ...phone ? { remarks: `Retrait YookPay ${reference}` } : {}
         });
         const providerStatus = String(result.data?.status ?? "PENDING").toUpperCase();
@@ -71075,6 +71224,21 @@ var dashboard_default = router5;
 var import_express6 = __toESM(require_express2(), 1);
 init_drizzle_orm();
 var router6 = (0, import_express6.Router)();
+router6.get("/accountpe/nigeria-banks", authMiddleware, async (_req, res) => {
+  if (!isAccountPePayoutConfigured()) {
+    res.status(503).json({ error: "ProviderNotConfigured", message: "AccountPe retrait n\u2019est pas configur\xE9." });
+    return;
+  }
+  try {
+    const banks = await getAccountPeNigeriaBanks();
+    res.json({ banks });
+  } catch (error40) {
+    res.status(502).json({
+      error: "ProviderError",
+      message: error40 instanceof Error ? error40.message : "La liste des banques du Nigeria est indisponible."
+    });
+  }
+});
 router6.get("/maviance", async (_req, res) => {
   try {
     const result = await db.execute(sql`
@@ -73094,6 +73258,79 @@ router10.get("/pawapay/wallet-balance", async (_req, res) => {
     res.status(502).json({ error: "ProviderError", message: err instanceof Error ? err.message : "pawaPay wallet balances unavailable" });
   }
 });
+router10.post("/accountpe/sync-catalog", async (req, res) => {
+  if (!isAccountPePayinConfigured() || !isAccountPePayoutConfigured()) {
+    res.status(503).json({
+      error: "ProviderNotConfigured",
+      message: "AccountPe doit \xEAtre configur\xE9 pour les d\xE9p\xF4ts et les retraits avant la synchronisation."
+    });
+    return;
+  }
+  try {
+    const results = await Promise.all(ACCOUNTPE_CATALOG_COUNTRY_CODES.map(async (country) => {
+      try {
+        const data = await getAccountPePaymentMethods(country);
+        const supported = (data.payment_methods ?? []).flatMap((method) => {
+          const operator = normalizeAccountPeMethodName(country, method.payment_method);
+          return FEE_TABLE[country]?.[operator] ? [{ country, operator, method: method.payment_method, currency: data.currency_code ?? CURRENCY_MAP[country] }] : [];
+        });
+        const unmapped = (data.payment_methods ?? []).map((method) => method.payment_method).filter((method) => !supported.some((route) => route.method === method));
+        return { country, supported, unmapped, error: null };
+      } catch (error40) {
+        const unavailable = error40 instanceof AccountPeError && error40.status === 400 && /not been configured|not configured/i.test(error40.message);
+        return {
+          country,
+          supported: [],
+          unmapped: [],
+          error: unavailable ? null : error40 instanceof Error ? error40.message : "R\xE9ponse AccountPe indisponible"
+        };
+      }
+    }));
+    const supportedRoutes = results.flatMap((result) => result.supported);
+    await db.transaction(async (tx) => {
+      for (const route of supportedRoutes) {
+        for (const type of ["DEPOSIT", "WITHDRAWAL"]) {
+          await tx.execute(sql`
+            INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
+            VALUES (${route.country}, ${route.operator}, ${type}, 'ACCOUNTPE', NOW())
+            ON CONFLICT (country, operator, type)
+            DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
+          `);
+        }
+        await tx.execute(sql`
+          INSERT INTO global_operator_status (country, operator, active)
+          VALUES (${route.country}, ${route.operator}, TRUE)
+          ON CONFLICT (country, operator)
+          DO UPDATE SET active = TRUE, updated_at = NOW()
+        `);
+      }
+    });
+    const failures = results.filter((result) => result.error).map((result) => ({
+      country: result.country,
+      message: result.error
+    }));
+    const unmappedMethods = results.flatMap((result) => result.unmapped.map((method) => ({
+      country: result.country,
+      method
+    })));
+    const unsupported = results.filter((result) => !result.error && result.supported.length === 0).map((result) => result.country);
+    req.log.info(
+      { adminId: req.userId, configuredRoutes: supportedRoutes.length, failures: failures.length },
+      "AccountPe live catalogue synchronized"
+    );
+    res.json({
+      success: true,
+      configuredRoutes: supportedRoutes.length,
+      countries: [...new Set(supportedRoutes.map((route) => route.country))],
+      unavailableCountries: unsupported,
+      failures,
+      unmappedMethods
+    });
+  } catch (err) {
+    req.log.error({ err }, "AccountPe catalogue synchronization failed");
+    res.status(500).json({ error: "InternalError", message: "Impossible de synchroniser les services AccountPe." });
+  }
+});
 router10.get("/operator-fees", async (req, res) => {
   try {
     const [feeResult, providerResult, serviceResult, statusResult] = await Promise.all([
@@ -73136,7 +73373,7 @@ router10.get("/operator-fees", async (req, res) => {
           const response = await getAccountPePaymentMethods(country);
           accountPeMethodsByCountry.set(
             country,
-            new Set((response.payment_methods ?? []).map((method) => method.payment_method.toUpperCase()))
+            new Set((response.payment_methods ?? []).map((method) => normalizeAccountPeMethodName(country, method.payment_method)))
           );
         } catch {
           accountPeMethodsByCountry.set(country, /* @__PURE__ */ new Set());
@@ -74156,6 +74393,17 @@ router11.post("/pawapay", async (req, res) => {
     req.log?.error({ err, providerReference }, "pawaPay IPN processing error");
     res.status(500).json({ ok: false, error: "processing_error" });
   }
+});
+router11.get("/accountpe", (req, res) => {
+  const appBase = process.env.ACCOUNTPE_CALLBACK_BASE_URL ?? process.env.APP_URL;
+  if (!appBase || !/^https:\/\//i.test(appBase)) {
+    res.status(503).send("Retour de paiement indisponible.");
+    return;
+  }
+  const returnUrl = new URL("/transactions", appBase);
+  const reference = typeof req.query.transaction_id === "string" ? req.query.transaction_id : typeof req.query.reference === "string" ? req.query.reference : "";
+  if (/^[A-Z0-9_-]{1,80}$/i.test(reference)) returnUrl.searchParams.set("reference", reference);
+  res.redirect(302, returnUrl.toString());
 });
 router11.post("/accountpe", async (req, res) => {
   const request3 = req;
@@ -75937,7 +76185,7 @@ async function resolveMerchantFromAnyKey(rawKey) {
 var payinSchema = external_exports.object({
   country: external_exports.string().length(2).toUpperCase(),
   operator: external_exports.string().min(2).max(20).toUpperCase(),
-  phone: external_exports.string().min(6).max(20),
+  phone: external_exports.string().min(6).max(20).optional().default(""),
   name: external_exports.string().trim().min(1).max(100).optional(),
   email: external_exports.string().email().optional(),
   amount: external_exports.number().int().positive(),
@@ -75976,6 +76224,11 @@ router16.post("/v1/payin", async (req, res) => {
     const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
     const fee = calculateFeeWithRate(amount2, country, operator, "DEPOSIT", feeConfig?.total);
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT");
+    const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country === "NG";
+    if (!isAccountPeHostedNigeria && phone.length < 6) {
+      res.status(400).json({ error: "PhoneRequired", message: "Le champ phone doit contenir un num\xE9ro valide." });
+      return;
+    }
     if (flow === "OTP" && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
       res.status(400).json({
         error: "OtpRequired",
@@ -76010,7 +76263,7 @@ router16.post("/v1/payin", async (req, res) => {
       currency,
       country,
       operator,
-      phone,
+      phone: phone || null,
       reference,
       status: "PENDING",
       yookpayMargin: String(Math.round(amount2 * (feeConfig?.margin ?? 0))),
@@ -76041,10 +76294,10 @@ router16.post("/v1/payin", async (req, res) => {
           country_code: country,
           name,
           email: email3,
-          mobile: normalizeAccountPeMobile(phone, country, method),
+          ...isAccountPeHostedNigeria ? {} : { mobile: normalizeAccountPeMobile(phone, country, method) },
           transaction_id: reference,
           amount: amount2,
-          payment_method: method.payment_method,
+          ...isAccountPeHostedNigeria ? {} : { payment_method: method.payment_method },
           description: `Paiement YookPay ${reference}`,
           om_otp: omOtp
         });
@@ -76189,6 +76442,8 @@ var payoutSchema = external_exports.object({
   operator: external_exports.string().min(2).max(20).toUpperCase(),
   phone: external_exports.string().min(6).max(20),
   beneficiaryName: external_exports.string().trim().min(2).max(120).optional(),
+  bankCode: external_exports.string().trim().max(20).optional(),
+  accountNumber: external_exports.string().trim().max(32).optional(),
   amount: external_exports.number().int().positive(),
   feeBearer: external_exports.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
   notificationUrl: external_exports.string().url().optional(),
@@ -76213,7 +76468,7 @@ router16.post("/v1/payout", async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message });
     return;
   }
-  const { country, operator, phone, amount: amount2, beneficiaryName, feeBearer, notificationUrl, metadata } = parse3.data;
+  const { country, operator, phone, amount: amount2, beneficiaryName, bankCode, accountNumber, feeBearer, notificationUrl, metadata } = parse3.data;
   const currency = CURRENCY_MAP[country];
   if (!currency) {
     res.status(400).json({ error: "ValidationError", message: `Pays non support\xE9 : ${country}` });
@@ -76241,9 +76496,14 @@ router16.post("/v1/payout", async (req, res) => {
       return;
     }
     const accountPeMethod = provider === "ACCOUNTPE" ? await getAccountPeMethod(country, operator).catch(() => null) : null;
+    const isAccountPeNigeriaBank = provider === "ACCOUNTPE" && country === "NG" && operator === "BANK_TRANSFER";
     const serviceId = await getProviderService(provider, country, operator, currency, "WITHDRAWAL");
     if (provider === "ACCOUNTPE" && !beneficiaryName) {
       res.status(400).json({ error: "BeneficiaryRequired", message: "Le nom complet du b\xE9n\xE9ficiaire est requis pour ce retrait." });
+      return;
+    }
+    if (isAccountPeNigeriaBank && (!bankCode || !accountNumber)) {
+      res.status(400).json({ error: "BankDetailsRequired", message: "bankCode et accountNumber sont requis pour un virement au Nigeria." });
       return;
     }
     if (serviceId === null) {
@@ -76383,7 +76643,8 @@ router16.post("/v1/payout", async (req, res) => {
           amount: phoneAmount,
           transaction_id: reference,
           payment_method: accountPeMethod.payment_method,
-          type: "TRANSFER",
+          type: isAccountPeNigeriaBank ? "CASHOUT" : "TRANSFER",
+          ...isAccountPeNigeriaBank ? { bank_code: bankCode, account_number: accountNumber } : {},
           remarks: `Retrait marchand YookPay ${reference}`
         });
         const providerStatus = String(result.data?.status ?? "PENDING").toUpperCase();

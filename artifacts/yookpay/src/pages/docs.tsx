@@ -545,14 +545,21 @@ const COUNTRIES = [
   { flag: "🇨🇲", name: "Cameroun",          code: "CM", zone: "XAF", currency: "Franc CFA (BEAC)",  dial: "+237", operators: ["MTN", "ORANGE"] },
   { flag: "🇨🇬", name: "Congo-Brazzaville", code: "CG", zone: "XAF", currency: "Franc CFA (BEAC)",  dial: "+242", operators: ["MTN", "AIRTEL"] },
   { flag: "🇬🇦", name: "Gabon",             code: "GA", zone: "XAF", currency: "Franc CFA (BEAC)",  dial: "+241", operators: ["AIRTEL", "MTN"] },
+  { flag: "🇬🇭", name: "Ghana",              code: "GH", zone: "GHS", currency: "Cedi ghanéen",     dial: "+233", operators: ["MTN", "AIRTEL", "VODAFONE"] },
+  { flag: "🇰🇪", name: "Kenya",              code: "KE", zone: "KES", currency: "Shilling kényan",  dial: "+254", operators: ["AIRTEL", "MPESA", "TKASH"] },
+  { flag: "🇳🇬", name: "Nigeria",            code: "NG", zone: "NGN", currency: "Naira nigérian",   dial: "+234", operators: ["BANK_TRANSFER"] },
+  { flag: "🇷🇼", name: "Rwanda",             code: "RW", zone: "RWF", currency: "Franc rwandais",  dial: "+250", operators: ["MTN", "AIRTEL"] },
+  { flag: "🇹🇿", name: "Tanzanie",            code: "TZ", zone: "TZS", currency: "Shilling tanzanien", dial: "+255", operators: ["AIRTEL", "MPESA", "TTCL", "TIGO_PESA", "EZY_PESA", "HALO_PESA"] },
+  { flag: "🇺🇬", name: "Ouganda",             code: "UG", zone: "UGX", currency: "Shilling ougandais", dial: "+256", operators: ["MTN", "AIRTEL"] },
   // XOF
   { flag: "🇨🇮", name: "Côte d'Ivoire",     code: "CI", zone: "XOF", currency: "Franc CFA (BCEAO)", dial: "+225", operators: ["MTN", "ORANGE", "MOOV", "WAVE"] },
   { flag: "🇸🇳", name: "Sénégal",           code: "SN", zone: "XOF", currency: "Franc CFA (BCEAO)", dial: "+221", operators: ["ORANGE", "FREE", "WAVE"] },
   { flag: "🇧🇫", name: "Burkina Faso",      code: "BF", zone: "XOF", currency: "Franc CFA (BCEAO)", dial: "+226", operators: ["ORANGE", "MOOV"] },
   { flag: "🇧🇯", name: "Bénin",             code: "BJ", zone: "XOF", currency: "Franc CFA (BCEAO)", dial: "+229", operators: ["MTN", "MOOV"] },
-  { flag: "🇬🇲", name: "Gambie",            code: "GM", zone: "XOF", currency: "Dalasi (GMD)*",     dial: "+220", operators: ["AFRICELL", "QMONEY"] },
-  { flag: "🇬🇳", name: "Guinée-Conakry",   code: "GN", zone: "XOF", currency: "Franc guinéen*",    dial: "+224", operators: ["MTN", "ORANGE", "CELLCOM"] },
+  { flag: "🇬🇲", name: "Gambie",            code: "GM", zone: "GMD", currency: "Dalasi gambien",   dial: "+220", operators: ["AFRICELL", "QMONEY"] },
+  { flag: "🇬🇳", name: "Guinée-Conakry",   code: "GN", zone: "GNF", currency: "Franc guinéen",    dial: "+224", operators: ["MTN", "ORANGE", "CELLCOM"] },
   { flag: "🇲🇱", name: "Mali",              code: "ML", zone: "XOF", currency: "Franc CFA (BCEAO)", dial: "+223", operators: ["ORANGE", "MOOV"] },
+  { flag: "🇳🇪", name: "Niger",              code: "NE", zone: "XOF", currency: "Franc CFA (BCEAO)", dial: "+227", operators: ["AIRTEL"] },
   { flag: "🇹🇬", name: "Togo",              code: "TG", zone: "XOF", currency: "Franc CFA (BCEAO)", dial: "+228", operators: ["TOGOCEL", "MOOV"] },
   // CDF
   { flag: "🇨🇩", name: "Congo RDC",         code: "CD", zone: "CDF", currency: "Franc congolais",   dial: "+243", operators: ["VODACOM", "AIRTEL", "ORANGE", "AFRICELL"] },
@@ -565,7 +572,7 @@ const COUNTRIES = [
 type OpExample = {
   operator: string;
   flow: "STANDARD" | "OTP" | "WAVE" | "QMONEY";
-  phone: string;
+  phone?: string;
   amount: number;
   omOtp?: string;
   note?: string;
@@ -584,6 +591,16 @@ const COUNTRY_OP_EXAMPLES: CountryOpExample[] = [
   { flag: "🇬🇦", country: "GA", name: "Gabon",             zone: "XAF", examples: [
     { operator: "AIRTEL", flow: "STANDARD", phone: "241074123456", amount: 5000 },
     { operator: "MTN",    flow: "STANDARD", phone: "241065987654", amount: 5000 },
+  ]},
+  { flag: "🇬🇭", country: "GH", name: "Ghana", zone: "GHS", examples: [
+    { operator: "MTN", flow: "STANDARD", phone: "233241234567", amount: 50 },
+    { operator: "AIRTEL", flow: "STANDARD", phone: "233271234567", amount: 50 },
+    { operator: "VODAFONE", flow: "STANDARD", phone: "233201234567", amount: 50 },
+  ]},
+  { flag: "🇰🇪", country: "KE", name: "Kenya", zone: "KES", examples: [
+    { operator: "AIRTEL", flow: "STANDARD", phone: "254701234567", amount: 100 },
+    { operator: "MPESA", flow: "STANDARD", phone: "254712345678", amount: 100 },
+    { operator: "TKASH", flow: "STANDARD", phone: "254722345678", amount: 100 },
   ]},
   { flag: "🇨🇮", country: "CI", name: "Côte d'Ivoire",     zone: "XOF", examples: [
     { operator: "MTN",    flow: "STANDARD", phone: "2250701234567", amount: 1000 },
@@ -604,11 +621,21 @@ const COUNTRY_OP_EXAMPLES: CountryOpExample[] = [
     { operator: "MTN",  flow: "STANDARD", phone: "22997123456", amount: 1000 },
     { operator: "MOOV", flow: "STANDARD", phone: "22995123456", amount: 1000 },
   ]},
-  { flag: "🇬🇲", country: "GM", name: "Gambie",            zone: "XOF", examples: [
+  { flag: "🇬🇲", country: "GM", name: "Gambie",            zone: "GMD", examples: [
     { operator: "AFRICELL", flow: "STANDARD", phone: "2207012345", amount: 500 },
     { operator: "QMONEY",   flow: "QMONEY",   phone: "2206012345", amount: 500, note: "Un code OTP QMoney est envoyé au client pour confirmer le paiement." },
   ]},
-  { flag: "🇬🇳", country: "GN", name: "Guinée-Conakry",   zone: "XOF", examples: [
+  { flag: "🇳🇪", country: "NE", name: "Niger", zone: "XOF", examples: [
+    { operator: "AIRTEL", flow: "STANDARD", phone: "22790123456", amount: 500 },
+  ]},
+  { flag: "🇳🇬", country: "NG", name: "Nigeria", zone: "NGN", examples: [
+    { operator: "BANK_TRANSFER", flow: "STANDARD", amount: 1000, note: "AccountPe retourne paymentLink : redirigez le payeur vers cette page sécurisée." },
+  ]},
+  { flag: "🇷🇼", country: "RW", name: "Rwanda", zone: "RWF", examples: [
+    { operator: "MTN", flow: "STANDARD", phone: "250781234567", amount: 500 },
+    { operator: "AIRTEL", flow: "STANDARD", phone: "250731234567", amount: 500 },
+  ]},
+  { flag: "🇬🇳", country: "GN", name: "Guinée-Conakry",   zone: "GNF", examples: [
     { operator: "MTN",     flow: "STANDARD", phone: "224621234567", amount: 10000 },
     { operator: "ORANGE",  flow: "OTP",      phone: "224622345678", amount: 10000, omOtp: "738291", note: "Code OTP requis. Le client compose *#144*82#." },
     { operator: "CELLCOM", flow: "STANDARD", phone: "224631234567", amount: 10000 },
@@ -620,6 +647,18 @@ const COUNTRY_OP_EXAMPLES: CountryOpExample[] = [
   { flag: "🇹🇬", country: "TG", name: "Togo",              zone: "XOF", examples: [
     { operator: "TOGOCEL", flow: "STANDARD", phone: "22890123456", amount: 1000 },
     { operator: "MOOV",    flow: "STANDARD", phone: "22891123456", amount: 1000 },
+  ]},
+  { flag: "🇹🇿", country: "TZ", name: "Tanzanie", zone: "TZS", examples: [
+    { operator: "AIRTEL", flow: "STANDARD", phone: "255681234567", amount: 1000 },
+    { operator: "MPESA", flow: "STANDARD", phone: "255741234567", amount: 1000 },
+    { operator: "TTCL", flow: "STANDARD", phone: "255711234567", amount: 1000 },
+    { operator: "TIGO_PESA", flow: "STANDARD", phone: "255651234567", amount: 1000 },
+    { operator: "EZY_PESA", flow: "STANDARD", phone: "255621234567", amount: 1000 },
+    { operator: "HALO_PESA", flow: "STANDARD", phone: "255621234568", amount: 1000 },
+  ]},
+  { flag: "🇺🇬", country: "UG", name: "Ouganda", zone: "UGX", examples: [
+    { operator: "MTN", flow: "STANDARD", phone: "256771234567", amount: 1000 },
+    { operator: "AIRTEL", flow: "STANDARD", phone: "256701234567", amount: 1000 },
   ]},
   { flag: "🇨🇩", country: "CD", name: "Congo RDC",         zone: "CDF", examples: [
     { operator: "VODACOM",  flow: "STANDARD", phone: "243812345678", amount: 5000 },
@@ -634,7 +673,7 @@ function buildPayinJson(country: string, ex: OpExample): string {
     `{`,
     `  "country":  "${country}",`,
     `  "operator": "${ex.operator}",`,
-    `  "phone":    "${ex.phone}",`,
+    ...(ex.phone ? [`  "phone":    "${ex.phone}",`] : []),
     `  "amount":   ${ex.amount}${ex.omOtp ? "," : ""}`,
     ...(ex.omOtp ? [`  "omOtp":   "${ex.omOtp}"  // code OTP à 6 chiffres`] : []),
     `}`,
@@ -664,6 +703,7 @@ export default function Docs() {
   const xafCountries = COUNTRIES.filter(c => c.zone === "XAF");
   const xofCountries = COUNTRIES.filter(c => c.zone === "XOF");
   const cdfCountries = COUNTRIES.filter(c => c.zone === "CDF");
+  const otherCurrencyCountries = COUNTRIES.filter(c => !["XAF", "XOF", "CDF"].includes(c.zone));
 
   return (
     <div className="api-docs min-h-screen bg-background text-foreground font-sans">
@@ -1561,12 +1601,9 @@ async function pollStatus(txId, onSuccess, onFailed) {
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <div className="h-px flex-1 bg-emerald-500/20" />
-                <span className="text-xs font-bold uppercase tracking-widest text-emerald-400 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">Zone XOF : Franc CFA (BCEAO) et assimilés</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-emerald-400 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">Zone XOF : Franc CFA (BCEAO)</span>
                 <div className="h-px flex-1 bg-emerald-500/20" />
               </div>
-              <Callout type="info">
-                La Gambie (GMD) et la Guinée-Conakry (GNF) utilisent des devises nationales différentes du XOF, mais leur <IC>currency</IC> retourné par l'API est <IC>"XOF"</IC> car leurs transactions sont traitées dans la même zone.
-              </Callout>
               <div className="rounded-lg border border-white/10 overflow-hidden overflow-x-auto">
                 <table className="w-full text-xs min-w-[520px]">
                   <thead className="bg-white/[0.04] border-b border-white/10">
@@ -1620,6 +1657,37 @@ async function pollStatus(txId, onSuccess, onFailed) {
               </div>
             </div>
 
+            {/* Other currencies */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="h-px flex-1 bg-sky-500/20" />
+                <span className="text-xs font-bold uppercase tracking-widest text-sky-400 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/20">Autres devises AccountPe</span>
+                <div className="h-px flex-1 bg-sky-500/20" />
+              </div>
+              <div className="rounded-lg border border-white/10 overflow-hidden overflow-x-auto">
+                <table className="w-full text-xs min-w-[620px]">
+                  <thead className="bg-white/[0.04] border-b border-white/10">
+                    <tr>{["Pays", "country", "Indicatif", "Devise", "Opérateurs (operator)"].map(h => <th key={h} className="text-left px-4 py-2.5 text-white/40 font-semibold">{h}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {otherCurrencyCountries.map(c => (
+                      <tr key={c.code} className="border-b border-white/5 hover:bg-white/[0.015]">
+                        <td className="px-4 py-3 whitespace-nowrap">{c.flag} {c.name}</td>
+                        <td className="px-4 py-3"><code className="font-mono font-bold text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded">{c.code}</code></td>
+                        <td className="px-4 py-3 text-white/40 font-mono">{c.dial}</td>
+                        <td className="px-4 py-3 font-mono text-white/60">{c.zone}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap gap-1">
+                            {c.operators.map(op => <span key={op} className="font-mono text-[11px] bg-white/5 border border-white/10 px-2 py-0.5 rounded text-white/60">{op}</span>)}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
             {/* ── Interactive per-operator examples ── */}
             <div className="space-y-5 pt-4">
               <div>
@@ -1628,16 +1696,20 @@ async function pollStatus(txId, onSuccess, onFailed) {
               </div>
 
               {/* Countries are grouped by currency zone. */}
-              {(["XAF", "XOF", "CDF"] as const).map(zone => {
+              {(["XAF", "XOF", "CDF", "AUTRES"] as const).map(zone => {
                 const zoneColors: Record<string, string> = {
                   XAF: "text-amber-400 border-amber-500/30 bg-amber-500/10",
                   XOF: "text-emerald-400 border-emerald-500/30 bg-emerald-500/10",
                   CDF: "text-orange-400 border-orange-500/30 bg-orange-500/10",
+                  AUTRES: "text-sky-400 border-sky-500/30 bg-sky-500/10",
                 };
-                const countriesInZone = COUNTRY_OP_EXAMPLES.filter(c => c.zone === zone);
+                const countriesInZone = COUNTRY_OP_EXAMPLES.filter(c =>
+                  zone === "AUTRES" ? !["XAF", "XOF", "CDF"].includes(c.zone) : c.zone === zone,
+                );
+                if (countriesInZone.length === 0) return null;
                 return (
                   <div key={zone} className="space-y-2">
-                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded border ${zoneColors[zone]}`}>{zone}</span>
+                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded border ${zoneColors[zone]}`}>{zone === "AUTRES" ? "Autres devises" : zone}</span>
                     <div className="flex flex-wrap gap-2">
                       {countriesInZone.map(c => (
                         <button

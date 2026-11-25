@@ -14,6 +14,8 @@ import { convertCurrencyIfAvailable } from "../lib/fxRates";
 import { getOrCreateWallet } from "../lib/wallets";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
 import {
+  ACCOUNTPE_CATALOG_COUNTRY_CODES,
+  AccountPeError,
   getAccountPeMethod,
   getAccountPePaymentMethods,
   normalizeAccountPeMethodName,
@@ -1534,6 +1536,93 @@ router.get("/pawapay/wallet-balance", async (_req, res) => {
     res.json({ balances });
   }
   catch (err) { res.status(502).json({ error: "ProviderError", message: err instanceof Error ? err.message : "pawaPay wallet balances unavailable" }); }
+});
+
+// POST /admin/accountpe/sync-catalog — enable the live AccountPe catalogue globally.
+// Fee rows and per-account custom fees are intentionally left unchanged.
+router.post("/accountpe/sync-catalog", async (req: AuthRequest, res) => {
+  if (!isAccountPePayinConfigured() || !isAccountPePayoutConfigured()) {
+    res.status(503).json({
+      error: "ProviderNotConfigured",
+      message: "AccountPe doit être configuré pour les dépôts et les retraits avant la synchronisation.",
+    });
+    return;
+  }
+
+  try {
+    const results = await Promise.all(ACCOUNTPE_CATALOG_COUNTRY_CODES.map(async (country) => {
+      try {
+        const data = await getAccountPePaymentMethods(country);
+        const supported = (data.payment_methods ?? []).flatMap((method) => {
+          const operator = normalizeAccountPeMethodName(country, method.payment_method);
+          return FEE_TABLE[country as Country]?.[operator as Operator]
+            ? [{ country, operator, method: method.payment_method, currency: data.currency_code ?? CURRENCY_MAP[country as Country] }]
+            : [];
+        });
+        const unmapped = (data.payment_methods ?? [])
+          .map((method) => method.payment_method)
+          .filter((method) => !supported.some((route) => route.method === method));
+        return { country, supported, unmapped, error: null };
+      } catch (error) {
+        const unavailable = error instanceof AccountPeError &&
+          error.status === 400 &&
+          /not been configured|not configured/i.test(error.message);
+        return {
+          country,
+          supported: [],
+          unmapped: [],
+          error: unavailable ? null : error instanceof Error ? error.message : "Réponse AccountPe indisponible",
+        };
+      }
+    }));
+
+    const supportedRoutes = results.flatMap((result) => result.supported);
+    await db.transaction(async (tx) => {
+      for (const route of supportedRoutes) {
+        for (const type of ["DEPOSIT", "WITHDRAWAL"] as const) {
+          await tx.execute(sql`
+            INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
+            VALUES (${route.country}, ${route.operator}, ${type}, 'ACCOUNTPE', NOW())
+            ON CONFLICT (country, operator, type)
+            DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
+          `);
+        }
+        await tx.execute(sql`
+          INSERT INTO global_operator_status (country, operator, active)
+          VALUES (${route.country}, ${route.operator}, TRUE)
+          ON CONFLICT (country, operator)
+          DO UPDATE SET active = TRUE, updated_at = NOW()
+        `);
+      }
+    });
+
+    const failures = results.filter((result) => result.error).map((result) => ({
+      country: result.country,
+      message: result.error,
+    }));
+    const unmappedMethods = results.flatMap((result) => result.unmapped.map((method) => ({
+      country: result.country,
+      method,
+    })));
+    const unsupported = results
+      .filter((result) => !result.error && result.supported.length === 0)
+      .map((result) => result.country);
+    req.log.info(
+      { adminId: req.userId, configuredRoutes: supportedRoutes.length, failures: failures.length },
+      "AccountPe live catalogue synchronized",
+    );
+    res.json({
+      success: true,
+      configuredRoutes: supportedRoutes.length,
+      countries: [...new Set(supportedRoutes.map((route) => route.country))],
+      unavailableCountries: unsupported,
+      failures,
+      unmappedMethods,
+    });
+  } catch (err) {
+    req.log.error({ err }, "AccountPe catalogue synchronization failed");
+    res.status(500).json({ error: "InternalError", message: "Impossible de synchroniser les services AccountPe." });
+  }
 });
 
 // GET /admin/operator-fees — global provider and fee settings by operator
