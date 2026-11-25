@@ -7,6 +7,30 @@ export const ACCOUNTPE_CATALOG_COUNTRY_CODES = [
   "KE", "ML", "NE", "NG", "RW", "SN", "TG", "TZ", "UG",
 ] as const;
 
+// Snapshot of successful AccountPe payout_methods lookups on 2026-11-25.
+// Used only when an administrator explicitly activates the verified list
+// because the live catalogue endpoint is unreachable from production.
+export const ACCOUNTPE_VERIFIED_CATALOG: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  BJ: ["MOOV", "MTN"],
+  BF: ["MOOV", "ORANGE", "TOUCHCASH"],
+  CM: ["SWYCHPE", "ORANGE", "MTN"],
+  CD: ["AIRTEL", "AFRICELL", "VODACOM", "ORANGE"],
+  CG: ["MTN", "AIRTEL"],
+  CI: ["WAVE", "MOOV", "MTN", "ORANGE"],
+  GA: ["AIRTEL", "MOOV"],
+  GN: ["MTN", "ORANGE"],
+  ML: ["ORANGE", "MOOV", "WAVE"],
+  SN: ["ORANGE", "FREE", "WAVE"],
+  TG: ["TOGOCEL", "MOOV"],
+  GH: ["VODAFONE", "MTN", "AIRTEL"],
+  KE: ["TKASH", "MPESA", "AIRTEL"],
+  NG: ["BANK_TRANSFER"],
+  RW: ["MTN", "AIRTEL"],
+  TZ: ["TTCL", "MPESA", "AIRTEL", "TIGO_PESA", "EZY_PESA", "HALO_PESA"],
+  UG: ["MTN", "AIRTEL"],
+  NE: ["AIRTEL"],
+});
+
 export type AccountPePaymentMethod = {
   payment_method: string;
   mobile_format?: string;
