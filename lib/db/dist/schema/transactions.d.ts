@@ -298,7 +298,7 @@ export declare const transactionsTable: import("drizzle-orm/mysql-core").MySqlTa
             name: "created_at";
             tableName: "transactions";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;
@@ -315,7 +315,7 @@ export declare const transactionsTable: import("drizzle-orm/mysql-core").MySqlTa
             name: "updated_at";
             tableName: "transactions";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

@@ -1,4 +1,5 @@
-import { int, decimal, mysqlTable, varchar, timestamp, text, json } from "drizzle-orm/mysql-core";
+import { sql } from "drizzle-orm";
+import { int, decimal, mysqlTable, varchar, datetime, text, json } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
@@ -21,8 +22,8 @@ export const transactionsTable = mysqlTable("transactions", {
   metadata: json("metadata").$type<Record<string, unknown> | null>(),
   providerReference: text("provider_reference"),
   pixTransactionId: varchar("pix_transaction_id", { length: 100 }),
-  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
+  createdAt: datetime("created_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
+  updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
 });
 
 export const insertTransactionSchema = createInsertSchema(transactionsTable).omit({

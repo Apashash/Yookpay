@@ -1,4 +1,5 @@
-import { mysqlTable, int, varchar, decimal, text, timestamp } from "drizzle-orm/mysql-core";
+import { sql } from "drizzle-orm";
+import { mysqlTable, int, varchar, decimal, text, datetime } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
@@ -18,8 +19,8 @@ export const cryptoExchangesTable = mysqlTable("crypto_exchanges", {
   txStep1Id: int("tx_step1_id").references(() => transactionsTable.id),
   txStep2Id: int("tx_step2_id").references(() => transactionsTable.id),
   adminNotes: text("admin_notes"),
-  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
+  createdAt: datetime("created_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
+  updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
 });
 
 export const insertCryptoExchangeSchema = createInsertSchema(cryptoExchangesTable).omit({

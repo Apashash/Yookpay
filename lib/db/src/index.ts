@@ -391,4 +391,163 @@ export async function insertIfAbsent(
   return rows.length > 0;
 }
 
+const hostingerMigrationOrder = [
+  "users",
+  "wallets",
+  "transactions",
+  "api_keys",
+  "conversion_fees",
+  "crypto_exchanges",
+  "global_operator_fees",
+  "global_operator_status",
+  "kyc_documents",
+  "kyc_profiles",
+  "maviance_services",
+  "notifications",
+  "pawapay_services",
+  "payment_links",
+  "payment_provider_config",
+  "pixpay_services",
+  "platform_config",
+  "support_links",
+  "usdt_rates",
+  "user_fees",
+  "user_operator_fees",
+  "wallet_ledger",
+] as const;
+
+export async function migratePostgresToHostinger(): Promise<{
+  totalRows: number;
+  tableCounts: Record<string, number>;
+}> {
+  if (process.env.NODE_ENV !== "production" || process.env.REPLIT_DEPLOYMENT !== "1") {
+    throw Object.assign(new Error("Migration is only available in the published production app."), {
+      code: "PRODUCTION_DEPLOYMENT_REQUIRED",
+    });
+  }
+  if (isMysqlDatabase()) {
+    throw Object.assign(new Error("The active source database is already MySQL."), {
+      code: "SOURCE_IS_NOT_POSTGRES",
+    });
+  }
+  const targetUrl = process.env.HOSTINGER_MYSQL_DATABASE_URL;
+  if (!targetUrl) {
+    throw Object.assign(new Error("Hostinger MySQL connection is not configured."), {
+      code: "HOSTINGER_CONNECTION_MISSING",
+    });
+  }
+
+  const expectedTables = [...hostingerMigrationOrder].sort();
+  const target = await mysql.createConnection(targetUrl);
+  let source: pg.PoolClient | null = null;
+  let targetTransactionOpen = false;
+  let sourceTransactionOpen = false;
+
+  try {
+    const [tableRows] = await target.query(
+      "SELECT TABLE_NAME FROM information_schema.tables WHERE table_schema = DATABASE() AND TABLE_TYPE = 'BASE TABLE'",
+    );
+    const actualTables = (tableRows as Array<{ TABLE_NAME: string }>).map(({ TABLE_NAME }) =>
+      TABLE_NAME.toLowerCase(),
+    ).sort();
+    if (
+      actualTables.length !== expectedTables.length ||
+      actualTables.some((table, index) => table !== expectedTables[index])
+    ) {
+      throw Object.assign(new Error("Hostinger schema inventory does not match the migration schema."), {
+        code: "TARGET_SCHEMA_MISMATCH",
+      });
+    }
+
+    for (const table of hostingerMigrationOrder) {
+      const [countRows] = await target.query(
+        `SELECT COUNT(*) AS row_count FROM \`${table}\``,
+      ) as [Array<{ row_count: number }>, unknown];
+      if (Number(countRows[0]?.row_count ?? 0) !== 0) {
+        throw Object.assign(new Error("Hostinger target is not empty; refusing to merge production data."), {
+          code: "TARGET_NOT_EMPTY",
+        });
+      }
+    }
+
+    source = await getPostgresPool().connect();
+    await source.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    sourceTransactionOpen = true;
+    await target.beginTransaction();
+    targetTransactionOpen = true;
+
+    const exactSourceTypes = {
+      getTypeParser(oid: number, format?: any) {
+        if ([20, 1082, 1114, 1184, 1700, 114, 3802].includes(oid)) {
+          return (value: string) => value;
+        }
+        return pg.types.getTypeParser(oid, format);
+      },
+    };
+    const tableCounts: Record<string, number> = {};
+
+    for (const table of hostingerMigrationOrder) {
+      const sourceResult = await source.query({
+        text: `SELECT * FROM public."${table}"`,
+        types: exactSourceTypes,
+      });
+      const rows = sourceResult.rows as Array<Record<string, unknown>>;
+      tableCounts[table] = rows.length;
+
+      for (const row of rows) {
+        const columns = Object.keys(row);
+        if (!columns.length || columns.some((column) => !/^[a-z_][a-z0-9_]*$/i.test(column))) {
+          throw Object.assign(new Error("Unexpected source column name."), {
+            code: "SOURCE_COLUMN_INVALID",
+          });
+        }
+        const columnSql = columns.map((column) => `\`${column}\``).join(", ");
+        const valuesSql = columns.map(() => "?").join(", ");
+        await target.execute(
+          `INSERT INTO \`${table}\` (${columnSql}) VALUES (${valuesSql})`,
+          columns.map((column) => row[column]) as any[],
+        );
+      }
+
+      const [countRows] = await target.query(
+        `SELECT COUNT(*) AS row_count FROM \`${table}\``,
+      ) as [Array<{ row_count: number }>, unknown];
+      if (Number(countRows[0]?.row_count ?? 0) !== rows.length) {
+        throw Object.assign(new Error("Migrated row count does not match the source."), {
+          code: "ROW_COUNT_MISMATCH",
+        });
+      }
+    }
+
+    await source.query("COMMIT");
+    sourceTransactionOpen = false;
+    await target.commit();
+    targetTransactionOpen = false;
+
+    return {
+      totalRows: Object.values(tableCounts).reduce((sum, countRows) => sum + countRows, 0),
+      tableCounts,
+    };
+  } catch (error) {
+    if (targetTransactionOpen) {
+      try {
+        await target.rollback();
+      } catch {
+        // Preserve the original migration failure.
+      }
+    }
+    if (sourceTransactionOpen && source) {
+      try {
+        await source.query("ROLLBACK");
+      } catch {
+        // Preserve the original migration failure.
+      }
+    }
+    throw error;
+  } finally {
+    source?.release();
+    await target.end();
+  }
+}
+
 export * from "./schema";

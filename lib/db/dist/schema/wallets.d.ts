@@ -109,7 +109,7 @@ export declare const walletsTable: import("drizzle-orm/mysql-core").MySqlTableWi
             name: "updated_at";
             tableName: "wallets";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

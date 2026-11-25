@@ -125,7 +125,7 @@ export declare const apiKeysTable: import("drizzle-orm/mysql-core").MySqlTableWi
             name: "last_used_at";
             tableName: "api_keys";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: false;
@@ -142,7 +142,7 @@ export declare const apiKeysTable: import("drizzle-orm/mysql-core").MySqlTableWi
             name: "created_at";
             tableName: "api_keys";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

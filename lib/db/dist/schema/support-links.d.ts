@@ -92,7 +92,7 @@ export declare const supportLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             name: "updated_at";
             tableName: "support_links";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

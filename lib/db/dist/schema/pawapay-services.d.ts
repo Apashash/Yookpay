@@ -143,7 +143,7 @@ export declare const pawapayServicesTable: import("drizzle-orm/mysql-core").MySq
             name: "created_at";
             tableName: "pawapay_services";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;
@@ -160,7 +160,7 @@ export declare const pawapayServicesTable: import("drizzle-orm/mysql-core").MySq
             name: "updated_at";
             tableName: "pawapay_services";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

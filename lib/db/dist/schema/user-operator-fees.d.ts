@@ -143,7 +143,7 @@ export declare const userOperatorFeesTable: import("drizzle-orm/mysql-core").MyS
             name: "created_at";
             tableName: "user_operator_fees";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;
@@ -160,7 +160,7 @@ export declare const userOperatorFeesTable: import("drizzle-orm/mysql-core").MyS
             name: "updated_at";
             tableName: "user_operator_fees";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

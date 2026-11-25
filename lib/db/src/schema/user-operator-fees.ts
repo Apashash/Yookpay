@@ -1,4 +1,5 @@
-import { mysqlTable, int, varchar, decimal, timestamp, unique } from "drizzle-orm/mysql-core";
+import { sql } from "drizzle-orm";
+import { mysqlTable, int, varchar, decimal, datetime, unique } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
@@ -12,8 +13,8 @@ export const userOperatorFeesTable = mysqlTable("user_operator_fees", {
   pixpayWithdrawal: decimal("pixpay_withdrawal", { precision: 6, scale: 4 }).notNull(),
   marginDeposit: decimal("margin_deposit", { precision: 6, scale: 4 }).notNull().default("0.015"),
   marginWithdrawal: decimal("margin_withdrawal", { precision: 6, scale: 4 }).notNull().default("0.015"),
-  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
+  createdAt: datetime("created_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
+  updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
 }, (t) => [
   unique("user_operator_fees_uq").on(t.userId, t.country, t.operator),
 ]);

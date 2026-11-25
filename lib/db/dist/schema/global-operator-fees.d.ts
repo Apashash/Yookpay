@@ -159,7 +159,7 @@ export declare const globalOperatorFeesTable: import("drizzle-orm/mysql-core").M
             name: "updated_at";
             tableName: "global_operator_fees";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

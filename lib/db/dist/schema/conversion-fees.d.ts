@@ -75,7 +75,7 @@ export declare const conversionFeesTable: import("drizzle-orm/mysql-core").MySql
             name: "created_at";
             tableName: "conversion_fees";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;
@@ -92,7 +92,7 @@ export declare const conversionFeesTable: import("drizzle-orm/mysql-core").MySql
             name: "updated_at";
             tableName: "conversion_fees";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

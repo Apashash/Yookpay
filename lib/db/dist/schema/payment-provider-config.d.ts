@@ -91,7 +91,7 @@ export declare const paymentProviderConfigTable: import("drizzle-orm/mysql-core"
             name: "updated_at";
             tableName: "payment_provider_config";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

@@ -41,7 +41,7 @@ export declare const usdtRatesTable: import("drizzle-orm/mysql-core").MySqlTable
             name: "updated_at";
             tableName: "usdt_rates";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: false;
@@ -96,7 +96,7 @@ export declare const insertUsdtRateSchema: import("drizzle-zod").BuildSchema<"in
         name: "updated_at";
         tableName: "usdt_rates";
         dataType: "date";
-        columnType: "MySqlTimestamp";
+        columnType: "MySqlDateTime";
         data: Date;
         driverParam: string | number;
         notNull: false;

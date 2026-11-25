@@ -1,4 +1,5 @@
-import { mysqlTable, int, varchar, text, timestamp } from "drizzle-orm/mysql-core";
+import { sql } from "drizzle-orm";
+import { mysqlTable, int, varchar, text, datetime } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
@@ -11,8 +12,8 @@ export const notificationsTable = mysqlTable("notifications", {
   title: varchar("title", { length: 200 }).notNull(),
   body: text("body").notNull().default(""),
   transactionId: int("transaction_id").references(() => transactionsTable.id, { onDelete: "set null" }),
-  readAt: timestamp("read_at", { fsp: 6 }),
-  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
+  readAt: datetime("read_at", { fsp: 6 }),
+  createdAt: datetime("created_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
 });
 
 export const insertNotificationSchema = createInsertSchema(notificationsTable).omit({

@@ -125,7 +125,7 @@ export declare const kycDocumentsTable: import("drizzle-orm/mysql-core").MySqlTa
             name: "created_at";
             tableName: "kyc_documents";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;
@@ -142,7 +142,7 @@ export declare const kycDocumentsTable: import("drizzle-orm/mysql-core").MySqlTa
             name: "updated_at";
             tableName: "kyc_documents";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

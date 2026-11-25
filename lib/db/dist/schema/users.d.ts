@@ -160,7 +160,7 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             name: "created_at";
             tableName: "users";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;
@@ -177,7 +177,7 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             name: "updated_at";
             tableName: "users";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

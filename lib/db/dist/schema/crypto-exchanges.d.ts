@@ -228,7 +228,7 @@ export declare const cryptoExchangesTable: import("drizzle-orm/mysql-core").MySq
             name: "created_at";
             tableName: "crypto_exchanges";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;
@@ -245,7 +245,7 @@ export declare const cryptoExchangesTable: import("drizzle-orm/mysql-core").MySq
             name: "updated_at";
             tableName: "crypto_exchanges";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

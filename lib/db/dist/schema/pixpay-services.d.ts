@@ -143,7 +143,7 @@ export declare const pixpayServicesTable: import("drizzle-orm/mysql-core").MySql
             name: "created_at";
             tableName: "pixpay_services";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;
@@ -160,7 +160,7 @@ export declare const pixpayServicesTable: import("drizzle-orm/mysql-core").MySql
             name: "updated_at";
             tableName: "pixpay_services";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

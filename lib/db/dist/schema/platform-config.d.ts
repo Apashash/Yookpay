@@ -41,7 +41,7 @@ export declare const platformConfigTable: import("drizzle-orm/mysql-core").MySql
             name: "updated_at";
             tableName: "platform_config";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;
@@ -96,7 +96,7 @@ export declare const insertPlatformConfigSchema: import("drizzle-zod").BuildSche
         name: "updated_at";
         tableName: "platform_config";
         dataType: "date";
-        columnType: "MySqlTimestamp";
+        columnType: "MySqlDateTime";
         data: Date;
         driverParam: string | number;
         notNull: true;

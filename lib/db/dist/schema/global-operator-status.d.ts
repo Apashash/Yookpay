@@ -74,7 +74,7 @@ export declare const globalOperatorStatusTable: import("drizzle-orm/mysql-core")
             name: "updated_at";
             tableName: "global_operator_status";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

@@ -1,4 +1,5 @@
-import { mysqlTable, int, varchar, text, date, timestamp } from "drizzle-orm/mysql-core";
+import { sql } from "drizzle-orm";
+import { mysqlTable, int, varchar, text, date, datetime } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
@@ -20,8 +21,8 @@ export const kycProfilesTable = mysqlTable("kyc_profiles", {
   rccmNumber: varchar("rccm_number", { length: 100 }),
   kybStatus: varchar("kyb_status", { length: 20 }).notNull().default("NOT_STARTED"),
   adminNotes: text("admin_notes"),
-  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
+  createdAt: datetime("created_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
+  updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
 });
 
 export const insertKycProfileSchema = createInsertSchema(kycProfilesTable).omit({

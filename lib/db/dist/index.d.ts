@@ -21,5 +21,9 @@ export declare const db: AppDatabase;
 export declare function pgQuery<T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]): Promise<DbResult<T>>;
 export declare function insertAndSelect<T>(executor: any, table: any, values: Record<string, unknown>): Promise<T>;
 export declare function insertIfAbsent(executor: any, table: any, values: Record<string, unknown>, conflictTarget: any): Promise<boolean>;
+export declare function migratePostgresToHostinger(): Promise<{
+    totalRows: number;
+    tableCounts: Record<string, number>;
+}>;
 export * from "./schema";
 //# sourceMappingURL=index.d.ts.map

@@ -1,11 +1,12 @@
-import { mysqlTable, varchar, decimal, timestamp } from "drizzle-orm/mysql-core";
+import { sql } from "drizzle-orm";
+import { mysqlTable, varchar, decimal, datetime } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const usdtRatesTable = mysqlTable("usdt_rates", {
   pair: varchar("pair", { length: 20 }).primaryKey(),
   rate: decimal("rate", { precision: 20, scale: 8 }).notNull().default("0"),
-  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow(),
+  updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`),
 });
 
 export const insertUsdtRateSchema = createInsertSchema(usdtRatesTable);

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { affectedRows } from "../lib/dbResult";
-import { db, pool, pgQuery } from "@workspace/db";
+import { db, pool, pgQuery, migratePostgresToHostinger } from "@workspace/db";
 import { usersTable, walletsTable, transactionsTable, kycDocumentsTable, userFeesTable, platformConfigTable } from "@workspace/db/schema";
 import { eq, desc, sql, and, count } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
@@ -31,6 +31,39 @@ const router = Router();
 router.use(authMiddleware);
 router.use(adminMiddleware);
 router.use(adminUserDeletionRouter);
+
+router.post("/database/hostinger/migrate", async (req: AuthRequest, res) => {
+  if (process.env.NODE_ENV !== "production" || process.env.REPLIT_DEPLOYMENT !== "1") {
+    res.status(404).json({ error: "NotFound", message: "Migration disponible uniquement sur l’application publiée." });
+    return;
+  }
+  if (req.body?.confirmation !== "COPY_PRODUCTION_TO_HOSTINGER") {
+    res.status(400).json({ error: "ConfirmationRequired", message: "Confirmation de migration manquante." });
+    return;
+  }
+
+  try {
+    const report = await migratePostgresToHostinger();
+    req.log.info(
+      { adminId: req.userId, totalRows: report.totalRows, tables: Object.keys(report.tableCounts).length },
+      "Production PostgreSQL data copied to Hostinger MySQL",
+    );
+    res.json({ migrated: true, ...report });
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error
+      ? String((error as { code?: unknown }).code)
+      : "MIGRATION_FAILED";
+    req.log.error({ adminId: req.userId, code }, "Production database migration failed");
+    const status = code === "TARGET_NOT_EMPTY" ? 409 : code === "PRODUCTION_DEPLOYMENT_REQUIRED" ? 404 : 500;
+    res.status(status).json({
+      migrated: false,
+      error: code,
+      message: code === "TARGET_NOT_EMPTY"
+        ? "La base Hostinger n’est pas vide ; aucune donnée n’a été modifiée."
+        : "La copie des données a échoué et la transaction a été annulée.",
+    });
+  }
+});
 
 router.get("/maintenance", async (_req, res) => {
   try {

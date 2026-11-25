@@ -142,7 +142,7 @@ export declare const mavianceServicesTable: import("drizzle-orm/mysql-core").MyS
             name: "created_at";
             tableName: "maviance_services";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;
@@ -159,7 +159,7 @@ export declare const mavianceServicesTable: import("drizzle-orm/mysql-core").MyS
             name: "updated_at";
             tableName: "maviance_services";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

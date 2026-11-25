@@ -91,7 +91,7 @@ export declare const walletLedgerTable: import("drizzle-orm/mysql-core").MySqlTa
             name: "created_at";
             tableName: "wallet_ledger";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

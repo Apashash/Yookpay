@@ -12,3 +12,19 @@ The user now wants YookPay to run on Hostinger MySQL and migrate all existing ta
 **Why:** Bundling Drizzle into the API server duplicated its runtime classes and made PostgreSQL encoder checks fail with `instanceof` errors.
 
 **How to apply:** Keep `drizzle-orm` external in the API bundle so schema objects, SQL fragments, and both database drivers use the same installed runtime.
+
+**Production copy path**
+
+Copy production rows from a server-side action running in the published app, directly from its PostgreSQL connection to Hostinger. Do not export customer rows through the agent's production SQL callback.
+
+**Why:** The production SQL callback is read-only, and sensitive production row exports are not available for an agent-side transfer. A direct server-to-server copy keeps passwords and KYC files out of agent output.
+
+**How to apply:** Keep the source database active, require authenticated admin confirmation, verify the Hostinger schema and empty target first, copy within a repeatable-read source snapshot and a target transaction, then compare row counts before considering cutover.
+
+**Hostinger schema introspection**
+
+Drizzle Kit 0.31.9 can fail while introspecting this Hostinger database with a `checkConstraint` TypeError, even when its process exits with status zero.
+
+**Why:** The target server's MariaDB metadata is not fully handled by the current Drizzle Kit introspector; the initial schema was created, but later pushes did not reliably apply changes.
+
+**How to apply:** Verify DDL results directly through `information_schema`; do not trust the CLI exit code alone. Use explicit reviewed DDL for remaining schema adjustments until introspection is compatible.

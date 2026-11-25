@@ -1,4 +1,5 @@
-import { mysqlTable, int, varchar, text, decimal, boolean, timestamp } from "drizzle-orm/mysql-core";
+import { sql } from "drizzle-orm";
+import { mysqlTable, int, varchar, text, decimal, boolean, datetime } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
@@ -16,8 +17,8 @@ export const paymentLinksTable = mysqlTable("payment_links", {
   countries: text("countries").notNull().default(""),
   isActive: boolean("is_active").notNull().default(true),
   clickCount: int("click_count").notNull().default(0),
-  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
+  createdAt: datetime("created_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
+  updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
 });
 
 export const insertPaymentLinkSchema = createInsertSchema(paymentLinksTable).omit({

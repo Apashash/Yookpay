@@ -1,4 +1,5 @@
-import { int, decimal, mysqlTable, varchar, timestamp, uniqueIndex } from "drizzle-orm/mysql-core";
+import { sql } from "drizzle-orm";
+import { int, decimal, mysqlTable, varchar, datetime, uniqueIndex } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
@@ -10,7 +11,7 @@ export const walletsTable = mysqlTable("wallets", {
   balance: decimal("balance", { precision: 18, scale: 2 }).notNull().default("0"),
   lockedBalance: decimal("locked_balance", { precision: 18, scale: 2 }).notNull().default("0"),
   country: varchar("country", { length: 10 }).notNull(),
-  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
+  updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
 }, (table) => [
   uniqueIndex("wallets_user_currency_country_uq").on(table.userId, table.currency, table.country),
 ]);

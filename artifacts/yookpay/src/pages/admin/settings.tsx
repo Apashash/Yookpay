@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
-import { AlertTriangle, CheckCircle2, Loader2, Settings2, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Database, Loader2, Settings2, ShieldAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,13 +28,43 @@ interface MaintenanceStatus {
   enabled: boolean;
 }
 
+interface HostingerMigrationReport {
+  migrated: true;
+  totalRows: number;
+  tableCounts: Record<string, number>;
+}
+
 export default function AdminSettings() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [migrationConfirmOpen, setMigrationConfirmOpen] = useState(false);
+  const [migrationReport, setMigrationReport] = useState<HostingerMigrationReport | null>(null);
   const { data, isLoading, isError, refetch } = useQuery<MaintenanceStatus>({
     queryKey: ["admin-maintenance"],
     queryFn: () => customFetch<MaintenanceStatus>("/api/admin/maintenance"),
+  });
+
+  const migrationMutation = useMutation({
+    mutationFn: () =>
+      customFetch<HostingerMigrationReport>("/api/admin/database/hostinger/migrate", {
+        method: "POST",
+        body: JSON.stringify({ confirmation: "COPY_PRODUCTION_TO_HOSTINGER" }),
+      }),
+    onSuccess: (report) => {
+      setMigrationReport(report);
+      toast({
+        title: "Copie terminée",
+        description: `${report.totalRows} lignes copiées dans ${Object.keys(report.tableCounts).length} tables. YookPay reste sur PostgreSQL.`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Copie non effectuée",
+        description: "Aucune bascule n’a été faite. Vérifiez que vous utilisez l’application publiée et que la base Hostinger est vide.",
+        variant: "destructive",
+      });
+    },
   });
 
   const mutation = useMutation({
@@ -159,6 +189,52 @@ export default function AdminSettings() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Database className="h-5 w-5 text-primary" />
+            Copie initiale vers Hostinger
+          </CardTitle>
+          <CardDescription>
+            Transférez les données de production PostgreSQL vers la base MySQL Hostinger avant la bascule.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+            Cette copie inclut les comptes, transactions et documents KYC. Elle ne coupe pas l’accès, ne change pas la base utilisée par YookPay et refuse toute cible Hostinger qui n’est pas vide. En cas d’échec, les insertions sont annulées.
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Lancez cette action depuis l’application publiée, pas depuis l’aperçu Replit.
+          </p>
+          <Button
+            onClick={() => setMigrationConfirmOpen(true)}
+            disabled={migrationMutation.isPending || !!migrationReport}
+          >
+            {migrationMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {migrationReport ? "Copie initiale effectuée" : "Copier les données de production"}
+          </Button>
+          {migrationReport && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm dark:border-emerald-900 dark:bg-emerald-950/20">
+              <p className="font-semibold text-emerald-900 dark:text-emerald-100">
+                {migrationReport.totalRows} lignes vérifiées dans {Object.keys(migrationReport.tableCounts).length} tables.
+              </p>
+              <p className="mt-1 text-muted-foreground">La base active reste PostgreSQL jusqu’à une bascule séparée.</p>
+              <details className="mt-3">
+                <summary className="cursor-pointer font-medium">Voir les nombres de lignes par table</summary>
+                <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+                  {Object.entries(migrationReport.tableCounts).map(([table, count]) => (
+                    <li key={table} className="flex justify-between gap-4">
+                      <span>{table}</span>
+                      <span className="font-mono tabular-nums">{count}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -174,6 +250,26 @@ export default function AdminSettings() {
               onClick={() => mutation.mutate(true)}
             >
               Activer la maintenance
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={migrationConfirmOpen} onOpenChange={setMigrationConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Copier les données de production ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cette opération copie les données actuelles de PostgreSQL vers la base Hostinger vide, y compris les comptes et fichiers KYC. La source PostgreSQL n’est pas supprimée et YookPay ne bascule pas sur MySQL. Démarrez-la uniquement depuis l’application publiée.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={migrationMutation.isPending}>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={migrationMutation.isPending}
+              onClick={() => migrationMutation.mutate()}
+            >
+              {migrationMutation.isPending ? "Copie en cours…" : "Confirmer la copie"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -109,7 +109,7 @@ export declare const notificationsTable: import("drizzle-orm/mysql-core").MySqlT
             name: "read_at";
             tableName: "notifications";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: false;
@@ -126,7 +126,7 @@ export declare const notificationsTable: import("drizzle-orm/mysql-core").MySqlT
             name: "created_at";
             tableName: "notifications";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;

@@ -1,4 +1,5 @@
-import { mysqlTable, int, varchar, boolean, text, timestamp, unique } from "drizzle-orm/mysql-core";
+import { sql } from "drizzle-orm";
+import { mysqlTable, int, varchar, boolean, text, datetime, unique } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -11,8 +12,8 @@ export const pixpayServicesTable = mysqlTable("pixpay_services", {
   serviceId: int("service_id").notNull().default(0),
   active: boolean("active").notNull().default(true),
   notes: text("notes"),
-  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
+  createdAt: datetime("created_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
+  updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
 }, (t) => [
   unique("pixpay_services_uq").on(t.operator, t.country, t.currency, t.type),
 ]);

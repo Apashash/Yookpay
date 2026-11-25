@@ -211,7 +211,7 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             name: "created_at";
             tableName: "payment_links";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;
@@ -228,7 +228,7 @@ export declare const paymentLinksTable: import("drizzle-orm/mysql-core").MySqlTa
             name: "updated_at";
             tableName: "payment_links";
             dataType: "date";
-            columnType: "MySqlTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
             driverParam: string | number;
             notNull: true;
