@@ -764,12 +764,23 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
         const message = err instanceof AccountPeError
           ? err.message
           : "La demande de paiement AccountPe n’a pas pu être créée.";
+        const accountPeStatus = err instanceof AccountPeError ? err.status ?? null : null;
+        const accountPeErrorCode = err instanceof AccountPeError ? err.code ?? null : "UNEXPECTED_ERROR";
         await db.update(transactionsTable).set({
           status: "FAILED",
-          metadata: { ...(tx.metadata as object), provider: "ACCOUNTPE", accountPeError: message },
+          metadata: {
+            ...(tx.metadata as object),
+            provider: "ACCOUNTPE",
+            accountPeError: message,
+            accountPeStatus,
+            accountPeErrorCode,
+          },
           updatedAt: new Date(),
         }).where(eq(transactionsTable.id, tx.id));
-        req.log.error({ err, txId: tx.id, reference }, "AccountPe deposit request failed");
+        req.log.error(
+          { err, txId: tx.id, reference, accountPeStatus, accountPeErrorCode },
+          "AccountPe deposit request failed",
+        );
         res.status(err instanceof AccountPeError && err.status === 503 ? 503 : 502).json({
           error: "ProviderError",
           message,

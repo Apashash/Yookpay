@@ -69750,12 +69750,23 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
         return;
       } catch (err) {
         const message = err instanceof AccountPeError ? err.message : "La demande de paiement AccountPe n\u2019a pas pu \xEAtre cr\xE9\xE9e.";
+        const accountPeStatus = err instanceof AccountPeError ? err.status ?? null : null;
+        const accountPeErrorCode = err instanceof AccountPeError ? err.code ?? null : "UNEXPECTED_ERROR";
         await db.update(transactionsTable).set({
           status: "FAILED",
-          metadata: { ...tx.metadata, provider: "ACCOUNTPE", accountPeError: message },
+          metadata: {
+            ...tx.metadata,
+            provider: "ACCOUNTPE",
+            accountPeError: message,
+            accountPeStatus,
+            accountPeErrorCode
+          },
           updatedAt: /* @__PURE__ */ new Date()
         }).where(eq(transactionsTable.id, tx.id));
-        req.log.error({ err, txId: tx.id, reference }, "AccountPe deposit request failed");
+        req.log.error(
+          { err, txId: tx.id, reference, accountPeStatus, accountPeErrorCode },
+          "AccountPe deposit request failed"
+        );
         res.status(err instanceof AccountPeError && err.status === 503 ? 503 : 502).json({
           error: "ProviderError",
           message
