@@ -184,7 +184,7 @@ router.post("/", authMiddleware, async (req: AuthRequest, res) => {
 
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Paramètres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message ?? "Paramètres invalides" });
     return;
   }
 
@@ -290,7 +290,7 @@ router.put("/:id", authMiddleware, async (req: AuthRequest, res) => {
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message });
     return;
   }
   const { title, description, photoData, priceType, priceAmount, currency, countries } = parse.data;
@@ -385,7 +385,7 @@ router.post("/public/:token/pay", async (req, res) => {
 
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Paramètres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message ?? "Paramètres invalides" });
     return;
   }
 
@@ -700,7 +700,7 @@ router.post("/public/:token/pay-card", async (req, res) => {
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Paramètres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message ?? "Paramètres invalides" });
     return;
   }
 

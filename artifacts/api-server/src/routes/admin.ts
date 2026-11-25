@@ -962,7 +962,7 @@ router.put("/conversion/:pair", async (req: AuthRequest, res) => {
 
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Données invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message ?? "Données invalides" });
     return;
   }
 
@@ -1080,7 +1080,7 @@ router.put("/users/:id/wallets/:currency", async (req: AuthRequest, res) => {
 
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Solde invalide" });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message ?? "Solde invalide" });
     return;
   }
 
@@ -2656,7 +2656,7 @@ router.put("/usdt-rates/:pair", async (req: AuthRequest, res) => {
   const schema = z.object({ rate: z.number().min(0, "Taux doit être ≥ 0") });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Paramètres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message ?? "Paramètres invalides" });
     return;
   }
   try {

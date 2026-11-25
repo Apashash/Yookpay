@@ -1829,7 +1829,7 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Paramètres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message ?? "Paramètres invalides" });
     return;
   }
   const amountUsdt = Number(parse.data.amountUsdt);
@@ -2003,7 +2003,7 @@ router.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req:
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Paramètres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message ?? "Paramètres invalides" });
     return;
   }
   const { fromCurrency, fromCountry, amount } = parse.data;
@@ -2211,7 +2211,7 @@ router.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req:
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Paramètres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message ?? "Paramètres invalides" });
     return;
   }
   const { amountUsdt, toCurrency, toCountry } = parse.data;
@@ -2322,7 +2322,7 @@ router.post("/webhook", async (req, res) => {
     reference: z.string(),
     status: z.enum(["SUCCESS", "FAILED"]),
     providerReference: z.string().optional(),
-    metadata: z.record(z.unknown()).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
   });
 
   const parse = schema.safeParse(req.body);

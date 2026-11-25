@@ -73310,7 +73310,7 @@ router2.put("/password", authMiddleware, async (req, res) => {
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Donn\xE9es invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message ?? "Donn\xE9es invalides" });
     return;
   }
   const { currentPassword, newPassword } = parse3.data;
@@ -73340,7 +73340,7 @@ router2.patch("/profile", authMiddleware, async (req, res) => {
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message });
     return;
   }
   const { webhookUrl } = parse3.data;
@@ -76969,7 +76969,7 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Param\xE8tres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message ?? "Param\xE8tres invalides" });
     return;
   }
   const amountUsdt = Number(parse3.data.amountUsdt);
@@ -77116,7 +77116,7 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Param\xE8tres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message ?? "Param\xE8tres invalides" });
     return;
   }
   const { fromCurrency, fromCountry, amount: amount2 } = parse3.data;
@@ -77270,7 +77270,7 @@ router4.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Param\xE8tres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message ?? "Param\xE8tres invalides" });
     return;
   }
   const { amountUsdt, toCurrency, toCountry } = parse3.data;
@@ -77351,7 +77351,7 @@ router4.post("/webhook", async (req, res) => {
     reference: external_exports.string(),
     status: external_exports.enum(["SUCCESS", "FAILED"]),
     providerReference: external_exports.string().optional(),
-    metadata: external_exports.record(external_exports.unknown()).optional()
+    metadata: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
@@ -77940,7 +77940,7 @@ router7.post("/", authMiddleware, async (req, res) => {
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message });
     return;
   }
   const { type } = parse3.data;
@@ -79145,7 +79145,7 @@ router10.put("/conversion/:pair", async (req, res) => {
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Donn\xE9es invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message ?? "Donn\xE9es invalides" });
     return;
   }
   const { rate, minAmount } = parse3.data;
@@ -79248,7 +79248,7 @@ router10.put("/users/:id/wallets/:currency", async (req, res) => {
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Solde invalide" });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message ?? "Solde invalide" });
     return;
   }
   const parseCents = (amount2) => {
@@ -80607,7 +80607,7 @@ router10.put("/usdt-rates/:pair", async (req, res) => {
   const schema = external_exports.object({ rate: external_exports.number().min(0, "Taux doit \xEAtre \u2265 0") });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Param\xE8tres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message ?? "Param\xE8tres invalides" });
     return;
   }
   try {
@@ -81473,7 +81473,7 @@ router13.post("/", authMiddleware, async (req, res) => {
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Param\xE8tres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message ?? "Param\xE8tres invalides" });
     return;
   }
   const { title, description, photoData, priceType, priceAmount, currency, countries } = parse3.data;
@@ -81582,7 +81582,7 @@ router13.put("/:id", authMiddleware, async (req, res) => {
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message });
     return;
   }
   const { title, description, photoData, priceType, priceAmount, currency, countries } = parse3.data;
@@ -81685,7 +81685,7 @@ router13.post("/public/:token/pay", async (req, res) => {
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Param\xE8tres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message ?? "Param\xE8tres invalides" });
     return;
   }
   const { token } = req.params;
@@ -81976,7 +81976,7 @@ router13.post("/public/:token/pay-card", async (req, res) => {
   });
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message ?? "Param\xE8tres invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message ?? "Param\xE8tres invalides" });
     return;
   }
   const { token } = req.params;
@@ -82652,7 +82652,7 @@ var payinSchema = external_exports.object({
   amount: external_exports.number().int().positive(),
   omOtp: external_exports.string().optional(),
   notificationUrl: external_exports.string().url().optional(),
-  metadata: external_exports.record(external_exports.unknown()).optional()
+  metadata: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
 });
 router16.post("/v1/payin", async (req, res) => {
   const rawKey = req.headers["x-api-key"]?.trim();
@@ -82667,7 +82667,7 @@ router16.post("/v1/payin", async (req, res) => {
   }
   const parse3 = payinSchema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message });
     return;
   }
   const { country, operator, phone, amount: amount2, omOtp, notificationUrl, metadata, name, email: email3 } = parse3.data;
@@ -82908,7 +82908,7 @@ var payoutSchema = external_exports.object({
   amount: external_exports.number().int().positive(),
   feeBearer: external_exports.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
   notificationUrl: external_exports.string().url().optional(),
-  metadata: external_exports.record(external_exports.unknown()).optional()
+  metadata: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
 });
 router16.post("/v1/payout", async (req, res) => {
   const rawKey = req.headers["x-api-key"]?.trim();
@@ -82926,7 +82926,7 @@ router16.post("/v1/payout", async (req, res) => {
   const merchantUserId = keyRow.userId;
   const parse3 = payoutSchema.safeParse(req.body);
   if (!parse3.success) {
-    res.status(400).json({ error: "ValidationError", message: parse3.error.errors[0]?.message });
+    res.status(400).json({ error: "ValidationError", message: parse3.error.issues[0]?.message });
     return;
   }
   const { country, operator, phone, amount: amount2, beneficiaryName, bankCode, accountNumber, feeBearer, notificationUrl, metadata } = parse3.data;
