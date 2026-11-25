@@ -68953,23 +68953,86 @@ function apiKey() {
   return key;
 }
 async function request2(path3, body) {
-  const response = await fetch(`${ACCOUNTPE_API_BASE}${path3}`, {
-    method: "POST",
-    headers: {
-      "Api-Key": apiKey(),
-      "Content-Type": "application/json",
-      Accept: "application/json"
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15e3)
-  });
-  const payload = await response.json().catch(() => null);
+  const key = apiKey();
+  let response;
+  try {
+    response = await fetch(`${ACCOUNTPE_API_BASE}${path3}`, {
+      method: "POST",
+      headers: {
+        "Api-Key": key,
+        "Content-Type": "application/json",
+        Accept: "application/json"
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15e3)
+    });
+  } catch (error40) {
+    const timedOut = error40 instanceof Error && (error40.name === "TimeoutError" || error40.name === "AbortError");
+    throw new AccountPeError(
+      timedOut ? "Le d\xE9lai de r\xE9ponse d\u2019AccountPe est d\xE9pass\xE9." : "Impossible de joindre le serveur AccountPe.",
+      502,
+      timedOut ? "PROVIDER_TIMEOUT" : "PROVIDER_CONNECTION_FAILED"
+    );
+  }
+  const rawBody = await response.text().catch(() => "");
+  let payload = null;
+  if (rawBody.trim()) {
+    try {
+      payload = JSON.parse(rawBody);
+    } catch {
+      payload = null;
+    }
+  }
   if (!response.ok || !payload || typeof payload.status === "number" && payload.status >= 400) {
-    const message = typeof payload?.message === "string" ? payload.message : "La requ\xEAte AccountPe a \xE9chou\xE9.";
     const providerStatus = typeof payload?.status === "number" && payload.status >= 400 ? payload.status : response.status;
+    const message = extractAccountPeErrorMessage(payload) ?? extractPlainProviderMessage(rawBody) ?? `AccountPe a refus\xE9 la demande (HTTP ${providerStatus || "inconnu"}).`;
     throw new AccountPeError(message, providerStatus, "PROVIDER_REQUEST_FAILED");
   }
   return payload;
+}
+function cleanProviderMessage(value) {
+  const cleaned = value.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  return cleaned ? cleaned.slice(0, 320) : null;
+}
+function extractAccountPeErrorMessage(value, depth = 0) {
+  if (depth > 5 || value == null) return null;
+  if (typeof value === "string") return cleanProviderMessage(value);
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const message = extractAccountPeErrorMessage(item, depth + 1);
+      if (message) return message;
+    }
+    return null;
+  }
+  if (typeof value !== "object") return null;
+  const record2 = value;
+  for (const key of ["message", "detail", "description", "error_description", "error"]) {
+    const message = extractAccountPeErrorMessage(record2[key], depth + 1);
+    if (message) return message;
+  }
+  const errors = record2.errors;
+  if (Array.isArray(errors)) {
+    const message = extractAccountPeErrorMessage(errors, depth + 1);
+    if (message) return message;
+  } else if (errors && typeof errors === "object") {
+    for (const fieldErrors of Object.values(errors)) {
+      const message = extractAccountPeErrorMessage(fieldErrors, depth + 1);
+      if (message) return message;
+    }
+  } else if (typeof errors === "string") {
+    const message = cleanProviderMessage(errors);
+    if (message) return message;
+  }
+  for (const key of ["data", "response"]) {
+    const message = extractAccountPeErrorMessage(record2[key], depth + 1);
+    if (message) return message;
+  }
+  return null;
+}
+function extractPlainProviderMessage(rawBody) {
+  const trimmed = rawBody.trim();
+  if (!trimmed || /^[\[{]/.test(trimmed)) return null;
+  return cleanProviderMessage(trimmed);
 }
 async function fetchPaymentMethods(countryCode) {
   const response = await request2("/api/payout/payout_methods", {

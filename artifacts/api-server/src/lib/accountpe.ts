@@ -268,26 +268,118 @@ function apiKey(): string {
 }
 
 async function request<T>(path: string, body: unknown): Promise<AccountPeEnvelope<T>> {
-  const response = await fetch(`${ACCOUNTPE_API_BASE}${path}`, {
-    method: "POST",
-    headers: {
-      "Api-Key": apiKey(),
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15_000),
-  });
+  const key = apiKey();
+  let response: Response;
+  try {
+    response = await fetch(`${ACCOUNTPE_API_BASE}${path}`, {
+      method: "POST",
+      headers: {
+        "Api-Key": key,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    const timedOut = error instanceof Error &&
+      (error.name === "TimeoutError" || error.name === "AbortError");
+    throw new AccountPeError(
+      timedOut ? "Le délai de réponse d’AccountPe est dépassé." : "Impossible de joindre le serveur AccountPe.",
+      502,
+      timedOut ? "PROVIDER_TIMEOUT" : "PROVIDER_CONNECTION_FAILED",
+    );
+  }
 
-  const payload = await response.json().catch(() => null) as AccountPeEnvelope<T> | null;
+  const rawBody = await response.text().catch(() => "");
+  let payload: AccountPeEnvelope<T> | null = null;
+  if (rawBody.trim()) {
+    try {
+      payload = JSON.parse(rawBody) as AccountPeEnvelope<T>;
+    } catch {
+      payload = null;
+    }
+  }
+
   if (!response.ok || !payload || (typeof payload.status === "number" && payload.status >= 400)) {
-    const message = typeof payload?.message === "string" ? payload.message : "La requête AccountPe a échoué.";
     const providerStatus = typeof payload?.status === "number" && payload.status >= 400
       ? payload.status
       : response.status;
+    const message =
+      extractAccountPeErrorMessage(payload) ??
+      extractPlainProviderMessage(rawBody) ??
+      `AccountPe a refusé la demande (HTTP ${providerStatus || "inconnu"}).`;
     throw new AccountPeError(message, providerStatus, "PROVIDER_REQUEST_FAILED");
   }
   return payload;
+}
+
+function cleanProviderMessage(value: string): string | null {
+  const cleaned = value
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, "\"")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return null;
+  const normalized = cleaned.toLowerCase().replace(/[.!?]+$/g, "").trim();
+  if (
+    normalized === "la requête accountpe a échoué" ||
+    normalized === "request failed" ||
+    normalized === "something went wrong" ||
+    normalized === "internal server error"
+  ) {
+    return null;
+  }
+  return cleaned.slice(0, 320);
+}
+
+function extractAccountPeErrorMessage(value: unknown, depth = 0): string | null {
+  if (depth > 5 || value == null) return null;
+  if (typeof value === "string") return cleanProviderMessage(value);
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const message = extractAccountPeErrorMessage(item, depth + 1);
+      if (message) return message;
+    }
+    return null;
+  }
+  if (typeof value !== "object") return null;
+
+  const record = value as Record<string, unknown>;
+  for (const key of ["message", "detail", "description", "error_description", "error"]) {
+    const message = extractAccountPeErrorMessage(record[key], depth + 1);
+    if (message) return message;
+  }
+  const errors = record.errors;
+  if (Array.isArray(errors)) {
+    const message = extractAccountPeErrorMessage(errors, depth + 1);
+    if (message) return message;
+  } else if (errors && typeof errors === "object") {
+    for (const fieldErrors of Object.values(errors as Record<string, unknown>)) {
+      const message = extractAccountPeErrorMessage(fieldErrors, depth + 1);
+      if (message) return message;
+    }
+  } else if (typeof errors === "string") {
+    const message = cleanProviderMessage(errors);
+    if (message) return message;
+  }
+  for (const key of ["data", "response"]) {
+    const message = extractAccountPeErrorMessage(record[key], depth + 1);
+    if (message) return message;
+  }
+  return null;
+}
+
+function extractPlainProviderMessage(rawBody: string): string | null {
+  const trimmed = rawBody.trim();
+  if (!trimmed || /^[\[{]/.test(trimmed)) return null;
+  return cleanProviderMessage(trimmed);
 }
 
 async function fetchPaymentMethods(countryCode: string): Promise<AccountPeMethodsData> {
