@@ -34,6 +34,27 @@ interface HostingerMigrationReport {
   tableCounts: Record<string, number>;
 }
 
+function getHostingerMigrationErrorMessage(error: unknown): string {
+  if (!error || typeof error !== "object") {
+    return "La copie a échoué. PostgreSQL reste actif et aucune bascule n’a été faite.";
+  }
+
+  const status = "status" in error && typeof error.status === "number" ? error.status : undefined;
+  if (status === 404) {
+    return "Cette version publiée ne reconnaît pas encore la route de copie. Actualisez la page et réessayez.";
+  }
+  if (status === 401 || status === 403) {
+    return "Connectez-vous avec un compte administrateur sur l’application publiée, puis réessayez.";
+  }
+
+  const data = "data" in error ? error.data : undefined;
+  if (data && typeof data === "object" && "message" in data && typeof data.message === "string") {
+    return data.message;
+  }
+
+  return "La copie a échoué. PostgreSQL reste actif et aucune bascule n’a été faite.";
+}
+
 export default function AdminSettings() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -58,10 +79,10 @@ export default function AdminSettings() {
         description: `${report.totalRows} lignes copiées dans ${Object.keys(report.tableCounts).length} tables. YookPay reste sur PostgreSQL.`,
       });
     },
-    onError: () => {
+    onError: (error) => {
       toast({
         title: "Copie non effectuée",
-        description: "Aucune bascule n’a été faite. Vérifiez que vous utilisez l’application publiée et que la base Hostinger est vide.",
+        description: getHostingerMigrationErrorMessage(error),
         variant: "destructive",
       });
     },
