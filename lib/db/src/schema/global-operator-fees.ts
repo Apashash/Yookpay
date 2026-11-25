@@ -10,7 +10,7 @@ export const globalOperatorFeesTable = mysqlTable("global_operator_fees", {
   providerFeeWithdrawal: decimal("provider_fee_withdrawal", { precision: 6, scale: 4 }),
   yookMarginDeposit: decimal("yook_margin_deposit", { precision: 6, scale: 4 }),
   yookMarginWithdrawal: decimal("yook_margin_withdrawal", { precision: 6, scale: 4 }),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 }, (table) => [
   uniqueIndex("global_operator_fees_uq").on(table.country, table.operator),
 ]);

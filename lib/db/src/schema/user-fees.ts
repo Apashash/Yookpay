@@ -10,8 +10,8 @@ export const userFeesTable = mysqlTable("user_fees", {
   rate: decimal("rate", { precision: 6, scale: 4 }).notNull(),
   minFee: int("min_fee").notNull(),
   maxFee: int("max_fee"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 });
 
 export type UserFee = typeof userFeesTable.$inferSelect;

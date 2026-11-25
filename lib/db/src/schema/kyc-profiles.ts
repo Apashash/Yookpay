@@ -20,8 +20,8 @@ export const kycProfilesTable = mysqlTable("kyc_profiles", {
   rccmNumber: varchar("rccm_number", { length: 100 }),
   kybStatus: varchar("kyb_status", { length: 20 }).notNull().default("NOT_STARTED"),
   adminNotes: text("admin_notes"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 });
 
 export const insertKycProfileSchema = createInsertSchema(kycProfilesTable).omit({

@@ -9,8 +9,8 @@ export const apiKeysTable = mysqlTable("api_keys", {
   name: varchar("name", { length: 100 }).notNull().default("Clé principale"),
   keyType: varchar("key_type", { length: 10 }).notNull().default("payin"),
   active: boolean("active").notNull().default(true),
-  lastUsedAt: timestamp("last_used_at"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  lastUsedAt: timestamp("last_used_at", { fsp: 6 }),
+  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
 });
 
 export type ApiKey = typeof apiKeysTable.$inferSelect;

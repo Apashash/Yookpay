@@ -21,8 +21,8 @@ export const transactionsTable = mysqlTable("transactions", {
   metadata: json("metadata").$type<Record<string, unknown> | null>(),
   providerReference: text("provider_reference"),
   pixTransactionId: varchar("pix_transaction_id", { length: 100 }),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 });
 
 export const insertTransactionSchema = createInsertSchema(transactionsTable).omit({

@@ -10,7 +10,7 @@ export const walletsTable = mysqlTable("wallets", {
   balance: decimal("balance", { precision: 18, scale: 2 }).notNull().default("0"),
   lockedBalance: decimal("locked_balance", { precision: 18, scale: 2 }).notNull().default("0"),
   country: varchar("country", { length: 10 }).notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 }, (table) => [
   uniqueIndex("wallets_user_currency_country_uq").on(table.userId, table.currency, table.country),
 ]);

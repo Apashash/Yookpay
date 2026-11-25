@@ -7,8 +7,8 @@ export const conversionFeesTable = mysqlTable("conversion_fees", {
   pair: varchar("pair", { length: 10 }).notNull().unique(),
   rate: decimal("rate", { precision: 6, scale: 4 }).notNull().default("0.0190"),
   minAmount: decimal("min_amount", { precision: 12, scale: 0 }).notNull().default("1000"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 });
 
 export const insertConversionFeeSchema = createInsertSchema(conversionFeesTable).omit({

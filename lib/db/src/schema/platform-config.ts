@@ -5,7 +5,7 @@ import { z } from "zod/v4";
 export const platformConfigTable = mysqlTable("platform_config", {
   key: varchar("key", { length: 100 }).primaryKey(),
   value: text("value").notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 });
 
 export const insertPlatformConfigSchema = createInsertSchema(platformConfigTable);

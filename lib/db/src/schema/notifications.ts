@@ -11,8 +11,8 @@ export const notificationsTable = mysqlTable("notifications", {
   title: varchar("title", { length: 200 }).notNull(),
   body: text("body").notNull().default(""),
   transactionId: int("transaction_id").references(() => transactionsTable.id, { onDelete: "set null" }),
-  readAt: timestamp("read_at"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  readAt: timestamp("read_at", { fsp: 6 }),
+  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
 });
 
 export const insertNotificationSchema = createInsertSchema(notificationsTable).omit({

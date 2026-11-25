@@ -16,8 +16,8 @@ export const paymentLinksTable = mysqlTable("payment_links", {
   countries: text("countries").notNull().default(""),
   isActive: boolean("is_active").notNull().default(true),
   clickCount: int("click_count").notNull().default(0),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 });
 
 export const insertPaymentLinkSchema = createInsertSchema(paymentLinksTable).omit({

@@ -5,7 +5,7 @@ import { z } from "zod/v4";
 export const usdtRatesTable = mysqlTable("usdt_rates", {
   pair: varchar("pair", { length: 20 }).primaryKey(),
   rate: decimal("rate", { precision: 20, scale: 8 }).notNull().default("0"),
-  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow(),
 });
 
 export const insertUsdtRateSchema = createInsertSchema(usdtRatesTable);

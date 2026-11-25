@@ -8,7 +8,7 @@ export const supportLinksTable = mysqlTable("support_links", {
   facebookUrl: text("facebook_url").notNull().default(""),
   telegramUrl: text("telegram_url").notNull().default(""),
   phoneUrl: text("phone_url").notNull().default(""),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 });
 
 export const insertSupportLinksSchema = createInsertSchema(supportLinksTable).omit({

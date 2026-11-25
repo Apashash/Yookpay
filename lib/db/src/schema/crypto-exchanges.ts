@@ -18,8 +18,8 @@ export const cryptoExchangesTable = mysqlTable("crypto_exchanges", {
   txStep1Id: int("tx_step1_id").references(() => transactionsTable.id),
   txStep2Id: int("tx_step2_id").references(() => transactionsTable.id),
   adminNotes: text("admin_notes"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 });
 
 export const insertCryptoExchangeSchema = createInsertSchema(cryptoExchangesTable).omit({

@@ -1,4 +1,4 @@
-import { mysqlTable, int, text, varchar, timestamp } from "drizzle-orm/mysql-core";
+import { mysqlTable, int, mediumtext, text, varchar, timestamp } from "drizzle-orm/mysql-core";
 import { usersTable } from "./users";
 
 export const kycDocumentsTable = mysqlTable("kyc_documents", {
@@ -7,10 +7,10 @@ export const kycDocumentsTable = mysqlTable("kyc_documents", {
   type: varchar("type", { length: 50 }).notNull(),
   status: varchar("status", { length: 20 }).notNull().default("PENDING"),
   fileName: varchar("file_name", { length: 255 }),
-  fileData: text("file_data"),
+  fileData: mediumtext("file_data"),
   notes: text("notes"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 });
 
 export type KycDocument = typeof kycDocumentsTable.$inferSelect;

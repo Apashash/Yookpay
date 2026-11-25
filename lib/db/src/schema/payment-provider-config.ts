@@ -6,7 +6,7 @@ export const paymentProviderConfigTable = mysqlTable("payment_provider_config", 
   operator: varchar("operator", { length: 30 }).notNull(),
   type: varchar("type", { length: 20 }).notNull(),
   provider: varchar("provider", { length: 20 }).notNull().default("PIXPAY"),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 }, (table) => [
   uniqueIndex("provider_config_uq").on(table.country, table.operator, table.type),
 ]);

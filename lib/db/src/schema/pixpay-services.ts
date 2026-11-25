@@ -11,8 +11,8 @@ export const pixpayServicesTable = mysqlTable("pixpay_services", {
   serviceId: int("service_id").notNull().default(0),
   active: boolean("active").notNull().default(true),
   notes: text("notes"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at", { fsp: 6 }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { fsp: 6 }).defaultNow().notNull(),
 }, (t) => [
   unique("pixpay_services_uq").on(t.operator, t.country, t.currency, t.type),
 ]);
