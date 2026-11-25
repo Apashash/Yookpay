@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Clock3, ShieldCheck, Wrench } from "lucide-react";
+import { Clock3, Wrench } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,19 +21,15 @@ export default function Maintenance() {
             Vos comptes restent protégés. Veuillez réessayer un peu plus tard.
           </p>
 
-          <div className="mt-6 grid w-full gap-3 rounded-xl bg-muted/50 p-4 text-left text-sm sm:grid-cols-2">
+          <div className="mt-6 flex w-full items-start gap-2 rounded-xl bg-muted/50 p-4 text-left text-sm">
             <div className="flex items-start gap-2">
               <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <span>Les comptes utilisateurs sont temporairement suspendus.</span>
-            </div>
-            <div className="flex items-start gap-2">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <span>Les administrateurs conservent leur accès.</span>
+              <span>Le service est temporairement indisponible. Merci de réessayer un peu plus tard.</span>
             </div>
           </div>
 
           <Button asChild className="mt-7 w-full sm:w-auto">
-            <Link href="/login">Connexion administrateur</Link>
+            <Link href="/login">Connexion</Link>
           </Button>
         </CardContent>
       </Card>

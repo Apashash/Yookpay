@@ -116,7 +116,6 @@ export default function Login() {
             <p className="font-semibold">Maintenance en cours</p>
             <p className="mt-1">
               {maintenance.message ?? "YookPay est temporairement en maintenance. Réessayez plus tard."}
-              {" "}Seuls les administrateurs peuvent se connecter pendant cette période.
             </p>
           </div>
         )}
