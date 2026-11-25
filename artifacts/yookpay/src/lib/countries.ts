@@ -7,10 +7,17 @@ export const COUNTRIES = [
   { code: "CI", name: "Côte d'Ivoire",     flag: "🇨🇮", dialCode: "+225", currency: "XOF", operators: ["MTN", "ORANGE", "MOOV", "WAVE"],           minAmount: 50 },
   { code: "GA", name: "Gabon",             flag: "🇬🇦", dialCode: "+241", currency: "XAF", operators: ["AIRTEL", "MTN"],                          minAmount: 50 },
   { code: "GM", name: "Gambie",            flag: "🇬🇲", dialCode: "+220", currency: "XOF", operators: ["AFRICELL", "QMONEY"],                     minAmount: 50 },
+  { code: "GH", name: "Ghana",              flag: "🇬🇭", dialCode: "+233", currency: "GHS", operators: ["MTN", "AIRTEL", "VODAFONE"],             minAmount: 50 },
   { code: "GN", name: "Guinée Conakry",    flag: "🇬🇳", dialCode: "+224", currency: "XOF", operators: ["MTN", "ORANGE", "CELLCOM"],               minAmount: 50 },
+  { code: "KE", name: "Kenya",              flag: "🇰🇪", dialCode: "+254", currency: "KES", operators: ["AIRTEL", "MPESA", "TKASH"],             minAmount: 50 },
   { code: "ML", name: "Mali",              flag: "🇲🇱", dialCode: "+223", currency: "XOF", operators: ["ORANGE", "MOOV"],                         minAmount: 50 },
+  { code: "NE", name: "Niger",              flag: "🇳🇪", dialCode: "+227", currency: "XOF", operators: ["AIRTEL"],                               minAmount: 50 },
+  { code: "NG", name: "Nigeria",            flag: "🇳🇬", dialCode: "+234", currency: "NGN", operators: ["BANK_TRANSFER"],                        minAmount: 100 },
+  { code: "RW", name: "Rwanda",             flag: "🇷🇼", dialCode: "+250", currency: "RWF", operators: ["MTN", "AIRTEL"],                         minAmount: 50 },
   { code: "SN", name: "Sénégal",           flag: "🇸🇳", dialCode: "+221", currency: "XOF", operators: ["ORANGE", "FREE", "WAVE"],                 minAmount: 50 },
   { code: "TG", name: "Togo",              flag: "🇹🇬", dialCode: "+228", currency: "XOF", operators: ["TOGOCEL", "MOOV"],                        minAmount: 50 },
+  { code: "TZ", name: "Tanzanie",           flag: "🇹🇿", dialCode: "+255", currency: "TZS", operators: ["AIRTEL", "MPESA", "TTCL", "TIGO_PESA", "EZY_PESA", "HALO_PESA"], minAmount: 50 },
+  { code: "UG", name: "Ouganda",             flag: "🇺🇬", dialCode: "+256", currency: "UGX", operators: ["MTN", "AIRTEL"],                         minAmount: 50 },
 ] as const;
 
 export const CARD_ONLY_COUNTRIES = [
@@ -21,7 +28,10 @@ export const CARD_ONLY_COUNTRIES = [
   { code: "CA", name: "Canada",       flag: "🇨🇦", dialCode: "+1",   currency: "CAD", operators: [], minAmount: 100 },
 ] as const;
 
-export const PAYMENT_LINK_COUNTRIES = [...COUNTRIES, ...CARD_ONLY_COUNTRIES] as const;
+export const PAYMENT_LINK_COUNTRIES = [
+  ...COUNTRIES,
+  ...CARD_ONLY_COUNTRIES.filter((cardCountry) => !COUNTRIES.some((country) => country.code === cardCountry.code)),
+] as const;
 export const CARD_PAYMENT_COUNTRIES = [
   ...CARD_ONLY_COUNTRIES,
   ...COUNTRIES.filter((country) => country.currency === "XAF"),
@@ -68,6 +78,15 @@ export const OPERATOR_LABELS: Record<string, string> = {
   FREE:     "Free Money",
   TOGOCEL:  "T-Money (Togocel)",
   MPESA:    "M-Pesa",
+  TKASH:    "T-Kash",
+  TTCL:     "TTCL Pesa",
+  TIGO_PESA:"Tigo Pesa",
+  EZY_PESA: "Ezy Pesa",
+  HALO_PESA:"Halo Pesa",
+  VODAFONE: "Vodafone Cash",
+  BANK_TRANSFER: "Virement bancaire",
+  TOUCHCASH: "TouchCash",
+  SWYCHPE:  "SwychPe",
   ZAMTEL:   "Zamtel Money",
 };
 
@@ -76,7 +95,7 @@ export function getCountry(code: string) {
 }
 
 /**
- * Normalize a phone number for PixPay:
+ * Normalize a phone number for provider flows that use a local number:
  * PixPay expects LOCAL format with leading 0 (e.g. "0595857098" for CI)
  * - strips non-digit chars and spaces
  * - if number already starts with 0 → keep as-is

@@ -16,6 +16,7 @@ import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
 import {
   getAccountPeMethod,
   getAccountPePaymentMethods,
+  normalizeAccountPeMethodName,
   isAccountPeConfigured,
   isAccountPePayinConfigured,
   isAccountPePayoutConfigured,
@@ -1600,7 +1601,7 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
           const response = await getAccountPePaymentMethods(country);
           accountPeMethodsByCountry.set(
             country,
-            new Set((response.payment_methods ?? []).map((method) => method.payment_method.toUpperCase())),
+            new Set((response.payment_methods ?? []).map((method) => normalizeAccountPeMethodName(country, method.payment_method))),
           );
         } catch {
           accountPeMethodsByCountry.set(country, new Set());

@@ -67,7 +67,11 @@ export type AccountPePayoutRequest = {
   amount: number;
   transaction_id: string;
   payment_method: string;
-  type: "TRANSFER";
+  type: "TRANSFER" | "CASHOUT";
+  bank_code?: string;
+  account_number?: string;
+  bank_name?: string;
+  bank_id?: string;
   remarks?: string;
   sender_name?: string;
   sender_email?: string;
@@ -92,6 +96,7 @@ export type AccountPePayoutData = {
 };
 
 export type AccountPePayoutResult = AccountPeEnvelope<AccountPePayoutData>;
+export type AccountPeBank = { name: string; code: string };
 
 export class AccountPeError extends Error {
   constructor(
@@ -227,14 +232,65 @@ export async function getAccountPeMethod(
   operator: string,
 ): Promise<AccountPePaymentMethod | null> {
   const data = await getAccountPePaymentMethods(countryCode);
-  const normalized = operator.trim().toUpperCase();
-  return data.payment_methods?.find((item) => item.payment_method.trim().toUpperCase() === normalized) ?? null;
+  const normalized = normalizeAccountPeMethodName(countryCode, operator);
+  return data.payment_methods?.find(
+    (item) => normalizeAccountPeMethodName(countryCode, item.payment_method) === normalized,
+  ) ?? null;
+}
+
+const ACCOUNTPE_METHOD_ALIASES: Record<string, Record<string, string>> = {
+  CD: { MPESA: "VODACOM", AFRIMONEY: "AFRICELL" },
+  TG: { TMONEY: "TOGOCEL" },
+  NG: { ALL_BANKS_TRANSFER: "BANK_TRANSFER" },
+};
+
+export function normalizeAccountPeMethodName(countryCode: string, method: string): string {
+  const normalized = method.trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+  return ACCOUNTPE_METHOD_ALIASES[countryCode.toUpperCase()]?.[normalized] ?? normalized;
+}
+
+let nigeriaBanksCache: { expiresAt: number; banks: AccountPeBank[] } | null = null;
+let nigeriaBanksInFlight: Promise<AccountPeBank[]> | null = null;
+
+export async function getAccountPeNigeriaBanks(): Promise<AccountPeBank[]> {
+  if (nigeriaBanksCache && nigeriaBanksCache.expiresAt > Date.now()) {
+    return nigeriaBanksCache.banks;
+  }
+  if (nigeriaBanksInFlight) return nigeriaBanksInFlight;
+
+  nigeriaBanksInFlight = (async () => {
+    const response = await fetch(`${ACCOUNTPE_API_BASE}/api/payout/nigeria_banks`, {
+      headers: { "Api-Key": apiKey(), Accept: "application/json" },
+      signal: AbortSignal.timeout(15_000),
+    });
+    const payload = await response.json().catch(() => null) as {
+      data?: { data?: AccountPeBank[] };
+      status?: number;
+      message?: string;
+    } | null;
+    if (!response.ok || payload?.status !== 200 || !Array.isArray(payload.data?.data)) {
+      throw new AccountPeError(
+        payload?.message ?? "La liste des banques AccountPe n’est pas disponible.",
+        payload?.status ?? response.status,
+        "BANK_LIST_UNAVAILABLE",
+      );
+    }
+    const banks = payload.data.data.filter(
+      (bank): bank is AccountPeBank =>
+        typeof bank?.name === "string" && typeof bank?.code === "string",
+    );
+    nigeriaBanksCache = { banks, expiresAt: Date.now() + 24 * 60 * 60 * 1000 };
+    return banks;
+  })().finally(() => {
+    nigeriaBanksInFlight = null;
+  });
+  return nigeriaBanksInFlight;
 }
 
 const COUNTRY_DIAL_CODES: Record<string, string> = {
   BJ: "229", BF: "226", CM: "237", CD: "243", CG: "242", CI: "225",
-  GA: "241", GM: "220", GN: "224", ML: "223", SN: "221", TG: "228",
-  GH: "233", KE: "254", NG: "234", RW: "250", TZ: "255", UG: "256",
+  GA: "241", GM: "220", GH: "233", GN: "224", KE: "254", ML: "223", NE: "227",
+  NG: "234", RW: "250", SN: "221", TG: "228", TZ: "255", UG: "256",
 };
 
 export function normalizeAccountPeMobile(
@@ -243,26 +299,45 @@ export function normalizeAccountPeMobile(
   method: AccountPePaymentMethod,
 ): string {
   const digits = phone.replace(/\D/g, "");
-  const dialCode = COUNTRY_DIAL_CODES[countryCode.toUpperCase()];
-  let local = dialCode && digits.startsWith(dialCode) ? digits.slice(dialCode.length) : digits;
-  const expectedLength = Number(method.applicable_mobileno_length);
+  const country = countryCode.toUpperCase();
+  const dialCode = COUNTRY_DIAL_CODES[country] ?? "";
   const format = method.mobile_format?.replace(/\s/g, "");
-  if (local.startsWith("0") && format && !format.startsWith("0")) {
-    if (!Number.isInteger(expectedLength) || local.length !== expectedLength) local = local.slice(1);
-  } else if (!local.startsWith("0") && format?.startsWith("0")) {
-    local = `0${local}`;
+  const expectedLength = Number(method.applicable_mobileno_length);
+  let local = dialCode && digits.startsWith(dialCode) ? digits.slice(dialCode.length) : digits;
+  if (local.startsWith("0") && format && !format.startsWith("0") && local.length !== expectedLength) {
+    local = local.slice(1);
   }
-  if (Number.isInteger(expectedLength) && expectedLength > 0 && local.length !== expectedLength) {
+  if (format?.startsWith("0") && !local.startsWith("0")) local = `0${local}`;
+
+  const formatLength = format?.replace(/X/g, "0").length ?? 0;
+  const localFormat = dialCode && format?.startsWith(dialCode) ? format.slice(dialCode.length) : format;
+  const localPattern = localFormat?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/X/g, "\\d");
+  const fullPattern = format?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/X/g, "\\d");
+
+  const hasInternationalFormat = Number.isInteger(expectedLength) &&
+    expectedLength > 0 &&
+    formatLength === expectedLength;
+  if (
+    Number.isInteger(expectedLength) &&
+    expectedLength > 0 &&
+    !hasInternationalFormat &&
+    local.length !== expectedLength
+  ) {
     throw new AccountPeError("Le numéro ne respecte pas le format requis par AccountPe pour ce pays.", 400, "INVALID_MOBILE");
   }
-
-  if (format) {
-    const pattern = format
-      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-      .replace(/X/g, "\\d");
-    if (!new RegExp(`^${pattern}$`).test(local)) {
+  if (hasInternationalFormat && fullPattern) {
+    const international = digits.startsWith(dialCode) ? digits : `${dialCode}${local}`;
+    if (!new RegExp(`^${fullPattern}$`).test(international)) {
       throw new AccountPeError("Le numéro ne respecte pas le format requis par AccountPe pour cet opérateur.", 400, "INVALID_MOBILE");
     }
+    return international;
+  }
+  if (localPattern && !new RegExp(`^${localPattern}$`).test(local)) {
+    throw new AccountPeError("Le numéro ne respecte pas le format requis par AccountPe pour cet opérateur.", 400, "INVALID_MOBILE");
+  }
+  if (!format) {
+    const normalizedLocal = local.startsWith("0") ? local.slice(1) : local;
+    return dialCode ? `${dialCode}${normalizedLocal}` : normalizedLocal;
   }
   return local;
 }
@@ -298,6 +373,10 @@ export async function createAccountPePaymentRequest(
     pass_digital_charge: input.pass_digital_charge ?? false,
     source: input.source ?? "YOOKPAY",
   };
+  if (payload.country_code === "NG") {
+    delete payload.mobile;
+    delete payload.payment_method;
+  }
 
   const response = await request<AccountPePaymentResult["data"]>("/api/payin/create_payment_request", payload);
   if (!response.data?.transaction_id || response.data.transaction_id !== payload.transaction_id) {
@@ -332,7 +411,7 @@ export async function createAccountPePayout(
     ...input,
     country_code: input.country_code.toUpperCase(),
     transaction_id: input.transaction_id.trim(),
-    type: "TRANSFER" as const,
+    type: input.type,
   };
   const response = await request<AccountPePayoutData>("/api/payout/create_transaction", payload);
   const returnedId = response.data?.transaction_id ?? response.transaction_id;
