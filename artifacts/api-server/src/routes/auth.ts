@@ -295,7 +295,7 @@ router.put("/password", authMiddleware, async (req: AuthRequest, res) => {
 
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message ?? "Données invalides" });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message ?? "Données invalides" });
     return;
   }
 
@@ -332,7 +332,7 @@ router.patch("/profile", authMiddleware, async (req: AuthRequest, res) => {
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message });
     return;
   }
   const { webhookUrl } = parse.data;

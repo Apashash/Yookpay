@@ -172,7 +172,7 @@ const payinSchema = z.object({
   amount:          z.number().int().positive(),
   omOtp:           z.string().optional(),
   notificationUrl: z.string().url().optional(),
-  metadata:        z.record(z.unknown()).optional(),
+  metadata:        z.record(z.string(), z.unknown()).optional(),
 });
 
 // POST /api/merchant/v1/payin
@@ -191,7 +191,7 @@ router.post("/v1/payin", async (req, res) => {
 
   const parse = payinSchema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message });
     return;
   }
 
@@ -445,7 +445,7 @@ const payoutSchema = z.object({
   amount:          z.number().int().positive(),
   feeBearer:       z.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
   notificationUrl: z.string().url().optional(),
-  metadata:        z.record(z.unknown()).optional(),
+  metadata:        z.record(z.string(), z.unknown()).optional(),
 });
 
 // POST /api/merchant/v1/payout
@@ -474,7 +474,7 @@ router.post("/v1/payout", async (req, res) => {
 
   const parse = payoutSchema.safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.errors[0]?.message });
+    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message });
     return;
   }
 

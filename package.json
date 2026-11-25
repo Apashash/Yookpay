@@ -27,7 +27,7 @@
     "pg": "^8.20.0",
     "pino": "^9",
     "pino-http": "^10",
-    "zod": "3.25.76"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",
