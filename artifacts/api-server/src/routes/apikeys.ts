@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { db, insertAndSelect } from "@workspace/db";
 import { apiKeysTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
@@ -82,11 +82,11 @@ router.post("/", authMiddleware, async (req: AuthRequest, res) => {
 
     const { raw, hash, prefix } = generateKey(type);
 
-    const keyInsert = await db
-      .insert(apiKeysTable)
-      .values({ userId: req.userId!, keyHash: hash, keyPrefix: prefix, name, keyType: type })
-      .returning();
-    const [key] = keyInsert;
+    const key = await insertAndSelect<typeof apiKeysTable.$inferSelect>(
+      db,
+      apiKeysTable,
+      { userId: req.userId!, keyHash: hash, keyPrefix: prefix, name, keyType: type },
+    );
 
     req.log.info({ userId: req.userId, keyId: key!.id, type }, "API key created");
 
@@ -153,11 +153,11 @@ router.post("/:id/regenerate", authMiddleware, async (req: AuthRequest, res) => 
 
     const type = (key.keyType ?? "payin") as KeyType;
     const { raw, hash, prefix } = generateKey(type);
-    const newKeyInsert = await db
-      .insert(apiKeysTable)
-      .values({ userId: req.userId!, keyHash: hash, keyPrefix: prefix, name: key.name, keyType: type })
-      .returning();
-    const [newKey] = newKeyInsert;
+    const newKey = await insertAndSelect<typeof apiKeysTable.$inferSelect>(
+      db,
+      apiKeysTable,
+      { userId: req.userId!, keyHash: hash, keyPrefix: prefix, name: key.name, keyType: type },
+    );
 
     req.log.info({ userId: req.userId, oldKeyId: id, newKeyId: newKey!.id }, "API key regenerated");
 

@@ -550,12 +550,11 @@ async function handleEnkapNotification(
         },
         updatedAt,
       })
-      .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")))
-      .returning({ id: transactionsTable.id });
+      .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
 
     // Only the request that actually claimed the PENDING→final transition may
     // credit/notify (prevents double-credit when ITNs race the polling routes)
-    const claimed = updRes.length > 0;
+    const claimed = Number((updRes as any).affectedRows ?? (updRes as any).rowCount ?? 0) > 0;
     if (!claimed) {
       res.status(200).json({ ok: true, note: "already_processed" });
       return;

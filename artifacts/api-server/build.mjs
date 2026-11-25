@@ -23,6 +23,10 @@ async function buildAll() {
     outExtension: { ".js": ".cjs" },
     logLevel: "info",
     external: [
+      "drizzle-orm",
+      "drizzle-orm/*",
+      "mysql2",
+      "mysql2/*",
       "*.node",
       "sharp",
       "better-sqlite3",

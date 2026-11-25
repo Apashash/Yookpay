@@ -1,5 +1,7 @@
 import { drizzle as drizzlePostgres } from "drizzle-orm/node-postgres";
 import { drizzle as drizzleMysql } from "drizzle-orm/mysql2";
+import { eq, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import pg from "pg";
 import type { QueryResultRow } from "pg";
 import mysql from "mysql2/promise";
@@ -11,11 +13,20 @@ type DbResult<T> = {
   affectedRows: number;
   rowCount: number;
 };
+type DbRowsResult<T> = {
+  rows: T[];
+  insertId?: number;
+  affectedRows?: number;
+  rowCount?: number;
+};
 
 let postgresPool: pg.Pool | null = null;
 let mysqlPool: any = null;
-type PostgresDatabase = ReturnType<typeof drizzlePostgres>;
-let dbInstance: PostgresDatabase | null = null;
+type MysqlDatabase = ReturnType<typeof drizzleMysql>;
+type AppDatabase = Omit<MysqlDatabase, "execute"> & {
+  execute<T = Record<string, unknown>>(query: any, ...args: any[]): Promise<DbRowsResult<T>>;
+};
+let dbInstance: MysqlDatabase | null = null;
 
 function isMysqlDatabase(): boolean {
   return process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql";
@@ -46,11 +57,11 @@ function getMysqlPool(): any {
   return mysqlPool;
 }
 
-function getDb(): PostgresDatabase {
+function getDb(): MysqlDatabase {
   if (!dbInstance) {
     dbInstance = isMysqlDatabase()
-      ? drizzleMysql(getMysqlPool(), { schema, mode: "default" }) as unknown as PostgresDatabase
-      : drizzlePostgres(getPostgresPool(), { schema });
+      ? drizzleMysql(getMysqlPool(), { schema, mode: "default" })
+      : drizzlePostgres(getPostgresPool(), { schema }) as unknown as MysqlDatabase;
   }
   return dbInstance;
 }
@@ -89,11 +100,11 @@ function rewritePostgresSqlForMysql(text: string): {
   );
 
   sql = sql.replace(
-    /COALESCE\(([\w.]+),\s*'\{\}'::jsonb\)\s*\|\|\s*(\$\d+)::jsonb/gi,
+    /COALESCE\(([\w.]+),\s*'\{\}'::jsonb\)\s*\|\|\s*(\$\d+|\?)::jsonb/gi,
     "JSON_MERGE_PATCH(COALESCE($1, JSON_OBJECT()), CAST($2 AS JSON))",
   );
   sql = sql.replace(
-    /jsonb_set\(\s*COALESCE\(([\w.]+),\s*'\{\}'::jsonb\)\s*,\s*'\{([^}]+)\}'\s*,\s*to_jsonb\((\$\d+)::bigint\)\s*,\s*true\s*\)/gi,
+    /jsonb_set\(\s*COALESCE\(([\w.]+),\s*'\{\}'::jsonb\)\s*,\s*'\{([^}]+)\}'\s*,\s*to_jsonb\((\$\d+|\?)::bigint\)\s*,\s*true\s*\)/gi,
     "JSON_SET(COALESCE($1, JSON_OBJECT()), '$.$2', CAST($3 AS UNSIGNED))",
   );
   sql = sql.replace(
@@ -101,10 +112,15 @@ function rewritePostgresSqlForMysql(text: string): {
     "JSON_UNQUOTE(JSON_EXTRACT($1, '$.$2'))",
   );
   sql = sql.replace(
-    /([\w.]+)\s*=\s*ANY\((\$\d+)::(?:int|integer)\[\]\)/gi,
+    /([\w.]+)\s*=\s*ANY\((\$\d+|\?)::(?:int|integer)\[\]\)/gi,
     "$1 IN ($2)",
   );
+  sql = sql.replace(
+    /\((JSON_UNQUOTE\(JSON_EXTRACT\([\s\S]*?\)\))\)::bigint/gi,
+    "CAST($1 AS SIGNED)",
+  );
   sql = sql.replace(/::(?:jsonb|json|bigint|integer|int|text|numeric)\b/gi, "");
+  sql = sql.replace(/\bAS\s+INTEGER\b/gi, "AS SIGNED");
   sql = sql.replace(/INTERVAL\s+'(\d+)\s+hours?'/gi, "INTERVAL $1 HOUR");
   sql = sql.replace(/\bON\s+CONFLICT(?:\s*\([^)]*\))?\s+DO\s+NOTHING\b/gi, "");
   sql = sql.replace(
@@ -174,6 +190,69 @@ function bindPostgresPlaceholders(text: string, params: unknown[]): {
   return { sql, params: values };
 }
 
+function makeMysqlSqlFragment(text: string, params: unknown[]): SQL {
+  const parts: SQL[] = [];
+  let quote: "'" | "\"" | "`" | null = null;
+  let fragmentStart = 0;
+  let parameterIndex = 0;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (quote) {
+      if (character === quote) {
+        if (text[index + 1] === quote) {
+          index += 1;
+        } else {
+          quote = null;
+        }
+      } else if (character === "\\" && index + 1 < text.length) {
+        index += 1;
+      }
+      continue;
+    }
+    if (character === "'" || character === "\"" || character === "`") {
+      quote = character;
+      continue;
+    }
+    if (character === "?") {
+      if (parameterIndex >= params.length) {
+        throw new Error("MySQL SQL references more placeholders than supplied values.");
+      }
+      parts.push(sql.raw(text.slice(fragmentStart, index)));
+      parts.push(sql`${sql.param(params[parameterIndex])}`);
+      parameterIndex += 1;
+      fragmentStart = index + 1;
+    }
+  }
+
+  if (parameterIndex !== params.length) {
+    throw new Error("MySQL SQL received unused parameter values.");
+  }
+  parts.push(sql.raw(text.slice(fragmentStart)));
+  return sql.join(parts);
+}
+
+async function executeStatement(executor: any, query: any, args: any[] = []): Promise<any> {
+  if (!isMysqlDatabase() || !query || typeof query.toQuery !== "function") {
+    const result = await executor.execute(query, ...args);
+    return isMysqlDatabase() ? normalizeMysqlResult(result) : result;
+  }
+
+  const dialect = (getDb() as any).dialect;
+  const compiled = dialect.sqlToQuery(query);
+  const rewritten = rewritePostgresSqlForMysql(compiled.sql);
+  const fragment = makeMysqlSqlFragment(rewritten.sql, compiled.params);
+  const rawResult = await executor.execute(fragment);
+  const result = normalizeMysqlResult(rawResult);
+
+  if (rewritten.returningColumn && result.insertId > 0) {
+    result.rows = [{ [rewritten.returningColumn]: result.insertId }];
+    result.rowCount = 1;
+  }
+
+  return result;
+}
+
 async function queryMysql<T>(
   connection: any,
   text: string,
@@ -219,12 +298,34 @@ export const pool = new Proxy({} as pg.Pool, {
   },
 });
 
-export const db = new Proxy({} as PostgresDatabase, {
+export const db = new Proxy({} as AppDatabase, {
   get(_target, property) {
+    if (property === "execute") {
+      return (query: any, ...args: any[]) => executeStatement(getDb(), query, args);
+    }
+    if (property === "transaction") {
+      return (callback: (tx: any) => any, ...args: any[]) =>
+        (getDb() as any).transaction(
+          (tx: any) => callback(wrapExecutor(tx)),
+          ...args,
+        );
+    }
     const value = (getDb() as any)[property];
     return typeof value === "function" ? value.bind(getDb()) : value;
   },
 });
+
+function wrapExecutor(executor: any): any {
+  return new Proxy(executor, {
+    get(target, property) {
+      if (property === "execute") {
+        return (query: any, ...args: any[]) => executeStatement(target, query, args);
+      }
+      const value = target[property];
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
 
 export async function pgQuery<T extends QueryResultRow = QueryResultRow>(
   text: string,
@@ -241,6 +342,53 @@ export async function pgQuery<T extends QueryResultRow = QueryResultRow>(
     affectedRows: result.rowCount ?? 0,
     rowCount: result.rowCount ?? 0,
   };
+}
+
+export async function insertAndSelect<T>(
+  executor: any,
+  table: any,
+  values: Record<string, unknown>,
+): Promise<T> {
+  let row: T | undefined;
+
+  if (isMysqlDatabase()) {
+    const [inserted] = await executor.insert(table).values(values).$returningId();
+    if (inserted?.id == null) {
+      throw new Error("MySQL insert completed without returning an auto-increment ID.");
+    }
+    [row] = await executor
+      .select()
+      .from(table)
+      .where(eq(table.id, inserted.id))
+      .limit(1);
+  } else {
+    [row] = await executor.insert(table).values(values).returning();
+  }
+
+  if (!row) {
+    throw new Error("Insert succeeded without returning the inserted row.");
+  }
+  return row;
+}
+
+export async function insertIfAbsent(
+  executor: any,
+  table: any,
+  values: Record<string, unknown>,
+  conflictTarget: any,
+): Promise<boolean> {
+  if (isMysqlDatabase()) {
+    const result = await executor.insert(table).values(values).ignore();
+    const metadata = Array.isArray(result) ? result[0] : result;
+    return Number(metadata?.affectedRows ?? 0) > 0;
+  }
+
+  const rows = await executor
+    .insert(table)
+    .values(values)
+    .onConflictDoNothing({ target: conflictTarget })
+    .returning();
+  return rows.length > 0;
 }
 
 export * from "./schema";

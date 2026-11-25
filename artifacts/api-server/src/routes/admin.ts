@@ -53,17 +53,12 @@ router.put("/maintenance", async (req: AuthRequest, res) => {
   }
 
   try {
-    await db
-      .insert(platformConfigTable)
-      .values({
-        key: "maintenance_mode",
-        value: String(parse.data.enabled),
-        updatedAt: new Date(),
-      })
-      .onConflictDoUpdate({
-        target: platformConfigTable.key,
-        set: { value: String(parse.data.enabled), updatedAt: new Date() },
-      });
+    await db.execute(sql`
+      INSERT INTO platform_config ("key", value, updated_at)
+      VALUES ('maintenance_mode', ${String(parse.data.enabled)}, NOW())
+      ON CONFLICT ("key") DO UPDATE
+      SET value = EXCLUDED.value, updated_at = NOW()
+    `);
     req.log.info({ adminId: req.userId, enabled: parse.data.enabled }, "Maintenance mode updated");
     res.json({ enabled: parse.data.enabled });
   } catch (error) {
