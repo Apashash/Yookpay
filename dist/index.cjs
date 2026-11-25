@@ -68992,7 +68992,12 @@ async function request2(path3, body) {
 }
 function cleanProviderMessage(value) {
   const cleaned = value.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
-  return cleaned ? cleaned.slice(0, 320) : null;
+  if (!cleaned) return null;
+  const normalized = cleaned.toLowerCase().replace(/[.!?]+$/g, "").trim();
+  if (normalized === "la requ\xEAte accountpe a \xE9chou\xE9" || normalized === "request failed" || normalized === "something went wrong" || normalized === "internal server error") {
+    return null;
+  }
+  return cleaned.slice(0, 320);
 }
 function extractAccountPeErrorMessage(value, depth = 0) {
   if (depth > 5 || value == null) return null;
