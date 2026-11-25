@@ -1751,25 +1751,17 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
       ]),
     );
     const defaultMargin = await getDefaultMargin();
-    const accountPeMethodsByCountry = new Map<string, Set<string>>();
+    const accountPeMethodsByCountry = new Map(
+      Object.entries(ACCOUNTPE_VERIFIED_CATALOG).map(([country, methods]) => [
+        country,
+        new Set(methods),
+      ]),
+    );
     const accountPePayinConfigured = isAccountPePayinConfigured();
     const accountPePayoutConfigured = isAccountPePayoutConfigured();
-    if (accountPePayinConfigured || accountPePayoutConfigured) {
-      const supportedCountries = Object.entries(FEE_TABLE)
-        .filter(([, table]) => Object.keys(table).length > 0)
-        .map(([country]) => country.toUpperCase());
-      await Promise.all(supportedCountries.map(async (country) => {
-        try {
-          const response = await getAccountPePaymentMethods(country);
-          accountPeMethodsByCountry.set(
-            country,
-            new Set((response.payment_methods ?? []).map((method) => normalizeAccountPeMethodName(country, method.payment_method))),
-          );
-        } catch {
-          accountPeMethodsByCountry.set(country, new Set());
-        }
-      }));
-    }
+    // The operator editor uses the same previously verified snapshot as the
+    // explicit activation action; do not mark a configured route unavailable
+    // just because production cannot reach the live catalogue endpoint.
 
     const operators = Object.entries(FEE_TABLE).flatMap(([country, table]) =>
       Object.entries(table).flatMap(([operator, config]) => {

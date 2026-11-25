@@ -731,6 +731,11 @@ export function AdminFeeOperatorEditor() {
                     Aucun mapping actif n’est enregistré pour ce fournisseur et cette opération. Choisissez un fournisseur disponible.
                   </span>
                 )}
+                {provider === "ACCOUNTPE" && activeProviders.includes("ACCOUNTPE") && (
+                  <span className="block text-xs text-amber-700 dark:text-amber-400">
+                    Route configurée depuis la liste vérifiée. La connexion de production à AccountPe reste à confirmer.
+                  </span>
+                )}
               </label>
 
               <label className="block space-y-2">

@@ -68820,26 +68820,89 @@ var ACCOUNTPE_CATALOG_COUNTRY_CODES = [
   "TZ",
   "UG"
 ];
-var ACCOUNTPE_VERIFIED_CATALOG = Object.freeze({
-  BJ: ["MOOV", "MTN"],
-  BF: ["MOOV", "ORANGE", "TOUCHCASH"],
-  CM: ["SWYCHPE", "ORANGE", "MTN"],
-  CD: ["AIRTEL", "AFRICELL", "VODACOM", "ORANGE"],
-  CG: ["MTN", "AIRTEL"],
-  CI: ["WAVE", "MOOV", "MTN", "ORANGE"],
-  GA: ["AIRTEL", "MOOV"],
-  GN: ["MTN", "ORANGE"],
-  ML: ["ORANGE", "MOOV", "WAVE"],
-  SN: ["ORANGE", "FREE", "WAVE"],
-  TG: ["TOGOCEL", "MOOV"],
-  GH: ["VODAFONE", "MTN", "AIRTEL"],
-  KE: ["TKASH", "MPESA", "AIRTEL"],
-  NG: ["BANK_TRANSFER"],
-  RW: ["MTN", "AIRTEL"],
-  TZ: ["TTCL", "MPESA", "AIRTEL", "TIGO_PESA", "EZY_PESA", "HALO_PESA"],
-  UG: ["MTN", "AIRTEL"],
-  NE: ["AIRTEL"]
+var ACCOUNTPE_VERIFIED_METHODS = Object.freeze({
+  BJ: {
+    MOOV: { payment_method: "Moov", mobile_format: "0XXXXXXXXX", applicable_mobileno_length: "10" },
+    MTN: { payment_method: "MTN", mobile_format: "0XXXXXXXXX", applicable_mobileno_length: "10" }
+  },
+  BF: {
+    MOOV: { payment_method: "Moov", mobile_format: "7XXXXXXX", applicable_mobileno_length: "8" },
+    ORANGE: { payment_method: "Orange", mobile_format: "7XXXXXXX", applicable_mobileno_length: "8" },
+    TOUCHCASH: { payment_method: "TouchCash", mobile_format: "7XXXXXXX", applicable_mobileno_length: "8" }
+  },
+  CM: {
+    SWYCHPE: { payment_method: "SWYCHPE", mobile_format: "2376XXXXXXXX", applicable_mobileno_length: "9" },
+    ORANGE: { payment_method: "ORANGE", mobile_format: "2376XXXXXXXX", applicable_mobileno_length: "9" },
+    MTN: { payment_method: "MTN", mobile_format: "2376XXXXXXXX", applicable_mobileno_length: "9" }
+  },
+  CD: {
+    AIRTEL: { payment_method: "AIRTEL", mobile_format: "8XXXXXXXX", applicable_mobileno_length: "9" },
+    AFRICELL: { payment_method: "AFRIMONEY", mobile_format: "8XXXXXXXX", applicable_mobileno_length: "9" },
+    VODACOM: { payment_method: "Mpesa", mobile_format: "8XXXXXXXX", applicable_mobileno_length: "9" },
+    ORANGE: { payment_method: "Orange", mobile_format: "8XXXXXXXX", applicable_mobileno_length: "9" }
+  },
+  CG: { MTN: { payment_method: "MTN" }, AIRTEL: { payment_method: "Airtel" } },
+  CI: {
+    WAVE: { payment_method: "Wave", mobile_format: "05XXXXXXXX", applicable_mobileno_length: "10" },
+    MOOV: { payment_method: "Moov", mobile_format: "01XXXXXXXX", applicable_mobileno_length: "10" },
+    MTN: { payment_method: "MTN", mobile_format: "05XXXXXXXX", applicable_mobileno_length: "10" },
+    ORANGE: { payment_method: "Orange", mobile_format: "07XXXXXXXX", applicable_mobileno_length: "10" }
+  },
+  GA: {
+    AIRTEL: { payment_method: "Airtel", mobile_format: "09XXXXXXX", applicable_mobileno_length: "9" },
+    MOOV: { payment_method: "Moov", mobile_format: "06XXXXXXX", applicable_mobileno_length: "9" }
+  },
+  GN: {
+    MTN: { payment_method: "MTN", mobile_format: "6XXXXXXXX", applicable_mobileno_length: "9" },
+    ORANGE: { payment_method: "Orange", mobile_format: "6XXXXXXXX", applicable_mobileno_length: "9" }
+  },
+  ML: {
+    ORANGE: { payment_method: "Orange", mobile_format: "7XXXXXXX", applicable_mobileno_length: "8" },
+    MOOV: { payment_method: "Moov", mobile_format: "7XXXXXXX", applicable_mobileno_length: "8" },
+    WAVE: { payment_method: "Wave", mobile_format: "7XXXXXXX", applicable_mobileno_length: "8" }
+  },
+  SN: {
+    ORANGE: { payment_method: "Orange", mobile_format: "7XXXXXXXXX", applicable_mobileno_length: "9" },
+    FREE: { payment_method: "Free", mobile_format: "7XXXXXXXXX", applicable_mobileno_length: "9" },
+    WAVE: { payment_method: "Wave", mobile_format: "7XXXXXXXXX", applicable_mobileno_length: "9" }
+  },
+  TG: {
+    TOGOCEL: { payment_method: "Tmoney", mobile_format: "9XXXXXXX", applicable_mobileno_length: "8" },
+    MOOV: { payment_method: "Moov", mobile_format: "9XXXXXXX", applicable_mobileno_length: "8" }
+  },
+  GH: {
+    VODAFONE: { payment_method: "Vodafone", mobile_format: "233XXXXXXXXX", applicable_mobileno_length: "12" },
+    MTN: { payment_method: "MTN", mobile_format: "233XXXXXXXXX", applicable_mobileno_length: "12" },
+    AIRTEL: { payment_method: "Airtel", mobile_format: "233XXXXXXXXX", applicable_mobileno_length: "12" }
+  },
+  KE: {
+    TKASH: { payment_method: "TKASH", mobile_format: "7XXXXXXXXX", applicable_mobileno_length: "9" },
+    MPESA: { payment_method: "MPESA", mobile_format: "7XXXXXXXXX", applicable_mobileno_length: "9" },
+    AIRTEL: { payment_method: "AIRTEL", mobile_format: "7XXXXXXXXX", applicable_mobileno_length: "9" }
+  },
+  NG: {
+    BANK_TRANSFER: { payment_method: "All Banks Transfer", mobile_format: "234XXXXXXXXXX", applicable_mobileno_length: "13" }
+  },
+  RW: { MTN: { payment_method: "MTN" }, AIRTEL: { payment_method: "Airtel" } },
+  TZ: {
+    TTCL: { payment_method: "TTCL" },
+    MPESA: { payment_method: "MPESA", mobile_format: "7XXXXXXXX", applicable_mobileno_length: "9" },
+    AIRTEL: { payment_method: "AIRTEL", mobile_format: "6XXXXXXXX", applicable_mobileno_length: "9" },
+    TIGO_PESA: { payment_method: "TIGO PESA", mobile_format: "6XXXXXXXX", applicable_mobileno_length: "9" },
+    EZY_PESA: { payment_method: "EZY PESA", mobile_format: "XXXXXXXXX", applicable_mobileno_length: "9" },
+    HALO_PESA: { payment_method: "HALO PESA", mobile_format: "6XXXXXXXX", applicable_mobileno_length: "9" }
+  },
+  UG: {
+    MTN: { payment_method: "MTN", mobile_format: "7XXXXXXXXX", applicable_mobileno_length: "9" },
+    AIRTEL: { payment_method: "AIRTEL", mobile_format: "7XXXXXXXXX", applicable_mobileno_length: "9" }
+  },
+  NE: { AIRTEL: { payment_method: "Airtel" } }
 });
+var ACCOUNTPE_VERIFIED_CATALOG = Object.freeze(
+  Object.fromEntries(
+    Object.entries(ACCOUNTPE_VERIFIED_METHODS).map(([country, methods]) => [country, Object.keys(methods)])
+  )
+);
 var AccountPeError = class extends Error {
   constructor(message, status, code) {
     super(message);
@@ -68931,12 +68994,21 @@ async function getAccountPePaymentMethods(countryCode) {
   methodsInFlight.set(country, lookup);
   return lookup;
 }
+function getVerifiedAccountPeMethod(countryCode, operator) {
+  const country = countryCode.toUpperCase();
+  const normalized = normalizeAccountPeMethodName(country, operator);
+  return ACCOUNTPE_VERIFIED_METHODS[country]?.[normalized] ?? null;
+}
 async function getAccountPeMethod(countryCode, operator) {
-  const data = await getAccountPePaymentMethods(countryCode);
   const normalized = normalizeAccountPeMethodName(countryCode, operator);
-  return data.payment_methods?.find(
-    (item) => normalizeAccountPeMethodName(countryCode, item.payment_method) === normalized
-  ) ?? null;
+  try {
+    const data = await getAccountPePaymentMethods(countryCode);
+    return data.payment_methods?.find(
+      (item) => normalizeAccountPeMethodName(countryCode, item.payment_method) === normalized
+    ) ?? null;
+  } catch {
+    return getVerifiedAccountPeMethod(countryCode, normalized);
+  }
 }
 var ACCOUNTPE_METHOD_ALIASES = {
   CD: { MPESA: "VODACOM", AFRIMONEY: "AFRICELL" },
@@ -69024,7 +69096,8 @@ function normalizeAccountPeMobile(phone, countryCode, method) {
     }
     return international;
   }
-  if (localPattern && !new RegExp(`^${localPattern}$`).test(local)) {
+  const hasConsistentLocalFormat = !Number.isInteger(expectedLength) || expectedLength <= 0 || formatLength === expectedLength;
+  if (localPattern && hasConsistentLocalFormat && !new RegExp(`^${localPattern}$`).test(local)) {
     throw new AccountPeError("Le num\xE9ro ne respecte pas le format requis par AccountPe pour cet op\xE9rateur.", 400, "INVALID_MOBILE");
   }
   if (!format) {
@@ -73449,23 +73522,14 @@ router10.get("/operator-fees", async (req, res) => {
       ])
     );
     const defaultMargin = await getDefaultMargin();
-    const accountPeMethodsByCountry = /* @__PURE__ */ new Map();
+    const accountPeMethodsByCountry = new Map(
+      Object.entries(ACCOUNTPE_VERIFIED_CATALOG).map(([country, methods]) => [
+        country,
+        new Set(methods)
+      ])
+    );
     const accountPePayinConfigured = isAccountPePayinConfigured();
     const accountPePayoutConfigured = isAccountPePayoutConfigured();
-    if (accountPePayinConfigured || accountPePayoutConfigured) {
-      const supportedCountries = Object.entries(FEE_TABLE).filter(([, table]) => Object.keys(table).length > 0).map(([country]) => country.toUpperCase());
-      await Promise.all(supportedCountries.map(async (country) => {
-        try {
-          const response = await getAccountPePaymentMethods(country);
-          accountPeMethodsByCountry.set(
-            country,
-            new Set((response.payment_methods ?? []).map((method) => normalizeAccountPeMethodName(country, method.payment_method)))
-          );
-        } catch {
-          accountPeMethodsByCountry.set(country, /* @__PURE__ */ new Set());
-        }
-      }));
-    }
     const operators = Object.entries(FEE_TABLE).flatMap(
       ([country, table]) => Object.entries(table).flatMap(([operator, config2]) => {
         if (!config2?.DEPOSIT || !config2?.WITHDRAWAL) return [];
