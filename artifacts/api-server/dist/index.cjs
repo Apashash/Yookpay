@@ -75760,7 +75760,22 @@ async function startServer() {
     await pool.query("SELECT 1");
     logger.info("Database connection check passed \u2713");
   } catch (err) {
-    logger.error({ err }, "Database connection check FAILED \u2014 check the Replit PostgreSQL database");
+    const dbError = err && typeof err === "object" ? err : {};
+    const databaseDriver = process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql" ? "mysql" : "postgresql";
+    const errorName = typeof dbError.name === "string" && /^[A-Za-z][A-Za-z0-9]{0,40}$/.test(dbError.name) ? dbError.name : "UnknownError";
+    const errorCode = typeof dbError.code === "string" && /^[A-Za-z0-9_:-]{1,64}$/.test(dbError.code) ? dbError.code : "unknown";
+    const errorNumber = typeof dbError.errno === "number" && Number.isFinite(dbError.errno) ? String(dbError.errno) : "unknown";
+    const mysqlUrl = process.env.HOSTINGER_MYSQL_DATABASE_URL ? "present" : "missing";
+    logger.error(
+      {
+        databaseDriver,
+        mysqlUrlConfigured: mysqlUrl === "present",
+        errorName,
+        errorCode,
+        errorNumber
+      },
+      `Database connection check FAILED \u2014 driver=${databaseDriver} code=${errorCode} errno=${errorNumber} mysql_url=${mysqlUrl}`
+    );
   }
   const server = app_default.listen(port, () => {
     logger.info({ port }, "Server listening");

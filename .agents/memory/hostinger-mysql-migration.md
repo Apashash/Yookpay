@@ -52,3 +52,11 @@ The user says `yookpay.com` is at Hostinger and that this motivated the MySQL mi
 **Why:** Replit's published URL and the Hostinger-managed domain can serve different deployments, so a database change in one environment may not affect the other.
 
 **How to apply:** Before debugging or changing `yookpay.com`, confirm whether Hostinger manages only the domain/DNS or also hosts the app and API.
+
+**Hostinger Node.js deployments**
+
+Hostinger's Git auto-deployment must have an explicit build script for YookPay. With `build_script` unset, deployment can report success while serving a stale compiled API bundle. Runtime dependencies externalized by that root bundle must also be declared at the repository root.
+
+**Why:** YookPay runs a compiled Express entry point from the repository root, so updating source files alone does not guarantee that the live bundle is rebuilt or that external packages resolve there.
+
+**How to apply:** Keep Hostinger's build script set to the root `build` script, retain the `main` deployment branch, and verify a database-dependent API route after each build.
