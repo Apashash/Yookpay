@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { TrendingUp } from "lucide-react";
 import { IconTile, WalletIcon } from "@/components/product-icons";
 import { formatCurrency } from "@/lib/format";
+import { getWalletBalances } from "@/lib/wallet-balances";
 import { getVisibleWallets, type WalletDisplayItem } from "@/lib/wallet-display";
 
 interface WalletCardGridProps {
@@ -33,6 +34,7 @@ export function WalletCardGrid({
       {visibleWallets.map((wallet) => {
         const balance = Number(wallet.balance);
         const lockedBalance = Number(wallet.lockedBalance ?? 0);
+        const { pending } = getWalletBalances(balance, lockedBalance);
         const label = walletLabels[wallet.currency] ??
           (wallet.country ? `${wallet.country} · ${wallet.currency}` : wallet.currency);
 
@@ -74,10 +76,6 @@ export function WalletCardGrid({
                       {formatCurrency(balance - lockedBalance, "USDT")}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-amber-600 dark:text-amber-400">
-                    <span>Verrouillé (échange)</span>
-                    <span className="font-medium">{formatCurrency(lockedBalance, "USDT")}</span>
-                  </div>
                 </div>
               ) : (
                 <div className="mt-4 flex items-center gap-1 text-xs text-primary-foreground/70">
@@ -85,6 +83,16 @@ export function WalletCardGrid({
                   <span>Solde disponible</span>
                 </div>
               )}
+
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-primary-foreground/15 pt-3 text-xs">
+                <span className="text-primary-foreground/70">Solde en attente</span>
+                <span
+                  className="font-medium tabular-nums"
+                  data-testid={`text-pending-balance-${wallet.country ?? "global"}-${wallet.currency}-${wallet.id}`}
+                >
+                  {formatCurrency(pending, wallet.currency)}
+                </span>
+              </div>
             </div>
           </Link>
         );
