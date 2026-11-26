@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES, type CountryCode } from "@/lib/countries";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CountryPicker } from "@/components/country-picker";
+import { getSurfaceUrl } from "@/lib/domains";
 
 const registerSchema = z
   .object({
@@ -293,9 +294,12 @@ export default function Register() {
       </div>
 
       <div className="mt-6 text-center">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+        <a
+          href={getSurfaceUrl("public", "/", window.location.hostname, window.location.origin)}
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
           ← Retour à l'accueil
-        </Link>
+        </a>
       </div>
     </div>
   );

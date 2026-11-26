@@ -7,7 +7,7 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  login: (token: string, user: User) => void;
+  login: (token: string, user: User, redirectTo?: string) => void;
   logout: () => void;
   refreshUser: () => Promise<User>;
 }
@@ -57,11 +57,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("yookpay:maintenance", handleMaintenance);
   }, [queryClient, setLocation]);
 
-  const login = (newToken: string, newUser: User) => {
+  const login = (newToken: string, newUser: User, redirectTo?: string) => {
     localStorage.setItem("yookpay_token", newToken);
     setToken(newToken);
     setUser(newUser);
-    setLocation((newUser as User & { role?: string }).role === "ADMIN" ? "/admin" : "/dashboard");
+    setLocation(
+      redirectTo ??
+        ((newUser as User & { role?: string }).role === "ADMIN" ? "/admin" : "/dashboard"),
+    );
   };
 
   const logout = () => {

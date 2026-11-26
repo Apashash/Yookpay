@@ -173,9 +173,6 @@ function HostDomainPolicy({ children }: { children: React.ReactNode }) {
     }
 
     const role = (user as (typeof user & { role?: string }) | null)?.role;
-    if (surface === "user" && role === "ADMIN") {
-      return <DomainRedirect target="admin" path="/login" />;
-    }
     if (surface === "admin" && user && role !== "ADMIN") {
       return <DomainRedirect target="user" path="/login" />;
     }
