@@ -164,9 +164,11 @@ export function NotificationsPage({ isAdmin }: { isAdmin: boolean }) {
                 {isAdmin && <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground">ÉQUIPE</span>}
               </div>
               <h1 className="text-2xl font-semibold tracking-tight sm:text-[30px]">Notifications</h1>
-              <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                {isAdmin ? "Suivez les vérifications de compte et les demandes de retrait." : "Retrouvez ici l’activité de votre portefeuille, vos paiements et les mises à jour de votre compte."}
-              </p>
+              {isAdmin && (
+                <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                  Suivez les vérifications de compte et les demandes de retrait.
+                </p>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-3 self-start rounded-xl border border-border/80 bg-background/80 px-3.5 py-2.5 sm:self-auto">
@@ -232,9 +234,11 @@ export function NotificationsPage({ isAdmin }: { isAdmin: boolean }) {
               <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground"><Check className="h-3 w-3" /></span>
             </div>
             <h2 className="font-semibold">{filter === "UNREAD" ? "Vous êtes à jour" : "Votre boîte est vide"}</h2>
-            <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              {filter === "UNREAD" ? "Aucune alerte non lue. Les nouvelles activités apparaîtront ici." : "Les actualités de votre portefeuille, de vos transactions et de vos vérifications apparaîtront ici."}
-            </p>
+            {filter === "UNREAD" && (
+              <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">
+                Aucune alerte non lue. Les nouvelles activités apparaîtront ici.
+              </p>
+            )}
             {filter === "UNREAD" && notifications.length > 0 && <Button variant="outline" size="sm" className="mt-5" onClick={() => setFilter("ALL")} data-testid="button-view-all-notifications">Voir toute l’activité</Button>}
           </div>
         ) : (
