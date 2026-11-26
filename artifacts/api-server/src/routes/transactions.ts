@@ -58,13 +58,10 @@ import {
   createPaydunyaDisbursement,
   createPaydunyaInvoice,
   getPaydunyaChannel,
-  getPaydunyaDisbursementStatus,
-  getPaydunyaInvoiceStatus,
   isPaydunyaConfigured,
   normalizePaydunyaPhone,
   PaydunyaApiError,
   submitPaydunyaDisbursement,
-  verifyPaydunyaHash,
 } from "../lib/paydunya";
 import {
   markPaydunyaTransactionFailed,
@@ -1329,6 +1326,7 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
     }
     if (provider === "PAYDUNYA") {
       let disburseToken = "";
+      let tokenPersisted = false;
       let txWithToken = tx;
       try {
         const created = await createPaydunyaDisbursement({
@@ -1348,7 +1346,8 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
           paydunyaWithdrawalMode: String(serviceId),
           paydunyaStatus: "created",
         };
-        await db.update(transactionsTable).set({
+        txWithToken = { ...tx, providerReference: disburseToken, metadata };
+        const tokenSaveResult = await db.update(transactionsTable).set({
           providerReference: disburseToken,
           metadata,
           updatedAt: new Date(),
@@ -1356,7 +1355,10 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
           eq(transactionsTable.id, tx.id),
           eq(transactionsTable.status, "PENDING"),
         ));
-        txWithToken = { ...tx, providerReference: disburseToken, metadata };
+        if (affectedRows(tokenSaveResult) === 0) {
+          throw new Error("Could not persist PayDunya payout token");
+        }
+        tokenPersisted = true;
 
         try {
           await submitPaydunyaDisbursement({ disburseToken, reference });
@@ -1367,7 +1369,7 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
           );
         }
       } catch (err) {
-        if (!disburseToken) {
+        if (!disburseToken || !tokenPersisted) {
           const code = err instanceof PaydunyaApiError ? err.responseCode ?? err.name : "REQUEST_FAILED";
           await markPaydunyaTransactionFailed(tx, code);
           req.log.error({ txId: tx.id, reference, code }, "PayDunya payout could not be created; wallet reservation released");
@@ -1390,8 +1392,11 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
             });
             return;
           }
+          const [currentTx] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, tx.id))
+            .limit(1);
           res.status(201).json({
-            transaction: formatTx(txWithToken),
+            transaction: formatTx(currentTx ?? txWithToken),
             feeBreakdown,
             feeBearer,
             provider: "PAYDUNYA",

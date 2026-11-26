@@ -93,6 +93,7 @@ const COUNTRY_DIAL_CODES: Record<string, string> = {
   SN: "221",
   TG: "228",
 };
+const OPTIONAL_TRUNK_ZERO_COUNTRIES = new Set(["BF", "CM", "ML", "SN", "TG"]);
 
 const PAYDUNYA_API_ORIGIN = "https://app.paydunya.com";
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -149,7 +150,9 @@ export function normalizePaydunyaPhone(phone: string, country: string): string {
 
   const digits = phone.replace(/\D/g, "").replace(/^00/, "");
   const local = digits.startsWith(dialCode) ? digits.slice(dialCode.length) : digits;
-  const accountAlias = local.replace(/^0+/, "");
+  const accountAlias = OPTIONAL_TRUNK_ZERO_COUNTRIES.has(country.toUpperCase())
+    ? local.replace(/^0/, "")
+    : local;
   if (!/^\d{6,15}$/.test(accountAlias)) {
     throw new PaydunyaApiError("Le numéro Mobile Money ne respecte pas le format attendu.", 400, "INVALID_PHONE");
   }
@@ -213,10 +216,9 @@ function getHeaders(): Record<string, string> {
 async function requestPaydunya<T>(
   path: string,
   init: RequestInit = {},
-  allowSandboxPayout = false,
 ): Promise<T> {
   const isPayoutPath = path.startsWith("/v2/disburse/");
-  if (isPayoutPath && getPaydunyaMode() !== "live" && !allowSandboxPayout) {
+  if (isPayoutPath && getPaydunyaMode() !== "live") {
     throw new PaydunyaApiError("Les retraits PayDunya ne sont activés qu’en mode production.", 503, "PAYOUT_LIVE_REQUIRED");
   }
   const response = await fetch(`${PAYDUNYA_API_ORIGIN}${getBasePath()}${path}`, {
@@ -248,11 +250,11 @@ export async function createPaydunyaInvoice(input: {
   if (!isPaydunyaConfigured("DEPOSIT")) {
     throw new PaydunyaApiError("Configurez les trois clés PayDunya avant d’activer les dépôts.", 503, "NOT_CONFIGURED");
   }
-  if (!Number.isFinite(input.amount) || input.amount <= 0) {
-    throw new PaydunyaApiError("Le montant du dépôt PayDunya est invalide.", 400, "INVALID_AMOUNT");
+  if (!Number.isInteger(input.amount) || input.amount <= 0) {
+    throw new PaydunyaApiError("PayDunya exige un montant entier et positif pour les dépôts.", 400, "INVALID_AMOUNT");
   }
   const callbackBase = (process.env["PAYDUNYA_CALLBACK_BASE_URL"] ?? "https://api.yookpay.com").replace(/\/+$/, "");
-  const returnBase = (process.env["APP_URL"] ?? "https://backoffice-ashtech.yookpay.com").replace(/\/+$/, "");
+  const returnBase = (process.env["PAYDUNYA_RETURN_BASE_URL"] ?? "https://backoffice-ashtech.yookpay.com").replace(/\/+$/, "");
   const callbackUrl = new URL("/api/ipn/paydunya", callbackBase).toString();
   const returnUrl = new URL("/api/ipn/paydunya/return", callbackBase).toString();
   const cancelUrl = new URL("/transactions", returnBase).toString();

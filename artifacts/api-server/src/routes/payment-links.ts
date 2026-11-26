@@ -43,6 +43,12 @@ import {
   getAccountPeMethod,
   normalizeAccountPeMobile,
 } from "../lib/accountpe";
+import {
+  createPaydunyaInvoice,
+  getPaydunyaChannel,
+  isPaydunyaConfigured,
+  PaydunyaApiError,
+} from "../lib/paydunya";
 
 const router = Router();
 
@@ -113,7 +119,7 @@ async function getProviderForRoute(
   country: string,
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
-): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE"> {
+): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA"> {
   try {
     const r = await pgQuery<{ provider: string }>(
       `SELECT provider FROM payment_provider_config
@@ -122,6 +128,7 @@ async function getProviderForRoute(
     );
     const provider = r.rows[0]?.provider?.toUpperCase();
     if (provider === "ACCOUNTPE" && type === "DEPOSIT") return "ACCOUNTPE";
+    if (provider === "PAYDUNYA") return "PAYDUNYA";
     if (provider === "MAVIANCE" || provider === "PAWAPAY" || provider === "PIXPAY") return provider;
   } catch {
     // Use the environment fallback when the route table is unavailable.
@@ -443,7 +450,15 @@ router.post("/public/:token/pay", async (req, res) => {
   const flow = getOperatorFlow(operator);
 
   const provider = await getProviderForRoute(country, operator, "DEPOSIT");
-  if (flow === "OTP" && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
+  if (provider === "PAYDUNYA" && !isPaydunyaConfigured("DEPOSIT")) {
+    res.status(503).json({
+      error: "ProviderNotConfigured",
+      message: "Les clés PayDunya ne sont pas configurées pour les dépôts.",
+    });
+    return;
+  }
+  if (flow === "OTP" && !omOtp && provider !== "PAYDUNYA" &&
+      (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
     res.status(400).json({ error: "OtpRequired", message: "Un code OTP Orange Money est requis. Composez #144*82# pour l'obtenir." });
     return;
   }
@@ -452,6 +467,8 @@ router.post("/public/:token/pay", async (req, res) => {
     : null;
   const serviceId = provider === "ACCOUNTPE"
     ? accountPeMethod?.payment_method ?? null
+    : provider === "PAYDUNYA"
+    ? getPaydunyaChannel(country, operator, "DEPOSIT")
     : provider === "PAWAPAY"
     ? await getPawaPayProviderCode(operator, currency, "DEPOSIT", country)
     : provider === "MAVIANCE"
@@ -568,6 +585,61 @@ router.post("/public/:token/pay", async (req, res) => {
         });
         return;
       }
+    }
+
+    if (provider === "PAYDUNYA") {
+      try {
+        const result = await createPaydunyaInvoice({
+          amount: providerAmount,
+          channel: String(serviceId),
+          description: link.title || `Paiement YookPay ${reference}`,
+          reference,
+          transactionId: tx.id,
+          customer: { name: customerName, email, phone },
+        });
+        await pgQuery(
+          `UPDATE transactions
+           SET provider_reference=$1,
+               metadata=COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
+               updated_at=NOW()
+           WHERE id=$3 AND status='PENDING'`,
+          [
+            result.token,
+            JSON.stringify({
+              provider: "PAYDUNYA",
+              paydunyaToken: result.token,
+              paydunyaChannel: String(serviceId),
+              paydunyaStatus: "created",
+            }),
+            tx.id,
+          ],
+        );
+        res.status(201).json({
+          transaction: { id: tx.id, amount: parseFloat(tx.amount), currency: tx.currency, status: "PENDING" },
+          provider: "PAYDUNYA",
+          pending: true,
+          paymentLink: result.paymentLink,
+          message: "Finalisez le paiement sur la page sécurisée PayDunya.",
+        });
+      } catch (error) {
+        const code = error instanceof PaydunyaApiError
+          ? error.responseCode ?? error.name
+          : "REQUEST_FAILED";
+        await pgQuery(
+          `UPDATE transactions
+           SET status='FAILED',
+               metadata=COALESCE(metadata, '{}'::jsonb) || $1::jsonb,
+               updated_at=NOW()
+           WHERE id=$2 AND status='PENDING'`,
+          [JSON.stringify({ paydunyaErrorCode: code }), tx.id],
+        );
+        req.log.error({ errorCode: code, reference, transactionId: tx.id }, "PayDunya payment-link request failed");
+        res.status(error instanceof PaydunyaApiError ? error.status ?? 502 : 502).json({
+          error: "ProviderError",
+          message: error instanceof Error ? error.message : "La demande de paiement PayDunya a échoué.",
+        });
+      }
+      return;
     }
 
     if (provider === "PAWAPAY") {

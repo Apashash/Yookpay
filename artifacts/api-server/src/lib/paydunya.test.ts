@@ -23,9 +23,10 @@ test("PayDunya withdrawal routes are limited to documented XOF modes", () => {
   assert.equal(getPaydunyaChannel("GH", "MTN", "WITHDRAWAL"), null);
 });
 
-test("PayDunya phone aliases omit country prefix and national leading zero", () => {
+test("PayDunya phone aliases omit country prefix and preserve the local number", () => {
   assert.equal(normalizePaydunyaPhone("+221 77 123 45 67", "SN"), "771234567");
-  assert.equal(normalizePaydunyaPhone("0229 97 12 34 56", "BJ"), "97123456");
+  assert.equal(normalizePaydunyaPhone("077 123 45 67", "SN"), "771234567");
+  assert.equal(normalizePaydunyaPhone("097 12 34 56", "BJ"), "097123456");
   assert.throws(() => normalizePaydunyaPhone("123", "SN"), /format attendu/);
 });
 

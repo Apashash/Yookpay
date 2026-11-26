@@ -6,6 +6,7 @@ import { dispatchWebhook, buildTxPayload, getNotificationUrl } from "./webhookDi
 import { getDepositStatus, getPayoutStatus, pawaFinalStatus, pawaResultStatus } from "./pawapay";
 import { settleProviderTransaction } from "./walletSettlement";
 import { accountPePayoutFinalStatus, AccountPeError, getAccountPePayoutStatus } from "./accountpe";
+import { reconcilePaydunyaTransaction } from "./paydunyaSettlement";
 
 const EXPIRY_MINUTES = 8;
 const WORKER_INTERVAL_MS = 30_000; // check every 30 seconds
@@ -117,6 +118,30 @@ async function expireStaleTransactions(): Promise<void> {
       await reconcileAccountPePayout(tx);
     }
 
+    const paydunyaCutoff = new Date(Date.now() - 60_000);
+    const pendingPaydunyaTransactions = await db.select().from(transactionsTable).where(and(
+      eq(transactionsTable.status, "PENDING"),
+      lt(transactionsTable.createdAt, paydunyaCutoff),
+      or(
+        eq(transactionsTable.type, "DEPOSIT"),
+        eq(transactionsTable.type, "WITHDRAWAL"),
+      ),
+    ));
+    for (const tx of pendingPaydunyaTransactions) {
+      const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+      if (String(metadata.provider ?? "").toUpperCase() !== "PAYDUNYA") continue;
+      const lastSyncedAt = Date.parse(String(metadata.paydunyaStatusSyncedAt ?? ""));
+      if (Number.isFinite(lastSyncedAt) && Date.now() - lastSyncedAt < 60_000) continue;
+      try {
+        await reconcilePaydunyaTransaction(tx);
+      } catch (providerErr) {
+        logger.warn(
+          { providerErr, txId: tx.id },
+          "Expiry worker: PayDunya status verification unavailable; keeping transaction pending",
+        );
+      }
+    }
+
     const cutoff = new Date(Date.now() - EXPIRY_MINUTES * 60 * 1000);
 
     // Exclude exchange transactions (operator = 'EXCHANGE') — those stay PENDING
@@ -148,7 +173,8 @@ async function expireStaleTransactions(): Promise<void> {
           String(metadata.provider ?? "").toUpperCase() === "ACCOUNTPE" &&
           tx.type === "WITHDRAWAL";
 
-        if (isAccountPePayout) continue;
+        const isPaydunya = String(metadata.provider ?? "").toUpperCase() === "PAYDUNYA";
+        if (isAccountPePayout || isPaydunya) continue;
 
         // pawaPay may legitimately remain ACCEPTED for longer than our local
         // timeout. Never fail/refund it without an authoritative provider

@@ -318,6 +318,10 @@ export default function Pay() {
         toast({ variant: "destructive", title: "Paiement échoué", description: data.message ?? "Erreur inconnue" });
         return;
       }
+      if (data.paymentLink) {
+        window.location.assign(data.paymentLink);
+        return;
+      }
       const mr: MobileResult = { txId: data.transaction.id, flow: data.flow, smsLink: data.smsLink, pending: true };
       setMobileResult(mr);
       if (data.smsLink) toast({ title: "Paiement Wave", description: "Cliquez sur le lien Wave pour finaliser votre paiement." });

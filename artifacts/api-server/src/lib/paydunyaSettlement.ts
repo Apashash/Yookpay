@@ -125,7 +125,7 @@ export async function reconcilePaydunyaTransaction(
   }
 
   const syncedAt = new Date();
-  const syncedMetadata = {
+  const syncedMetadata: Record<string, unknown> = {
     ...metadata,
     paydunyaStatus: providerStatus,
     paydunyaStatusSyncedAt: syncedAt.toISOString(),
@@ -163,13 +163,18 @@ export async function reconcilePaydunyaTransaction(
 
   const amount = Number(tx.netAmount).toLocaleString("fr-FR");
   if (tx.type === "DEPOSIT") {
+    const isYookLink = Boolean(syncedMetadata["paymentLinkId"]);
     await createNotification(
       tx.userId,
-      "DEPOSIT",
-      finalStatus === "SUCCESS" ? "Dépôt confirmé ✓" : "Dépôt échoué",
+      isYookLink ? "PAYMENT_LINK" : "DEPOSIT",
       finalStatus === "SUCCESS"
-        ? `Votre dépôt de ${amount} ${tx.currency} a bien été reçu.`
-        : `Votre dépôt de ${Number(tx.amount).toLocaleString("fr-FR")} ${tx.currency} n’a pas pu être traité.`,
+        ? isYookLink ? "Paiement YookLink confirmé ✓" : "Dépôt confirmé ✓"
+        : isYookLink ? "Paiement YookLink échoué" : "Dépôt échoué",
+      finalStatus === "SUCCESS"
+        ? isYookLink
+          ? `Votre paiement YookLink de ${amount} ${tx.currency} a bien été reçu.`
+          : `Votre dépôt de ${amount} ${tx.currency} a bien été reçu.`
+        : `Votre ${isYookLink ? "paiement YookLink" : "dépôt"} de ${Number(tx.amount).toLocaleString("fr-FR")} ${tx.currency} n’a pas pu être traité.`,
       tx.id,
     );
   } else {
@@ -195,7 +200,7 @@ export async function markPaydunyaTransactionFailed(
   if (!settled) return false;
   const settledAt = new Date();
   const metadata = getMetadata(tx);
-  const updatedMetadata = {
+  const updatedMetadata: Record<string, unknown> = {
     ...metadata,
     ...(failureCode ? { paydunyaFailureCode: failureCode } : {}),
     paydunyaFinalStatus: "FAILED",
@@ -219,11 +224,12 @@ export async function markPaydunyaTransactionFailed(
       tx.id,
     );
   } else {
+    const isYookLink = Boolean(updatedMetadata["paymentLinkId"]);
     await createNotification(
       tx.userId,
-      "DEPOSIT",
-      "Dépôt échoué",
-      `Votre dépôt de ${Number(tx.amount).toLocaleString("fr-FR")} ${tx.currency} n’a pas pu être traité.`,
+      isYookLink ? "PAYMENT_LINK" : "DEPOSIT",
+      isYookLink ? "Paiement YookLink échoué" : "Dépôt échoué",
+      `Votre ${isYookLink ? "paiement YookLink" : "dépôt"} de ${Number(tx.amount).toLocaleString("fr-FR")} ${tx.currency} n’a pas pu être traité.`,
       tx.id,
     );
   }

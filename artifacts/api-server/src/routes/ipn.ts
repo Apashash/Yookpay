@@ -15,8 +15,85 @@ import {
   verifyAccountPePayoutWebhookHash,
   verifyAccountPeWebhookSignature,
 } from "../lib/accountpe";
+import {
+  parsePaydunyaCallback,
+  verifyPaydunyaHash,
+} from "../lib/paydunya";
+import { reconcilePaydunyaTransaction } from "../lib/paydunyaSettlement";
 
 const router = Router();
+
+router.get("/paydunya/return", async (req: Request, res: Response) => {
+  const token = typeof req.query["token"] === "string" ? req.query["token"].trim() : "";
+  let tx: typeof transactionsTable.$inferSelect | undefined;
+  if (token) {
+    try {
+      [tx] = await db.select().from(transactionsTable)
+        .where(eq(transactionsTable.providerReference, token))
+        .limit(1);
+      if (tx && String((tx.metadata as Record<string, unknown> | null)?.provider ?? "").toUpperCase() === "PAYDUNYA") {
+        await reconcilePaydunyaTransaction(tx);
+      } else {
+        tx = undefined;
+      }
+    } catch (err) {
+      req.log?.warn({ err }, "PayDunya return status could not be verified immediately");
+    }
+  }
+
+  const returnBase = process.env["PAYDUNYA_RETURN_BASE_URL"] ??
+    process.env["APP_URL"] ??
+    "https://backoffice-ashtech.yookpay.com";
+  const returnUrl = new URL("/transactions", returnBase);
+  if (tx?.reference) returnUrl.searchParams.set("reference", tx.reference);
+  res.redirect(302, returnUrl.toString());
+});
+
+router.post("/paydunya", async (req: Request, res: Response) => {
+  const payload = parsePaydunyaCallback(req.body);
+  if (!payload) {
+    res.status(400).json({ ok: false, error: "invalid_callback" });
+    return;
+  }
+  if (!verifyPaydunyaHash(payload["hash"])) {
+    const configured = Boolean(process.env["PAYDUNYA_MASTER_KEY"]?.trim());
+    res.status(configured ? 401 : 503).json({
+      ok: false,
+      error: configured ? "invalid_signature" : "webhook_not_configured",
+    });
+    return;
+  }
+
+  const token = typeof payload["token"] === "string"
+    ? payload["token"].trim()
+    : typeof payload["disburse_invoice"] === "string"
+      ? payload["disburse_invoice"].trim()
+      : "";
+  if (!token) {
+    res.status(200).json({ ok: true, note: "provider_token_missing" });
+    return;
+  }
+
+  try {
+    const [tx] = await db.select().from(transactionsTable)
+      .where(eq(transactionsTable.providerReference, token))
+      .limit(1);
+    if (!tx) {
+      res.status(200).json({ ok: false, reason: "transaction_not_found" });
+      return;
+    }
+    const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+    if (String(metadata.provider ?? "").toUpperCase() !== "PAYDUNYA") {
+      res.status(200).json({ ok: false, reason: "provider_mismatch" });
+      return;
+    }
+    const result = await reconcilePaydunyaTransaction(tx);
+    res.status(200).json({ ok: true, result });
+  } catch (err) {
+    req.log?.error({ err }, "PayDunya IPN processing error");
+    res.status(503).json({ ok: false, error: "status_verification_failed" });
+  }
+});
 
 // pawaPay callbacks are matched by their immutable provider UUID. Only final
 // COMPLETED/FAILED states can settle a YookPay transaction.
