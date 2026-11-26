@@ -51,6 +51,21 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
 });
 
 // Mark single notification as read
+router.patch("/read-all", authMiddleware, async (req: AuthRequest, res) => {
+  try {
+    await pgQuery(
+      `UPDATE notifications
+       SET read_at = NOW()
+       WHERE user_id = $1 AND read_at IS NULL`,
+      [req.userId],
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    req.log?.error({ err }, "PATCH /notifications/read-all error");
+    res.status(500).json({ error: "InternalError" });
+  }
+});
+
 router.patch("/:id/read", authMiddleware, async (req: AuthRequest, res) => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }

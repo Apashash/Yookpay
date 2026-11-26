@@ -58,16 +58,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const kycApproved = kycData?.profile?.kycStatus === "APPROVED";
   const kybApproved = kycData?.profile?.kybStatus === "APPROVED";
 
-  const { data: notifData } = useQuery<{ unreadCount: number }>({
-    queryKey: ["notifications"],
-    queryFn: () => customFetch("/api/notifications"),
-    refetchInterval: 30_000,
-    staleTime: 20_000,
-    enabled: !!user,
-    select: (d: any) => ({ unreadCount: d.unreadCount ?? 0 }),
-  });
-  const unreadCount = notifData?.unreadCount ?? 0;
-
   // Close sidebar on route change
   useEffect(() => {
     setSidebarOpen(false);
@@ -148,7 +138,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         `}
         data-testid="sidebar"
       >
-        {/* Sidebar header with logo + bell + close button */}
+        {/* Sidebar header */}
         <div className="h-16 flex items-center justify-between px-5 flex-shrink-0">
           {user?.role === "ADMIN" ? (
             <button
@@ -162,17 +152,14 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           ) : (
             <YookPayLogo size="md" />
           )}
-          <div className="flex items-center gap-1">
-            <NotificationBell />
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="lg:hidden p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-              aria-label="Close menu"
-              data-testid="button-close-sidebar"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="lg:hidden p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+            aria-label="Fermer le menu"
+            data-testid="button-close-sidebar"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
         {/* Navigation links */}
@@ -252,16 +239,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <button
             onClick={() => setSidebarOpen(true)}
             className="lg:hidden relative p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-            aria-label="Open menu"
+            aria-label="Ouvrir le menu"
             data-testid="button-open-sidebar"
           >
-            <Menu className={`h-5 w-5 ${unreadCount > 0 ? "text-red-500 animate-pulse" : ""}`} />
-            {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-              </span>
-            )}
+            <Menu className="h-5 w-5" />
           </button>
 
           <div className="lg:hidden"><YookPayLogo size="sm" showText={false} /></div>
@@ -270,6 +251,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <h1 className="hidden sm:block text-base font-medium text-foreground capitalize mr-auto lg:order-first">
               {pageTitle}
             </h1>
+            <NotificationBell href={isAdminPanel ? "/admin/notifications" : "/notifications"} />
             <ThemeToggle />
             {isDashboard && (
               <>
