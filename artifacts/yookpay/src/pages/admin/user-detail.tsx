@@ -28,6 +28,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { DeleteUserDialog } from "@/components/admin/delete-user-dialog";
 import { WalletBalanceEditor } from "@/components/admin/wallet-balance-editor";
+import { OperatorLogo } from "@/components/operator-logo";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import {
   ArrowLeft, CheckCircle2, XCircle, Clock, ShieldCheck,
@@ -386,7 +387,8 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                         >
                           {/* Operator name */}
                           <div className="flex items-center gap-2 mb-2">
-                            <p className="text-xs font-bold">{op}</p>
+                            <OperatorLogo operator={op} size="sm" decorative />
+                            <p className="text-xs font-bold">{OPERATOR_LABELS[op] ?? op}</p>
                             {row.isCustom && (
                               <span className="text-[9px] bg-primary/15 text-primary-ink font-semibold px-1.5 py-0.5 rounded-full">
                                 Personnalisé

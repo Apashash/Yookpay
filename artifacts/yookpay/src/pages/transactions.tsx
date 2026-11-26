@@ -10,7 +10,9 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { OPERATOR_LABELS } from "@/lib/countries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { OperatorLogo } from "@/components/operator-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -359,7 +361,15 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
               } />
             )}
             {tx.operator && tx.operator !== "EXCHANGE" && !isCrypto && (
-              <DetailRow label="Opérateur" value={<span className="font-semibold">{tx.operator}</span>} />
+              <DetailRow
+                label="Opérateur"
+                value={
+                  <span className="inline-flex items-center gap-2">
+                    <OperatorLogo operator={tx.operator} size="sm" decorative />
+                    <span className="font-semibold">{OPERATOR_LABELS[tx.operator] ?? tx.operator}</span>
+                  </span>
+                }
+              />
             )}
             {isCrypto && (
               <DetailRow label="Réseau" value="USDT (réseau crypto)" />

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
+import { OperatorLogo } from "@/components/operator-logo";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -168,10 +169,10 @@ export default function Services() {
                         key={op.name}
                         className={`grid grid-cols-3 gap-2 px-4 py-3 items-center ${idx !== fees.operators.length - 1 ? "border-b" : ""}`}
                       >
-                        <div>
-                          <div className="font-medium text-sm">{op.name}</div>
-                          <div className="text-xs text-muted-foreground mt-0.5 leading-tight">
-                            {OPERATOR_LABELS[op.name] ?? op.name}
+                        <div className="flex min-w-0 items-center gap-2">
+                          <OperatorLogo operator={op.name} size="sm" decorative />
+                          <div className="min-w-0">
+                            <div className="font-medium text-sm">{OPERATOR_LABELS[op.name] ?? op.name}</div>
                           </div>
                         </div>
                         <FeeCell entry={op.deposit} />

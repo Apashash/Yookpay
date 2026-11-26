@@ -5,11 +5,7 @@ import { ArrowRight, ArrowUpRight, Check, Phone } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { SupportFloat } from "@/components/support-float";
 import { ThemeToggle } from "@/components/theme-toggle";
-import freeLogo from "@/assets/operator-logos/free.webp";
-import moovLogo from "@/assets/operator-logos/moov.webp";
-import mtnLogo from "@/assets/operator-logos/mtn.webp";
-import orangeLogo from "@/assets/operator-logos/orange.webp";
-import waveLogo from "@/assets/operator-logos/wave.webp";
+import { OperatorLogo } from "@/components/operator-logo";
 import {
   ConversionIcon as RefreshCw,
   CryptoIcon as Bitcoin,
@@ -71,21 +67,13 @@ const COUNTRIES = [
   return { ...country, currency: metadata.currency, flag: metadata.flag };
 });
 
-type LandingOperator = {
-  name: string;
-  countryCodes: string[];
-  logo?: string;
-  note?: string;
-  mark?: string;
-};
-
-const OPERATORS: LandingOperator[] = [
-  { name: "Orange Money", countryCodes: ["CI", "SN", "BF"], logo: orangeLogo },
-  { name: "MTN MoMo", countryCodes: ["CI", "CM"], logo: mtnLogo },
-  { name: "Wave", countryCodes: ["SN", "CI"], logo: waveLogo },
-  { name: "Moov Money", countryCodes: ["CI", "BF"], logo: moovLogo },
-  { name: "Free Money", countryCodes: ["SN"], logo: freeLogo },
-  { name: "USDT (TRC-20)", countryCodes: [], note: "Réseau blockchain", mark: "₮" },
+const OPERATORS: { name: string; code: string; note?: string }[] = [
+  { name: "Orange Money", code: "ORANGE" },
+  { name: "Wave", code: "WAVE" },
+  { name: "MTN MoMo", code: "MTN" },
+  { name: "Moov Money", code: "MOOV" },
+  { name: "Free Money", code: "FREE" },
+  { name: "USDT (TRC-20)", code: "CRYPTO", note: "Réseau blockchain" },
 ];
 
 const FEATURES = [
@@ -320,31 +308,9 @@ export default function Landing() {
           </div>
           <div className="yp-operator-grid">
             {OPERATORS.map((operator) => (
-              <article className="yp-operator" key={operator.name}>
-                <span className="yp-operator-logo" aria-hidden="true">
-                  {operator.logo ? (
-                    <img src={operator.logo} alt="" decoding="async" />
-                  ) : (
-                    <span className="yp-operator-mark">{operator.mark}</span>
-                  )}
-                </span>
-                <span className="yp-operator-copy">
-                  <span className="yp-operator-name">{operator.name}</span>
-                  <span className="yp-operator-regions" aria-label={operator.note ?? "Pays disponibles"}>
-                    {operator.countryCodes.length > 0 ? (
-                      operator.countryCodes.map((code) => {
-                        const country = getLandingCountryMetadata(code);
-                        return (
-                          <span className="yp-region-flag" key={code} role="img" aria-label={country.name}>
-                            {country.flag}
-                          </span>
-                        );
-                      })
-                    ) : (
-                      <span className="yp-operator-region-label">{operator.note}</span>
-                    )}
-                  </span>
-                </span>
+              <article className="yp-operator" key={operator.code}>
+                <OperatorLogo operator={operator.code} label={operator.name} size="xl" />
+                {operator.note && <span className="yp-operator-region-label">{operator.note}</span>}
               </article>
             ))}
           </div>

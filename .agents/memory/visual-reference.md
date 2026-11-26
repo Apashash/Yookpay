@@ -27,8 +27,8 @@ The user also provided a PayDunya landing-page recording as a typography referen
 
 **How to apply:** Use the shared font token for Poppins, while preserving YookPay's existing neutral, charcoal, and pale-lime palette in light and dark themes.
 
-The landing page should use national flags and real operator logos instead of country or operator initials. Keep its mobile layout compact and remove decorative dashes before eyebrow labels.
+The landing page should use real country flags and show operator logos in large circular badges like the reference. Use solid color sections instead of gradients, keep Poppins across the landing, user, and admin areas, and make mobile elements slightly larger than the last revision. Do not add decorative dashes before eyebrow labels.
 
 **Why:** The user explicitly requested these corrections after reviewing the mobile landing page.
 
-**How to apply:** Reuse YookPay's country flag metadata and operator brand assets; do not replace them with text abbreviations or alter the established color palette.
+**How to apply:** Reuse YookPay's country metadata and operator assets across shared selectors and admin views. Preserve the neutral, charcoal, and pale-lime palette, and use flat fills rather than color gradients.

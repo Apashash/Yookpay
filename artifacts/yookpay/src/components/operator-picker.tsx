@@ -2,17 +2,8 @@ import { forwardRef, useState, type ButtonHTMLAttributes } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { OPERATOR_LABELS } from "@/lib/countries";
+import { OperatorLogo } from "@/components/operator-logo";
 import { cn } from "@/lib/utils";
-import africellLogo from "@/assets/operator-logos/africell.webp";
-import airtelLogo from "@/assets/operator-logos/airtel.webp";
-import freeLogo from "@/assets/operator-logos/free.webp";
-import moovLogo from "@/assets/operator-logos/moov.webp";
-import mpesaLogo from "@/assets/operator-logos/mpesa.webp";
-import mtnLogo from "@/assets/operator-logos/mtn.webp";
-import orangeLogo from "@/assets/operator-logos/orange.webp";
-import tmoneyLogo from "@/assets/operator-logos/tmoney.webp";
-import vodacomLogo from "@/assets/operator-logos/vodacom.webp";
-import waveLogo from "@/assets/operator-logos/wave.webp";
 
 type OperatorPickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value" | "onChange"> & {
   operators: readonly string[];
@@ -20,52 +11,6 @@ type OperatorPickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value"
   onChange: (operator: string) => void;
   placeholder?: string;
 };
-
-const OPERATOR_MARKS: Record<string, { mark: string; className: string }> = {
-  QMONEY: { mark: "Q", className: "rounded-full bg-[#198754] text-white" },
-  CELLCOM: { mark: "C", className: "rounded-lg bg-[#2457a6] text-white" },
-  ZAMTEL: { mark: "Z", className: "rounded-lg bg-[#17864b] text-white" },
-};
-
-const OPERATOR_LOGOS: Record<string, string> = {
-  MTN: mtnLogo,
-  ORANGE: orangeLogo,
-  MOOV: moovLogo,
-  WAVE: waveLogo,
-  AIRTEL: airtelLogo,
-  VODACOM: vodacomLogo,
-  AFRICELL: africellLogo,
-  FREE: freeLogo,
-  TOGOCEL: tmoneyLogo,
-  MPESA: mpesaLogo,
-};
-
-function OperatorMark({ operator }: { operator: string }) {
-  const logo = OPERATOR_LOGOS[operator];
-  if (logo) {
-    return (
-      <span aria-hidden="true" className="inline-flex h-7 w-10 shrink-0 overflow-hidden rounded-md border border-border/70 bg-white">
-        <img src={logo} alt="" decoding="sync" className="h-full w-full object-contain p-0.5" />
-      </span>
-    );
-  }
-
-  const brand = OPERATOR_MARKS[operator] ?? {
-    mark: operator.slice(0, 2).toUpperCase(),
-    className: "rounded-lg bg-muted text-foreground",
-  };
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "inline-flex h-7 w-7 shrink-0 items-center justify-center text-[10px] font-extrabold leading-none",
-        brand.className,
-      )}
-    >
-      {brand.mark}
-    </span>
-  );
-}
 
 export const OperatorPicker = forwardRef<HTMLButtonElement, OperatorPickerProps>(
   ({ operators, value, onChange, placeholder = "Sélectionner un opérateur", className, ...buttonProps }, ref) => {
@@ -93,7 +38,7 @@ export const OperatorPicker = forwardRef<HTMLButtonElement, OperatorPickerProps>
           >
             {selected ? (
               <span className="flex min-w-0 items-center gap-2">
-                <OperatorMark operator={selected} />
+                <OperatorLogo operator={selected} size="sm" decorative />
                 <span className="truncate font-medium">{OPERATOR_LABELS[selected] ?? selected}</span>
               </span>
             ) : (
@@ -123,7 +68,7 @@ export const OperatorPicker = forwardRef<HTMLButtonElement, OperatorPickerProps>
                     active && "bg-primary/10",
                   )}
                 >
-                  <OperatorMark operator={operator} />
+                  <OperatorLogo operator={operator} size="sm" decorative />
                   <span className="min-w-0 flex-1 truncate font-medium">{OPERATOR_LABELS[operator] ?? operator}</span>
                   {active && <Check className="h-4 w-4 shrink-0 text-primary" />}
                 </button>

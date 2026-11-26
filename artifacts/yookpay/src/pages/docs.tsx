@@ -68,12 +68,12 @@ function Callout({ type, children }: { type: "info" | "warn" | "ok" | "err"; chi
 /* ─── Postman-style endpoint header ─────────────────────── */
 function EndpointHeader({ method, path, title, color }: { method: string; path: string; title: string; color: "blue" | "purple" }) {
   const colors = {
-    blue:   { badge: "bg-blue-600",   glow: "from-blue-600/20 to-transparent", border: "border-blue-500/30" },
-    purple: { badge: "bg-purple-600", glow: "from-purple-600/20 to-transparent", border: "border-purple-500/30" },
+    blue:   { badge: "bg-blue-600",   surface: "bg-blue-600/10", border: "border-blue-500/30" },
+    purple: { badge: "bg-purple-600", surface: "bg-purple-600/10", border: "border-purple-500/30" },
   }[color];
   return (
     <div className={`rounded-xl border ${colors.border} overflow-hidden`}>
-      <div className={`bg-gradient-to-r ${colors.glow} px-5 py-4 border-b ${colors.border} flex flex-wrap items-center gap-3`}>
+      <div className={`${colors.surface} px-5 py-4 border-b ${colors.border} flex flex-wrap items-center gap-3`}>
         <Badge className={`${colors.badge} text-neutral-50 font-bold text-xs tracking-wide px-2.5 shrink-0`}>{method}</Badge>
         <code className="font-mono text-white/80 text-sm flex-1 min-w-0 break-all">/api/merchant/v1/{path}</code>
       </div>
@@ -1841,14 +1841,14 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
           </Section>
 
           {/* ═══ CTA ═══ */}
-          <div className="rounded-2xl border border-indigo-500/25 bg-gradient-to-br from-indigo-500/10 via-purple-500/5 to-transparent p-8 text-center space-y-4">
+          <div className="rounded-2xl border border-primary/25 bg-primary/10 p-8 text-center space-y-4">
             <h3 className="text-2xl font-extrabold">Prêt à intégrer YookPay ?</h3>
             <p className="text-white/50 text-sm max-w-md mx-auto leading-relaxed">
               Créez votre compte, validez votre KYB, et lancez votre premier paiement Mobile Money en Afrique en moins d'une heure.
             </p>
             <div className="flex gap-3 justify-center flex-wrap">
               <Link href="/register">
-                <Button className="bg-indigo-600 hover:bg-indigo-500 text-white gap-2 h-10 px-5">
+                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground gap-2 h-10 px-5">
                   Créer un compte gratuit <ChevronRight className="h-4 w-4" />
                 </Button>
               </Link>

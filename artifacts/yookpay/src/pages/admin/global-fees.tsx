@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { UsdtRateSettings } from "@/components/admin/usdt-rate-settings";
+import { OperatorLogo } from "@/components/operator-logo";
 import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 
@@ -310,6 +311,7 @@ export default function AdminFees() {
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
+                              <OperatorLogo operator={row.operator} size="sm" decorative />
                               <span className="font-medium">
                                 {OPERATOR_LABELS[row.operator] ?? row.operator}
                               </span>
@@ -624,9 +626,12 @@ export function AdminFeeOperatorEditor() {
 
       <header>
         <p className="text-sm font-medium text-muted-foreground">Grille des frais</p>
-        <h1 className="mt-1 text-2xl font-bold">
-          {country?.flag ? `${country.flag} ` : ""}{title}
-          {country?.name ? ` · ${country.name}` : countryCode ? ` · ${countryCode}` : ""}
+        <h1 className="mt-1 flex items-center gap-3 text-2xl font-bold">
+          {operatorCode && <OperatorLogo operator={operatorCode} size="md" decorative />}
+          <span>
+            {country?.flag ? `${country.flag} ` : ""}{title}
+            {country?.name ? ` · ${country.name}` : countryCode ? ` · ${countryCode}` : ""}
+          </span>
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Configurez le fournisseur et les frais globaux de cet opérateur.

@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { COUNTRIES } from "@/lib/countries";
+import { OperatorLogo } from "@/components/operator-logo";
+import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import { formatDate } from "@/lib/format";
 import {
   ArrowDownLeft, ArrowUpRight, ArrowLeftRight,
@@ -161,7 +162,7 @@ function richTypeLabel(tx: AdminTx): string {
 /** Short sub-label for the row (operator, phone) */
 function richSubLabel(tx: AdminTx): string | null {
   if (tx.operator && tx.operator !== "EXCHANGE" && tx.operator !== "CRYPTO") {
-    return tx.operator;
+    return OPERATOR_LABELS[tx.operator] ?? tx.operator;
   }
   return null;
 }
@@ -248,7 +249,10 @@ function ExpandedDetail({ tx }: { tx: AdminTx }) {
 
           {tx.operator && tx.operator !== "EXCHANGE" && !isCrypto && (
             <DetailRow label="Opérateur">
-              <span className="font-semibold">{tx.operator}</span>
+              <span className="inline-flex items-center gap-2">
+                <OperatorLogo operator={tx.operator} size="sm" decorative />
+                <span className="font-semibold">{OPERATOR_LABELS[tx.operator] ?? tx.operator}</span>
+              </span>
             </DetailRow>
           )}
 
@@ -674,6 +678,12 @@ export default function AdminTransactions() {
                         <TypeDot type={tx.type} />
                         <span className="text-[10px] text-muted-foreground font-medium truncate">{richTypeLabel(tx)}</span>
                       </div>
+                      {richSubLabel(tx) && tx.operator && (
+                        <div className="mt-0.5 inline-flex items-center gap-1.5 text-[10px] text-muted-foreground sm:hidden">
+                          <OperatorLogo operator={tx.operator} size="xs" decorative />
+                          <span className="truncate">{richSubLabel(tx)}</span>
+                        </div>
+                      )}
                       {tx.phone && <p className="text-[10px] text-muted-foreground/70 sm:hidden font-mono">{tx.phone}</p>}
                     </div>
                     {/* Type */}
@@ -682,8 +692,11 @@ export default function AdminTransactions() {
                         <TypeDot type={tx.type} />
                         <span className="text-[10px] font-medium">{richTypeLabel(tx)}</span>
                       </div>
-                      {richSubLabel(tx) && (
-                        <span className="text-[9px] text-muted-foreground ml-4">{richSubLabel(tx)}</span>
+                      {richSubLabel(tx) && tx.operator && (
+                        <span className="ml-4 inline-flex items-center gap-1.5 text-[9px] text-muted-foreground">
+                          <OperatorLogo operator={tx.operator} size="xs" decorative />
+                          <span>{richSubLabel(tx)}</span>
+                        </span>
                       )}
                       {tx.phone && (
                         <span className="text-[9px] text-muted-foreground ml-4 font-mono">{tx.phone}</span>

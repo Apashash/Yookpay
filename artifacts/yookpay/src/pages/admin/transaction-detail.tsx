@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { COUNTRIES } from "@/lib/countries";
+import { OperatorLogo } from "@/components/operator-logo";
+import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowDownLeft, ArrowUpRight, ArrowLeftRight,
@@ -309,7 +310,14 @@ export default function AdminTransactionDetail() {
             </Row>
           )}
 
-          {tx.operator && <Row label="Opérateur">{tx.operator}</Row>}
+          {tx.operator && (
+            <Row label="Opérateur">
+              <span className="inline-flex items-center gap-2">
+                <OperatorLogo operator={tx.operator} size="sm" decorative />
+                <span>{OPERATOR_LABELS[tx.operator] ?? tx.operator}</span>
+              </span>
+            </Row>
+          )}
 
           {tx.phone && (
             <Row label="Téléphone">
