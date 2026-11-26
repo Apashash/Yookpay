@@ -304,6 +304,13 @@
   height: 15px;
 }
 
+.legal-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
 .legal-footer {
   display: flex;
   align-items: center;

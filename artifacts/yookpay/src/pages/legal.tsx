@@ -228,21 +228,13 @@ export default function Legal() {
               nécessaires à une opération transfrontalière. Les conditions et garanties applicables
               doivent être confirmées avec les prestataires concernés.
             </p>
-            <p>
-              Le site public est déployé sur Hostinger selon le choix de déploiement du projet. Les
-              fournisseurs et lieux de stockage associés à l’API et à la base de données de
-              production doivent encore être confirmés avant la publication définitive de cette
-              politique.
-            </p>
-
             <h3>Durée de conservation et sécurité</h3>
             <p>
               Les données sont conservées pendant la durée nécessaire au fonctionnement du compte,
               au suivi des opérations, à la sécurité et au traitement des réclamations, puis aussi
               longtemps que les obligations applicables ou les règles des prestataires l’exigent.
-              Les durées précises, par catégorie de données et par pays, restent à documenter par
-              l’exploitant. Des mesures d’accès et de sécurité sont prévues; aucun dispositif ne
-              peut toutefois garantir un risque nul.
+              Des mesures d’accès et de sécurité sont prévues; aucun dispositif ne peut toutefois
+              garantir un risque nul.
             </p>
 
             <h3>Vos demandes et vos droits</h3>
@@ -258,9 +250,8 @@ export default function Legal() {
             <h3>Mineurs et changements</h3>
             <p>
               N’utilisez pas les services si vous ne disposez pas de la capacité ou de l’éligibilité
-              requise pour l’opération dans votre pays. La version définitive doit préciser les
-              seuils d’âge applicables. Toute modification de cette politique devra être publiée
-              avec sa date de mise à jour.
+              requise pour l’opération dans votre pays. Toute modification de cette politique devra
+              être publiée avec sa date de mise à jour.
             </p>
           </section>
 
@@ -325,12 +316,20 @@ export default function Legal() {
                 <strong>100 000 FCFA</strong>
               </div>
               <div>
+                <span>Gérant déclaré</span>
+                <strong>M. MFOUPAPON Alassa Assan</strong>
+              </div>
+              <div>
+                <span>Téléphones déclarés</span>
+                <strong>687194830 / 683677872</strong>
+              </div>
+              <div>
                 <span>Responsable de publication</span>
                 <strong>ASHTECH SARL</strong>
               </div>
               <div>
                 <span>Hébergement du site public</span>
-                <strong>Hostinger · entité et coordonnées à confirmer</strong>
+                <strong>Hostinger</strong>
               </div>
             </div>
             <p>
@@ -341,14 +340,18 @@ export default function Legal() {
               et de disponibilité applicables.
             </p>
             <p>
-              Aucune adresse e-mail juridique dédiée n’a été communiquée. L’entité exacte
-              d’hébergement et ses coordonnées complètes doivent aussi être confirmées avant de
-              retirer l’avertissement de projet en haut de cette page. Pour le moment, consultez les
-              canaux d’assistance disponibles sur YookPay.
+              Pour contacter ASHTECH SARL au sujet de la plateforme, utilisez les numéros
+              professionnels déclarés ci-dessus. Les services de paiement sont fournis par les
+              partenaires concernés, selon leurs conditions et les règles de leur juridiction.
             </p>
-            <Link className="legal-contact-link" href="/#contact">
-              Voir les canaux de contact <ArrowUpRight aria-hidden="true" />
-            </Link>
+            <div className="legal-contact-actions">
+              <a className="legal-contact-link" href="tel:687194830">
+                Appeler le premier numéro <ArrowUpRight aria-hidden="true" />
+              </a>
+              <a className="legal-contact-link" href="tel:683677872">
+                Appeler le second numéro <ArrowUpRight aria-hidden="true" />
+              </a>
+            </div>
           </section>
         </div>
 
