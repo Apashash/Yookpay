@@ -57,19 +57,15 @@ export default function Login() {
   useEffect(() => {
     if (!isLoading && token) {
       const surface = getAppSurface(window.location.hostname);
-      if (surface === "user" && userRole === "ADMIN") {
-        window.location.replace(
-          getSurfaceUrl("admin", "/login", window.location.hostname, window.location.origin),
-        );
-        return;
-      }
       if (surface === "admin" && userRole !== "ADMIN") {
         window.location.replace(
           getSurfaceUrl("user", "/login", window.location.hostname, window.location.origin),
         );
         return;
       }
-      setLocation(userRole === "ADMIN" ? "/admin" : "/dashboard");
+      setLocation(
+        surface === "user" || userRole !== "ADMIN" ? "/dashboard" : "/admin",
+      );
     }
   }, [token, userRole, isLoading, setLocation]);
 
@@ -80,24 +76,16 @@ export default function Login() {
         onSuccess: (res) => {
           const surface = getAppSurface(window.location.hostname);
           const role = (res.user as typeof res.user & { role?: string }).role;
-          if (surface === "user" && role === "ADMIN") {
-            toast({
-              variant: "destructive",
-              title: "Connexion administrateur requise",
-              description: "Ouvrez ashtech-backadmin.yookpay.com pour accéder au panneau administrateur.",
-            });
-            return;
-          }
           if (surface === "admin" && role !== "ADMIN") {
             toast({
               variant: "destructive",
-              title: "Espace réservé aux administrateurs",
-              description: "Ouvrez backoffice-ashtech.yookpay.com pour accéder à votre compte utilisateur.",
+              title: "Connexion échouée",
+              description: "Vérifiez vos identifiants et réessayez.",
             });
             return;
           }
 
-          setAuth(res.token, res.user);
+          setAuth(res.token, res.user, surface === "user" ? "/dashboard" : undefined);
           toast({
             title: "Welcome back",
             description: "Successfully logged into YookPay.",
@@ -199,9 +187,12 @@ export default function Login() {
       </div>
 
       <div className="mt-6 text-center">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+        <a
+          href={getSurfaceUrl("public", "/", window.location.hostname, window.location.origin)}
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
           ← Retour à l'accueil
-        </Link>
+        </a>
       </div>
     </div>
   );
