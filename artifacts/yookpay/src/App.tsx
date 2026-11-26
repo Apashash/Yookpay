@@ -33,6 +33,7 @@ import AdminFees, { AdminFeeOperatorEditor } from "@/pages/admin/global-fees";
 import AdminSupportLinks from "@/pages/admin/support-links";
 import AdminSettings from "@/pages/admin/settings";
 import AdminRecovery from "@/pages/admin-recovery";
+import { NotificationsPage } from "@/pages/notifications";
 import Landing from "@/pages/landing";
 import Docs from "@/pages/docs";
 import Health from "@/pages/health";
@@ -77,6 +78,14 @@ function AdminRoute({ component: Component }: { component: React.ComponentType }
       <Component />
     </DashboardLayout>
   );
+}
+
+function UserNotificationsPage() {
+  return <NotificationsPage isAdmin={false} />;
+}
+
+function AdminNotificationsPage() {
+  return <NotificationsPage isAdmin />;
 }
 
 interface MaintenanceStatus {
@@ -202,6 +211,7 @@ function Router() {
       <Route path="/withdraw" component={() => <ProtectedRoute component={Withdraw} />} />
       <Route path="/transfer" component={() => <ProtectedRoute component={Transfer} />} />
       <Route path="/transactions" component={() => <ProtectedRoute component={Transactions} />} />
+      <Route path="/notifications" component={() => <ProtectedRoute component={UserNotificationsPage} />} />
       <Route path="/settings"  component={() => <ProtectedRoute component={Settings} />} />
       <Route path="/services"  component={() => <ProtectedRoute component={Services} />} />
       <Route path="/api-keys"  component={() => <ProtectedRoute component={ApiKeys} />} />
@@ -222,6 +232,7 @@ function Router() {
       <Route path="/admin/provider-config" component={() => <Redirect to="/admin/fees" />} />
       <Route path="/admin/pixpay-config" component={() => <Redirect to="/admin/fees" />} />
       <Route path="/admin/transactions" component={() => <AdminRoute component={AdminTransactions} />} />
+      <Route path="/admin/notifications" component={() => <AdminRoute component={AdminNotificationsPage} />} />
       <Route path="/admin/transactions/:id" component={() => <AdminRoute component={AdminTransactionDetail} />} />
       <Route path="/admin/exchanges"        component={() => <Redirect to="/admin/fees" />} />
       <Route path="/admin/fees/:country/:operator" component={() => <AdminRoute component={AdminFeeOperatorEditor} />} />

@@ -2,7 +2,7 @@ import { pgQuery } from "@workspace/db";
 
 export async function createNotification(
   userId: number,
-  type: "DEPOSIT" | "WITHDRAWAL" | "PAYMENT_LINK" | "EXCHANGE" | "SYSTEM",
+  type: "DEPOSIT" | "WITHDRAWAL" | "PAYMENT_LINK" | "EXCHANGE" | "SYSTEM" | "KYC",
   title: string,
   body: string,
   transactionId?: number | null,
@@ -15,5 +15,24 @@ export async function createNotification(
     );
   } catch {
     // Non-blocking: notification failure must never break a transaction
+  }
+}
+
+export async function createAdminNotification(
+  type: "WITHDRAWAL" | "KYC",
+  title: string,
+  body: string,
+  transactionId?: number | null,
+): Promise<void> {
+  try {
+    await pgQuery(
+      `INSERT INTO notifications (user_id, type, title, body, transaction_id)
+       SELECT id, $1, $2, $3, $4
+       FROM users
+       WHERE role = 'ADMIN' AND status = 'ACTIVE'`,
+      [type, title, body, transactionId ?? null],
+    );
+  } catch {
+    // Admin notifications must never interrupt the user action that created them.
   }
 }

@@ -67045,6 +67045,30 @@ async function settleProviderTransaction(transactionId, status) {
   }
 }
 
+// src/lib/notify.ts
+async function createNotification(userId, type, title, body, transactionId) {
+  try {
+    await pgQuery(
+      `INSERT INTO notifications (user_id, type, title, body, transaction_id)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [userId, type, title, body, transactionId ?? null]
+    );
+  } catch {
+  }
+}
+async function createAdminNotification(type, title, body, transactionId) {
+  try {
+    await pgQuery(
+      `INSERT INTO notifications (user_id, type, title, body, transaction_id)
+       SELECT id, $1, $2, $3, $4
+       FROM users
+       WHERE role = 'ADMIN' AND status = 'ACTIVE'`,
+      [type, title, body, transactionId ?? null]
+    );
+  } catch {
+  }
+}
+
 // src/lib/pawapay.ts
 var import_crypto4 = __toESM(require("crypto"), 1);
 var baseUrl = () => process.env["PAWAPAY_ENV"] === "production" ? "https://api.pawapay.io" : "https://api.sandbox.pawapay.io";
@@ -68084,20 +68108,6 @@ function getPaydunyaDisbursementStatus(disburseToken) {
 // src/lib/paydunyaSettlement.ts
 var import_drizzle_orm34 = require("drizzle-orm");
 init_schema();
-
-// src/lib/notify.ts
-async function createNotification(userId, type, title, body, transactionId) {
-  try {
-    await pgQuery(
-      `INSERT INTO notifications (user_id, type, title, body, transaction_id)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [userId, type, title, body, transactionId ?? null]
-    );
-  } catch {
-  }
-}
-
-// src/lib/paydunyaSettlement.ts
 function getMetadata(tx) {
   return tx.metadata ?? {};
 }
@@ -69301,6 +69311,12 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
         return;
       }
     }
+    await createAdminNotification(
+      "WITHDRAWAL",
+      "Nouvelle demande de retrait",
+      `Compte #${req.userId} \xB7 ${amount2} ${currency} \xB7 ${OPERATOR_LABELS[operator] ?? operator} (${country}) \xB7 r\xE9f ${reference}.`,
+      tx.id
+    );
     req.log.info(
       { txId: tx.id, reference, userId: req.userId, amount: amount2, providerAmount: pixPayAmount, walletDebit, currency, operator, flow, feeBearer, provider },
       `Withdrawal transaction created \u2014 wallet reserved \u2014 calling ${provider}`
@@ -70057,6 +70073,12 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
         initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
       }
     });
+    await createAdminNotification(
+      "WITHDRAWAL",
+      "Nouveau retrait crypto",
+      `Compte #${req.userId} \xB7 ${amountUsdt} USDT \xB7 ${network} \xB7 r\xE9f ${reference}.`,
+      tx.id
+    );
     try {
       const assetCode = requestedAssetCode;
       const result = await createIziPayout({
@@ -71155,6 +71177,11 @@ router8.post("/identity", authMiddleware, async (req, res) => {
   }
   const { fullName, dateOfBirth, docType, docNumber, frontFile, backFile, selfieFile } = parse3.data;
   try {
+    const previousProfile = await pgQuery(
+      `SELECT kyc_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
+      [req.userId]
+    );
+    const isNewKycRequest = previousProfile.rows[0]?.kyc_status !== "PENDING";
     await pgQuery(`
       INSERT INTO kyc_profiles (user_id, full_name, date_of_birth, doc_type, doc_number, kyc_status, updated_at)
       VALUES ($1, $2, $3, $4, $5, 'PENDING', NOW())
@@ -71174,6 +71201,13 @@ router8.post("/identity", authMiddleware, async (req, res) => {
       } else {
         await db.insert(kycDocumentsTable).values({ userId: req.userId, type: docTypeKey, fileName: file2.name, fileData: file2.data, status: "PENDING" });
       }
+    }
+    if (isNewKycRequest) {
+      await createAdminNotification(
+        "KYC",
+        "Nouvelle demande KYC",
+        `Le compte #${req.userId} a soumis ses informations d'identit\xE9.`
+      );
     }
     req.log.info({ userId: req.userId }, "KYC identity submitted");
     res.json({ success: true, message: "Informations d'identit\xE9 enregistr\xE9es" });
@@ -71244,6 +71278,11 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
     signatureData
   } = parse3.data;
   try {
+    const previousProfile = await pgQuery(
+      `SELECT kyb_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
+      [req.userId]
+    );
+    const isNewKybRequest = previousProfile.rows[0]?.kyb_status !== "PENDING";
     const uploadedDocs = await db.select({ type: kycDocumentsTable.type }).from(kycDocumentsTable).where((0, import_drizzle_orm40.eq)(kycDocumentsTable.userId, req.userId));
     const uploadedTypes = new Set(uploadedDocs.map((doc) => doc.type));
     const missingDocs = KYB_DOC_TYPES.filter((docType) => !uploadedTypes.has(docType));
@@ -71268,6 +71307,13 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
         kyb_status = 'PENDING',
         updated_at = NOW()
     `, [req.userId, businessDescription, businessWebsite, businessCategory, businessType, niuNumber, rccmNumber, signatureData]);
+    if (isNewKybRequest) {
+      await createAdminNotification(
+        "KYC",
+        "Nouvelle demande KYB",
+        `Le compte #${req.userId} a soumis ses informations d'entreprise.`
+      );
+    }
     req.log.info({ userId: req.userId }, "KYB submitted");
     res.json({ success: true, message: "Informations d'entreprise enregistr\xE9es" });
   } catch (err) {
@@ -75771,6 +75817,20 @@ router14.get("/", authMiddleware, async (req, res) => {
     res.json({ notifications, unreadCount });
   } catch (err) {
     req.log?.error({ err }, "GET /notifications error");
+    res.status(500).json({ error: "InternalError" });
+  }
+});
+router14.patch("/read-all", authMiddleware, async (req, res) => {
+  try {
+    await pgQuery(
+      `UPDATE notifications
+       SET read_at = NOW()
+       WHERE user_id = $1 AND read_at IS NULL`,
+      [req.userId]
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    req.log?.error({ err }, "PATCH /notifications/read-all error");
     res.status(500).json({ error: "InternalError" });
   }
 });

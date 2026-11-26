@@ -5,6 +5,7 @@ import { kycDocumentsTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { z } from "zod";
+import { createAdminNotification } from "../lib/notify";
 
 const router = Router();
 
@@ -80,6 +81,12 @@ router.post("/identity", authMiddleware, async (req: AuthRequest, res) => {
   const { fullName, dateOfBirth, docType, docNumber, frontFile, backFile, selfieFile } = parse.data;
 
   try {
+    const previousProfile = await pgQuery<{ kyc_status: string | null }>(
+      `SELECT kyc_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
+      [req.userId],
+    );
+    const isNewKycRequest = previousProfile.rows[0]?.kyc_status !== "PENDING";
+
     await pgQuery(`
       INSERT INTO kyc_profiles (user_id, full_name, date_of_birth, doc_type, doc_number, kyc_status, updated_at)
       VALUES ($1, $2, $3, $4, $5, 'PENDING', NOW())
@@ -108,6 +115,14 @@ router.post("/identity", authMiddleware, async (req: AuthRequest, res) => {
         await db.insert(kycDocumentsTable)
           .values({ userId: req.userId!, type: docTypeKey, fileName: file.name, fileData: file.data, status: "PENDING" });
       }
+    }
+
+    if (isNewKycRequest) {
+      await createAdminNotification(
+        "KYC",
+        "Nouvelle demande KYC",
+        `Le compte #${req.userId} a soumis ses informations d'identité.`,
+      );
     }
 
     req.log.info({ userId: req.userId }, "KYC identity submitted");
@@ -189,6 +204,12 @@ router.post("/kyb", authMiddleware, async (req: AuthRequest, res) => {
     signatureData } = parse.data;
 
   try {
+    const previousProfile = await pgQuery<{ kyb_status: string | null }>(
+      `SELECT kyb_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
+      [req.userId],
+    );
+    const isNewKybRequest = previousProfile.rows[0]?.kyb_status !== "PENDING";
+
     const uploadedDocs = await db.select({ type: kycDocumentsTable.type })
       .from(kycDocumentsTable)
       .where(eq(kycDocumentsTable.userId, req.userId!));
@@ -216,6 +237,14 @@ router.post("/kyb", authMiddleware, async (req: AuthRequest, res) => {
         kyb_status = 'PENDING',
         updated_at = NOW()
     `, [req.userId, businessDescription, businessWebsite, businessCategory, businessType, niuNumber, rccmNumber, signatureData]);
+
+    if (isNewKybRequest) {
+      await createAdminNotification(
+        "KYC",
+        "Nouvelle demande KYB",
+        `Le compte #${req.userId} a soumis ses informations d'entreprise.`,
+      );
+    }
 
     req.log.info({ userId: req.userId }, "KYB submitted");
     res.json({ success: true, message: "Informations d'entreprise enregistrées" });

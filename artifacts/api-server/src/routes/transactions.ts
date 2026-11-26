@@ -42,6 +42,7 @@ import { z } from "zod";
 import { randomInt, randomUUID } from "crypto";
 import { reserveWithdrawal, settleProviderTransaction } from "../lib/walletSettlement";
 import { getOrCreateWallet } from "../lib/wallets";
+import { createAdminNotification } from "../lib/notify";
 import { initiateDeposit as pawaDeposit, initiatePayout as pawaPayout, getDepositStatus as pawaDepositStatus, getPayoutStatus as pawaPayoutStatus, normalizePawaPayPhone, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
 import { buildTxPayload, dispatchWebhook, getNotificationUrl } from "../lib/webhookDispatch";
 import {
@@ -1205,6 +1206,13 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
       }
     }
 
+    await createAdminNotification(
+      "WITHDRAWAL",
+      "Nouvelle demande de retrait",
+      `Compte #${req.userId} · ${amount} ${currency} · ${OPERATOR_LABELS[operator] ?? operator} (${country}) · réf ${reference}.`,
+      tx.id,
+    );
+
     req.log.info(
       { txId: tx.id, reference, userId: req.userId, amount, providerAmount: pixPayAmount, walletDebit, currency, operator, flow, feeBearer, provider },
       `Withdrawal transaction created — wallet reserved — calling ${provider}`
@@ -2072,6 +2080,13 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
           initiatedAt: new Date().toISOString(),
         },
       });
+
+    await createAdminNotification(
+      "WITHDRAWAL",
+      "Nouveau retrait crypto",
+      `Compte #${req.userId} · ${amountUsdt} USDT · ${network} · réf ${reference}.`,
+      tx.id,
+    );
 
     try {
       const assetCode = requestedAssetCode;
