@@ -61459,8 +61459,9 @@ init_external();
 init_external();
 
 // ../../lib/api-zod/src/generated/api.ts
+var deleteAdminUserPathIdMin = 1;
 var DeleteAdminUserParams = object({
-  "id": coerce_exports.number().min(1)
+  "id": coerce_exports.number().int().min(deleteAdminUserPathIdMin)
 });
 var DeleteAdminUserBody = object({
   "confirmEmail": string2().email()
@@ -61469,8 +61470,9 @@ var DeleteAdminUserResponse = object({
   "success": boolean2(),
   "message": string2()
 });
+var getAdminKycSubmissionsQueryUserIdMin = 1;
 var GetAdminKycSubmissionsQueryParams = object({
-  "userId": coerce_exports.number().min(1).optional()
+  "userId": coerce_exports.number().int().min(getAdminKycSubmissionsQueryUserIdMin).optional()
 });
 var GetAdminKycSubmissionsResponse = object({
   "submissions": array(record(string2(), unknown()))
@@ -67975,12 +67977,11 @@ async function getPawaPayProviderCode(operator, currency, type, country) {
 }
 async function getProviderForRoute(country, operator, type) {
   try {
-    const result = await db.execute(
-      import_drizzle_orm35.sql`SELECT provider FROM payment_provider_config
-          WHERE country = ${country.toUpperCase()}
-            AND operator = ${operator.toUpperCase()}
-            AND type = ${type}
-          LIMIT 1`
+    const result = await pgQuery(
+      `SELECT provider FROM payment_provider_config
+       WHERE country = $1 AND operator = $2 AND type = $3
+       LIMIT 1`,
+      [country.toUpperCase(), operator.toUpperCase(), type]
     );
     if (result.rows.length > 0) {
       const p = String(result.rows[0].provider).toUpperCase();
@@ -68069,6 +68070,10 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     const accountPeMethod = provider === "ACCOUNTPE" ? await getAccountPeMethod(country, operator).catch(() => null) : null;
     const serviceId = provider === "ACCOUNTPE" ? accountPeMethod?.payment_method ?? null : provider === "PAWAPAY" ? await getPawaPayProviderCode(operator, currency, "DEPOSIT", country) : provider === "MAVIANCE" ? await getMavianceServiceId(operator, currency, "DEPOSIT", country) : await getPixPayServiceId(operator, currency, "DEPOSIT", country);
     if (serviceId === null) {
+      req.log.warn(
+        { country, operator, provider, transactionType: "DEPOSIT" },
+        "Deposit route has no service mapping"
+      );
       res.status(503).json({
         error: "ServiceNotAvailable",
         message: `Le d\xE9p\xF4t via ${OPERATOR_LABELS[operator] ?? operator} (${currency}) n'est pas encore disponible. Contactez le support YookPay.`
@@ -75760,7 +75765,22 @@ async function startServer() {
     await pool.query("SELECT 1");
     logger.info("Database connection check passed \u2713");
   } catch (err) {
-    logger.error({ err }, "Database connection check FAILED \u2014 check the Replit PostgreSQL database");
+    const dbError = err && typeof err === "object" ? err : {};
+    const databaseDriver = process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql" ? "mysql" : "postgresql";
+    const errorName = typeof dbError.name === "string" && /^[A-Za-z][A-Za-z0-9]{0,40}$/.test(dbError.name) ? dbError.name : "UnknownError";
+    const errorCode = typeof dbError.code === "string" && /^[A-Za-z0-9_:-]{1,64}$/.test(dbError.code) ? dbError.code : "unknown";
+    const errorNumber = typeof dbError.errno === "number" && Number.isFinite(dbError.errno) ? String(dbError.errno) : "unknown";
+    const mysqlUrl = process.env.HOSTINGER_MYSQL_DATABASE_URL ? "present" : "missing";
+    logger.error(
+      {
+        databaseDriver,
+        mysqlUrlConfigured: mysqlUrl === "present",
+        errorName,
+        errorCode,
+        errorNumber
+      },
+      `Database connection check FAILED \u2014 driver=${databaseDriver} code=${errorCode} errno=${errorNumber} mysql_url=${mysqlUrl}`
+    );
   }
   const server = app_default.listen(port, () => {
     logger.info({ port }, "Server listening");
