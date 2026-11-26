@@ -28,12 +28,13 @@ import { Badge } from "@/components/ui/badge";
 import {
   ArrowDownRight,
   ArrowUpRight,
-  TrendingUp,
   ArrowRightLeft,
   CalendarIcon,
   X,
 } from "lucide-react";
-import { IconTile, DepositIcon, WithdrawIcon, ChartIcon, PercentIcon, WalletIcon } from "@/components/product-icons";
+import { IconTile, DepositIcon, WithdrawIcon, ChartIcon, PercentIcon } from "@/components/product-icons";
+import { WalletCardGrid } from "@/components/wallet-card-grid";
+import type { WalletDisplayItem } from "@/lib/wallet-display";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import {
@@ -55,14 +56,6 @@ import type { DateRange } from "react-day-picker";
 
 type Period = "day" | "week" | "month" | "year" | "custom";
 type TxType = "ALL" | "DEPOSIT" | "WITHDRAWAL" | "TRANSFER";
-interface DashboardWallet {
-  id: number;
-  currency: string;
-  balance: number;
-  lockedBalance?: number;
-  country: string | null;
-}
-
 function getPeriodRange(period: Period, customRange: DateRange | undefined): { from: Date; to: Date } | null {
   const now = new Date();
   switch (period) {
@@ -100,9 +93,9 @@ export default function Dashboard() {
     queryFn: () => customFetch<any>(`/api/dashboard/summary${summaryParams ? `?${summaryParams}` : ""}`),
   });
 
-  const { data: wallets = [] } = useQuery<DashboardWallet[]>({
+  const { data: wallets = [] } = useQuery<WalletDisplayItem[]>({
     queryKey: ["dashboard-wallets"],
-    queryFn: () => customFetch<DashboardWallet[]>("/api/wallets"),
+    queryFn: () => customFetch<WalletDisplayItem[]>("/api/wallets"),
     refetchInterval: 15_000,
   });
 
@@ -111,17 +104,6 @@ export default function Dashboard() {
   });
 
   const primaryCountry = (user as { country?: string | null } | null)?.country ?? null;
-
-  // Keep the selected country visible; show other wallets only while funded.
-  const sortedWallets = useMemo(() => {
-    return wallets
-      .filter((wallet) => (
-        wallet.country === primaryCountry ||
-        Number(wallet.balance) > 0 ||
-        Number(wallet.lockedBalance ?? 0) > 0
-      ))
-      .sort((a, b) => Number(b.balance) - Number(a.balance));
-  }, [wallets, primaryCountry]);
 
   const filteredTransactions = useMemo(() => {
     if (!summary) return [];
@@ -208,72 +190,12 @@ export default function Dashboard() {
     }
   };
 
-  const walletLabels: Record<string, string> = {
-    XAF: "Afrique Centrale",
-    XOF: "Afrique de l'Ouest",
-    CDF: "Afrique Centrale",
-    USDT: "Crypto / USDT",
-  };
-
   return (
     <>
     <div className="space-y-6">
 
       {/* ── Wallet Balance Cards ── */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {sortedWallets.map((wallet) => {
-          const label = walletLabels[wallet.currency] ?? (wallet.country ? `${wallet.country} · ${wallet.currency}` : wallet.currency);
-          return (
-            <Link
-              key={wallet.id}
-              href={`/wallets/${wallet.id}`}
-              aria-label={`Voir les soldes ${wallet.country ? `${wallet.country} ${wallet.currency}` : wallet.currency}`}
-              className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-            <div
-              className="rounded-2xl border border-primary-border bg-primary p-5 text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
-              data-testid={`wallet-card-${wallet.country ?? "global"}-${wallet.currency}-${wallet.id}`}
-            >
-              <IconTile icon={WalletIcon} tone="inverse" className="mb-4" />
-              <div className="flex items-center justify-between mb-5">
-                <span className="rounded-full bg-foreground px-2.5 py-1 text-xs font-medium text-background">
-                  {wallet.country ? `${wallet.country} · ${wallet.currency}` : wallet.currency}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span className="text-xs text-primary-foreground/70">Actif</span>
-                </div>
-              </div>
-              <div
-                className="text-2xl font-semibold tracking-tight tabular-nums"
-                data-testid={`text-balance-${wallet.country ?? "global"}-${wallet.currency}-${wallet.id}`}
-              >
-                {formatCurrency(wallet.balance, wallet.currency)}
-              </div>
-              <p className="mt-1 text-xs text-primary-foreground/70">{label}</p>
-
-              {wallet.currency === "USDT" && (wallet as any).lockedBalance > 0 ? (
-                <div className="mt-3 space-y-1 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="opacity-70">Disponible</span>
-                    <span className="font-medium">{formatCurrency(wallet.balance - (wallet as any).lockedBalance, "USDT")}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-amber-600 dark:text-amber-400">
-                    <span>Verrouillé (échange)</span>
-                    <span className="font-medium">{formatCurrency((wallet as any).lockedBalance, "USDT")}</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-4 flex items-center gap-1 text-xs text-primary-foreground/70">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  <span>Solde disponible</span>
-                </div>
-              )}
-            </div>
-            </Link>
-          );
-        })}
-      </div>
+      <WalletCardGrid wallets={wallets} primaryCountry={primaryCountry} />
 
       {/* ── Filter Bar ── */}
       <Card className="border-border/60">
