@@ -32,7 +32,7 @@ import {
   CalendarIcon,
   X,
 } from "lucide-react";
-import { IconTile, DepositIcon, WithdrawIcon, ChartIcon, PercentIcon } from "@/components/product-icons";
+import { IconTile, DepositIcon, WithdrawIcon, ChartIcon } from "@/components/product-icons";
 import { WalletCardGrid } from "@/components/wallet-card-grid";
 import type { WalletDisplayItem } from "@/lib/wallet-display";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -299,7 +299,7 @@ export default function Dashboard() {
       </Card>
 
       {/* ── Stats row ── */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Déposé</CardTitle>
@@ -328,16 +328,6 @@ export default function Dashboard() {
           <CardContent>
             <div className="text-2xl font-semibold tabular-nums">{summary.successRate.toFixed(1)}%</div>
             <p className="text-xs text-muted-foreground mt-1">Sur {summary.transactionCount} transactions</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Frais payés</CardTitle>
-            <IconTile icon={PercentIcon} />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tabular-nums">{formatCurrency(summary.totalFeesPaid, "XAF")}</div>
-            <p className="text-xs text-muted-foreground mt-1">Frais de traitement</p>
           </CardContent>
         </Card>
       </div>
