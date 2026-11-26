@@ -195,6 +195,17 @@
   --chart-5: 27 87% 67%;
 }
 
+.yp-user-dashboard {
+  font-family: var(--app-font-sans);
+}
+
+html:not(.dark) .yp-user-dashboard {
+  --background: 0 0% 100%;
+  --card: 0 0% 100%;
+  --sidebar: 0 0% 100%;
+  --popover: 0 0% 100%;
+}
+
 @layer base {
   * {
     @apply border-border;

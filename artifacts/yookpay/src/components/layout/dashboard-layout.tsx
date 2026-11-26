@@ -49,6 +49,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     (location === "/admin" || location.startsWith("/admin/"));
 
   const isDashboard = location === "/dashboard";
+  const isUserDashboard = isDashboard && !isAdminPanel;
   const { data: kycData } = useQuery<{ profile: { kycStatus: string; kybStatus: string } | null }>({
     queryKey: ["kyc-status-layout"],
     queryFn: () => customFetch("/api/kyc"),
@@ -114,7 +115,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const pageTitle = isAdminPanel ? "Administration" : location.split("/")[1] || "Dashboard";
 
   return (
-    <div className="flex h-[100dvh] bg-background overflow-hidden">
+    <div className={`flex h-[100dvh] bg-background overflow-hidden ${isUserDashboard ? "yp-user-dashboard" : ""}`}>
 
       {/* Tap the backdrop to close the menu. */}
       {sidebarOpen && (

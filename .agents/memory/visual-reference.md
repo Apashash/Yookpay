@@ -38,3 +38,9 @@ The user wants the landing page's responsive behavior and motion to take inspira
 **Why:** The user asked to match the way PayDunya adapts to screen sizes and animates its page, while keeping YookPay's identity.
 
 **How to apply:** Use behavior patterns such as a mobile menu, scroll reveals, and restrained hover motion; preserve YookPay's colors and typography, and respect reduced-motion settings.
+
+The user wants pure-white light surfaces on the landing page and user dashboard, like the PayDunya reference, while retaining YookPay's own copy and visual identity.
+
+**Why:** The user called out the current warm off-white background and asked for PayDunya-like typography across these two surfaces.
+
+**How to apply:** Keep regular text in Poppins, make only these light-theme surfaces pure white, and preserve the existing dark theme and YookPay accent colors.

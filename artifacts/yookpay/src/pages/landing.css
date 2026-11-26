@@ -20,6 +20,12 @@
   box-sizing: border-box;
 }
 
+html:not(.dark) .yp-ref {
+  --background: 0 0% 100%;
+  --card: 0 0% 100%;
+  --popover: 0 0% 100%;
+}
+
 .yp-ref a {
   color: inherit;
   text-decoration: none;
@@ -703,7 +709,7 @@
 }
 
 .yp-network {
-  background: var(--surface-muted);
+  background: var(--paper);
   padding: 94px 24px;
   position: relative;
 }
@@ -876,7 +882,7 @@
 
 .yp-contact {
   padding: 72px 24px;
-  background: var(--surface-muted);
+  background: var(--paper);
 }
 
 .yp-contact-inner {
