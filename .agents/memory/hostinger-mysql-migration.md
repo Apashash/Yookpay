@@ -29,6 +29,14 @@ Use `REPLIT_DEPLOYMENT === "1"` to restrict the copy action to published deploym
 
 **How to apply:** Gate production-only migration actions on the documented deployment marker, while keeping normal authentication and admin authorization. Development leaves this marker unset.
 
+**Final synchronization before cutover**
+
+The initial copy is a snapshot, not a live replica. PostgreSQL can change while YookPay continues using it, and equal row counts alone do not prove every field is unchanged.
+
+**Why:** The source remains active until the user approves cutover, so production writes can occur after or during the initial copy.
+
+**How to apply:** Before switching drivers, pause ordinary writes, reconcile pending provider callbacks/transactions, take a final consistent snapshot into Hostinger, and verify the result. Keep PostgreSQL intact for rollback.
+
 **Hostinger schema introspection**
 
 Drizzle Kit 0.31.9 can fail while introspecting this Hostinger database with a `checkConstraint` TypeError, even when its process exits with status zero.
