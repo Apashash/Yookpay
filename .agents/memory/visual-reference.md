@@ -33,6 +33,14 @@ The landing page should use real country flags and show operator logos in large 
 
 **How to apply:** Reuse YookPay's country metadata and operator assets across shared selectors and admin views. Preserve the neutral, charcoal, and pale-lime palette, and use flat fills rather than color gradients.
 
+**Copy-only landing edits**
+
+When the user asks to replace landing-page text, preserve the existing page structure, CSS, typography, operator logos, and icons. Do not add sections or redesign the page unless explicitly requested.
+
+**Why:** The user corrected an over-broad landing redesign that changed layout, operator icons, and typography when they wanted copy replaced.
+
+**How to apply:** Treat text-replacement requests as copy-only. Make changes to wording and factual content in the existing elements, then compare the preview against the pre-edit layout.
+
 The user wants the landing page's responsive behavior and motion to take inspiration from PayDunya without copying its brand, content, or media.
 
 **Why:** The user asked to match the way PayDunya adapts to screen sizes and animates its page, while keeping YookPay's identity.

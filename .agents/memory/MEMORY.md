@@ -3,7 +3,7 @@
 - [Hostinger MySQL migration](hostinger-mysql-migration.md) — the user wants YookPay moved from Replit PostgreSQL to Hostinger MySQL, with the source retained until cutover is verified.
 - [Hostinger deployment](hostinger-deployment.md) — YookPay production builds from GitHub `main`; verify the remote commit and live site after an approved push.
 - [pawaPay direct production](pawapay-direct-production.md) — use pawaPay’s direct production deposit/payout API; do not route customers through hosted Checkout.
-- [Visual reference](visual-reference.md) — match the user's lime-accented financial-dashboard references in light and dark themes across YookPay.
+- [Visual reference](visual-reference.md) — match YookPay's colors and responsive references; preserve existing landing structure, typography, and logos on copy-only edits.
 - [Account deletion](account-deletion.md) — the user chose permanent erasure, not archival, for administrator-initiated account deletion.
 - [IziChangePay reconciliation](izichange-payments.md) — accept delayed signed retries only with current-resource checks; payouts settle on confirmed, and irregular amounts need special handling.
 - [AccountPe live service coverage](accountpe-availability.md) — activate only methods returned by the live country catalog and preserve per-account fee overrides.
