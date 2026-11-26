@@ -1,0 +1,113 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+
+@theme inline {
+  --color-primary-ink: hsl(var(--primary-ink));
+  --color-primary-soft: hsl(var(--primary-soft));
+}
+
+.yookpay-current {
+  --button-outline: rgba(0, 0, 0, 0.10);
+  --badge-outline: rgba(0, 0, 0, 0.05);
+  --opaque-button-border-intensity: -8;
+  --elevate-1: rgba(0, 0, 0, 0.03);
+  --elevate-2: rgba(0, 0, 0, 0.08);
+
+  --background: 60 9% 96%;
+  --foreground: 0 0% 9%;
+  --border: 60 5% 89%;
+  --card: 60 20% 99%;
+  --card-foreground: 0 0% 9%;
+  --card-border: 60 5% 90%;
+  --sidebar: 60 20% 99%;
+  --sidebar-foreground: 0 0% 9%;
+  --sidebar-border: 60 5% 90%;
+  --sidebar-primary: 0 0% 9%;
+  --sidebar-primary-foreground: 60 20% 98%;
+  --sidebar-accent: 60 6% 94%;
+  --sidebar-accent-foreground: 0 0% 9%;
+  --sidebar-ring: 74 60% 45%;
+  --popover: 60 20% 99%;
+  --popover-foreground: 0 0% 9%;
+  --popover-border: 60 5% 89%;
+  --primary: 74 72% 74%;
+  --primary-foreground: 0 0% 9%;
+  --secondary: 60 6% 94%;
+  --secondary-foreground: 0 0% 9%;
+  --muted: 60 6% 94%;
+  --muted-foreground: 0 0% 42%;
+  --accent: 72 60% 92%;
+  --accent-foreground: 0 0% 9%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 210 40% 98%;
+  --input: 60 5% 87%;
+  --ring: 74 50% 50%;
+  --chart-1: 74 60% 62%;
+  --chart-2: 105 30% 55%;
+  --chart-3: 38 88% 58%;
+  --chart-4: 0 0% 25%;
+  --chart-5: 27 87% 60%;
+  --primary-ink: 76 62% 30%;
+  --primary-soft: 74 70% 90%;
+  --app-font-sans: "Inter", sans-serif;
+  --app-font-serif: Georgia, serif;
+  --app-font-mono: Menlo, monospace;
+  --radius: 0.75rem;
+  --font-sans: "Inter", sans-serif;
+  font-family: "Inter", sans-serif;
+  color-scheme: light;
+}
+
+.yookpay-current.dark {
+  --button-outline: rgba(255, 255, 255, 0.10);
+  --badge-outline: rgba(255, 255, 255, 0.05);
+  --opaque-button-border-intensity: 9;
+  --elevate-1: rgba(255, 255, 255, 0.04);
+  --elevate-2: rgba(255, 255, 255, 0.09);
+
+  --background: 0 0% 4%;
+  --foreground: 60 10% 96%;
+  --border: 0 0% 17%;
+  --card: 0 0% 9%;
+  --card-foreground: 60 10% 96%;
+  --card-border: 0 0% 16%;
+  --sidebar: 0 0% 5%;
+  --sidebar-foreground: 60 10% 96%;
+  --sidebar-border: 0 0% 15%;
+  --sidebar-primary: 0 0% 15%;
+  --sidebar-primary-foreground: 60 10% 96%;
+  --sidebar-accent: 0 0% 13%;
+  --sidebar-accent-foreground: 60 10% 96%;
+  --sidebar-ring: 74 70% 72%;
+  --popover: 0 0% 9%;
+  --popover-foreground: 60 10% 96%;
+  --popover-border: 0 0% 17%;
+  --primary: 74 72% 74%;
+  --primary-foreground: 0 0% 8%;
+  --secondary: 0 0% 14%;
+  --secondary-foreground: 60 10% 96%;
+  --muted: 0 0% 13%;
+  --muted-foreground: 0 0% 64%;
+  --accent: 74 20% 16%;
+  --accent-foreground: 60 10% 96%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 210 40% 98%;
+  --input: 0 0% 18%;
+  --ring: 74 70% 72%;
+  --primary-ink: 74 72% 74%;
+  --primary-soft: 74 25% 15%;
+  --chart-1: 74 72% 74%;
+  --chart-2: 105 30% 58%;
+  --chart-3: 38 88% 62%;
+  --chart-4: 0 0% 78%;
+  --chart-5: 27 87% 67%;
+  color-scheme: dark;
+}
+
+.yookpay-current .text-primary,
+.yookpay-current .hover\:text-primary:hover {
+  color: hsl(var(--primary-ink));
+}
+
+.yookpay-current button {
+  border-radius: 0.5rem;
+}

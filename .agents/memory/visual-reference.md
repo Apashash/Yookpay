@@ -20,3 +20,9 @@ Check route-specific accents as well as the shared theme before describing a the
 **Why:** The user found the exchange page still using its old cyan/blue styling after the shared theme was updated.
 
 **How to apply:** Audit tabs, payment-method branches, pending screens, and administrator views for hardcoded decorative colors. Preserve operator identities, meaningful status colors, and code syntax highlighting.
+
+The user also provided a PayDunya landing-page recording as a typography reference and wants one consistent Poppins font across YookPay. This reference does not authorize changing YookPay's established colors or copying PayDunya's branding.
+
+**Why:** The user explicitly said not to change the colors.
+
+**How to apply:** Use the shared font token for Poppins, while preserving YookPay's existing neutral, charcoal, and pale-lime palette in light and dark themes.
