@@ -67045,6 +67045,30 @@ async function settleProviderTransaction(transactionId, status) {
   }
 }
 
+// src/lib/notify.ts
+async function createNotification(userId, type, title, body, transactionId) {
+  try {
+    await pgQuery(
+      `INSERT INTO notifications (user_id, type, title, body, transaction_id)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [userId, type, title, body, transactionId ?? null]
+    );
+  } catch {
+  }
+}
+async function createAdminNotification(type, title, body, transactionId) {
+  try {
+    await pgQuery(
+      `INSERT INTO notifications (user_id, type, title, body, transaction_id)
+       SELECT id, $1, $2, $3, $4
+       FROM users
+       WHERE role = 'ADMIN' AND status = 'ACTIVE'`,
+      [type, title, body, transactionId ?? null]
+    );
+  } catch {
+  }
+}
+
 // src/lib/pawapay.ts
 var import_crypto4 = __toESM(require("crypto"), 1);
 var baseUrl = () => process.env["PAWAPAY_ENV"] === "production" ? "https://api.pawapay.io" : "https://api.sandbox.pawapay.io";
@@ -67655,6 +67679,9 @@ function isPaydunyaConfigured(operation) {
   if (!hasKeys) return false;
   return operation === "DEPOSIT" || getPaydunyaMode() === "live";
 }
+function isPaydunyaSoftPayConfigured() {
+  return getPaydunyaMode() === "live" && isPaydunyaConfigured("DEPOSIT");
+}
 function getPaydunyaChannel(country, operator, operation) {
   const normalizedCountry = country.toUpperCase();
   const normalizedOperator = operator.toUpperCase();
@@ -67665,6 +67692,11 @@ function getPaydunyaChannel(country, operator, operation) {
     return null;
   }
   return WITHDRAWAL_MODES[normalizedCountry]?.[normalizedOperator] ?? null;
+}
+function paydunyaSoftPayRequiresOtp(country, operator) {
+  const normalizedCountry = country.toUpperCase();
+  const normalizedOperator = operator.toUpperCase();
+  return normalizedOperator === "ORANGE" && ["BF", "CI"].includes(normalizedCountry);
 }
 function normalizePaydunyaPhone(phone, country) {
   const dialCode = COUNTRY_DIAL_CODES2[country.toUpperCase()];
@@ -67745,23 +67777,34 @@ async function requestPaydunya(path3, init = {}) {
 function postJson(path3, body) {
   return requestPaydunya(path3, { method: "POST", body: JSON.stringify(body) });
 }
-async function createPaydunyaInvoice(input2) {
-  if (!isPaydunyaConfigured("DEPOSIT")) {
-    throw new PaydunyaApiError("Configurez les trois cl\xE9s PayDunya avant d\u2019activer les d\xE9p\xF4ts.", 503, "NOT_CONFIGURED");
+function paydunyaActionUrls(reference) {
+  const callbackBase = (process.env["PAYDUNYA_CALLBACK_BASE_URL"] ?? "https://api.yookpay.com").replace(/\/+$/, "");
+  const returnUrl = new URL("/api/ipn/paydunya/return", callbackBase);
+  returnUrl.searchParams.set("reference", reference);
+  const cancelUrl = new URL(returnUrl);
+  cancelUrl.searchParams.set("cancel", "1");
+  return {
+    callbackUrl: new URL("/api/ipn/paydunya", callbackBase).toString(),
+    returnUrl: returnUrl.toString(),
+    cancelUrl: cancelUrl.toString()
+  };
+}
+async function createPaydunyaInvoiceToken(input2) {
+  if (!isPaydunyaSoftPayConfigured()) {
+    throw new PaydunyaApiError(
+      "Les d\xE9p\xF4ts PayDunya SoftPay exigent les cl\xE9s de production et PAYDUNYA_MODE=live.",
+      503,
+      "SOFTPAY_LIVE_REQUIRED"
+    );
   }
   if (!Number.isInteger(input2.amount) || input2.amount <= 0) {
     throw new PaydunyaApiError("PayDunya exige un montant entier et positif pour les d\xE9p\xF4ts.", 400, "INVALID_AMOUNT");
   }
-  const callbackBase = (process.env["PAYDUNYA_CALLBACK_BASE_URL"] ?? "https://api.yookpay.com").replace(/\/+$/, "");
-  const returnBase = (process.env["PAYDUNYA_RETURN_BASE_URL"] ?? "https://backoffice-ashtech.yookpay.com").replace(/\/+$/, "");
-  const callbackUrl = new URL("/api/ipn/paydunya", callbackBase).toString();
-  const returnUrl = new URL("/api/ipn/paydunya/return", callbackBase).toString();
-  const cancelUrl = new URL("/transactions", returnBase).toString();
+  const actionUrls = paydunyaActionUrls(input2.reference);
   const result = await postJson("/v1/checkout-invoice/create", {
     invoice: {
       total_amount: input2.amount,
       description: input2.description.slice(0, 250),
-      channels: [input2.channel],
       customer: {
         ...input2.customer?.name ? { name: input2.customer.name } : {},
         ...input2.customer?.email ? { email: input2.customer.email } : {},
@@ -67770,24 +67813,257 @@ async function createPaydunyaInvoice(input2) {
     },
     store: { name: "YookPay" },
     custom_data: { yookpayReference: input2.reference, yookpayTransactionId: input2.transactionId },
-    actions: { callback_url: callbackUrl, return_url: returnUrl, cancel_url: cancelUrl }
+    actions: actionUrls
   });
   const token = typeof result.token === "string" ? result.token.trim() : "";
-  const paymentLink = typeof result.response_text === "string" ? result.response_text.trim() : "";
-  if (!token || !paymentLink) {
-    throw new PaydunyaApiError("PayDunya n\u2019a pas retourn\xE9 de lien de paiement valide.", 502, "INVALID_INVOICE_RESPONSE");
+  if (!token) {
+    throw new PaydunyaApiError("PayDunya n\u2019a pas retourn\xE9 de jeton de paiement.", 502, "INVALID_INVOICE_RESPONSE");
   }
-  let paymentUrl;
+  return { token };
+}
+function buildPaydunyaSoftPayRequest(country, operator, input2) {
+  const countryCode = country.toUpperCase();
+  const operatorCode = operator.toUpperCase();
+  const phone = normalizePaydunyaPhone(input2.phone, countryCode);
+  const commonToken = { payment_token: input2.token };
+  if (countryCode === "SN" && operatorCode === "ORANGE") {
+    return {
+      path: "/v1/softpay/new-orange-money-senegal",
+      body: { customer_name: input2.name, customer_email: input2.email, phone_number: phone, invoice_token: input2.token }
+    };
+  }
+  if (countryCode === "SN" && operatorCode === "FREE") {
+    return {
+      path: "/v1/softpay/free-money-senegal",
+      body: { customer_name: input2.name, customer_email: input2.email, phone_number: phone, ...commonToken }
+    };
+  }
+  if (countryCode === "SN" && operatorCode === "WAVE") {
+    return {
+      path: "/v1/softpay/wave-senegal",
+      body: {
+        wave_senegal_fullName: input2.name,
+        wave_senegal_email: input2.email,
+        wave_senegal_phone: phone,
+        wave_senegal_payment_token: input2.token
+      }
+    };
+  }
+  if (countryCode === "CI" && operatorCode === "ORANGE") {
+    const otp = input2.otp?.trim() ?? "";
+    if (!/^\d{4,8}$/.test(otp)) {
+      throw new PaydunyaApiError("Saisissez le code de paiement Orange Money (4 \xE0 8 chiffres).", 400, "OTP_REQUIRED");
+    }
+    return {
+      path: "/v1/softpay/orange-money-ci",
+      body: {
+        orange_money_ci_customer_fullname: input2.name,
+        orange_money_ci_email: input2.email,
+        orange_money_ci_phone_number: phone,
+        orange_money_ci_otp: otp,
+        ...commonToken
+      }
+    };
+  }
+  if (countryCode === "CI" && operatorCode === "MTN") {
+    return {
+      path: "/v1/softpay/mtn-ci",
+      body: {
+        mtn_ci_customer_fullname: input2.name,
+        mtn_ci_email: input2.email,
+        mtn_ci_phone_number: phone,
+        mtn_ci_wallet_provider: "MTNCI",
+        ...commonToken
+      }
+    };
+  }
+  if (countryCode === "CI" && operatorCode === "MOOV") {
+    return {
+      path: "/v1/softpay/moov-ci",
+      body: {
+        moov_ci_customer_fullname: input2.name,
+        moov_ci_email: input2.email,
+        moov_ci_phone_number: phone,
+        ...commonToken
+      }
+    };
+  }
+  if (countryCode === "CI" && operatorCode === "WAVE") {
+    return {
+      path: "/v1/softpay/wave-ci",
+      body: {
+        wave_ci_fullName: input2.name,
+        wave_ci_email: input2.email,
+        wave_ci_phone: phone,
+        wave_ci_payment_token: input2.token
+      }
+    };
+  }
+  if (countryCode === "BF" && operatorCode === "ORANGE") {
+    const otp = input2.otp?.trim() ?? "";
+    if (!/^\d{4,8}$/.test(otp)) {
+      throw new PaydunyaApiError("Saisissez le code de paiement Orange Money (4 \xE0 8 chiffres).", 400, "OTP_REQUIRED");
+    }
+    return {
+      path: "/v1/softpay/orange-money-burkina",
+      body: {
+        name_bf: input2.name,
+        email_bf: input2.email,
+        phone_bf: phone,
+        otp_code: otp,
+        ...commonToken
+      }
+    };
+  }
+  if (countryCode === "BF" && operatorCode === "MOOV") {
+    return {
+      path: "/v1/softpay/moov-burkina",
+      body: {
+        moov_burkina_faso_fullName: input2.name,
+        moov_burkina_faso_email: input2.email,
+        moov_burkina_faso_phone_number: phone,
+        moov_burkina_faso_payment_token: input2.token
+      }
+    };
+  }
+  if (countryCode === "BJ" && operatorCode === "MOOV") {
+    return {
+      path: "/v1/softpay/moov-benin",
+      body: {
+        moov_benin_customer_fullname: input2.name,
+        moov_benin_email: input2.email,
+        moov_benin_phone_number: phone,
+        ...commonToken
+      }
+    };
+  }
+  if (countryCode === "BJ" && operatorCode === "MTN") {
+    return {
+      path: "/v1/softpay/mtn-benin",
+      body: {
+        mtn_benin_customer_fullname: input2.name,
+        mtn_benin_email: input2.email,
+        mtn_benin_phone_number: phone,
+        mtn_benin_wallet_provider: "MTNBENIN",
+        ...commonToken
+      }
+    };
+  }
+  if (countryCode === "TG" && operatorCode === "TOGOCEL") {
+    return {
+      path: "/v1/softpay/t-money-togo",
+      body: { name_t_money: input2.name, email_t_money: input2.email, phone_t_money: phone, ...commonToken }
+    };
+  }
+  if (countryCode === "TG" && operatorCode === "MOOV") {
+    return {
+      path: "/v1/softpay/moov-togo",
+      body: {
+        moov_togo_customer_fullname: input2.name,
+        moov_togo_email: input2.email,
+        moov_togo_phone_number: phone,
+        ...commonToken
+      }
+    };
+  }
+  if (countryCode === "ML" && operatorCode === "ORANGE") {
+    return {
+      path: "/v1/softpay/orange-money-mali",
+      body: {
+        orange_money_mali_customer_fullname: input2.name,
+        orange_money_mali_email: input2.email,
+        orange_money_mali_phone_number: phone,
+        ...commonToken
+      }
+    };
+  }
+  if (countryCode === "ML" && operatorCode === "MOOV") {
+    return {
+      path: "/v1/softpay/moov-mali",
+      body: {
+        moov_ml_customer_fullname: input2.name,
+        moov_ml_email: input2.email,
+        moov_ml_phone_number: phone,
+        ...commonToken
+      }
+    };
+  }
+  if (countryCode === "CM" && operatorCode === "MTN") {
+    return {
+      path: "/v1/softpay/mtn-cameroun",
+      body: {
+        mtn_cameroun_customer_fullname: input2.name,
+        mtn_cameroun_email: input2.email,
+        mtn_cameroun_phone_number: phone,
+        mtn_cameroun_wallet_provider: "MTNCAMEROUN",
+        ...commonToken
+      }
+    };
+  }
+  throw new PaydunyaApiError("PayDunya SoftPay ne prend pas en charge cet op\xE9rateur.", 400, "UNSUPPORTED_SOFTPAY_ROUTE");
+}
+var SOFTPAY_ACTION_HOSTS = [
+  "pay.wave.com",
+  "p.djamo.com",
+  "orangemoneysn.page.link",
+  "sugu.orange-sonatel.com"
+];
+function isAllowedSoftPayActionUrl(value) {
   try {
-    paymentUrl = new URL(paymentLink);
+    const url2 = new URL(value);
+    if (url2.protocol !== "https:") return false;
+    const hostname3 = url2.hostname.toLowerCase();
+    return SOFTPAY_ACTION_HOSTS.some((host) => hostname3 === host || hostname3.endsWith(`.${host}`));
   } catch {
-    throw new PaydunyaApiError("PayDunya a retourn\xE9 un lien de paiement invalide.", 502, "INVALID_CHECKOUT_URL");
+    return false;
   }
-  const hostname3 = paymentUrl.hostname.toLowerCase();
-  if (paymentUrl.protocol !== "https:" || !(hostname3 === "paydunya.com" || hostname3.endsWith(".paydunya.com") || hostname3 === "pydu.me")) {
-    throw new PaydunyaApiError("PayDunya a retourn\xE9 un domaine de paiement non autoris\xE9.", 502, "INVALID_CHECKOUT_HOST");
+}
+async function initiatePaydunyaSoftPay(input2) {
+  if (!isPaydunyaSoftPayConfigured()) {
+    throw new PaydunyaApiError("PayDunya SoftPay exige des cl\xE9s de production et PAYDUNYA_MODE=live.", 503, "SOFTPAY_LIVE_REQUIRED");
   }
-  return { token, paymentLink: paymentUrl.toString() };
+  const route = buildPaydunyaSoftPayRequest(input2.country, input2.operator, input2);
+  const response = await postJson(route.path, route.body);
+  if (response.success !== true) {
+    throw new PaydunyaApiError(
+      String(response.message ?? "Le fournisseur a refus\xE9 la demande de paiement.").slice(0, 500),
+      422,
+      "SOFTPAY_FAILED"
+    );
+  }
+  const actionLinks = [];
+  let qrCodeDataUrl;
+  if (typeof response.url === "string") {
+    try {
+      const url2 = new URL(response.url);
+      if (url2.protocol === "https:" && (url2.hostname === "paydunya.com" || url2.hostname.endsWith(".paydunya.com"))) {
+        const qr = url2.searchParams.get("data[qrcode]");
+        if (qr && /^[A-Za-z0-9+/=]+$/.test(qr) && qr.length < 5e5) {
+          qrCodeDataUrl = `data:image/png;base64,${qr}`;
+        }
+      } else if (isAllowedSoftPayActionUrl(response.url)) {
+        actionLinks.push({ label: "Continuer avec l\u2019op\xE9rateur", url: url2.toString() });
+      } else {
+        throw new PaydunyaApiError("PayDunya a renvoy\xE9 un lien op\xE9rateur non autoris\xE9.", 502, "INVALID_SOFTPAY_ACTION_URL");
+      }
+    } catch (error62) {
+      if (error62 instanceof PaydunyaApiError) throw error62;
+      throw new PaydunyaApiError("PayDunya a renvoy\xE9 un lien de paiement invalide.", 502, "INVALID_SOFTPAY_ACTION_URL");
+    }
+  }
+  if (response.other_url && typeof response.other_url === "object") {
+    for (const [key, label] of [["om_url", "Ouvrir Orange Money"], ["maxit_url", "Ouvrir Max it"]]) {
+      const value = response.other_url[key];
+      if (typeof value === "string" && isAllowedSoftPayActionUrl(value)) {
+        actionLinks.push({ label, url: new URL(value).toString() });
+      }
+    }
+  }
+  return {
+    message: String(response.message ?? "Confirmez le paiement sur votre t\xE9l\xE9phone.").slice(0, 500),
+    actionLinks,
+    ...qrCodeDataUrl ? { qrCodeDataUrl } : {}
+  };
 }
 function getPaydunyaInvoiceStatus(token) {
   if (!/^[a-z0-9_-]{5,120}$/i.test(token)) {
@@ -67832,20 +68108,6 @@ function getPaydunyaDisbursementStatus(disburseToken) {
 // src/lib/paydunyaSettlement.ts
 var import_drizzle_orm34 = require("drizzle-orm");
 init_schema();
-
-// src/lib/notify.ts
-async function createNotification(userId, type, title, body, transactionId) {
-  try {
-    await pgQuery(
-      `INSERT INTO notifications (user_id, type, title, body, transaction_id)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [userId, type, title, body, transactionId ?? null]
-    );
-  } catch {
-  }
-}
-
-// src/lib/paydunyaSettlement.ts
 function getMetadata(tx) {
   return tx.metadata ?? {};
 }
@@ -67958,6 +68220,121 @@ async function reconcilePaydunyaTransaction(tx) {
     );
   }
   return { state: "SETTLED", status: finalStatus };
+}
+async function startPaydunyaDeposit(tx, input2) {
+  const metadata = getMetadata(tx);
+  const amount2 = Number(metadata["providerAmount"] ?? tx.amount);
+  const account = (await db.select({ name: usersTable.name, email: usersTable.email }).from(usersTable).where((0, import_drizzle_orm34.eq)(usersTable.id, tx.userId)).limit(1))[0];
+  const customerName = input2.customer?.name?.trim() || account?.name?.trim() || "Client YookPay";
+  const customerEmail = input2.customer?.email?.trim() || account?.email?.trim() || "payments@yookpay.com";
+  let providerToken;
+  try {
+    ({ token: providerToken } = await createPaydunyaInvoiceToken({
+      amount: amount2,
+      description: `D\xE9p\xF4t YookPay ${tx.reference}`,
+      reference: tx.reference,
+      transactionId: tx.id,
+      customer: { name: customerName, email: customerEmail, phone: tx.phone }
+    }));
+  } catch (error62) {
+    await markPaydunyaTransactionFailed(
+      tx,
+      error62 instanceof PaydunyaApiError ? error62.responseCode ?? error62.name : "INVOICE_REQUEST_FAILED"
+    );
+    throw error62;
+  }
+  const tokenMetadata = {
+    ...metadata,
+    paydunyaToken: providerToken,
+    paydunyaStatus: "created"
+  };
+  await db.update(transactionsTable).set({
+    providerReference: providerToken,
+    metadata: tokenMetadata,
+    updatedAt: /* @__PURE__ */ new Date()
+  }).where((0, import_drizzle_orm34.and)(
+    (0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id),
+    (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")
+  ));
+  const [saved] = await db.select().from(transactionsTable).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id)).limit(1);
+  if (!saved || saved.status !== "PENDING" || saved.providerReference !== providerToken) {
+    return {
+      state: saved?.status === "SUCCESS" || saved?.status === "FAILED" ? "SETTLED" : "PENDING",
+      ...saved?.status === "SUCCESS" || saved?.status === "FAILED" ? { status: saved.status } : {},
+      providerToken,
+      message: "La transaction est d\xE9j\xE0 en cours de traitement. V\xE9rifiez son statut avant de recommencer.",
+      actionLinks: []
+    };
+  }
+  const txWithToken = { ...tx, providerReference: providerToken, metadata: tokenMetadata };
+  let softPayResult;
+  try {
+    softPayResult = await initiatePaydunyaSoftPay({
+      country: tx.country ?? "",
+      operator: tx.operator ?? "",
+      token: providerToken,
+      phone: tx.phone ?? "",
+      name: customerName,
+      email: customerEmail,
+      otp: input2.otp
+    });
+  } catch (error62) {
+    let currentSettlement = null;
+    try {
+      currentSettlement = await reconcilePaydunyaTransaction(txWithToken);
+    } catch {
+      currentSettlement = null;
+    }
+    if (currentSettlement?.state === "SETTLED") {
+      return {
+        state: "SETTLED",
+        status: currentSettlement.status,
+        providerToken,
+        message: currentSettlement.status === "SUCCESS" ? "Paiement confirm\xE9." : "Le paiement a \xE9t\xE9 refus\xE9.",
+        actionLinks: []
+      };
+    }
+    if (error62 instanceof PaydunyaApiError && error62.status !== void 0 && error62.status < 500) {
+      await markPaydunyaTransactionFailed(txWithToken, error62.responseCode ?? "SOFTPAY_FAILED");
+      throw error62;
+    }
+    return {
+      state: "PENDING",
+      providerToken,
+      message: "Demande envoy\xE9e. Nous v\xE9rifions la confirmation du paiement.",
+      actionLinks: []
+    };
+  }
+  const startedAt = /* @__PURE__ */ new Date();
+  const startedMetadata = {
+    ...tokenMetadata,
+    paydunyaSoftPayMessage: softPayResult.message,
+    paydunyaSoftPayStartedAt: startedAt.toISOString()
+  };
+  await db.update(transactionsTable).set({
+    metadata: startedMetadata,
+    updatedAt: startedAt
+  }).where((0, import_drizzle_orm34.and)(
+    (0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id),
+    (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")
+  ));
+  let settlement = null;
+  try {
+    settlement = await reconcilePaydunyaTransaction({
+      ...txWithToken,
+      metadata: startedMetadata
+    });
+  } catch {
+    settlement = null;
+  }
+  return {
+    state: settlement?.state === "SETTLED" ? "SETTLED" : "PENDING",
+    ...settlement?.state === "SETTLED" ? { status: settlement.status } : {},
+    providerToken,
+    message: softPayResult.message,
+    actionLinks: softPayResult.actionLinks,
+    ...softPayResult.qrCodeDataUrl ? { qrCodeDataUrl: softPayResult.qrCodeDataUrl } : {}
+  };
 }
 async function markPaydunyaTransactionFailed(tx, failureCode) {
   const settled = await settleProviderTransaction(tx.id, "FAILED");
@@ -68471,10 +68848,10 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     const yookpayMarginAmount = Math.round(amount2 * (opBreakdown?.margin ?? await getDefaultMargin()));
     const provider = await getProviderForRoute(country, operator, "DEPOSIT");
     const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country.toUpperCase() === "NG";
-    if (provider === "PAYDUNYA" && !isPaydunyaConfigured("DEPOSIT")) {
+    if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
       res.status(503).json({
         error: "ProviderNotConfigured",
-        message: "Les cl\xE9s PayDunya ne sont pas configur\xE9es pour les d\xE9p\xF4ts."
+        message: "PayDunya SoftPay exige les cl\xE9s de production et PAYDUNYA_MODE=live."
       });
       return;
     }
@@ -68482,7 +68859,8 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
       res.status(400).json({ error: "PhoneRequired", message: "Un num\xE9ro de t\xE9l\xE9phone valide est requis pour ce d\xE9p\xF4t." });
       return;
     }
-    if (flow === "OTP" && !omOtp && provider !== "PAYDUNYA" && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
+    const requiresOtp = provider === "PAYDUNYA" ? paydunyaSoftPayRequiresOtp(country, operator) : flow === "OTP" && provider !== "ACCOUNTPE";
+    if (requiresOtp && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
       res.status(400).json({
         error: "OtpRequired",
         message: "Un code OTP Orange Money est requis. Composez #144*82# pour l'obtenir."
@@ -68527,43 +68905,21 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     );
     if (provider === "PAYDUNYA") {
       try {
-        const [account] = await db.select({ name: usersTable.name, email: usersTable.email }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, req.userId)).limit(1);
-        const result = await createPaydunyaInvoice({
-          amount: providerAmount,
-          channel: String(serviceId),
-          description: `D\xE9p\xF4t YookPay ${reference}`,
-          reference,
-          transactionId: tx.id,
-          customer: { name: account?.name, email: account?.email, phone }
-        });
-        const metadata = {
-          ...tx.metadata,
-          provider: "PAYDUNYA",
-          providerAmount,
-          paydunyaToken: result.token,
-          paydunyaChannel: String(serviceId),
-          paydunyaStatus: "created"
-        };
-        await db.update(transactionsTable).set({
-          providerReference: result.token,
-          metadata,
-          updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm35.and)(
-          (0, import_drizzle_orm35.eq)(transactionsTable.id, tx.id),
-          (0, import_drizzle_orm35.eq)(transactionsTable.status, "PENDING")
-        ));
-        res.status(201).json({
-          transaction: formatTx(tx),
+        const result = await startPaydunyaDeposit(tx, { otp: omOtp });
+        const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm35.eq)(transactionsTable.id, tx.id)).limit(1);
+        res.status(result.state === "SETTLED" ? 201 : 202).json({
+          transaction: formatTx(updatedTx ?? tx),
           feeBreakdown,
           feeBearer,
           provider: "PAYDUNYA",
-          paymentLink: result.paymentLink,
-          pending: true,
-          message: "Finalisez le d\xE9p\xF4t sur la page s\xE9curis\xE9e PayDunya."
+          pending: result.state === "PENDING",
+          flow: "SOFTPAY",
+          message: result.message,
+          actionLinks: result.actionLinks,
+          ...result.qrCodeDataUrl ? { qrCodeDataUrl: result.qrCodeDataUrl } : {}
         });
       } catch (err) {
         const errorCode = err instanceof PaydunyaApiError ? err.responseCode ?? err.name : "REQUEST_FAILED";
-        await markPaydunyaTransactionFailed(tx, errorCode);
         req.log.error({ txId: tx.id, reference, errorCode }, "PayDunya deposit request failed");
         res.status(err instanceof PaydunyaApiError ? err.status ?? 502 : 502).json({
           error: "ProviderError",
@@ -68955,6 +69311,12 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
         return;
       }
     }
+    await createAdminNotification(
+      "WITHDRAWAL",
+      "Nouvelle demande de retrait",
+      `Compte #${req.userId} \xB7 ${amount2} ${currency} \xB7 ${OPERATOR_LABELS[operator] ?? operator} (${country}) \xB7 r\xE9f ${reference}.`,
+      tx.id
+    );
     req.log.info(
       { txId: tx.id, reference, userId: req.userId, amount: amount2, providerAmount: pixPayAmount, walletDebit, currency, operator, flow, feeBearer, provider },
       `Withdrawal transaction created \u2014 wallet reserved \u2014 calling ${provider}`
@@ -69711,6 +70073,12 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
         initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
       }
     });
+    await createAdminNotification(
+      "WITHDRAWAL",
+      "Nouveau retrait crypto",
+      `Compte #${req.userId} \xB7 ${amountUsdt} USDT \xB7 ${network} \xB7 r\xE9f ${reference}.`,
+      tx.id
+    );
     try {
       const assetCode = requestedAssetCode;
       const result = await createIziPayout({
@@ -70566,7 +70934,8 @@ router6.get("/available-operators", async (_req, res) => {
     }
     for (const row of paydunyaRoutes.rows) {
       const type = row.type.toUpperCase();
-      if (!isPaydunyaConfigured(type)) continue;
+      const paydunyaReady = type === "DEPOSIT" ? isPaydunyaSoftPayConfigured() : isPaydunyaConfigured("WITHDRAWAL");
+      if (!paydunyaReady) continue;
       if (!getPaydunyaChannel(row.country, row.operator, type)) continue;
       addRow({ ...row, type }, "PAYDUNYA");
     }
@@ -70808,6 +71177,11 @@ router8.post("/identity", authMiddleware, async (req, res) => {
   }
   const { fullName, dateOfBirth, docType, docNumber, frontFile, backFile, selfieFile } = parse3.data;
   try {
+    const previousProfile = await pgQuery(
+      `SELECT kyc_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
+      [req.userId]
+    );
+    const isNewKycRequest = previousProfile.rows[0]?.kyc_status !== "PENDING";
     await pgQuery(`
       INSERT INTO kyc_profiles (user_id, full_name, date_of_birth, doc_type, doc_number, kyc_status, updated_at)
       VALUES ($1, $2, $3, $4, $5, 'PENDING', NOW())
@@ -70827,6 +71201,13 @@ router8.post("/identity", authMiddleware, async (req, res) => {
       } else {
         await db.insert(kycDocumentsTable).values({ userId: req.userId, type: docTypeKey, fileName: file2.name, fileData: file2.data, status: "PENDING" });
       }
+    }
+    if (isNewKycRequest) {
+      await createAdminNotification(
+        "KYC",
+        "Nouvelle demande KYC",
+        `Le compte #${req.userId} a soumis ses informations d'identit\xE9.`
+      );
     }
     req.log.info({ userId: req.userId }, "KYC identity submitted");
     res.json({ success: true, message: "Informations d'identit\xE9 enregistr\xE9es" });
@@ -70897,6 +71278,11 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
     signatureData
   } = parse3.data;
   try {
+    const previousProfile = await pgQuery(
+      `SELECT kyb_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
+      [req.userId]
+    );
+    const isNewKybRequest = previousProfile.rows[0]?.kyb_status !== "PENDING";
     const uploadedDocs = await db.select({ type: kycDocumentsTable.type }).from(kycDocumentsTable).where((0, import_drizzle_orm40.eq)(kycDocumentsTable.userId, req.userId));
     const uploadedTypes = new Set(uploadedDocs.map((doc) => doc.type));
     const missingDocs = KYB_DOC_TYPES.filter((docType) => !uploadedTypes.has(docType));
@@ -70921,6 +71307,13 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
         kyb_status = 'PENDING',
         updated_at = NOW()
     `, [req.userId, businessDescription, businessWebsite, businessCategory, businessType, niuNumber, rccmNumber, signatureData]);
+    if (isNewKybRequest) {
+      await createAdminNotification(
+        "KYC",
+        "Nouvelle demande KYB",
+        `Le compte #${req.userId} a soumis ses informations d'entreprise.`
+      );
+    }
     req.log.info({ userId: req.userId }, "KYB submitted");
     res.json({ success: true, message: "Informations d'entreprise enregistr\xE9es" });
   } catch (err) {
@@ -72605,7 +72998,7 @@ router10.get("/operator-fees", async (req, res) => {
     );
     const accountPePayinConfigured = isAccountPePayinConfigured();
     const accountPePayoutConfigured = isAccountPePayoutConfigured();
-    const paydunyaDepositConfigured = isPaydunyaConfigured("DEPOSIT");
+    const paydunyaDepositConfigured = isPaydunyaSoftPayConfigured();
     const paydunyaWithdrawalConfigured = isPaydunyaConfigured("WITHDRAWAL");
     const operators = Object.entries(FEE_TABLE).flatMap(
       ([country, table]) => Object.entries(table).flatMap(([operator, config2]) => {
@@ -72702,10 +73095,11 @@ router10.put("/operator-fees", async (req, res) => {
       }
     }
     if (provider === "PAYDUNYA") {
-      if (!isPaydunyaConfigured(transactionType)) {
+      const paydunyaReady = transactionType === "DEPOSIT" ? isPaydunyaSoftPayConfigured() : isPaydunyaConfigured("WITHDRAWAL");
+      if (!paydunyaReady) {
         res.status(503).json({
           error: "ProviderNotConfigured",
-          message: transactionType === "DEPOSIT" ? "Configurez les trois cl\xE9s PayDunya avant de s\xE9lectionner les d\xE9p\xF4ts." : "Configurez les trois cl\xE9s PayDunya en mode production avant de s\xE9lectionner les retraits."
+          message: transactionType === "DEPOSIT" ? "Les d\xE9p\xF4ts PayDunya SoftPay exigent les trois cl\xE9s de production et PAYDUNYA_MODE=live." : "Configurez les trois cl\xE9s PayDunya en mode production avant de s\xE9lectionner les retraits."
         });
         return;
       }
@@ -72826,8 +73220,8 @@ router10.get("/provider-config", async (_req, res) => {
       accountPeConfigured: isAccountPeConfigured(),
       accountPePayinConfigured: isAccountPePayinConfigured(),
       accountPePayoutConfigured: isAccountPePayoutConfigured(),
-      paydunyaConfigured: isPaydunyaConfigured("DEPOSIT"),
-      paydunyaDepositConfigured: isPaydunyaConfigured("DEPOSIT"),
+      paydunyaConfigured: isPaydunyaSoftPayConfigured(),
+      paydunyaDepositConfigured: isPaydunyaSoftPayConfigured(),
       paydunyaWithdrawalConfigured: isPaydunyaConfigured("WITHDRAWAL")
     });
   } catch (err) {
@@ -72864,10 +73258,11 @@ router10.put("/provider-config", async (req, res) => {
       }
     }
     if (provider === "PAYDUNYA") {
-      if (!isPaydunyaConfigured(type)) {
+      const paydunyaReady = type === "DEPOSIT" ? isPaydunyaSoftPayConfigured() : isPaydunyaConfigured("WITHDRAWAL");
+      if (!paydunyaReady) {
         res.status(503).json({
           error: "ProviderNotConfigured",
-          message: type === "DEPOSIT" ? "Configurez les trois cl\xE9s PayDunya avant de s\xE9lectionner les d\xE9p\xF4ts." : "Configurez les trois cl\xE9s PayDunya en mode production avant de s\xE9lectionner les retraits."
+          message: type === "DEPOSIT" ? "Les d\xE9p\xF4ts PayDunya SoftPay exigent les trois cl\xE9s de production et PAYDUNYA_MODE=live." : "Configurez les trois cl\xE9s PayDunya en mode production avant de s\xE9lectionner les retraits."
         });
         return;
       }
@@ -73617,10 +74012,16 @@ var import_drizzle_orm44 = require("drizzle-orm");
 var router11 = (0, import_express11.Router)();
 router11.get("/paydunya/return", async (req, res) => {
   const token = typeof req.query["token"] === "string" ? req.query["token"].trim() : "";
+  const reference = typeof req.query["reference"] === "string" ? req.query["reference"].trim() : "";
   let tx;
-  if (token) {
+  if (token || reference) {
     try {
-      [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm44.eq)(transactionsTable.providerReference, token)).limit(1);
+      if (token) {
+        [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm44.eq)(transactionsTable.providerReference, token)).limit(1);
+      }
+      if (!tx && reference) {
+        [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm44.eq)(transactionsTable.reference, reference)).limit(1);
+      }
       if (tx && String(tx.metadata?.provider ?? "").toUpperCase() === "PAYDUNYA") {
         await reconcilePaydunyaTransaction(tx);
       } else {
@@ -73629,6 +74030,15 @@ router11.get("/paydunya/return", async (req, res) => {
     } catch (err) {
       req.log?.warn({ err }, "PayDunya return status could not be verified immediately");
     }
+  }
+  const metadata = tx?.metadata ?? {};
+  const paymentLinkToken = typeof metadata.paymentLinkToken === "string" ? metadata.paymentLinkToken : "";
+  if (paymentLinkToken && tx) {
+    const yookLinkBase = (process.env["PAYDUNYA_YOOKLINK_BASE_URL"] ?? "https://yookpay.com").replace(/\/+$/, "");
+    const yookLinkUrl = new URL(`/pay/${encodeURIComponent(paymentLinkToken)}`, yookLinkBase);
+    yookLinkUrl.searchParams.set("tx", String(tx.id));
+    res.redirect(302, yookLinkUrl.toString());
+    return;
   }
   const returnBase = process.env["PAYDUNYA_RETURN_BASE_URL"] ?? process.env["APP_URL"] ?? "https://backoffice-ashtech.yookpay.com";
   const returnUrl = new URL("/transactions", returnBase);
@@ -74580,14 +74990,15 @@ router13.post("/public/:token/pay", async (req, res) => {
   }
   const flow = getOperatorFlow(operator);
   const provider = await getProviderForRoute2(country, operator, "DEPOSIT");
-  if (provider === "PAYDUNYA" && !isPaydunyaConfigured("DEPOSIT")) {
+  if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
     res.status(503).json({
       error: "ProviderNotConfigured",
-      message: "Les cl\xE9s PayDunya ne sont pas configur\xE9es pour les d\xE9p\xF4ts."
+      message: "PayDunya SoftPay exige les cl\xE9s de production et PAYDUNYA_MODE=live."
     });
     return;
   }
-  if (flow === "OTP" && !omOtp && provider !== "PAYDUNYA" && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
+  const requiresOtp = provider === "PAYDUNYA" ? paydunyaSoftPayRequiresOtp(country, operator) : flow === "OTP" && provider !== "ACCOUNTPE";
+  if (requiresOtp && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
     res.status(400).json({ error: "OtpRequired", message: "Un code OTP Orange Money est requis. Composez #144*82# pour l'obtenir." });
     return;
   }
@@ -74706,37 +75117,26 @@ router13.post("/public/:token/pay", async (req, res) => {
     }
     if (provider === "PAYDUNYA") {
       try {
-        const result = await createPaydunyaInvoice({
-          amount: providerAmount,
-          channel: String(serviceId),
-          description: link.title || `Paiement YookPay ${reference}`,
-          reference,
-          transactionId: tx.id,
-          customer: { name: customerName, email: email3, phone }
+        const [fullTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+        if (!fullTx) throw new Error("La transaction YookLink n\u2019a pas \xE9t\xE9 retrouv\xE9e.");
+        const result = await startPaydunyaDeposit(fullTx, {
+          otp: omOtp,
+          customer: { name: customerName, email: email3 }
         });
-        await pgQuery(
-          `UPDATE transactions
-           SET provider_reference=$1,
-               metadata=COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
-               updated_at=NOW()
-           WHERE id=$3 AND status='PENDING'`,
-          [
-            result.token,
-            JSON.stringify({
-              provider: "PAYDUNYA",
-              paydunyaToken: result.token,
-              paydunyaChannel: String(serviceId),
-              paydunyaStatus: "created"
-            }),
-            tx.id
-          ]
-        );
-        res.status(201).json({
-          transaction: { id: tx.id, amount: parseFloat(tx.amount), currency: tx.currency, status: "PENDING" },
+        const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+        res.status(result.state === "SETTLED" ? 201 : 202).json({
+          transaction: {
+            id: tx.id,
+            amount: parseFloat(tx.amount),
+            currency: tx.currency,
+            status: updatedTx?.status ?? (result.status ?? "PENDING")
+          },
           provider: "PAYDUNYA",
-          pending: true,
-          paymentLink: result.paymentLink,
-          message: "Finalisez le paiement sur la page s\xE9curis\xE9e PayDunya."
+          pending: result.state === "PENDING",
+          flow: "SOFTPAY",
+          message: result.message,
+          actionLinks: result.actionLinks,
+          ...result.qrCodeDataUrl ? { qrCodeDataUrl: result.qrCodeDataUrl } : {}
         });
       } catch (error62) {
         const code = error62 instanceof PaydunyaApiError ? error62.responseCode ?? error62.name : "REQUEST_FAILED";
@@ -74745,7 +75145,7 @@ router13.post("/public/:token/pay", async (req, res) => {
            SET status='FAILED',
                metadata=COALESCE(metadata, '{}'::jsonb) || $1::jsonb,
                updated_at=NOW()
-           WHERE id=$2 AND status='PENDING'`,
+           WHERE id=$2 AND status='PENDING' AND provider_reference IS NULL`,
           [JSON.stringify({ paydunyaErrorCode: code }), tx.id]
         );
         req.log.error({ errorCode: code, reference, transactionId: tx.id }, "PayDunya payment-link request failed");
@@ -75044,8 +75444,13 @@ router13.post("/public/fee-preview", async (req, res) => {
 });
 router13.get("/public/tx/:txId", async (req, res) => {
   const txId = parseInt(String(req.params.txId), 10);
+  const linkToken = typeof req.query["token"] === "string" ? req.query["token"] : "";
   if (isNaN(txId)) {
     res.status(400).json({ error: "Invalid ID" });
+    return;
+  }
+  if (!linkToken) {
+    res.status(400).json({ error: "PaymentLinkTokenRequired" });
     return;
   }
   try {
@@ -75062,6 +75467,10 @@ router13.get("/public/tx/:txId", async (req, res) => {
     }
     const row = r.rows[0];
     const meta3 = row.metadata ?? {};
+    if (meta3.paymentLinkToken !== linkToken) {
+      res.status(404).json({ error: "NotFound" });
+      return;
+    }
     let status = row.status;
     let failureReason = typeof meta3.pixMessage === "string" ? meta3.pixMessage : typeof meta3.providerError === "string" ? meta3.providerError : typeof meta3.mavMessage === "string" ? meta3.mavMessage : typeof meta3.mavErrorCode === "string" ? meta3.mavErrorCode : typeof meta3.expireReason === "string" ? meta3.expireReason : null;
     if (status === "PENDING" && meta3.provider === "IZICHANGE") {
@@ -75411,6 +75820,20 @@ router14.get("/", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "InternalError" });
   }
 });
+router14.patch("/read-all", authMiddleware, async (req, res) => {
+  try {
+    await pgQuery(
+      `UPDATE notifications
+       SET read_at = NOW()
+       WHERE user_id = $1 AND read_at IS NULL`,
+      [req.userId]
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    req.log?.error({ err }, "PATCH /notifications/read-all error");
+    res.status(500).json({ error: "InternalError" });
+  }
+});
 router14.patch("/:id/read", authMiddleware, async (req, res) => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
@@ -75598,10 +76021,10 @@ router16.post("/v1/payin", async (req, res) => {
     const fee = calculateFeeWithRate(amount2, country, operator, "DEPOSIT", feeConfig?.total);
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT");
     const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country === "NG";
-    if (provider === "PAYDUNYA" && !isPaydunyaConfigured("DEPOSIT")) {
+    if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
       res.status(503).json({
         error: "ProviderNotConfigured",
-        message: "Les cl\xE9s PayDunya ne sont pas configur\xE9es pour les d\xE9p\xF4ts."
+        message: "PayDunya SoftPay exige les cl\xE9s de production et PAYDUNYA_MODE=live."
       });
       return;
     }
@@ -75609,7 +76032,8 @@ router16.post("/v1/payin", async (req, res) => {
       res.status(400).json({ error: "PhoneRequired", message: "Le champ phone doit contenir un num\xE9ro valide." });
       return;
     }
-    if (flow === "OTP" && !omOtp && provider !== "PAYDUNYA" && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
+    const requiresOtp = provider === "PAYDUNYA" ? paydunyaSoftPayRequiresOtp(country, operator) : flow === "OTP" && provider !== "ACCOUNTPE";
+    if (requiresOtp && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
       res.status(400).json({
         error: "OtpRequired",
         message: "Un code OTP Orange Money est requis. Le client doit composer #144*82# pour l'obtenir, puis vous le transmettre."
@@ -75623,6 +76047,13 @@ router16.post("/v1/payin", async (req, res) => {
     }
     if (provider === "ACCOUNTPE" && !name) {
       res.status(400).json({ error: "CustomerNameRequired", message: "Le champ name est requis avec AccountPe." });
+      return;
+    }
+    if (provider === "PAYDUNYA" && (!name || !email3)) {
+      res.status(400).json({
+        error: "CustomerDetailsRequired",
+        message: "Les champs name et email du payeur sont requis par PayDunya SoftPay."
+      });
       return;
     }
     const reference = generateReference();
@@ -75716,34 +76147,23 @@ router16.post("/v1/payin", async (req, res) => {
     }
     if (provider === "PAYDUNYA") {
       try {
-        const result = await createPaydunyaInvoice({
-          amount: amount2,
-          channel: String(serviceId),
-          description: `Paiement marchand YookPay ${reference}`,
-          reference,
-          transactionId: tx.id,
-          customer: { name, email: email3, phone }
+        const result = await startPaydunyaDeposit(tx, {
+          otp: omOtp,
+          customer: { name, email: email3 }
         });
-        await db.update(transactionsTable).set({
-          providerReference: result.token,
-          metadata: {
-            ...transactionMetadata,
-            paydunyaToken: result.token,
-            paydunyaChannel: String(serviceId),
-            paydunyaStatus: "created"
-          },
-          updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
-        res.status(201).json({
+        res.status(result.state === "SETTLED" ? result.status === "SUCCESS" ? 200 : 422 : 202).json({
           ...resp,
-          providerReference: result.token,
-          paymentLink: result.paymentLink,
-          pending: true,
-          message: "Finalisez le paiement sur la page s\xE9curis\xE9e PayDunya."
+          success: result.status !== "FAILED",
+          providerReference: result.providerToken,
+          status: result.status ?? "PENDING",
+          pending: result.state === "PENDING",
+          flow: "SOFTPAY",
+          message: result.message,
+          actionLinks: result.actionLinks,
+          ...result.qrCodeDataUrl ? { qrCodeDataUrl: result.qrCodeDataUrl } : {}
         });
       } catch (error62) {
         const code = error62 instanceof PaydunyaApiError ? error62.responseCode ?? error62.name : "REQUEST_FAILED";
-        await markPaydunyaTransactionFailed(tx, code);
         logger.error({ reference, transactionId: tx.id, code }, "PayDunya merchant payin failed");
         res.status(error62 instanceof PaydunyaApiError ? error62.status ?? 502 : 502).json({
           error: "ProviderError",
@@ -76415,8 +76835,19 @@ function resolveFrontendDist() {
 }
 var frontendDist = resolveFrontendDist();
 logger.info({ frontendDist }, "Serving frontend from");
-app.use(import_express18.default.static(frontendDist));
+var fingerprintedAssets = `${import_path.default.join(frontendDist, "assets")}${import_path.default.sep}`;
+app.use(import_express18.default.static(frontendDist, {
+  setHeaders(res, filePath) {
+    const isFingerprint = filePath.startsWith(fingerprintedAssets) && /-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i.test(import_path.default.basename(filePath));
+    if (isFingerprint) {
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    } else if (import_path.default.basename(filePath) === "index.html") {
+      res.setHeader("Cache-Control", "no-cache, must-revalidate");
+    }
+  }
+}));
 app.get(/^(?!\/api).*/, (_req, res) => {
+  res.setHeader("Cache-Control", "no-cache, must-revalidate");
   res.sendFile(import_path.default.join(frontendDist, "index.html"));
 });
 var app_default = app;

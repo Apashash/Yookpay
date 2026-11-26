@@ -58,6 +58,7 @@ const LazyNotificationsPage = lazyPage(async () => {
   return { default: page.NotificationsPage };
 });
 const Docs = lazyPage(() => import("@/pages/docs"));
+const Legal = lazyPage(() => import("@/pages/legal"));
 const YookLink = lazyPage(() => import("@/pages/yooklink"));
 const YookLinkDetail = lazyPage(() => import("@/pages/yooklink-detail"));
 const Pay = lazyPage(() => import("@/pages/pay"));
@@ -259,6 +260,7 @@ function Router() {
 
       {/* Public pages do not require authentication. */}
       <Route path="/docs" component={Docs} />
+      <Route path="/legal" component={Legal} />
       <Route path="/pay/:token" component={Pay} />
       
       {/* Admin Routes */}

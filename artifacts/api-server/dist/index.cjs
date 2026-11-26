@@ -76835,8 +76835,19 @@ function resolveFrontendDist() {
 }
 var frontendDist = resolveFrontendDist();
 logger.info({ frontendDist }, "Serving frontend from");
-app.use(import_express18.default.static(frontendDist));
+var fingerprintedAssets = `${import_path.default.join(frontendDist, "assets")}${import_path.default.sep}`;
+app.use(import_express18.default.static(frontendDist, {
+  setHeaders(res, filePath) {
+    const isFingerprint = filePath.startsWith(fingerprintedAssets) && /-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i.test(import_path.default.basename(filePath));
+    if (isFingerprint) {
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    } else if (import_path.default.basename(filePath) === "index.html") {
+      res.setHeader("Cache-Control", "no-cache, must-revalidate");
+    }
+  }
+}));
 app.get(/^(?!\/api).*/, (_req, res) => {
+  res.setHeader("Cache-Control", "no-cache, must-revalidate");
   res.sendFile(import_path.default.join(frontendDist, "index.html"));
 });
 var app_default = app;
