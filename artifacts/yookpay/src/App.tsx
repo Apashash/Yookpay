@@ -12,6 +12,7 @@ import { getAppSurface, getDomainRedirect, getSurfaceUrl } from "@/lib/domains";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
 import Dashboard from "@/pages/dashboard";
+import Wallets from "@/pages/wallets";
 import WalletDetail from "@/pages/wallet-detail";
 import Deposit from "@/pages/deposit";
 import Withdraw from "@/pages/withdraw";
@@ -195,6 +196,7 @@ function Router() {
       
       {/* Protected Routes */}
       <Route path="/dashboard" component={() => <ProtectedRoute component={Dashboard} />} />
+      <Route path="/wallets" component={() => <ProtectedRoute component={Wallets} />} />
       <Route path="/wallets/:id" component={() => <ProtectedRoute component={WalletDetail} />} />
       <Route path="/deposit" component={() => <ProtectedRoute component={Deposit} />} />
       <Route path="/withdraw" component={() => <ProtectedRoute component={Withdraw} />} />
