@@ -567,15 +567,14 @@ async function getProviderForRoute(
 ): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE"> {
   // Saved operator routing applies platform-wide; the environment setting is a fallback.
   try {
-    const result = await db.execute(
-      sql`SELECT provider FROM payment_provider_config
-          WHERE country = ${country.toUpperCase()}
-            AND operator = ${operator.toUpperCase()}
-            AND type = ${type}
-          LIMIT 1`,
+    const result = await pgQuery<{ provider: string }>(
+      `SELECT provider FROM payment_provider_config
+       WHERE country = $1 AND operator = $2 AND type = $3
+       LIMIT 1`,
+      [country.toUpperCase(), operator.toUpperCase(), type],
     );
     if (result.rows.length > 0) {
-      const p = String((result.rows[0] as { provider: unknown }).provider).toUpperCase();
+      const p = String(result.rows[0].provider).toUpperCase();
       if (p === "MAVIANCE") return "MAVIANCE";
       if (p === "PAWAPAY") return "PAWAPAY";
       if (p === "ACCOUNTPE") return "ACCOUNTPE";
@@ -672,6 +671,10 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       : await getPixPayServiceId(operator, currency, "DEPOSIT", country);
 
     if (serviceId === null) {
+      req.log.warn(
+        { country, operator, provider, transactionType: "DEPOSIT" },
+        "Deposit route has no service mapping",
+      );
       res.status(503).json({
         error: "ServiceNotAvailable",
         message: `Le dépôt via ${OPERATOR_LABELS[operator] ?? operator} (${currency}) n'est pas encore disponible. Contactez le support YookPay.`,
