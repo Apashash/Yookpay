@@ -24,6 +24,7 @@ import {
   isAccountPePayinConfigured,
   isAccountPePayoutConfigured,
 } from "../lib/accountpe";
+import { getPaydunyaChannel, isPaydunyaConfigured } from "../lib/paydunya";
 import adminUserDeletionRouter from "./admin-user-deletion";
 
 const router = Router();
@@ -1842,6 +1843,8 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
     );
     const accountPePayinConfigured = isAccountPePayinConfigured();
     const accountPePayoutConfigured = isAccountPePayoutConfigured();
+    const paydunyaDepositConfigured = isPaydunyaConfigured("DEPOSIT");
+    const paydunyaWithdrawalConfigured = isPaydunyaConfigured("WITHDRAWAL");
     // The operator editor uses the same previously verified snapshot as the
     // explicit activation action; do not mark a configured route unavailable
     // just because production cannot reach the live catalogue endpoint.
@@ -1871,6 +1874,15 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
           ) {
             available.push("ACCOUNTPE");
           }
+          const paydunyaConfiguredForType = type === "DEPOSIT"
+            ? paydunyaDepositConfigured
+            : paydunyaWithdrawalConfigured;
+          if (
+            paydunyaConfiguredForType &&
+            getPaydunyaChannel(country, operator, type)
+          ) {
+            available.push("PAYDUNYA");
+          }
           return available;
         };
         const availableProvidersDeposit = availableProvidersFor("DEPOSIT");
@@ -1882,7 +1894,9 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
           providerDeposit: depositProvider ?? "PIXPAY",
           providerWithdrawal: withdrawalProvider ?? "PIXPAY",
           providerMatchesBothRoutes: !depositProvider || !withdrawalProvider || depositProvider === withdrawalProvider,
-          providerIsPayinOnly: depositProvider === "ACCOUNTPE" && withdrawalProvider !== "ACCOUNTPE",
+          providerIsPayinOnly:
+            (depositProvider === "ACCOUNTPE" || depositProvider === "PAYDUNYA") &&
+            withdrawalProvider !== depositProvider,
           availableProvidersDeposit,
           availableProvidersWithdrawal,
           providerFeeDeposit: saved
@@ -1909,6 +1923,9 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
       accountPeConfigured: isAccountPeConfigured(),
       accountPePayinConfigured,
       accountPePayoutConfigured,
+      paydunyaConfigured: paydunyaDepositConfigured,
+      paydunyaDepositConfigured,
+      paydunyaWithdrawalConfigured,
     });
   } catch (err) {
     req.log.error({ err }, "Admin global operator fee list error");
@@ -1921,7 +1938,7 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
   const schema = z.object({
     country: z.string().length(2),
     operator: z.string().min(2).max(30),
-    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE"]),
+    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE", "PAYDUNYA"]),
     transactionType: z.enum(["DEPOSIT", "WITHDRAWAL"]),
     providerFeePercent: z.number().min(0).max(100),
     yookMarginPercent: z.number().min(0).max(50),
@@ -1953,6 +1970,24 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
       const method = await getAccountPeMethod(normalizedCountry, normalizedOperator);
       if (!method) {
         res.status(400).json({ error: "ServiceNotAvailable", message: "AccountPe ne prend pas en charge cet opérateur dans ce pays." });
+        return;
+      }
+    }
+    if (provider === "PAYDUNYA") {
+      if (!isPaydunyaConfigured(transactionType)) {
+        res.status(503).json({
+          error: "ProviderNotConfigured",
+          message: transactionType === "DEPOSIT"
+            ? "Configurez les trois clés PayDunya avant de sélectionner les dépôts."
+            : "Configurez les trois clés PayDunya en mode production avant de sélectionner les retraits.",
+        });
+        return;
+      }
+      if (!getPaydunyaChannel(normalizedCountry, normalizedOperator, transactionType)) {
+        res.status(400).json({
+          error: "ServiceNotAvailable",
+          message: "PayDunya ne documente pas cette opération pour cet opérateur et ce pays.",
+        });
         return;
       }
     }
@@ -2075,6 +2110,9 @@ router.get("/provider-config", async (_req, res) => {
       accountPeConfigured: isAccountPeConfigured(),
       accountPePayinConfigured: isAccountPePayinConfigured(),
       accountPePayoutConfigured: isAccountPePayoutConfigured(),
+      paydunyaConfigured: isPaydunyaConfigured("DEPOSIT"),
+      paydunyaDepositConfigured: isPaydunyaConfigured("DEPOSIT"),
+      paydunyaWithdrawalConfigured: isPaydunyaConfigured("WITHDRAWAL"),
     });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la configuration des fournisseurs" });
@@ -2087,7 +2125,7 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
     country:  z.string().length(2).toUpperCase(),
     operator: z.string().min(2).toUpperCase(),
     type:     z.enum(["DEPOSIT", "WITHDRAWAL"]),
-    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE"]),
+    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE", "PAYDUNYA"]),
   });
 
   const parse = schema.safeParse(req.body);
@@ -2112,6 +2150,24 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
       const method = await getAccountPeMethod(country, operator);
       if (!method) {
         res.status(400).json({ error: "ServiceNotAvailable", message: "AccountPe ne prend pas en charge cet opérateur dans ce pays." });
+        return;
+      }
+    }
+    if (provider === "PAYDUNYA") {
+      if (!isPaydunyaConfigured(type)) {
+        res.status(503).json({
+          error: "ProviderNotConfigured",
+          message: type === "DEPOSIT"
+            ? "Configurez les trois clés PayDunya avant de sélectionner les dépôts."
+            : "Configurez les trois clés PayDunya en mode production avant de sélectionner les retraits.",
+        });
+        return;
+      }
+      if (!getPaydunyaChannel(country, operator, type)) {
+        res.status(400).json({
+          error: "ServiceNotAvailable",
+          message: "PayDunya ne documente pas cette opération pour cet opérateur et ce pays.",
+        });
         return;
       }
     }
