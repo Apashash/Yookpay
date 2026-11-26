@@ -59,6 +59,20 @@ export default function Services() {
     staleTime: 60_000,
   });
 
+  const supportedCountries = data
+    ? COUNTRIES.flatMap((country) => {
+        const fees = data.fees[country.code];
+        return fees ? [{ country, fees }] : [];
+      })
+    : [];
+  const supportedCurrencyCount = new Set(
+    supportedCountries.map(({ fees }) => fees.currency),
+  ).size;
+  const supportedOperatorCount = supportedCountries.reduce(
+    (sum, { fees }) => sum + fees.operators.length,
+    0,
+  );
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Header */}
@@ -71,21 +85,19 @@ export default function Services() {
         <div className="grid grid-cols-3 gap-4">
           <Card>
             <CardContent className="pt-5">
-              <p className="text-3xl font-bold text-primary">12</p>
+              <p className="text-3xl font-bold text-primary">{supportedCountries.length}</p>
               <p className="text-sm text-muted-foreground mt-1">Pays couverts</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-5">
-              <p className="text-3xl font-bold text-primary">
-                {Object.values(data.fees).reduce((sum, c) => sum + c.operators.length, 0)}
-              </p>
+              <p className="text-3xl font-bold text-primary">{supportedOperatorCount}</p>
               <p className="text-sm text-muted-foreground mt-1">Opérateurs supportés</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-5">
-              <p className="text-3xl font-bold text-primary">3</p>
+              <p className="text-3xl font-bold text-primary">{supportedCurrencyCount}</p>
               <p className="text-sm text-muted-foreground mt-1">Devises disponibles</p>
             </CardContent>
           </Card>
@@ -116,9 +128,7 @@ export default function Services() {
           onValueChange={setOpenItems}
           className="space-y-2"
         >
-          {COUNTRIES.map((country) => {
-            const fees = data.fees[country.code];
-            if (!fees) return null;
+          {supportedCountries.map(({ country, fees }) => {
             return (
               <AccordionItem
                 key={country.code}
@@ -134,7 +144,7 @@ export default function Services() {
                       </div>
                       <div className="flex items-center gap-2 mt-0.5">
                         <Badge variant="outline" className="text-xs font-mono">
-                          {country.currency}
+                          {fees.currency}
                         </Badge>
                         <span className="text-xs text-muted-foreground">
                           {fees.operators.length} opérateur{fees.operators.length > 1 ? "s" : ""}
