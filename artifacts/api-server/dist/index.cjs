@@ -58605,7 +58605,7 @@ var init_kyc_documents = __esm({
       type: (0, import_mysql_core5.varchar)("type", { length: 50 }).notNull(),
       status: (0, import_mysql_core5.varchar)("status", { length: 20 }).notNull().default("PENDING"),
       fileName: (0, import_mysql_core5.varchar)("file_name", { length: 255 }),
-      fileData: (0, import_mysql_core5.mediumtext)("file_data"),
+      fileData: (0, import_mysql_core5.longtext)("file_data"),
       notes: (0, import_mysql_core5.text)("notes"),
       createdAt: (0, import_mysql_core5.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm6.sql`CURRENT_TIMESTAMP(6)`).notNull(),
       updatedAt: (0, import_mysql_core5.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm6.sql`CURRENT_TIMESTAMP(6)`).notNull()
