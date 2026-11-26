@@ -52,6 +52,8 @@ export default defineConfig({
       client: "zod",
       target: "generated",
       schemas: { path: "generated/types", type: "typescript" },
+      tsconfig: path.resolve(root, "lib", "api-zod", "tsconfig.json"),
+      workspaceExports: (exports) => exports.filter((specifier) => !specifier.includes("generated/types")),
       mode: "split",
       clean: true,
       prettier: true,
