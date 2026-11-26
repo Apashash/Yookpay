@@ -44,3 +44,11 @@ Drizzle Kit 0.31.9 can fail while introspecting this Hostinger database with a `
 **Why:** The target server's MariaDB metadata is not fully handled by the current Drizzle Kit introspector; the initial schema was created, but later pushes did not reliably apply changes.
 
 **How to apply:** Verify DDL results directly through `information_schema`; do not trust the CLI exit code alone. Use explicit reviewed DDL for remaining schema adjustments until introspection is compatible.
+
+**Hostinger domain versus app hosting**
+
+The user says `yookpay.com` is at Hostinger and that this motivated the MySQL migration; this alone does not establish whether Hostinger also runs the application server.
+
+**Why:** Replit's published URL and the Hostinger-managed domain can serve different deployments, so a database change in one environment may not affect the other.
+
+**How to apply:** Before debugging or changing `yookpay.com`, confirm whether Hostinger manages only the domain/DNS or also hosts the app and API.
