@@ -78,34 +78,34 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  --background: 60 9% 96%;
+  --background: 0 0% 100%;
   --foreground: 0 0% 9%;
-  --border: 60 5% 89%;
-  --card: 60 20% 99%;
+  --border: 0 0% 89%;
+  --card: 0 0% 100%;
   --card-foreground: 0 0% 9%;
-  --card-border: 60 5% 90%;
-  --sidebar: 60 20% 99%;
+  --card-border: 0 0% 90%;
+  --sidebar: 0 0% 100%;
   --sidebar-foreground: 0 0% 9%;
-  --sidebar-border: 60 5% 90%;
+  --sidebar-border: 0 0% 90%;
   --sidebar-primary: 0 0% 9%;
-  --sidebar-primary-foreground: 60 20% 98%;
-  --sidebar-accent: 60 6% 94%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 74 70% 90%;
   --sidebar-accent-foreground: 0 0% 9%;
   --sidebar-ring: 74 60% 45%;
-  --popover: 60 20% 99%;
+  --popover: 0 0% 100%;
   --popover-foreground: 0 0% 9%;
-  --popover-border: 60 5% 89%;
+  --popover-border: 0 0% 89%;
   --primary: 74 72% 74%;
   --primary-foreground: 0 0% 9%;
-  --secondary: 60 6% 94%;
+  --secondary: 0 0% 96%;
   --secondary-foreground: 0 0% 9%;
-  --muted: 60 6% 94%;
+  --muted: 0 0% 96%;
   --muted-foreground: 0 0% 42%;
   --accent: 72 60% 92%;
   --accent-foreground: 0 0% 9%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 210 40% 98%;
-  --input: 60 5% 87%;
+  --input: 0 0% 87%;
   --ring: 74 50% 50%;
   --chart-1: 74 60% 62%;
   --chart-2: 105 30% 55%;
@@ -206,7 +206,7 @@ html:not(.dark) .yp-user-surface {
   --popover: 0 0% 100%;
   --muted: 0 0% 100%;
   --secondary: 0 0% 100%;
-  --sidebar-accent: 0 0% 100%;
+  --sidebar-accent: 74 70% 90%;
 }
 
 @layer base {
