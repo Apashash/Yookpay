@@ -3,7 +3,7 @@
   --muted: hsl(var(--muted-foreground));
   --paper: hsl(var(--background));
   --surface: hsl(var(--card));
-  --surface-muted: hsl(var(--muted));
+  --surface-muted: hsl(var(--secondary));
   --line: hsl(var(--border));
   --lime: hsl(var(--primary));
   --lime-ink: hsl(var(--primary-ink));
@@ -24,6 +24,7 @@ html:not(.dark) .yp-ref {
   --background: 0 0% 100%;
   --card: 0 0% 100%;
   --popover: 0 0% 100%;
+  --secondary: 0 0% 100%;
 }
 
 .yp-ref a {
