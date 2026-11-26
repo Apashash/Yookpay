@@ -2,20 +2,19 @@ import { Link } from "wouter";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
-import { ArrowRight, ArrowUpRight, Check, Menu, Phone, X } from "lucide-react";
-import type { IconType } from "react-icons";
+import { ArrowRight, Check, Menu, Phone, X } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { SupportFloat } from "@/components/support-float";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { OperatorLogo } from "@/components/operator-logo";
 import { YookProductIcon, type YookProductIconName } from "@/components/yook-product-icons";
+import { YookFeatureIcon, type YookFeatureIconName } from "@/components/yook-feature-icons";
 import { OPERATOR_SHOWCASE } from "@/lib/operator-showcase";
 import {
+  ConversionIcon as Conversion,
   GlobeIcon as Globe,
-  GrowthIcon as TrendingUp,
-  LightningIcon as Zap,
   MobileIcon as Smartphone,
-  VerificationIcon as Shield,
+  ProvidersIcon as Network,
 } from "@/components/product-icons";
 import { getCountry } from "@/lib/countries";
 import { getSurfaceUrl } from "@/lib/domains";
@@ -74,9 +73,9 @@ const OPERATORS: { name: string; code: string; note?: string }[] = [
 ];
 
 type LandingFeature = {
-  icon?: IconType;
   product?: YookProductIconName;
   productPair?: readonly [YookProductIconName, YookProductIconName];
+  brandIcon?: YookFeatureIconName;
   title: string;
   desc: string;
 };
@@ -93,12 +92,12 @@ const FEATURES: LandingFeature[] = [
     desc: "Envoyez des fonds vers les moyens de paiement pris en charge, selon leur disponibilité.",
   },
   {
-    icon: Zap,
+    brandIcon: "operations",
     title: "Suivi des opérations",
     desc: "Consultez les statuts et l’historique de vos opérations depuis votre espace YookPay.",
   },
   {
-    icon: Shield,
+    brandIcon: "verification",
     title: "Vérification du compte",
     desc: "L’accès aux services dépend des contrôles et des conditions d’éligibilité applicables.",
   },
@@ -115,10 +114,10 @@ const FEATURES: LandingFeature[] = [
 ];
 
 const STATS = [
-  { value: "19", label: "Pays au catalogue", icon: Globe },
-  { value: "48", label: "Couples pays / réseau", icon: Smartphone },
-  { value: "19", label: "Réseaux répertoriés", icon: Zap },
-  { value: "9", label: "Devises locales", icon: TrendingUp },
+  { value: "19", label: "Pays au catalogue", icon: Globe, tone: "countries" },
+  { value: "48", label: "Couples pays / réseau", icon: Smartphone, tone: "routes" },
+  { value: "19", label: "Réseaux répertoriés", icon: Network, tone: "networks" },
+  { value: "9", label: "Devises locales", icon: Conversion, tone: "currencies" },
 ];
 
 export default function Landing() {
@@ -331,9 +330,9 @@ export default function Landing() {
       </section>
 
       <section className="yp-stats" aria-label="YookPay en chiffres" data-yp-stagger>
-        {STATS.map(({ value, label, icon: Icon }) => (
+        {STATS.map(({ value, label, icon: Icon, tone }) => (
           <div className="yp-stat" key={label} data-yp-reveal>
-            <span className="yp-stat-icon"><Icon aria-hidden="true" /></span>
+            <span className={`yp-stat-icon yp-stat-icon--${tone}`}><Icon aria-hidden="true" /></span>
             <span><strong>{value}</strong><small>{label}</small></span>
           </div>
         ))}
@@ -351,7 +350,7 @@ export default function Landing() {
                 </p>
               </div>
               <aside className="yp-feature-aside" data-yp-reveal>
-                <div className="yp-aside-icon"><ArrowUpRight aria-hidden="true" /></div>
+                <YookFeatureIcon kind="complete" compact className="yp-aside-brand-icon" />
                 <h3>Une expérience de paiement complète.</h3>
                 <p>Retrouvez vos parcours de paiement dans un seul espace YookPay.</p>
                 <Link className="yp-aside-link" href="/docs">
@@ -361,7 +360,7 @@ export default function Landing() {
             </div>
 
             <div className="yp-feature-list" data-yp-stagger>
-              {FEATURES.map(({ icon: Icon, product, productPair, title, desc }, index) => (
+              {FEATURES.map(({ brandIcon, product, productPair, title, desc }, index) => (
                 <article className="yp-feature" key={title} data-yp-reveal>
                   <div className="yp-feature-top">
                     {product ? (
@@ -372,8 +371,8 @@ export default function Landing() {
                           <YookProductIcon key={productName} product={productName} compact />
                         ))}
                       </span>
-                    ) : Icon ? (
-                      <span className="yp-feature-icon"><Icon aria-hidden="true" /></span>
+                    ) : brandIcon ? (
+                      <YookFeatureIcon kind={brandIcon} />
                     ) : null}
                     <span className="yp-feature-num">{String(index + 1).padStart(2, "0")}</span>
                   </div>

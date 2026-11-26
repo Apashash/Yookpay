@@ -500,6 +500,26 @@ html:not(.dark) .yp-ref {
   flex: none;
 }
 
+.yp-stat-icon--countries {
+  background: #edf6d5;
+  color: #627a25;
+}
+
+.yp-stat-icon--routes {
+  background: #e7f2ff;
+  color: #1479ed;
+}
+
+.yp-stat-icon--networks {
+  background: #e2f7f4;
+  color: #078f87;
+}
+
+.yp-stat-icon--currencies {
+  background: #fff0d7;
+  color: #b86d0b;
+}
+
 .yp-stat-icon svg {
   width: 18px;
   height: 18px;
@@ -596,20 +616,10 @@ html:not(.dark) .yp-ref {
     0 0 0 48px hsl(74 62% 60% / 0.04);
 }
 
-.yp-aside-icon {
+.yp-aside-brand-icon {
   display: grid;
-  place-items: center;
-  width: 43px;
-  height: 43px;
-  border-radius: 12px;
-  color: hsl(0 0% 9%);
-  background: var(--lime);
+  width: max-content;
   margin-bottom: 27px;
-}
-
-.yp-aside-icon svg {
-  width: 21px;
-  height: 21px;
 }
 
 .yp-feature-aside h3 {
@@ -671,21 +681,6 @@ html:not(.dark) .yp-ref {
   margin-bottom: 23px;
 }
 
-.yp-feature-icon {
-  width: 37px;
-  height: 37px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  color: var(--lime-ink);
-  background: var(--lime-soft);
-}
-
-.yp-feature-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
 .yp-product-icon {
   display: inline-grid;
   width: 52px;
@@ -727,6 +722,21 @@ html:not(.dark) .yp-ref {
 .yp-product-icon--yookpage {
   --yp-product-shadow: 148 76% 40%;
   background: #13b86a;
+}
+
+.yp-feature-brand-icon--operations {
+  --yp-product-shadow: 176 88% 36%;
+  background: #08aaa2;
+}
+
+.yp-feature-brand-icon--verification {
+  --yp-product-shadow: 148 76% 40%;
+  background: #13b86a;
+}
+
+.yp-feature-brand-icon--complete {
+  --yp-product-shadow: 214 85% 48%;
+  background: #1479ed;
 }
 
 .yp-product-icon--compact {
