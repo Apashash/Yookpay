@@ -80,7 +80,7 @@ html:not(.dark) .yp-ref {
   align-items: center;
   gap: clamp(18px, 3vw, 42px);
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
 }
 
@@ -94,7 +94,7 @@ html:not(.dark) .yp-ref {
   align-items: center;
   gap: 10px;
   flex: none;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -167,7 +167,7 @@ html:not(.dark) .yp-ref {
   justify-content: center;
   gap: 10px;
   padding: 13px 19px;
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--lime);
   color: hsl(0 0% 9%) !important;
   font-weight: 700;
@@ -213,7 +213,7 @@ html:not(.dark) .yp-ref {
   border-radius: 99px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   margin-bottom: 27px;
 }
@@ -222,16 +222,16 @@ html:not(.dark) .yp-ref {
   background: var(--lime);
   color: hsl(0 0% 9%);
   border-radius: 99px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   padding: 5px 9px;
 }
 
 .yp-headline {
   max-width: 690px;
-  font-size: clamp(39px, 5.1vw, 68px);
-  line-height: 1.13;
-  letter-spacing: -2.9px;
+  font-size: clamp(32px, 4.6vw, 50px);
+  line-height: 1.18;
+  letter-spacing: -1.4px;
   font-weight: 700;
   margin: 0 0 20px;
 }
@@ -244,8 +244,8 @@ html:not(.dark) .yp-ref {
 .yp-hero-copy {
   color: var(--muted);
   max-width: 555px;
-  font-size: 17px;
-  line-height: 1.75;
+  font-size: 19px;
+  line-height: 1.7;
   margin: 0 0 28px;
 }
 
@@ -267,9 +267,9 @@ html:not(.dark) .yp-ref {
   min-height: 49px;
   padding: 0 17px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 999px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   transition: background 0.2s ease, border-color 0.2s ease;
 }
@@ -282,7 +282,7 @@ html:not(.dark) .yp-ref {
 .yp-hero-note {
   margin-top: 19px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .yp-art {
@@ -537,7 +537,7 @@ html:not(.dark) .yp-ref {
 .yp-stat small {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   margin-top: 4px;
 }
 
@@ -562,24 +562,24 @@ html:not(.dark) .yp-ref {
   color: var(--lime-ink);
   text-transform: uppercase;
   letter-spacing: 0.13em;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   margin-bottom: 14px;
 }
 
 .yp-title {
   margin: 0;
-  font-size: clamp(30px, 4vw, 45px);
-  line-height: 1.2;
-  letter-spacing: -1.7px;
+  font-size: clamp(26px, 3.4vw, 36px);
+  line-height: 1.24;
+  letter-spacing: -0.9px;
   font-weight: 700;
   color: var(--ink);
 }
 
 .yp-intro {
   color: var(--muted);
-  font-size: 17px;
-  line-height: 1.8;
+  font-size: 19px;
+  line-height: 1.7;
   margin: 14px 0 0;
   max-width: 610px;
 }
@@ -623,7 +623,7 @@ html:not(.dark) .yp-ref {
 }
 
 .yp-feature-aside h3 {
-  font-size: 21px;
+  font-size: 22px;
   line-height: 1.35;
   letter-spacing: -0.5px;
   margin: 0 0 10px;
@@ -631,8 +631,8 @@ html:not(.dark) .yp-ref {
 
 .yp-feature-aside p {
   color: var(--muted);
-  font-size: 16px;
-  line-height: 1.8;
+  font-size: 18px;
+  line-height: 1.65;
   margin: 0;
 }
 
@@ -763,15 +763,15 @@ html:not(.dark) .yp-ref {
 
 .yp-feature h3 {
   margin: 0 0 8px;
-  font-size: 18px;
-  font-weight: 650;
-  letter-spacing: -0.2px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
 }
 
 .yp-feature p {
   color: var(--muted);
-  font-size: 16px;
-  line-height: 1.7;
+  font-size: 18px;
+  line-height: 1.65;
   margin: 0;
 }
 
@@ -826,7 +826,7 @@ html:not(.dark) .yp-ref {
 }
 
 .yp-country-name {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -889,7 +889,7 @@ html:not(.dark) .yp-ref {
 
 .yp-operator-region-label {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -986,8 +986,8 @@ html:not(.dark) .yp-ref {
 .yp-cta-copy h2 {
   max-width: 580px;
   margin: 0;
-  font-size: clamp(28px, 3.6vw, 42px);
-  letter-spacing: -1.5px;
+  font-size: clamp(26px, 3.2vw, 38px);
+  letter-spacing: -0.8px;
   line-height: 1.2;
 }
 
@@ -996,8 +996,8 @@ html:not(.dark) .yp-ref {
   color: var(--paper);
   opacity: 0.72;
   margin: 13px 0 0;
-  font-size: 16px;
-  line-height: 1.8;
+  font-size: 18px;
+  line-height: 1.65;
 }
 
 .yp-cta-panel > .yp-cta {
@@ -1039,7 +1039,7 @@ html:not(.dark) .yp-ref {
   padding: 11px 16px;
   border-radius: 999px;
   color: #fff !important;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   transition: filter 0.2s ease, transform 0.2s ease;
 }
@@ -1111,7 +1111,7 @@ html:not(.dark) .yp-ref {
 
 .yp-copyright {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   text-align: center;
 }
 
@@ -1120,7 +1120,7 @@ html:not(.dark) .yp-ref {
   align-items: center;
   gap: 21px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .yp-ref.yp-motion-ready [data-yp-reveal] {
@@ -1242,7 +1242,7 @@ html:not(.dark) .yp-ref {
     padding: 0 12px;
     border-radius: 9px;
     color: var(--ink);
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
     transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
   }
@@ -1326,7 +1326,7 @@ html:not(.dark) .yp-ref {
 
   .yp-actions {
     gap: 2px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .yp-mobile-register {
@@ -1343,7 +1343,7 @@ html:not(.dark) .yp-ref {
 
   .yp-actions > .yp-cta {
     padding: 11px 9px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .yp-hero {
@@ -1351,13 +1351,13 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-headline {
-    font-size: clamp(36px, 9.8vw, 44px);
-    letter-spacing: -1.7px;
+    font-size: clamp(30px, 8.5vw, 36px);
+    letter-spacing: -0.9px;
   }
 
   .yp-hero-copy {
-    font-size: 17px;
-    line-height: 1.7;
+    font-size: 18px;
+    line-height: 1.65;
     margin-bottom: 22px;
   }
 
@@ -1375,7 +1375,7 @@ html:not(.dark) .yp-ref {
     justify-content: center;
     padding-left: 12px;
     padding-right: 12px;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .yp-art {
@@ -1432,11 +1432,11 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-stat strong {
-    font-size: 20px;
+    font-size: 21px;
   }
 
   .yp-stat small {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .yp-section {
@@ -1448,12 +1448,12 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-title {
-    font-size: 30px;
-    letter-spacing: -1px;
+    font-size: 28px;
+    letter-spacing: -0.6px;
   }
 
   .yp-intro {
-    font-size: 16px;
+    font-size: 18px;
   }
 
   .yp-feature-layout {
@@ -1478,12 +1478,12 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-feature h3 {
-    font-size: 18px;
+    font-size: 20px;
   }
 
   .yp-feature p {
-    font-size: 17px;
-    line-height: 1.65;
+    font-size: 18px;
+    line-height: 1.6;
   }
 
   .yp-network {
@@ -1507,7 +1507,7 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-country-name {
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .yp-operators {
@@ -1563,12 +1563,12 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-cta-copy h2 {
-    font-size: 29px;
-    letter-spacing: -0.9px;
+    font-size: 28px;
+    letter-spacing: -0.6px;
   }
 
   .yp-cta-copy p {
-    font-size: 14px;
+    font-size: 17px;
   }
 
   .yp-cta-panel > .yp-cta {
@@ -1611,7 +1611,7 @@ html:not(.dark) .yp-ref {
 
   .yp-actions {
     gap: 0;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .yp-login {
@@ -1622,7 +1622,7 @@ html:not(.dark) .yp-ref {
   .yp-actions > .yp-cta {
     padding-right: 6px;
     padding-left: 6px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .yp-mobile-menu-toggle {

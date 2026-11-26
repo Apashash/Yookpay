@@ -130,7 +130,7 @@ export default function Login() {
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+      <div className="mt-8 mx-4 sm:mx-auto sm:w-full sm:max-w-md">
         {maintenance?.enabled && (
           <div
             role="status"
@@ -142,7 +142,7 @@ export default function Login() {
             </p>
           </div>
         )}
-        <div className="bg-card py-8 px-4 shadow sm:rounded-lg sm:px-10 border border-border">
+        <div className="rounded-[14px] border border-border bg-card px-4 py-8 shadow sm:px-10">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField

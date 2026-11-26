@@ -52,3 +52,9 @@ The user wants pure-white light surfaces on the landing page and user dashboard,
 **Why:** The user called out the current warm off-white background and asked for PayDunya-like typography across these two surfaces.
 
 **How to apply:** Keep regular text in Poppins, make only these light-theme surfaces pure white, and preserve the existing dark theme and YookPay accent colors.
+
+The user wants every YookPay page to follow the PayDunya screenshots' typography scale and card/section styling, while keeping YookPay colors.
+
+**Why:** The user explicitly requested the reference styling across all pages and said not to change the palette.
+
+**How to apply:** Update shared type tokens and UI primitives first, then account for route-specific styles such as the landing and legal pages. Do not copy PayDunya's branding, text, or colors.

@@ -120,8 +120,8 @@ export default function Register() {
       </div>
 
       {/* Card */}
-      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-card py-8 px-4 shadow sm:rounded-xl sm:px-8 border border-border">
+      <div className="mt-6 mx-4 sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="rounded-[14px] border border-border bg-card px-4 py-8 shadow sm:px-8">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
 
