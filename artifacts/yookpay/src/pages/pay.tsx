@@ -123,11 +123,15 @@ export default function Pay() {
   const [copied,         setCopied]         = useState(false);
 
   // ── Active operators from admin config ──
-  const [activeOps, setActiveOps] = useState<Record<string, { deposit: string[]; withdrawal: string[] }> | null>(null);
+  const [activeOps, setActiveOps] = useState<Record<string, {
+    deposit: string[];
+    withdrawal: string[];
+    providers?: Record<string, string[]>;
+  }> | null>(null);
   useEffect(() => {
     fetch("/api/services/available-operators")
       .then((r) => r.json())
-      .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[] }> }) => setActiveOps(d.available))
+      .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[]; providers?: Record<string, string[]> }> }) => setActiveOps(d.available))
       .catch(() => {});
   }, []);
 
@@ -168,6 +172,11 @@ export default function Pay() {
     ? allOperators.filter((op) => activeOps[country].deposit.includes(op))
     : allOperators;
   const flow = operator ? getOperatorFlow(operator) : null;
+  const selectedDepositProviders = country && operator
+    ? activeOps?.[country]?.providers?.[`${operator}:DEPOSIT`] ?? []
+    : [];
+  const isPaydunyaHostedCheckout = selectedDepositProviders.includes("PAYDUNYA");
+  const requiresOtp = flow === "OTP" && country !== "CM" && !isPaydunyaHostedCheckout;
   const cardSelectedCountry = selectedCountry;
 
   const handleCardSubmit = async (e: React.FormEvent) => {
@@ -226,6 +235,14 @@ export default function Pay() {
       })
       .catch((e: Error) => setLinkError(e.message))
       .finally(() => setLinkLoading(false));
+  }, [token]);
+
+  useEffect(() => {
+    const returnedTxId = new URLSearchParams(window.location.search).get("tx");
+    const parsedTxId = Number(returnedTxId);
+    if (Number.isSafeInteger(parsedTxId) && parsedTxId > 0) {
+      setMobileResult({ txId: parsedTxId, flow: "PAYDUNYA", pending: true });
+    }
   }, [token]);
 
   // ── Reset operator on country change ──
@@ -291,14 +308,13 @@ export default function Pay() {
       toast({ variant: "destructive", title: "Tous les champs sont requis" });
       return;
     }
-    const isCmOtp = flow === "OTP" && country === "CM";
-    if (flow === "OTP" && !isCmOtp && !omOtp) {
+    if (requiresOtp && !omOtp) {
       toast({ variant: "destructive", title: "Code OTP requis", description: "Composez #144*82# sur votre téléphone Orange." });
       return;
     }
     setSubmitting(true);
     try {
-      const otpToSend = isCmOtp ? "0000" : omOtp || undefined;
+      const otpToSend = requiresOtp ? omOtp || undefined : undefined;
       const r = await fetch(`/api/payment-links/public/${token}/pay`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -792,7 +808,7 @@ export default function Pay() {
               )}
 
               {/* OTP is hidden for Orange Money in Cameroon. */}
-              {flow === "OTP" && country !== "CM" && (
+              {requiresOtp && (
                 <div className="space-y-1.5">
                   <Label>Code OTP Orange Money</Label>
                   <Input type="text" inputMode="numeric" maxLength={6} placeholder="123456"
@@ -822,7 +838,7 @@ export default function Pay() {
 
               <Button type="submit"
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
-                disabled={submitting || !country || !operator || !phone || !amount || (flow === "OTP" && country !== "CM" && !omOtp)}>
+                disabled={submitting || !country || !operator || !phone || !amount || (requiresOtp && !omOtp)}>
                 {submitting ? (
                   <><Loader2 className="w-4 h-4 animate-spin mr-2" />Traitement...</>
                 ) : (
