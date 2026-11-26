@@ -9,12 +9,15 @@ export interface WalletDisplayItem {
 export function getVisibleWallets<T extends WalletDisplayItem>(
   wallets: T[],
   primaryCountry: string | null,
+  showAllWallets = false,
 ): T[] {
-  return wallets
-    .filter((wallet) => (
-      wallet.country === primaryCountry ||
-      Number(wallet.balance) > 0 ||
-      Number(wallet.lockedBalance ?? 0) > 0
-    ))
-    .sort((a, b) => Number(b.balance) - Number(a.balance));
+  const displayedWallets = showAllWallets
+    ? [...wallets]
+    : wallets.filter((wallet) => (
+        wallet.country === primaryCountry ||
+        Number(wallet.balance) > 0 ||
+        Number(wallet.lockedBalance ?? 0) > 0
+      ));
+
+  return displayedWallets.sort((a, b) => Number(b.balance) - Number(a.balance));
 }

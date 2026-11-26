@@ -8,6 +8,7 @@ import { getVisibleWallets, type WalletDisplayItem } from "@/lib/wallet-display"
 interface WalletCardGridProps {
   wallets: WalletDisplayItem[];
   primaryCountry: string | null;
+  showAllWallets?: boolean;
 }
 
 const walletLabels: Record<string, string> = {
@@ -17,10 +18,14 @@ const walletLabels: Record<string, string> = {
   USDT: "Crypto / USDT",
 };
 
-export function WalletCardGrid({ wallets, primaryCountry }: WalletCardGridProps) {
+export function WalletCardGrid({
+  wallets,
+  primaryCountry,
+  showAllWallets = false,
+}: WalletCardGridProps) {
   const visibleWallets = useMemo(
-    () => getVisibleWallets(wallets, primaryCountry),
-    [wallets, primaryCountry],
+    () => getVisibleWallets(wallets, primaryCountry, showAllWallets),
+    [wallets, primaryCountry, showAllWallets],
   );
 
   return (
