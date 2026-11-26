@@ -16,7 +16,7 @@ const legalSections = [
 const paymentProviders = [
   "AccountPe",
   "ENKAP",
-  "IziPay",
+  "IziChangePay (IziPay)",
   "Maviance / SmobilPay",
   "PayDunya",
   "pawaPay",
@@ -228,6 +228,12 @@ export default function Legal() {
               nécessaires à une opération transfrontalière. Les conditions et garanties applicables
               doivent être confirmées avec les prestataires concernés.
             </p>
+            <p>
+              Le site public est déployé sur Hostinger selon le choix de déploiement du projet. Les
+              fournisseurs et lieux de stockage associés à l’API et à la base de données de
+              production doivent encore être confirmés avant la publication définitive de cette
+              politique.
+            </p>
 
             <h3>Durée de conservation et sécurité</h3>
             <p>
@@ -318,6 +324,10 @@ export default function Legal() {
                 <span>Capital social déclaré</span>
                 <strong>100 000 FCFA</strong>
               </div>
+              <div>
+                <span>Hébergement du site public</span>
+                <strong>Hostinger · entité et coordonnées à confirmer</strong>
+              </div>
             </div>
             <p>
               YookPay est la marque de la plateforme technologique d’orchestration et d’intégration
@@ -327,10 +337,10 @@ export default function Legal() {
               et de disponibilité applicables.
             </p>
             <p>
-              Le responsable de publication, l’adresse de contact juridique et les coordonnées de
-              l’hébergeur doivent être confirmés par ASHTECH SARL avant de retirer l’avertissement
-              de projet en haut de cette page. Pour le moment, contactez l’équipe via les canaux
-              d’assistance affichés sur YookPay.
+              Le responsable de publication, l’adresse de contact juridique, l’entité exacte
+              d’hébergement et les coordonnées complètes de l’hébergeur doivent être confirmés par
+              ASHTECH SARL avant de retirer l’avertissement de projet en haut de cette page. Pour le
+              moment, contactez l’équipe via les canaux d’assistance affichés sur YookPay.
             </p>
             <Link className="legal-contact-link" href="/#contact">
               Contacter l’équipe YookPay <ArrowUpRight aria-hidden="true" />
