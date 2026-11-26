@@ -1,15 +1,12 @@
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WalletCardGrid } from "@/components/wallet-card-grid";
-import { useAuth } from "@/lib/auth";
-import { getVisibleWallets, type WalletDisplayItem } from "@/lib/wallet-display";
+import type { WalletDisplayItem } from "@/lib/wallet-display";
 
 export default function Wallets() {
-  const { user } = useAuth();
   const { data: wallets = [], isLoading, isError, refetch } = useQuery<WalletDisplayItem[]>({
     queryKey: ["dashboard-wallets"],
     queryFn: () => customFetch<WalletDisplayItem[]>("/api/wallets"),
@@ -17,18 +14,13 @@ export default function Wallets() {
     refetchOnMount: "always",
     staleTime: 0,
   });
-  const primaryCountry = (user as { country?: string | null } | null)?.country ?? null;
-  const visibleWallets = useMemo(
-    () => getVisibleWallets(wallets, primaryCountry),
-    [wallets, primaryCountry],
-  );
 
   return (
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Mes Wallets</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Consulte tes portefeuilles et tes soldes par devise.
+          Tous tes wallets apparaissent ici, même ceux sans solde.
         </p>
       </header>
 
@@ -47,14 +39,14 @@ export default function Wallets() {
             </Button>
           </CardContent>
         </Card>
-      ) : visibleWallets.length === 0 ? (
+      ) : wallets.length === 0 ? (
         <Card>
           <CardContent className="py-10 text-center text-sm text-muted-foreground">
             Aucun wallet n’est disponible pour le moment.
           </CardContent>
         </Card>
       ) : (
-        <WalletCardGrid wallets={wallets} primaryCountry={primaryCountry} />
+        <WalletCardGrid wallets={wallets} primaryCountry={null} showAllWallets />
       )}
     </div>
   );

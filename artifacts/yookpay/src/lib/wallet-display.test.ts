@@ -22,3 +22,10 @@ test("does not show unfunded non-primary wallets", () => {
     false,
   );
 });
+
+test("shows every wallet, including empty ones, when requested", () => {
+  assert.deepEqual(
+    getVisibleWallets(wallets, "CM", true).map((wallet) => wallet.id),
+    [3, 1, 2, 4],
+  );
+});
