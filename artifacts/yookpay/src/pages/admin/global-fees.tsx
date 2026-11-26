@@ -749,7 +749,7 @@ export function AdminFeeOperatorEditor() {
                 {provider === "PAYDUNYA" && activeProviders.includes("PAYDUNYA") && (
                   <span className="block text-xs text-amber-700 dark:text-amber-400">
                     {editingOperation === "DEPOSIT"
-                      ? "Le client est redirigé vers la page PayDunya pour payer par ce canal."
+                      ? "SoftPay traite le paiement par API sur YookPay. Certains opérateurs demandent une confirmation dans leur application ou un QR code; la méthode doit être activée sur le compte PayDunya."
                       : "Retraits PayDunya limités aux opérateurs documentés en XOF et aux montants entiers."}
                   </span>
                 )}

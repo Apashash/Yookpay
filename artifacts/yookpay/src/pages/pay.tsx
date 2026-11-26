@@ -48,6 +48,9 @@ type MobileResult = {
   flow: string;
   smsLink?: string | null;
   pending?: boolean;
+  message?: string;
+  actionLinks?: Array<{ label: string; url: string }>;
+  qrCodeDataUrl?: string | null;
 };
 
 function isInsufficientBalance(msg: string): boolean {
@@ -175,8 +178,10 @@ export default function Pay() {
   const selectedDepositProviders = country && operator
     ? activeOps?.[country]?.providers?.[`${operator}:DEPOSIT`] ?? []
     : [];
-  const isPaydunyaHostedCheckout = selectedDepositProviders.includes("PAYDUNYA");
-  const requiresOtp = flow === "OTP" && country !== "CM" && !isPaydunyaHostedCheckout;
+  const isPaydunyaSoftPay = selectedDepositProviders.includes("PAYDUNYA");
+  const requiresOtp = isPaydunyaSoftPay
+    ? operator === "ORANGE" && ["CI", "BF"].includes(country)
+    : flow === "OTP" && country !== "CM";
   const cardSelectedCountry = selectedCountry;
 
   const handleCardSubmit = async (e: React.FormEvent) => {
@@ -241,7 +246,7 @@ export default function Pay() {
     const returnedTxId = new URLSearchParams(window.location.search).get("tx");
     const parsedTxId = Number(returnedTxId);
     if (Number.isSafeInteger(parsedTxId) && parsedTxId > 0) {
-      setMobileResult({ txId: parsedTxId, flow: "PAYDUNYA", pending: true });
+      setMobileResult({ txId: parsedTxId, flow: "SOFTPAY", pending: true });
     }
   }, [token]);
 
@@ -264,7 +269,7 @@ export default function Pay() {
 
     const poll = setInterval(async () => {
       try {
-        const r = await fetch(`/api/payment-links/public/tx/${mobileResult.txId}`);
+        const r = await fetch(`/api/payment-links/public/tx/${mobileResult.txId}?token=${encodeURIComponent(token)}`);
         const d = await r.json() as { status: string; failureReason?: string | null };
         if (d.status === "SUCCESS") { setPollStatus("SUCCESS"); clearInterval(poll); clearInterval(timer); }
         else if (d.status === "FAILED") {
@@ -286,7 +291,7 @@ export default function Pay() {
     if (!cryptoResult) return;
     const poll = setInterval(async () => {
       try {
-        const r = await fetch(`/api/payment-links/public/tx/${cryptoResult.txId}`);
+        const r = await fetch(`/api/payment-links/public/tx/${cryptoResult.txId}?token=${encodeURIComponent(token)}`);
         const d = await r.json() as { status: string };
         if (d.status === "SUCCESS") { setCryptoPoll("success"); clearInterval(poll); }
         else if (d.status === "FAILED") { setCryptoPoll("failed"); clearInterval(poll); }
@@ -338,9 +343,24 @@ export default function Pay() {
         window.location.assign(data.paymentLink);
         return;
       }
-      const mr: MobileResult = { txId: data.transaction.id, flow: data.flow, smsLink: data.smsLink, pending: true };
+      const mr: MobileResult = {
+        txId: data.transaction.id,
+        flow: data.flow,
+        smsLink: data.smsLink,
+        pending: data.pending !== false,
+        message: data.message,
+        actionLinks: Array.isArray(data.actionLinks) ? data.actionLinks : [],
+        qrCodeDataUrl: data.qrCodeDataUrl ?? null,
+      };
       setMobileResult(mr);
-      if (data.smsLink) toast({ title: "Paiement Wave", description: "Cliquez sur le lien Wave pour finaliser votre paiement." });
+      if (data.transaction.status === "SUCCESS") setPollStatus("SUCCESS");
+      else if (data.transaction.status === "FAILED") {
+        setFailureReason(data.transaction.failureReason ?? null);
+        setPollStatus("FAILED");
+      }
+      if (data.smsLink || mr.actionLinks?.length) {
+        toast({ title: "Paiement initié", description: "Utilisez le lien de l’opérateur pour finaliser le paiement." });
+      }
     } catch {
       toast({ variant: "destructive", title: "Erreur réseau", description: "Impossible de joindre le serveur." });
     } finally {
@@ -456,9 +476,8 @@ export default function Pay() {
     // Pending countdown
     const dashOffset = CIRCLE_C * (1 - timeLeft / COUNTDOWN_SECONDS);
     const circleColor =
-      pollStatus === "FAILED" ? "#ef4444"
-      : timeLeft > 240 ? "#22c55e"
-      : timeLeft > 60  ? "#f59e0b"
+      timeLeft > 240 ? "#22c55e"
+      : timeLeft > 60 ? "#f59e0b"
       : "#ef4444";
 
     return (
@@ -491,6 +510,51 @@ export default function Pay() {
                 <ExternalLink className="h-4 w-4" />
                 Payer avec Wave
               </a>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {mobileResult.qrCodeDataUrl && (
+          <Alert className="border-border bg-muted/40 text-left w-full">
+            <Info className="h-4 w-4 text-primary" />
+            <AlertTitle>Scannez le QR code de paiement</AlertTitle>
+            <AlertDescription className="mt-3 flex justify-center">
+              <img
+                src={mobileResult.qrCodeDataUrl}
+                alt="QR code de paiement Mobile Money"
+                className="h-48 w-48 rounded-lg bg-white p-2"
+              />
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {Boolean(mobileResult.actionLinks?.length) && (
+          <Alert className="border-border bg-muted/40 text-left w-full">
+            <ExternalLink className="h-4 w-4 text-primary-ink" />
+            <AlertTitle>Continuer avec l’opérateur</AlertTitle>
+            <AlertDescription className="mt-2 flex flex-wrap gap-2">
+              {mobileResult.actionLinks?.map((link) => (
+                <a
+                  key={link.url}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  {link.label}
+                </a>
+              ))}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {mobileResult.flow === "SOFTPAY" && (
+          <Alert className="border-amber-200 bg-amber-50 dark:bg-amber-900/20 text-left w-full">
+            <Info className="h-4 w-4 text-amber-600" />
+            <AlertTitle className="text-amber-700 dark:text-amber-300">Paiement Mobile Money en cours</AlertTitle>
+            <AlertDescription className="text-amber-600 dark:text-amber-400 text-xs">
+              {mobileResult.message ?? "Confirmez la demande sur votre téléphone. Cette page vérifie automatiquement le statut."}
             </AlertDescription>
           </Alert>
         )}
@@ -810,10 +874,16 @@ export default function Pay() {
               {/* OTP is hidden for Orange Money in Cameroon. */}
               {requiresOtp && (
                 <div className="space-y-1.5">
-                  <Label>Code OTP Orange Money</Label>
-                  <Input type="text" inputMode="numeric" maxLength={6} placeholder="123456"
+                  <Label>Code de paiement Orange Money</Label>
+                  <Input type="text" inputMode="numeric" maxLength={8} placeholder="Code reçu"
                     value={omOtp} onChange={(e) => setOmOtp(e.target.value)} />
-                  <p className="text-xs text-muted-foreground">Code à 6 chiffres obtenu en composant <strong>#144*82#</strong>.</p>
+                  <p className="text-xs text-muted-foreground">
+                    {isPaydunyaSoftPay && country === "CI"
+                      ? <>Générez le code avec <strong>#144*82#</strong>, puis saisissez-le ici.</>
+                      : isPaydunyaSoftPay
+                      ? "Saisissez le code de paiement demandé par Orange Money."
+                      : <>Code obtenu en composant <strong>#144*82#</strong>.</>}
+                  </p>
                 </div>
               )}
 

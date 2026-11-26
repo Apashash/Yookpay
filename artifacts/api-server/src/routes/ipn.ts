@@ -25,12 +25,20 @@ const router = Router();
 
 router.get("/paydunya/return", async (req: Request, res: Response) => {
   const token = typeof req.query["token"] === "string" ? req.query["token"].trim() : "";
+  const reference = typeof req.query["reference"] === "string" ? req.query["reference"].trim() : "";
   let tx: typeof transactionsTable.$inferSelect | undefined;
-  if (token) {
+  if (token || reference) {
     try {
-      [tx] = await db.select().from(transactionsTable)
-        .where(eq(transactionsTable.providerReference, token))
-        .limit(1);
+      if (token) {
+        [tx] = await db.select().from(transactionsTable)
+          .where(eq(transactionsTable.providerReference, token))
+          .limit(1);
+      }
+      if (!tx && reference) {
+        [tx] = await db.select().from(transactionsTable)
+          .where(eq(transactionsTable.reference, reference))
+          .limit(1);
+      }
       if (tx && String((tx.metadata as Record<string, unknown> | null)?.provider ?? "").toUpperCase() === "PAYDUNYA") {
         await reconcilePaydunyaTransaction(tx);
       } else {
@@ -39,6 +47,16 @@ router.get("/paydunya/return", async (req: Request, res: Response) => {
     } catch (err) {
       req.log?.warn({ err }, "PayDunya return status could not be verified immediately");
     }
+  }
+
+  const metadata = (tx?.metadata as Record<string, unknown> | null) ?? {};
+  const paymentLinkToken = typeof metadata.paymentLinkToken === "string" ? metadata.paymentLinkToken : "";
+  if (paymentLinkToken && tx) {
+    const yookLinkBase = (process.env["PAYDUNYA_YOOKLINK_BASE_URL"] ?? "https://yookpay.com").replace(/\/+$/, "");
+    const yookLinkUrl = new URL(`/pay/${encodeURIComponent(paymentLinkToken)}`, yookLinkBase);
+    yookLinkUrl.searchParams.set("tx", String(tx.id));
+    res.redirect(302, yookLinkUrl.toString());
+    return;
   }
 
   const returnBase = process.env["PAYDUNYA_RETURN_BASE_URL"] ??

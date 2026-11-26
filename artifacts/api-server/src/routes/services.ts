@@ -12,7 +12,7 @@ import {
   isAccountPePayinConfigured,
   isAccountPePayoutConfigured,
 } from "../lib/accountpe";
-import { getPaydunyaChannel, isPaydunyaConfigured } from "../lib/paydunya";
+import { getPaydunyaChannel, isPaydunyaConfigured, isPaydunyaSoftPayConfigured } from "../lib/paydunya";
 
 const router = Router();
 
@@ -360,7 +360,8 @@ router.get("/available-operators", async (_req, res) => {
     }
     for (const row of paydunyaRoutes.rows) {
       const type = row.type.toUpperCase() as "DEPOSIT" | "WITHDRAWAL";
-      if (!isPaydunyaConfigured(type)) continue;
+      const paydunyaReady = type === "DEPOSIT" ? isPaydunyaSoftPayConfigured() : isPaydunyaConfigured("WITHDRAWAL");
+      if (!paydunyaReady) continue;
       if (!getPaydunyaChannel(row.country, row.operator, type)) continue;
       addRow({ ...row, type }, "PAYDUNYA");
     }

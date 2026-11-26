@@ -56,16 +56,18 @@ import {
 } from "../lib/accountpe";
 import {
   createPaydunyaDisbursement,
-  createPaydunyaInvoice,
   getPaydunyaChannel,
   isPaydunyaConfigured,
+  isPaydunyaSoftPayConfigured,
   normalizePaydunyaPhone,
+  paydunyaSoftPayRequiresOtp,
   PaydunyaApiError,
   submitPaydunyaDisbursement,
 } from "../lib/paydunya";
 import {
   markPaydunyaTransactionFailed,
   reconcilePaydunyaTransaction,
+  startPaydunyaDeposit,
 } from "../lib/paydunyaSettlement";
 
 const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
@@ -660,10 +662,10 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
     // ─── Provider selection ──────────────────────────────────────────────────
     const provider = await getProviderForRoute(country, operator, "DEPOSIT");
     const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country.toUpperCase() === "NG";
-    if (provider === "PAYDUNYA" && !isPaydunyaConfigured("DEPOSIT")) {
+    if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
       res.status(503).json({
         error: "ProviderNotConfigured",
-        message: "Les clés PayDunya ne sont pas configurées pour les dépôts.",
+        message: "PayDunya SoftPay exige les clés de production et PAYDUNYA_MODE=live.",
       });
       return;
     }
@@ -671,7 +673,10 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       res.status(400).json({ error: "PhoneRequired", message: "Un numéro de téléphone valide est requis pour ce dépôt." });
       return;
     }
-    if (flow === "OTP" && !omOtp && provider !== "PAYDUNYA" &&
+    const requiresOtp = provider === "PAYDUNYA"
+      ? paydunyaSoftPayRequiresOtp(country, operator)
+      : flow === "OTP" && provider !== "ACCOUNTPE";
+    if (requiresOtp && !omOtp &&
         (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
       res.status(400).json({
         error: "OtpRequired",
@@ -739,47 +744,21 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
 
     if (provider === "PAYDUNYA") {
       try {
-        const [account] = await db
-          .select({ name: usersTable.name, email: usersTable.email })
-          .from(usersTable)
-          .where(eq(usersTable.id, req.userId!))
-          .limit(1);
-        const result = await createPaydunyaInvoice({
-          amount: providerAmount,
-          channel: String(serviceId),
-          description: `Dépôt YookPay ${reference}`,
-          reference,
-          transactionId: tx.id,
-          customer: { name: account?.name, email: account?.email, phone },
-        });
-        const metadata = {
-          ...(tx.metadata as Record<string, unknown>),
-          provider: "PAYDUNYA",
-          providerAmount,
-          paydunyaToken: result.token,
-          paydunyaChannel: String(serviceId),
-          paydunyaStatus: "created",
-        };
-        await db.update(transactionsTable).set({
-          providerReference: result.token,
-          metadata,
-          updatedAt: new Date(),
-        }).where(and(
-          eq(transactionsTable.id, tx.id),
-          eq(transactionsTable.status, "PENDING"),
-        ));
-        res.status(201).json({
-          transaction: formatTx(tx),
+        const result = await startPaydunyaDeposit(tx, { otp: omOtp });
+        const [updatedTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+        res.status(result.state === "SETTLED" ? 201 : 202).json({
+          transaction: formatTx(updatedTx ?? tx),
           feeBreakdown,
           feeBearer,
           provider: "PAYDUNYA",
-          paymentLink: result.paymentLink,
-          pending: true,
-          message: "Finalisez le dépôt sur la page sécurisée PayDunya.",
+          pending: result.state === "PENDING",
+          flow: "SOFTPAY",
+          message: result.message,
+          actionLinks: result.actionLinks,
+          ...(result.qrCodeDataUrl ? { qrCodeDataUrl: result.qrCodeDataUrl } : {}),
         });
       } catch (err) {
         const errorCode = err instanceof PaydunyaApiError ? err.responseCode ?? err.name : "REQUEST_FAILED";
-        await markPaydunyaTransactionFailed(tx, errorCode);
         req.log.error({ txId: tx.id, reference, errorCode }, "PayDunya deposit request failed");
         res.status(err instanceof PaydunyaApiError ? err.status ?? 502 : 502).json({
           error: "ProviderError",

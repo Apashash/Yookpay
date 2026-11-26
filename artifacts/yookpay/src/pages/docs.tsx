@@ -489,13 +489,15 @@ const PL_PAY_RESP = `// HTTP 201 Created
     "currency": "XAF",
     "status":   "PENDING"
   },
-  "flow":    "STANDARD",   // STANDARD | OTP | WAVE | QMONEY
+  "flow":    "STANDARD",   // STANDARD | OTP | WAVE | QMONEY | SOFTPAY
   "smsLink": null,         // URL Wave si flow = "WAVE", sinon null
+  "actionLinks": [],       // Liens de l'opérateur pour SoftPay, si requis
+  "qrCodeDataUrl": null,   // QR code base64 pour SoftPay, si fourni
   "pending": true,
   "message": "Votre paiement est en cours de traitement."
 }`;
 
-const PL_POLL_RESP = `// GET /api/payment-links/public/tx/{transactionId}
+const PL_POLL_RESP = `// GET /api/payment-links/public/tx/{transactionId}?token={paymentLinkToken}
 // Appelez toutes les 5 secondes jusqu'à status ≠ PENDING
 {
   "status":   "SUCCESS",   // PENDING | SUCCESS | FAILED | EXPIRED
@@ -1417,13 +1419,13 @@ if (tx.status === "SUCCESS") {
 
             <SubHeading id="pl-poll" label="Polling de statut (transaction payment link)" />
             <p className="text-white/50 text-sm leading-relaxed">
-              Interrogez cet endpoint toutes les 5 secondes pour savoir si le paiement est confirmé. Aucune clé API requise.
+              Interrogez cet endpoint toutes les 5 secondes avec le jeton du lien YookLink pour vérifier le paiement. Aucune clé API requise.
             </p>
-            <EndpointHeader method="GET" path={`payment-links/public/tx/{transactionId}`} title="Vérifier le statut d'une transaction payment link (public)" color="blue" />
+            <EndpointHeader method="GET" path={`payment-links/public/tx/{transactionId}?token={paymentLinkToken}`} title="Vérifier le statut d'une transaction payment link (public)" color="blue" />
             <CodeBlock lang="js" title="Polling Node.js / Browser" code={`// Polling toutes les 5 secondes
-async function pollStatus(txId, onSuccess, onFailed) {
+async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
   const interval = setInterval(async () => {
-    const r = await fetch(\`${BASE}/api/payment-links/public/tx/\${txId}\`);
+    const r = await fetch(\`${BASE}/api/payment-links/public/tx/\${txId}?token=\${encodeURIComponent(paymentLinkToken)}\`);
     const { status } = await r.json();
     if (status === "SUCCESS") { clearInterval(interval); onSuccess(); }
     if (status === "FAILED" || status === "EXPIRED") { clearInterval(interval); onFailed(status); }
@@ -1485,7 +1487,7 @@ async function pollStatus(txId, onSuccess, onFailed) {
                   <RefreshCw className="h-4 w-4 text-indigo-400" />
                   <span className="font-bold text-indigo-200 text-sm">Polling (Payment Links)</span>
                 </div>
-                <p className="text-xs text-white/50 leading-relaxed">Pour les paiements via lien YookLink, interrogez <IC>GET /api/payment-links/public/tx/{"{txId}"}</IC> toutes les 5 secondes jusqu'à obtenir <IC>status: "SUCCESS"</IC> ou <IC>"FAILED"</IC>.</p>
+                <p className="text-xs text-white/50 leading-relaxed">Pour les paiements via lien YookLink, interrogez <IC>GET /api/payment-links/public/tx/{"{txId}"}?token=paymentLinkToken</IC> toutes les 5 secondes jusqu'à obtenir <IC>status: "SUCCESS"</IC> ou <IC>"FAILED"</IC>.</p>
                 <Callout type="info">Timeout recommandé : 10 minutes. Au-delà, la transaction sera expirée.</Callout>
               </div>
               <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-5 space-y-3">
@@ -1798,7 +1800,7 @@ async function pollStatus(txId, onSuccess, onFailed) {
                 },
                 {
                   q: "Comment savoir si un paiement a finalement réussi ou échoué ?",
-                  a: "Pour les paiements via API merchant : consultez Tableau de bord → Transactions et filtrez par référence (YPY-…). Pour les paiements via YookLink : utilisez le polling GET /api/payment-links/public/tx/{id} toutes les 5 secondes. Dans les deux cas, une notification in-app apparaît dans le tableau de bord dès confirmation.",
+                  a: "Pour les paiements via API merchant : consultez Tableau de bord → Transactions et filtrez par référence (YPY-…). Pour les paiements via YookLink : utilisez le polling GET /api/payment-links/public/tx/{id}?token={paymentLinkToken} toutes les 5 secondes. Dans les deux cas, une notification in-app apparaît dans le tableau de bord dès confirmation.",
                 },
                 {
                   q: "Que se passe-t-il si une transaction PAYOUT échoue après que le wallet a été débité ?",

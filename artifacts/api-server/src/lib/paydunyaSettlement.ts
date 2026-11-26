@@ -1,16 +1,20 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@workspace/db";
-import { transactionsTable } from "@workspace/db/schema";
+import { transactionsTable, usersTable } from "@workspace/db/schema";
 import { createNotification } from "./notify";
 import { settleProviderTransaction } from "./walletSettlement";
 import { buildTxPayload, dispatchWebhook, getNotificationUrl } from "./webhookDispatch";
 import {
+  createPaydunyaInvoiceToken,
   getPaydunyaChannel,
   getPaydunyaDisbursementStatus,
   getPaydunyaInvoiceStatus,
+  initiatePaydunyaSoftPay,
   paydunyaFinalStatus,
   submitPaydunyaDisbursement,
   verifyPaydunyaHash,
+  PaydunyaApiError,
+  type PaydunyaSoftPayResult,
   type PaydunyaDisbursementStatus,
   type PaydunyaInvoiceStatus,
 } from "./paydunya";
@@ -19,6 +23,15 @@ export type PaydunyaSettlementResult =
   | { state: "PENDING"; providerStatus: string }
   | { state: "SETTLED"; status: "SUCCESS" | "FAILED" }
   | { state: "ALREADY_PROCESSED" };
+
+export type PaydunyaPayinStartResult = {
+  state: "PENDING" | "SETTLED";
+  status?: "SUCCESS" | "FAILED";
+  providerToken: string;
+  message: string;
+  actionLinks: PaydunyaSoftPayResult["actionLinks"];
+  qrCodeDataUrl?: string;
+};
 
 function getMetadata(tx: typeof transactionsTable.$inferSelect): Record<string, unknown> {
   return (tx.metadata as Record<string, unknown> | null) ?? {};
@@ -190,6 +203,136 @@ export async function reconcilePaydunyaTransaction(
   }
 
   return { state: "SETTLED", status: finalStatus };
+}
+
+export async function startPaydunyaDeposit(
+  tx: typeof transactionsTable.$inferSelect,
+  input: { otp?: string; customer?: { name?: string | null; email?: string | null } },
+): Promise<PaydunyaPayinStartResult> {
+  const metadata = getMetadata(tx);
+  const amount = Number(metadata["providerAmount"] ?? tx.amount);
+  const account = (await db.select({ name: usersTable.name, email: usersTable.email })
+    .from(usersTable)
+    .where(eq(usersTable.id, tx.userId))
+    .limit(1))[0];
+  const customerName = input.customer?.name?.trim() || account?.name?.trim() || "Client YookPay";
+  const customerEmail = input.customer?.email?.trim() || account?.email?.trim() || "payments@yookpay.com";
+
+  let providerToken: string;
+  try {
+    ({ token: providerToken } = await createPaydunyaInvoiceToken({
+      amount,
+      description: `Dépôt YookPay ${tx.reference}`,
+      reference: tx.reference,
+      transactionId: tx.id,
+      customer: { name: customerName, email: customerEmail, phone: tx.phone },
+    }));
+  } catch (error) {
+    await markPaydunyaTransactionFailed(
+      tx,
+      error instanceof PaydunyaApiError ? error.responseCode ?? error.name : "INVOICE_REQUEST_FAILED",
+    );
+    throw error;
+  }
+
+  const tokenMetadata: Record<string, unknown> = {
+    ...metadata,
+    paydunyaToken: providerToken,
+    paydunyaStatus: "created",
+  };
+  await db.update(transactionsTable).set({
+    providerReference: providerToken,
+    metadata: tokenMetadata,
+    updatedAt: new Date(),
+  }).where(and(
+    eq(transactionsTable.id, tx.id),
+    eq(transactionsTable.status, "PENDING"),
+  ));
+  const [saved] = await db.select().from(transactionsTable)
+    .where(eq(transactionsTable.id, tx.id))
+    .limit(1);
+  if (!saved || saved.status !== "PENDING" || saved.providerReference !== providerToken) {
+    return {
+      state: saved?.status === "SUCCESS" || saved?.status === "FAILED" ? "SETTLED" : "PENDING",
+      ...(saved?.status === "SUCCESS" || saved?.status === "FAILED" ? { status: saved.status } : {}),
+      providerToken,
+      message: "La transaction est déjà en cours de traitement. Vérifiez son statut avant de recommencer.",
+      actionLinks: [],
+    };
+  }
+  const txWithToken = { ...tx, providerReference: providerToken, metadata: tokenMetadata };
+
+  let softPayResult: PaydunyaSoftPayResult;
+  try {
+    softPayResult = await initiatePaydunyaSoftPay({
+      country: tx.country ?? "",
+      operator: tx.operator ?? "",
+      token: providerToken,
+      phone: tx.phone ?? "",
+      name: customerName,
+      email: customerEmail,
+      otp: input.otp,
+    });
+  } catch (error) {
+    let currentSettlement: PaydunyaSettlementResult | null = null;
+    try {
+      currentSettlement = await reconcilePaydunyaTransaction(txWithToken);
+    } catch {
+      currentSettlement = null;
+    }
+    if (currentSettlement?.state === "SETTLED") {
+      return {
+        state: "SETTLED",
+        status: currentSettlement.status,
+        providerToken,
+        message: currentSettlement.status === "SUCCESS" ? "Paiement confirmé." : "Le paiement a été refusé.",
+        actionLinks: [],
+      };
+    }
+    if (error instanceof PaydunyaApiError && error.status !== undefined && error.status < 500) {
+      await markPaydunyaTransactionFailed(txWithToken, error.responseCode ?? "SOFTPAY_FAILED");
+      throw error;
+    }
+    return {
+      state: "PENDING",
+      providerToken,
+      message: "Demande envoyée. Nous vérifions la confirmation du paiement.",
+      actionLinks: [],
+    };
+  }
+
+  const startedAt = new Date();
+  const startedMetadata: Record<string, unknown> = {
+    ...tokenMetadata,
+    paydunyaSoftPayMessage: softPayResult.message,
+    paydunyaSoftPayStartedAt: startedAt.toISOString(),
+  };
+  await db.update(transactionsTable).set({
+    metadata: startedMetadata,
+    updatedAt: startedAt,
+  }).where(and(
+    eq(transactionsTable.id, tx.id),
+    eq(transactionsTable.status, "PENDING"),
+  ));
+
+  let settlement: PaydunyaSettlementResult | null = null;
+  try {
+    settlement = await reconcilePaydunyaTransaction({
+      ...txWithToken,
+      metadata: startedMetadata,
+    });
+  } catch {
+    settlement = null;
+  }
+
+  return {
+    state: settlement?.state === "SETTLED" ? "SETTLED" : "PENDING",
+    ...(settlement?.state === "SETTLED" ? { status: settlement.status } : {}),
+    providerToken,
+    message: softPayResult.message,
+    actionLinks: softPayResult.actionLinks,
+    ...(softPayResult.qrCodeDataUrl ? { qrCodeDataUrl: softPayResult.qrCodeDataUrl } : {}),
+  };
 }
 
 export async function markPaydunyaTransactionFailed(

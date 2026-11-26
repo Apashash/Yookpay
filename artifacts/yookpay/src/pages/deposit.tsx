@@ -73,6 +73,8 @@ type DepositResult = {
   pending?: boolean;
   message?: string;
   paymentLink?: string | null;
+  actionLinks?: Array<{ label: string; url: string }>;
+  qrCodeDataUrl?: string | null;
 };
 
 type PollStatus = "PENDING" | "SUCCESS" | "FAILED";
@@ -326,6 +328,10 @@ export default function Deposit() {
     operator === "BANK_TRANSFER" &&
     Boolean(activeOps?.[country]?.providers?.["BANK_TRANSFER:DEPOSIT"]?.includes("ACCOUNTPE"));
   const flow = operator ? getOperatorFlow(operator) : null;
+  const isPaydunyaRoute = Boolean(activeOps?.[country]?.providers?.[`${operator}:DEPOSIT`]?.includes("PAYDUNYA"));
+  const requiresOtp = isPaydunyaRoute
+    ? operator === "ORANGE" && ["CI", "BF"].includes(country)
+    : flow === "OTP" && country !== "CM";
 
   useEffect(() => {
     form.setValue("operator", "");
@@ -388,8 +394,8 @@ export default function Deposit() {
       body.phone = normalizePhone(data.phone ?? "", data.country);
     }
     // In Cameroon, OTP "0000" is sent automatically and needs no user input.
-    const isCmOtp = flow === "OTP" && data.country === "CM";
-    const otpToSend = isCmOtp ? "0000" : data.omOtp;
+    const isCmOtp = !isPaydunyaRoute && flow === "OTP" && data.country === "CM";
+    const otpToSend = requiresOtp ? data.omOtp : isCmOtp ? "0000" : undefined;
     if (otpToSend) body["omOtp"] = otpToSend;
 
     setConfirmationBody(body);
@@ -413,9 +419,16 @@ export default function Deposit() {
             setPendingResult(result);
             toast({
               title: "Dépôt initié",
-              description: result.smsLink
-                ? "Cliquez sur le lien Wave pour finaliser votre paiement."
-                : "Transaction en attente. Vous recevrez une confirmation par SMS.",
+              description: result.message ??
+                (result.smsLink || result.actionLinks?.length
+                  ? "Ouvrez le lien de l’opérateur pour finaliser votre paiement."
+                  : "Transaction en attente. Confirmez le paiement sur votre téléphone."),
+            });
+          } else if (result.transaction.status === "FAILED") {
+            toast({
+              title: "Dépôt refusé",
+              description: result.message ?? "L’opérateur a refusé le paiement.",
+              variant: "destructive",
             });
           } else {
             toast({
@@ -540,6 +553,51 @@ export default function Deposit() {
                     <ExternalLink className="h-4 w-4" />
                     Payer avec Wave
                   </a>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {pollStatus === "PENDING" && pendingResult.qrCodeDataUrl && (
+              <Alert className="border-border bg-muted/40">
+                <Info className="h-4 w-4 text-primary" />
+                <AlertTitle>Scannez le QR code de paiement</AlertTitle>
+                <AlertDescription className="mt-3 flex justify-center">
+                  <img
+                    src={pendingResult.qrCodeDataUrl}
+                    alt="QR code de paiement Mobile Money"
+                    className="h-48 w-48 rounded-lg bg-white p-2"
+                  />
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {pollStatus === "PENDING" && Boolean(pendingResult.actionLinks?.length) && (
+              <Alert className="border-border bg-muted/40">
+                <ExternalLink className="h-4 w-4 text-primary" />
+                <AlertTitle>Continuer avec l’opérateur</AlertTitle>
+                <AlertDescription className="mt-2 flex flex-wrap gap-2">
+                  {pendingResult.actionLinks?.map((link) => (
+                    <a
+                      key={link.url}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                      {link.label}
+                    </a>
+                  ))}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {pollStatus === "PENDING" && pendingResult.flow === "SOFTPAY" && (
+              <Alert className="border-amber-200 bg-amber-50 dark:bg-amber-900/20">
+                <Info className="h-4 w-4 text-amber-600" />
+                <AlertTitle className="text-amber-700 dark:text-amber-300">Paiement Mobile Money en cours</AlertTitle>
+                <AlertDescription className="text-amber-600 dark:text-amber-400">
+                  {pendingResult.message ?? "Confirmez la demande sur votre téléphone. Le statut se met à jour automatiquement."}
                 </AlertDescription>
               </Alert>
             )}
@@ -990,24 +1048,30 @@ export default function Deposit() {
               )}
 
               {/* Le code OTP Orange Money est envoyé automatiquement au Cameroun. */}
-              {flow === "OTP" && country !== "CM" && (
+              {requiresOtp && (
                 <FormField
                   control={form.control}
                   name="omOtp"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Code OTP Orange Money</FormLabel>
+                      <FormLabel>Code de paiement Orange Money</FormLabel>
                       <FormControl>
                         <Input
                           type="text"
                           inputMode="numeric"
-                          maxLength={6}
-                          placeholder="123456"
+                          maxLength={8}
+                          placeholder="Code reçu"
                           data-testid="input-otp"
                           {...field}
                         />
                       </FormControl>
-                      <FormDescription>Code à 6 chiffres obtenu en composant <strong>#144*82#</strong>.</FormDescription>
+                      <FormDescription>
+                        {isPaydunyaRoute
+                          ? country === "CI"
+                            ? <>Générez le code dans Orange Money avec <strong>#144*82#</strong>, puis saisissez-le ici.</>
+                            : "Saisissez le code de paiement Orange Money demandé par l’opérateur."
+                          : <>Code obtenu en composant <strong>#144*82#</strong>.</>}
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -1041,7 +1105,7 @@ export default function Deposit() {
               <Button
                 type="submit"
                 className="w-full"
-                disabled={depositMutation.isPending || !country || !operator || (flow === "OTP" && country !== "CM" && !form.watch("omOtp"))}
+                disabled={depositMutation.isPending || !country || !operator || (requiresOtp && !form.watch("omOtp"))}
                 data-testid="button-submit-deposit"
               >
                 {depositMutation.isPending ? "Traitement en cours..." : "Voir le résumé"}

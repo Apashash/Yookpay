@@ -24,7 +24,7 @@ import {
   isAccountPePayinConfigured,
   isAccountPePayoutConfigured,
 } from "../lib/accountpe";
-import { getPaydunyaChannel, isPaydunyaConfigured } from "../lib/paydunya";
+import { getPaydunyaChannel, isPaydunyaConfigured, isPaydunyaSoftPayConfigured } from "../lib/paydunya";
 import adminUserDeletionRouter from "./admin-user-deletion";
 
 const router = Router();
@@ -1843,7 +1843,7 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
     );
     const accountPePayinConfigured = isAccountPePayinConfigured();
     const accountPePayoutConfigured = isAccountPePayoutConfigured();
-    const paydunyaDepositConfigured = isPaydunyaConfigured("DEPOSIT");
+    const paydunyaDepositConfigured = isPaydunyaSoftPayConfigured();
     const paydunyaWithdrawalConfigured = isPaydunyaConfigured("WITHDRAWAL");
     // The operator editor uses the same previously verified snapshot as the
     // explicit activation action; do not mark a configured route unavailable
@@ -1974,11 +1974,14 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
       }
     }
     if (provider === "PAYDUNYA") {
-      if (!isPaydunyaConfigured(transactionType)) {
+      const paydunyaReady = transactionType === "DEPOSIT"
+        ? isPaydunyaSoftPayConfigured()
+        : isPaydunyaConfigured("WITHDRAWAL");
+      if (!paydunyaReady) {
         res.status(503).json({
           error: "ProviderNotConfigured",
           message: transactionType === "DEPOSIT"
-            ? "Configurez les trois clés PayDunya avant de sélectionner les dépôts."
+            ? "Les dépôts PayDunya SoftPay exigent les trois clés de production et PAYDUNYA_MODE=live."
             : "Configurez les trois clés PayDunya en mode production avant de sélectionner les retraits.",
         });
         return;
@@ -2110,8 +2113,8 @@ router.get("/provider-config", async (_req, res) => {
       accountPeConfigured: isAccountPeConfigured(),
       accountPePayinConfigured: isAccountPePayinConfigured(),
       accountPePayoutConfigured: isAccountPePayoutConfigured(),
-      paydunyaConfigured: isPaydunyaConfigured("DEPOSIT"),
-      paydunyaDepositConfigured: isPaydunyaConfigured("DEPOSIT"),
+      paydunyaConfigured: isPaydunyaSoftPayConfigured(),
+      paydunyaDepositConfigured: isPaydunyaSoftPayConfigured(),
       paydunyaWithdrawalConfigured: isPaydunyaConfigured("WITHDRAWAL"),
     });
   } catch (err) {
@@ -2154,11 +2157,14 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
       }
     }
     if (provider === "PAYDUNYA") {
-      if (!isPaydunyaConfigured(type)) {
+      const paydunyaReady = type === "DEPOSIT"
+        ? isPaydunyaSoftPayConfigured()
+        : isPaydunyaConfigured("WITHDRAWAL");
+      if (!paydunyaReady) {
         res.status(503).json({
           error: "ProviderNotConfigured",
           message: type === "DEPOSIT"
-            ? "Configurez les trois clés PayDunya avant de sélectionner les dépôts."
+            ? "Les dépôts PayDunya SoftPay exigent les trois clés de production et PAYDUNYA_MODE=live."
             : "Configurez les trois clés PayDunya en mode production avant de sélectionner les retraits.",
         });
         return;

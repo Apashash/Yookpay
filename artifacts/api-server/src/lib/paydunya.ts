@@ -13,6 +13,12 @@ export interface PaydunyaInvoice {
   [key: string]: unknown;
 }
 
+export interface PaydunyaSoftPayResult {
+  message: string;
+  actionLinks: Array<{ label: string; url: string }>;
+  qrCodeDataUrl?: string;
+}
+
 export interface PaydunyaInvoiceStatus {
   response_code?: string;
   response_text?: string;
@@ -124,6 +130,10 @@ export function isPaydunyaConfigured(operation: PaydunyaOperation): boolean {
   return operation === "DEPOSIT" || getPaydunyaMode() === "live";
 }
 
+export function isPaydunyaSoftPayConfigured(): boolean {
+  return getPaydunyaMode() === "live" && isPaydunyaConfigured("DEPOSIT");
+}
+
 export function getPaydunyaChannel(
   country: string,
   operator: string,
@@ -142,6 +152,12 @@ export function getPaydunyaChannel(
 
 export function getPaydunyaWithdrawalMode(country: string, operator: string): string | null {
   return getPaydunyaChannel(country, operator, "WITHDRAWAL");
+}
+
+export function paydunyaSoftPayRequiresOtp(country: string, operator: string): boolean {
+  const normalizedCountry = country.toUpperCase();
+  const normalizedOperator = operator.toUpperCase();
+  return normalizedOperator === "ORANGE" && ["BF", "CI"].includes(normalizedCountry);
 }
 
 export function normalizePaydunyaPhone(phone: string, country: string): string {
@@ -239,6 +255,338 @@ function postJson<T>(path: string, body: unknown): Promise<T> {
   return requestPaydunya<T>(path, { method: "POST", body: JSON.stringify(body) });
 }
 
+function paydunyaActionUrls(reference: string): {
+  callbackUrl: string;
+  returnUrl: string;
+  cancelUrl: string;
+} {
+  const callbackBase = (process.env["PAYDUNYA_CALLBACK_BASE_URL"] ?? "https://api.yookpay.com").replace(/\/+$/, "");
+  const returnUrl = new URL("/api/ipn/paydunya/return", callbackBase);
+  returnUrl.searchParams.set("reference", reference);
+  const cancelUrl = new URL(returnUrl);
+  cancelUrl.searchParams.set("cancel", "1");
+  return {
+    callbackUrl: new URL("/api/ipn/paydunya", callbackBase).toString(),
+    returnUrl: returnUrl.toString(),
+    cancelUrl: cancelUrl.toString(),
+  };
+}
+
+export async function createPaydunyaInvoiceToken(input: {
+  amount: number;
+  description: string;
+  reference: string;
+  transactionId: number;
+  customer?: { name?: string | null; email?: string | null; phone?: string | null };
+}): Promise<{ token: string }> {
+  if (!isPaydunyaSoftPayConfigured()) {
+    throw new PaydunyaApiError(
+      "Les dépôts PayDunya SoftPay exigent les clés de production et PAYDUNYA_MODE=live.",
+      503,
+      "SOFTPAY_LIVE_REQUIRED",
+    );
+  }
+  if (!Number.isInteger(input.amount) || input.amount <= 0) {
+    throw new PaydunyaApiError("PayDunya exige un montant entier et positif pour les dépôts.", 400, "INVALID_AMOUNT");
+  }
+  const actionUrls = paydunyaActionUrls(input.reference);
+  const result = await postJson<PaydunyaInvoice>("/v1/checkout-invoice/create", {
+    invoice: {
+      total_amount: input.amount,
+      description: input.description.slice(0, 250),
+      customer: {
+        ...(input.customer?.name ? { name: input.customer.name } : {}),
+        ...(input.customer?.email ? { email: input.customer.email } : {}),
+        ...(input.customer?.phone ? { phone: input.customer.phone } : {}),
+      },
+    },
+    store: { name: "YookPay" },
+    custom_data: { yookpayReference: input.reference, yookpayTransactionId: input.transactionId },
+    actions: actionUrls,
+  });
+  const token = typeof result.token === "string" ? result.token.trim() : "";
+  if (!token) {
+    throw new PaydunyaApiError("PayDunya n’a pas retourné de jeton de paiement.", 502, "INVALID_INVOICE_RESPONSE");
+  }
+  return { token };
+}
+
+export function buildPaydunyaSoftPayRequest(
+  country: string,
+  operator: string,
+  input: {
+    token: string;
+    phone: string;
+    name: string;
+    email: string;
+    otp?: string;
+  },
+): { path: string; body: Record<string, string> } {
+  const countryCode = country.toUpperCase();
+  const operatorCode = operator.toUpperCase();
+  const phone = normalizePaydunyaPhone(input.phone, countryCode);
+  const commonToken = { payment_token: input.token };
+
+  if (countryCode === "SN" && operatorCode === "ORANGE") {
+    return {
+      path: "/v1/softpay/new-orange-money-senegal",
+      body: { customer_name: input.name, customer_email: input.email, phone_number: phone, invoice_token: input.token },
+    };
+  }
+  if (countryCode === "SN" && operatorCode === "FREE") {
+    return {
+      path: "/v1/softpay/free-money-senegal",
+      body: { customer_name: input.name, customer_email: input.email, phone_number: phone, ...commonToken },
+    };
+  }
+  if (countryCode === "SN" && operatorCode === "WAVE") {
+    return {
+      path: "/v1/softpay/wave-senegal",
+      body: {
+        wave_senegal_fullName: input.name,
+        wave_senegal_email: input.email,
+        wave_senegal_phone: phone,
+        wave_senegal_payment_token: input.token,
+      },
+    };
+  }
+  if (countryCode === "CI" && operatorCode === "ORANGE") {
+    const otp = input.otp?.trim() ?? "";
+    if (!/^\d{4,8}$/.test(otp)) {
+      throw new PaydunyaApiError("Saisissez le code de paiement Orange Money (4 à 8 chiffres).", 400, "OTP_REQUIRED");
+    }
+    return {
+      path: "/v1/softpay/orange-money-ci",
+      body: {
+        orange_money_ci_customer_fullname: input.name,
+        orange_money_ci_email: input.email,
+        orange_money_ci_phone_number: phone,
+        orange_money_ci_otp: otp,
+        ...commonToken,
+      },
+    };
+  }
+  if (countryCode === "CI" && operatorCode === "MTN") {
+    return {
+      path: "/v1/softpay/mtn-ci",
+      body: {
+        mtn_ci_customer_fullname: input.name,
+        mtn_ci_email: input.email,
+        mtn_ci_phone_number: phone,
+        mtn_ci_wallet_provider: "MTNCI",
+        ...commonToken,
+      },
+    };
+  }
+  if (countryCode === "CI" && operatorCode === "MOOV") {
+    return {
+      path: "/v1/softpay/moov-ci",
+      body: {
+        moov_ci_customer_fullname: input.name,
+        moov_ci_email: input.email,
+        moov_ci_phone_number: phone,
+        ...commonToken,
+      },
+    };
+  }
+  if (countryCode === "CI" && operatorCode === "WAVE") {
+    return {
+      path: "/v1/softpay/wave-ci",
+      body: {
+        wave_ci_fullName: input.name,
+        wave_ci_email: input.email,
+        wave_ci_phone: phone,
+        wave_ci_payment_token: input.token,
+      },
+    };
+  }
+  if (countryCode === "BF" && operatorCode === "ORANGE") {
+    const otp = input.otp?.trim() ?? "";
+    if (!/^\d{4,8}$/.test(otp)) {
+      throw new PaydunyaApiError("Saisissez le code de paiement Orange Money (4 à 8 chiffres).", 400, "OTP_REQUIRED");
+    }
+    return {
+      path: "/v1/softpay/orange-money-burkina",
+      body: {
+        name_bf: input.name,
+        email_bf: input.email,
+        phone_bf: phone,
+        otp_code: otp,
+        ...commonToken,
+      },
+    };
+  }
+  if (countryCode === "BF" && operatorCode === "MOOV") {
+    return {
+      path: "/v1/softpay/moov-burkina",
+      body: {
+        moov_burkina_faso_fullName: input.name,
+        moov_burkina_faso_email: input.email,
+        moov_burkina_faso_phone_number: phone,
+        moov_burkina_faso_payment_token: input.token,
+      },
+    };
+  }
+  if (countryCode === "BJ" && operatorCode === "MOOV") {
+    return {
+      path: "/v1/softpay/moov-benin",
+      body: {
+        moov_benin_customer_fullname: input.name,
+        moov_benin_email: input.email,
+        moov_benin_phone_number: phone,
+        ...commonToken,
+      },
+    };
+  }
+  if (countryCode === "BJ" && operatorCode === "MTN") {
+    return {
+      path: "/v1/softpay/mtn-benin",
+      body: {
+        mtn_benin_customer_fullname: input.name,
+        mtn_benin_email: input.email,
+        mtn_benin_phone_number: phone,
+        mtn_benin_wallet_provider: "MTNBENIN",
+        ...commonToken,
+      },
+    };
+  }
+  if (countryCode === "TG" && operatorCode === "TOGOCEL") {
+    return {
+      path: "/v1/softpay/t-money-togo",
+      body: { name_t_money: input.name, email_t_money: input.email, phone_t_money: phone, ...commonToken },
+    };
+  }
+  if (countryCode === "TG" && operatorCode === "MOOV") {
+    return {
+      path: "/v1/softpay/moov-togo",
+      body: {
+        moov_togo_customer_fullname: input.name,
+        moov_togo_email: input.email,
+        moov_togo_phone_number: phone,
+        ...commonToken,
+      },
+    };
+  }
+  if (countryCode === "ML" && operatorCode === "ORANGE") {
+    return {
+      path: "/v1/softpay/orange-money-mali",
+      body: {
+        orange_money_mali_customer_fullname: input.name,
+        orange_money_mali_email: input.email,
+        orange_money_mali_phone_number: phone,
+        ...commonToken,
+      },
+    };
+  }
+  if (countryCode === "ML" && operatorCode === "MOOV") {
+    return {
+      path: "/v1/softpay/moov-mali",
+      body: {
+        moov_ml_customer_fullname: input.name,
+        moov_ml_email: input.email,
+        moov_ml_phone_number: phone,
+        ...commonToken,
+      },
+    };
+  }
+  if (countryCode === "CM" && operatorCode === "MTN") {
+    return {
+      path: "/v1/softpay/mtn-cameroun",
+      body: {
+        mtn_cameroun_customer_fullname: input.name,
+        mtn_cameroun_email: input.email,
+        mtn_cameroun_phone_number: phone,
+        mtn_cameroun_wallet_provider: "MTNCAMEROUN",
+        ...commonToken,
+      },
+    };
+  }
+  throw new PaydunyaApiError("PayDunya SoftPay ne prend pas en charge cet opérateur.", 400, "UNSUPPORTED_SOFTPAY_ROUTE");
+}
+
+const SOFTPAY_ACTION_HOSTS = [
+  "pay.wave.com",
+  "p.djamo.com",
+  "orangemoneysn.page.link",
+  "sugu.orange-sonatel.com",
+];
+
+function isAllowedSoftPayActionUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return false;
+    const hostname = url.hostname.toLowerCase();
+    return SOFTPAY_ACTION_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`));
+  } catch {
+    return false;
+  }
+}
+
+export async function initiatePaydunyaSoftPay(input: {
+  country: string;
+  operator: string;
+  token: string;
+  phone: string;
+  name: string;
+  email: string;
+  otp?: string;
+}): Promise<PaydunyaSoftPayResult> {
+  if (!isPaydunyaSoftPayConfigured()) {
+    throw new PaydunyaApiError("PayDunya SoftPay exige des clés de production et PAYDUNYA_MODE=live.", 503, "SOFTPAY_LIVE_REQUIRED");
+  }
+  const route = buildPaydunyaSoftPayRequest(input.country, input.operator, input);
+  const response = await postJson<{
+    success?: boolean;
+    message?: string;
+    url?: string;
+    other_url?: Record<string, unknown>;
+  }>(route.path, route.body);
+
+  if (response.success !== true) {
+    throw new PaydunyaApiError(
+      String(response.message ?? "Le fournisseur a refusé la demande de paiement.").slice(0, 500),
+      422,
+      "SOFTPAY_FAILED",
+    );
+  }
+
+  const actionLinks: Array<{ label: string; url: string }> = [];
+  let qrCodeDataUrl: string | undefined;
+  if (typeof response.url === "string") {
+    try {
+      const url = new URL(response.url);
+      if (url.protocol === "https:" && (url.hostname === "paydunya.com" || url.hostname.endsWith(".paydunya.com"))) {
+        const qr = url.searchParams.get("data[qrcode]");
+        if (qr && /^[A-Za-z0-9+/=]+$/.test(qr) && qr.length < 500_000) {
+          qrCodeDataUrl = `data:image/png;base64,${qr}`;
+        }
+      } else if (isAllowedSoftPayActionUrl(response.url)) {
+        actionLinks.push({ label: "Continuer avec l’opérateur", url: url.toString() });
+      } else {
+        throw new PaydunyaApiError("PayDunya a renvoyé un lien opérateur non autorisé.", 502, "INVALID_SOFTPAY_ACTION_URL");
+      }
+    } catch (error) {
+      if (error instanceof PaydunyaApiError) throw error;
+      throw new PaydunyaApiError("PayDunya a renvoyé un lien de paiement invalide.", 502, "INVALID_SOFTPAY_ACTION_URL");
+    }
+  }
+
+  if (response.other_url && typeof response.other_url === "object") {
+    for (const [key, label] of [["om_url", "Ouvrir Orange Money"], ["maxit_url", "Ouvrir Max it"]] as const) {
+      const value = response.other_url[key];
+      if (typeof value === "string" && isAllowedSoftPayActionUrl(value)) {
+        actionLinks.push({ label, url: new URL(value).toString() });
+      }
+    }
+  }
+
+  return {
+    message: String(response.message ?? "Confirmez le paiement sur votre téléphone.").slice(0, 500),
+    actionLinks,
+    ...(qrCodeDataUrl ? { qrCodeDataUrl } : {}),
+  };
+}
+
 export async function createPaydunyaInvoice(input: {
   amount: number;
   channel: string;
@@ -253,11 +601,7 @@ export async function createPaydunyaInvoice(input: {
   if (!Number.isInteger(input.amount) || input.amount <= 0) {
     throw new PaydunyaApiError("PayDunya exige un montant entier et positif pour les dépôts.", 400, "INVALID_AMOUNT");
   }
-  const callbackBase = (process.env["PAYDUNYA_CALLBACK_BASE_URL"] ?? "https://api.yookpay.com").replace(/\/+$/, "");
-  const returnBase = (process.env["PAYDUNYA_RETURN_BASE_URL"] ?? "https://backoffice-ashtech.yookpay.com").replace(/\/+$/, "");
-  const callbackUrl = new URL("/api/ipn/paydunya", callbackBase).toString();
-  const returnUrl = new URL("/api/ipn/paydunya/return", callbackBase).toString();
-  const cancelUrl = new URL("/transactions", returnBase).toString();
+  const actionUrls = paydunyaActionUrls(input.reference);
   const result = await postJson<PaydunyaInvoice>("/v1/checkout-invoice/create", {
     invoice: {
       total_amount: input.amount,
@@ -271,7 +615,7 @@ export async function createPaydunyaInvoice(input: {
     },
     store: { name: "YookPay" },
     custom_data: { yookpayReference: input.reference, yookpayTransactionId: input.transactionId },
-    actions: { callback_url: callbackUrl, return_url: returnUrl, cancel_url: cancelUrl },
+    actions: actionUrls,
   });
 
   const token = typeof result.token === "string" ? result.token.trim() : "";

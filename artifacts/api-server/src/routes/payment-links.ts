@@ -44,11 +44,12 @@ import {
   normalizeAccountPeMobile,
 } from "../lib/accountpe";
 import {
-  createPaydunyaInvoice,
   getPaydunyaChannel,
-  isPaydunyaConfigured,
+  isPaydunyaSoftPayConfigured,
+  paydunyaSoftPayRequiresOtp,
   PaydunyaApiError,
 } from "../lib/paydunya";
+import { startPaydunyaDeposit } from "../lib/paydunyaSettlement";
 
 const router = Router();
 
@@ -450,14 +451,17 @@ router.post("/public/:token/pay", async (req, res) => {
   const flow = getOperatorFlow(operator);
 
   const provider = await getProviderForRoute(country, operator, "DEPOSIT");
-  if (provider === "PAYDUNYA" && !isPaydunyaConfigured("DEPOSIT")) {
+  if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
     res.status(503).json({
       error: "ProviderNotConfigured",
-      message: "Les clés PayDunya ne sont pas configurées pour les dépôts.",
+      message: "PayDunya SoftPay exige les clés de production et PAYDUNYA_MODE=live.",
     });
     return;
   }
-  if (flow === "OTP" && !omOtp && provider !== "PAYDUNYA" &&
+  const requiresOtp = provider === "PAYDUNYA"
+    ? paydunyaSoftPayRequiresOtp(country, operator)
+    : flow === "OTP" && provider !== "ACCOUNTPE";
+  if (requiresOtp && !omOtp &&
       (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
     res.status(400).json({ error: "OtpRequired", message: "Un code OTP Orange Money est requis. Composez #144*82# pour l'obtenir." });
     return;
@@ -589,37 +593,26 @@ router.post("/public/:token/pay", async (req, res) => {
 
     if (provider === "PAYDUNYA") {
       try {
-        const result = await createPaydunyaInvoice({
-          amount: providerAmount,
-          channel: String(serviceId),
-          description: link.title || `Paiement YookPay ${reference}`,
-          reference,
-          transactionId: tx.id,
-          customer: { name: customerName, email, phone },
+        const [fullTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+        if (!fullTx) throw new Error("La transaction YookLink n’a pas été retrouvée.");
+        const result = await startPaydunyaDeposit(fullTx, {
+          otp: omOtp,
+          customer: { name: customerName, email },
         });
-        await pgQuery(
-          `UPDATE transactions
-           SET provider_reference=$1,
-               metadata=COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
-               updated_at=NOW()
-           WHERE id=$3 AND status='PENDING'`,
-          [
-            result.token,
-            JSON.stringify({
-              provider: "PAYDUNYA",
-              paydunyaToken: result.token,
-              paydunyaChannel: String(serviceId),
-              paydunyaStatus: "created",
-            }),
-            tx.id,
-          ],
-        );
-        res.status(201).json({
-          transaction: { id: tx.id, amount: parseFloat(tx.amount), currency: tx.currency, status: "PENDING" },
+        const [updatedTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+        res.status(result.state === "SETTLED" ? 201 : 202).json({
+          transaction: {
+            id: tx.id,
+            amount: parseFloat(tx.amount),
+            currency: tx.currency,
+            status: updatedTx?.status ?? (result.status ?? "PENDING"),
+          },
           provider: "PAYDUNYA",
-          pending: true,
-          paymentLink: result.paymentLink,
-          message: "Finalisez le paiement sur la page sécurisée PayDunya.",
+          pending: result.state === "PENDING",
+          flow: "SOFTPAY",
+          message: result.message,
+          actionLinks: result.actionLinks,
+          ...(result.qrCodeDataUrl ? { qrCodeDataUrl: result.qrCodeDataUrl } : {}),
         });
       } catch (error) {
         const code = error instanceof PaydunyaApiError
@@ -630,7 +623,7 @@ router.post("/public/:token/pay", async (req, res) => {
            SET status='FAILED',
                metadata=COALESCE(metadata, '{}'::jsonb) || $1::jsonb,
                updated_at=NOW()
-           WHERE id=$2 AND status='PENDING'`,
+           WHERE id=$2 AND status='PENDING' AND provider_reference IS NULL`,
           [JSON.stringify({ paydunyaErrorCode: code }), tx.id],
         );
         req.log.error({ errorCode: code, reference, transactionId: tx.id }, "PayDunya payment-link request failed");
@@ -931,8 +924,10 @@ router.post("/public/fee-preview", async (req, res) => {
 
 // GET /api/payment-links/public/tx/:txId — public status polling for payment link transactions
 router.get("/public/tx/:txId", async (req, res) => {
-    const txId = parseInt(String(req.params.txId), 10);
+  const txId = parseInt(String(req.params.txId), 10);
+  const linkToken = typeof req.query["token"] === "string" ? req.query["token"] : "";
   if (isNaN(txId)) { res.status(400).json({ error: "Invalid ID" }); return; }
+  if (!linkToken) { res.status(400).json({ error: "PaymentLinkTokenRequired" }); return; }
   try {
     const r = await pgQuery<{
       id: number;
@@ -954,6 +949,7 @@ router.get("/public/tx/:txId", async (req, res) => {
     if (!r.rows.length) { res.status(404).json({ error: "NotFound" }); return; }
     const row = r.rows[0];
     const meta = (row.metadata ?? {}) as Record<string, unknown>;
+    if (meta.paymentLinkToken !== linkToken) { res.status(404).json({ error: "NotFound" }); return; }
     let status = row.status;
     let failureReason =
       typeof meta.pixMessage === "string" ? meta.pixMessage :
