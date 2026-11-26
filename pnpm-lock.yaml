@@ -197,6 +197,9 @@ importers:
       jsonwebtoken:
         specifier: ^9.0.3
         version: 9.0.3
+      mysql2:
+        specifier: ^3.24.6
+        version: 3.24.6(@types/node@25.3.5)
       pg:
         specifier: ^8.20.0
         version: 8.20.0
