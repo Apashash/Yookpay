@@ -70,7 +70,7 @@ const COUNTRIES = [
 
 const OPERATORS: { name: string; code: string; note?: string }[] = [
   { name: "Free Money", code: "FREE", note: "Sénégal" },
-  { name: "USDT (TRC-20)", code: "CRYPTO", note: "Réseau blockchain" },
+  { name: "USDT (TRC20)", code: "CRYPTO", note: "Réseau blockchain" },
 ];
 
 type LandingFeature = {
@@ -84,12 +84,12 @@ type LandingFeature = {
 const FEATURES: LandingFeature[] = [
   {
     product: "yook-in",
-    title: "Yook-In — Encaissements",
+    title: "Yook In Encaissements",
     desc: "Recevez des paiements via les moyens répertoriés et disponibles pour le pays concerné.",
   },
   {
     product: "yook-out",
-    title: "Yook-Out — Décaissements",
+    title: "Yook Out Décaissements",
     desc: "Envoyez des fonds vers les moyens de paiement pris en charge, selon leur disponibilité.",
   },
   {
@@ -104,7 +104,7 @@ const FEATURES: LandingFeature[] = [
   },
   {
     product: "yookswap",
-    title: "YookSwap — Conversion",
+    title: "YookSwap Conversion",
     desc: "Demandez un devis pour échanger entre un portefeuille local et USDT lorsque le parcours est disponible.",
   },
   {
@@ -421,7 +421,7 @@ export default function Landing() {
               <article className="yp-operator yp-operator--artwork" key={operator.id} data-yp-reveal>
                 <img
                   src={operator.image}
-                  alt={`${operator.name} — ${operator.region}`}
+                  alt={`${operator.name} ${operator.region}`}
                   width={operator.width}
                   height={operator.height}
                   loading="lazy"
