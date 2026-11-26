@@ -420,7 +420,7 @@ export async function migratePostgresToHostinger(): Promise<{
   totalRows: number;
   tableCounts: Record<string, number>;
 }> {
-  if (process.env.NODE_ENV !== "production" || process.env.REPLIT_DEPLOYMENT !== "1") {
+  if (process.env.REPLIT_DEPLOYMENT !== "1") {
     throw Object.assign(new Error("Migration is only available in the published production app."), {
       code: "PRODUCTION_DEPLOYMENT_REQUIRED",
     });

@@ -33,7 +33,7 @@ router.use(adminMiddleware);
 router.use(adminUserDeletionRouter);
 
 router.post("/database/hostinger/migrate", async (req: AuthRequest, res) => {
-  if (process.env.NODE_ENV !== "production" || process.env.REPLIT_DEPLOYMENT !== "1") {
+  if (process.env.REPLIT_DEPLOYMENT !== "1") {
     res.status(404).json({ error: "NotFound", message: "Migration disponible uniquement sur l’application publiée." });
     return;
   }

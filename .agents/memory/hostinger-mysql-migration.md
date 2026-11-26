@@ -21,6 +21,14 @@ Copy production rows from a server-side action running in the published app, dir
 
 **How to apply:** Keep the source database active, require authenticated admin confirmation, verify the Hostinger schema and empty target first, copy within a repeatable-read source snapshot and a target transaction, then compare row counts before considering cutover.
 
+**Published-runtime guard**
+
+Use `REPLIT_DEPLOYMENT === "1"` to restrict the copy action to published deployments; do not require `NODE_ENV === "production"` as an additional gate.
+
+**Why:** The published YookPay API has run with a non-production `NODE_ENV`, causing an authenticated migration request to return 404 before any copy began. Replit documents `REPLIT_DEPLOYMENT=1` as the published-runtime marker.
+
+**How to apply:** Gate production-only migration actions on the documented deployment marker, while keeping normal authentication and admin authorization. Development leaves this marker unset.
+
 **Hostinger schema introspection**
 
 Drizzle Kit 0.31.9 can fail while introspecting this Hostinger database with a `checkConstraint` TypeError, even when its process exits with status zero.

@@ -62100,7 +62100,7 @@ var hostingerMigrationOrder = [
   "wallet_ledger"
 ];
 async function migratePostgresToHostinger() {
-  if (process.env.NODE_ENV !== "production" || process.env.REPLIT_DEPLOYMENT !== "1") {
+  if (process.env.REPLIT_DEPLOYMENT !== "1") {
     throw Object.assign(new Error("Migration is only available in the published production app."), {
       code: "PRODUCTION_DEPLOYMENT_REQUIRED"
     });
@@ -70406,7 +70406,7 @@ router10.use(authMiddleware);
 router10.use(adminMiddleware);
 router10.use(admin_user_deletion_default);
 router10.post("/database/hostinger/migrate", async (req, res) => {
-  if (process.env.NODE_ENV !== "production" || process.env.REPLIT_DEPLOYMENT !== "1") {
+  if (process.env.REPLIT_DEPLOYMENT !== "1") {
     res.status(404).json({ error: "NotFound", message: "Migration disponible uniquement sur l\u2019application publi\xE9e." });
     return;
   }

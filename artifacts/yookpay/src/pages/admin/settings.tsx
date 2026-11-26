@@ -40,9 +40,6 @@ function getHostingerMigrationErrorMessage(error: unknown): string {
   }
 
   const status = "status" in error && typeof error.status === "number" ? error.status : undefined;
-  if (status === 404) {
-    return "Cette version publiée ne reconnaît pas encore la route de copie. Actualisez la page et réessayez.";
-  }
   if (status === 401 || status === 403) {
     return "Connectez-vous avec un compte administrateur sur l’application publiée, puis réessayez.";
   }
@@ -50,6 +47,9 @@ function getHostingerMigrationErrorMessage(error: unknown): string {
   const data = "data" in error ? error.data : undefined;
   if (data && typeof data === "object" && "message" in data && typeof data.message === "string") {
     return data.message;
+  }
+  if (status === 404) {
+    return "Cette version publiée ne reconnaît pas encore la route de copie. Actualisez la page et réessayez.";
   }
 
   return "La copie a échoué. PostgreSQL reste actif et aucune bascule n’a été faite.";
