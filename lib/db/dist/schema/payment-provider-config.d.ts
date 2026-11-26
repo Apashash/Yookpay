@@ -1,31 +1,31 @@
-export declare const paymentProviderConfigTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
+export declare const paymentProviderConfigTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
     name: "payment_provider_config";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/pg-core").PgColumn<{
+        id: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "id";
             tableName: "payment_provider_config";
             dataType: "number";
-            columnType: "PgSerial";
+            columnType: "MySqlInt";
             data: number;
-            driverParam: number;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: false;
+            isAutoincrement: true;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        country: import("drizzle-orm/pg-core").PgColumn<{
+        country: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "country";
             tableName: "payment_provider_config";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -35,16 +35,14 @@ export declare const paymentProviderConfigTable: import("drizzle-orm/pg-core").P
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 5;
-        }>;
-        operator: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        operator: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "operator";
             tableName: "payment_provider_config";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -54,16 +52,14 @@ export declare const paymentProviderConfigTable: import("drizzle-orm/pg-core").P
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 30;
-        }>;
-        type: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        type: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "type";
             tableName: "payment_provider_config";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -73,16 +69,14 @@ export declare const paymentProviderConfigTable: import("drizzle-orm/pg-core").P
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 20;
-        }>;
-        provider: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        provider: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "provider";
             tableName: "payment_provider_config";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -92,16 +86,14 @@ export declare const paymentProviderConfigTable: import("drizzle-orm/pg-core").P
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 20;
-        }>;
-        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "updated_at";
             tableName: "payment_provider_config";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -113,6 +105,6 @@ export declare const paymentProviderConfigTable: import("drizzle-orm/pg-core").P
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "pg";
+    dialect: "mysql";
 }>;
 //# sourceMappingURL=payment-provider-config.d.ts.map

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { affectedRows } from "../lib/dbResult";
-import { db, pgQuery } from "@workspace/db";
+import { db, pgQuery, insertAndSelect } from "@workspace/db";
 import { transactionsTable, walletsTable, userFeesTable } from "@workspace/db/schema";
 import { eq, and, desc, count } from "drizzle-orm";
 import { sql } from "drizzle-orm";
@@ -688,9 +688,7 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
     const walletNetAmount = feeBearer === "SENDER" ? amount          : Math.max(amount - feeAmt, 0);
     // ─────────────────────────────────────────────────────────────────────────
 
-    const txDepInsert = await db
-      .insert(transactionsTable)
-      .values({
+    const tx = await insertAndSelect<typeof transactionsTable.$inferSelect>(db, transactionsTable, {
         userId: req.userId!,
         type: "DEPOSIT",
         status: "PENDING",
@@ -705,9 +703,7 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
         feeRate: feeBreakdown.feeRate.toString(),
         yookpayMargin: yookpayMarginAmount.toString(),
         metadata: { initiatedAt: new Date().toISOString(), feeBearer, flow, providerAmount, provider },
-      })
-      .returning();
-    const [tx] = txDepInsert;
+      });
 
     req.log.info(
       { txId: tx.id, reference, userId: req.userId, amount, providerAmount, walletNetAmount, currency, operator, country, flow, feeBearer, provider },
@@ -1095,9 +1091,7 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
       .set({ balance: Math.max(newBalance, 0).toFixed(2), updatedAt: new Date() })
       .where(eq(walletsTable.id, wallet.id));
 
-    const txWdInsert = await db
-      .insert(transactionsTable)
-      .values({
+    const tx = await insertAndSelect<typeof transactionsTable.$inferSelect>(db, transactionsTable, {
         userId: req.userId!,
         type: "WITHDRAWAL",
         status: "PENDING",
@@ -1112,9 +1106,7 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
         feeRate: feeBreakdown.feeRate.toString(),
         yookpayMargin: yookpayMarginAmount.toString(),
         metadata: { initiatedAt: new Date().toISOString(), feeBearer, flow, walletDebit, providerAmount: pixPayAmount, provider },
-      })
-      .returning();
-    const [tx] = txWdInsert;
+      });
     if (provider === "PAWAPAY" || provider === "ACCOUNTPE") {
       try {
         await reserveWithdrawal(tx.id, wallet.id, walletDebit);
@@ -1422,7 +1414,7 @@ router.post("/card-deposit", authMiddleware, transactionRateLimit, async (req: A
     const successUrl = redirectUrl ?? (process.env["APP_URL"] ? `${process.env["APP_URL"]}/dashboard?ref=${reference}` : `http://localhost:5000/dashboard?ref=${reference}`);
     const failUrl    = cancelUrl ?? successUrl;
 
-    const txCardInsert = await db.insert(transactionsTable).values({
+    const tx = await insertAndSelect<typeof transactionsTable.$inferSelect>(db, transactionsTable, {
       userId: req.userId!,
       type: "DEPOSIT",
       status: "PENDING",
@@ -1444,8 +1436,7 @@ router.post("/card-deposit", authMiddleware, transactionRateLimit, async (req: A
         failUrl,
         ipnBase,
       },
-    }).returning();
-    const [tx] = txCardInsert;
+    });
 
     req.log.info({ txId: tx.id, reference, amount, currency, country }, "Card deposit created — calling Maviance e-nkap");
 
@@ -1567,9 +1558,7 @@ router.post("/transfer", authMiddleware, transactionRateLimit, async (req: AuthR
       return;
     }
 
-    const txTrfInsert = await db
-      .insert(transactionsTable)
-      .values({
+    const tx = await insertAndSelect<typeof transactionsTable.$inferSelect>(db, transactionsTable, {
         userId: req.userId!,
         type: "TRANSFER",
         status: "PENDING",
@@ -1581,9 +1570,7 @@ router.post("/transfer", authMiddleware, transactionRateLimit, async (req: AuthR
         reference,
         feeRate: globalTransferRate.toString(),
         metadata: { fromCurrency, toCurrency, initiatedAt: new Date().toISOString() },
-      })
-      .returning();
-    const [tx] = txTrfInsert;
+      });
 
     // Deduct from source wallet
     await db
@@ -1689,9 +1676,7 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
     const firstName = nameParts[0];
     const lastName = nameParts.slice(1).join(" ") || firstName;
 
-    const txUsdtDepInsert = await db
-      .insert(transactionsTable)
-      .values({
+    const tx = await insertAndSelect<typeof transactionsTable.$inferSelect>(db, transactionsTable, {
         userId: req.userId!,
         type: "DEPOSIT",
         status: "PENDING",
@@ -1711,9 +1696,7 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
           requestedAssetCode: requestedCoin,
           initiatedAt: new Date().toISOString(),
         },
-      })
-      .returning();
-    const [tx] = txUsdtDepInsert;
+      });
 
     try {
       const result = await createIziDirectCharge({
@@ -1887,9 +1870,7 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
       updatedAt: new Date(),
     }).where(eq(walletsTable.id, usdtWallet.id));
 
-    const txUsdtWdInsert = await db
-      .insert(transactionsTable)
-      .values({
+    const tx = await insertAndSelect<typeof transactionsTable.$inferSelect>(db, transactionsTable, {
         userId: req.userId!,
         type: "WITHDRAWAL",
         status: "PENDING",
@@ -1910,9 +1891,7 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
           idempotencyKey: reference,
           initiatedAt: new Date().toISOString(),
         },
-      })
-      .returning();
-    const [tx] = txUsdtWdInsert;
+      });
 
     try {
       const assetCode = requestedAssetCode;
@@ -2075,9 +2054,7 @@ router.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req:
     };
 
     // Persist a pending exchange before the randomized settlement window.
-    const txEx1Insert = await db
-      .insert(transactionsTable)
-      .values({
+    const txEx1 = await insertAndSelect<typeof transactionsTable.$inferSelect>(db, transactionsTable, {
         userId: req.userId!,
         type: "TRANSFER",
         status: "PENDING",
@@ -2090,9 +2067,8 @@ router.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req:
         reference,
         feeRate: feeRate.toString(),
         metadata: exchangeMetadata,
-      })
-      .returning();
-    const transactionId = txEx1Insert[0].id;
+      });
+    const transactionId = txEx1.id;
 
     await new Promise<void>((resolve) => setTimeout(resolve, settlementDelayMs));
 
@@ -2266,9 +2242,7 @@ router.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req:
     `);
 
     // Create transaction (PENDING until admin confirms)
-    const txEx2Insert = await db
-      .insert(transactionsTable)
-      .values({
+    const tx = await insertAndSelect<typeof transactionsTable.$inferSelect>(db, transactionsTable, {
         userId: req.userId!,
         type: "TRANSFER",
         status: "PENDING",
@@ -2291,9 +2265,7 @@ router.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req:
           rate,
           pendingSince: new Date().toISOString(),
         },
-      })
-      .returning();
-    const [tx] = txEx2Insert;
+      });
 
     // Create crypto_exchange record with PENDING_ADMIN status
     await db.execute(sql`

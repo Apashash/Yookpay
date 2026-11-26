@@ -1,11 +1,12 @@
-import { pgTable, varchar, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { mysqlTable, varchar, text, datetime } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
-export const platformConfigTable = pgTable("platform_config", {
+export const platformConfigTable = mysqlTable("platform_config", {
   key: varchar("key", { length: 100 }).primaryKey(),
   value: text("value").notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
 });
 
 export const insertPlatformConfigSchema = createInsertSchema(platformConfigTable);

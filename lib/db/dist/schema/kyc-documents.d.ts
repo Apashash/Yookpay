@@ -1,29 +1,29 @@
-export declare const kycDocumentsTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
+export declare const kycDocumentsTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
     name: "kyc_documents";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/pg-core").PgColumn<{
+        id: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "id";
             tableName: "kyc_documents";
             dataType: "number";
-            columnType: "PgSerial";
+            columnType: "MySqlInt";
             data: number;
-            driverParam: number;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: false;
+            isAutoincrement: true;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        userId: import("drizzle-orm/pg-core").PgColumn<{
+        userId: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "user_id";
             tableName: "kyc_documents";
             dataType: "number";
-            columnType: "PgInteger";
+            columnType: "MySqlInt";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -36,13 +36,13 @@ export declare const kycDocumentsTable: import("drizzle-orm/pg-core").PgTableWit
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        type: import("drizzle-orm/pg-core").PgColumn<{
+        type: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "type";
             tableName: "kyc_documents";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -52,16 +52,14 @@ export declare const kycDocumentsTable: import("drizzle-orm/pg-core").PgTableWit
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 50;
-        }>;
-        status: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        status: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "status";
             tableName: "kyc_documents";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -71,16 +69,14 @@ export declare const kycDocumentsTable: import("drizzle-orm/pg-core").PgTableWit
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 20;
-        }>;
-        fileName: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        fileName: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "file_name";
             tableName: "kyc_documents";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: false;
             hasDefault: false;
             isPrimaryKey: false;
@@ -90,14 +86,12 @@ export declare const kycDocumentsTable: import("drizzle-orm/pg-core").PgTableWit
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 255;
-        }>;
-        fileData: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        fileData: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "file_data";
             tableName: "kyc_documents";
             dataType: "string";
-            columnType: "PgText";
+            columnType: "MySqlText";
             data: string;
             driverParam: string;
             notNull: false;
@@ -110,11 +104,11 @@ export declare const kycDocumentsTable: import("drizzle-orm/pg-core").PgTableWit
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        notes: import("drizzle-orm/pg-core").PgColumn<{
+        notes: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "notes";
             tableName: "kyc_documents";
             dataType: "string";
-            columnType: "PgText";
+            columnType: "MySqlText";
             data: string;
             driverParam: string;
             notNull: false;
@@ -127,13 +121,13 @@ export declare const kycDocumentsTable: import("drizzle-orm/pg-core").PgTableWit
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        createdAt: import("drizzle-orm/pg-core").PgColumn<{
+        createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "created_at";
             tableName: "kyc_documents";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -144,13 +138,13 @@ export declare const kycDocumentsTable: import("drizzle-orm/pg-core").PgTableWit
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
+        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "updated_at";
             tableName: "kyc_documents";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -162,7 +156,7 @@ export declare const kycDocumentsTable: import("drizzle-orm/pg-core").PgTableWit
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "pg";
+    dialect: "mysql";
 }>;
 export type KycDocument = typeof kycDocumentsTable.$inferSelect;
 //# sourceMappingURL=kyc-documents.d.ts.map

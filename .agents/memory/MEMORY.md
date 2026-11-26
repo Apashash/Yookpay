@@ -1,6 +1,6 @@
 - [Maviance SmobilPay Integration](maviance-integration.md) — S3P service IDs, HMAC auth, verifytx array responses, provider selection, and e-nkap card collection.
 - [Maviance test phone fields](maviance-test-phone-fields.md) — customer test numbers and operator serviceNumber are distinct fields; never send the scenario phone as both.
-- [Replit PostgreSQL target](replit-postgres-target.md) — YookPay runtime must use Replit’s managed PostgreSQL, not an external MySQL/Plesk database.
+- [Hostinger MySQL migration](hostinger-mysql-migration.md) — the user wants YookPay moved from Replit PostgreSQL to Hostinger MySQL, with the source retained until cutover is verified.
 - [pawaPay direct production](pawapay-direct-production.md) — use pawaPay’s direct production deposit/payout API; do not route customers through hosted Checkout.
 - [Visual reference](visual-reference.md) — match the user's lime-accented financial-dashboard references in light and dark themes across YookPay.
 - [Account deletion](account-deletion.md) — the user chose permanent erasure, not archival, for administrator-initiated account deletion.

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { timingSafeEqual } from "node:crypto";
-import { db } from "@workspace/db";
+import { db, insertAndSelect, insertIfAbsent } from "@workspace/db";
 import { platformConfigTable, usersTable, walletsTable } from "@workspace/db/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { authMiddleware, signToken, type AuthRequest } from "../middlewares/authMiddleware";
@@ -65,10 +65,11 @@ router.post("/register", authRateLimit, async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await db.transaction(async (tx) => {
-      const [createdUser] = await tx
-        .insert(usersTable)
-        .values({ email, passwordHash, name, phone, country })
-        .returning();
+      const createdUser = await insertAndSelect<typeof usersTable.$inferSelect>(
+        tx,
+        usersTable,
+        { email, passwordHash, name, phone, country },
+      );
 
       // Wallet identity includes country, so every supported fiat jurisdiction
       // gets its own balance; USDT remains the global ZZ wallet.
@@ -153,23 +154,28 @@ router.post("/bootstrap-admin", authRateLimit, authMiddleware, async (req: AuthR
         .limit(1);
       if (existingAdmin) return "admin_exists" as const;
 
-      const [promoted] = await tx
+      await tx
         .update(usersTable)
         .set({ role: "ADMIN", updatedAt: new Date() })
         .where(and(
           eq(usersTable.id, currentUser.id),
           eq(usersTable.role, "USER"),
           sql`lower(${usersTable.email}) = ${bootstrapEmail}`,
-        ))
-        .returning({ id: usersTable.id });
+        ));
+      const [promoted] = await tx
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(and(eq(usersTable.id, currentUser.id), eq(usersTable.role, "ADMIN")))
+        .limit(1);
       if (!promoted) return "not_eligible" as const;
 
-      const [marker] = await tx
-        .insert(platformConfigTable)
-        .values({ key: adminBootstrapMarker, value: String(currentUser.id), updatedAt: new Date() })
-        .onConflictDoNothing()
-        .returning({ key: platformConfigTable.key });
-      if (!marker) throw new Error("Admin bootstrap was already consumed");
+      const markerInserted = await insertIfAbsent(
+        tx,
+        platformConfigTable,
+        { key: adminBootstrapMarker, value: String(currentUser.id), updatedAt: new Date() },
+        platformConfigTable.key,
+      );
+      if (!markerInserted) throw new Error("Admin bootstrap was already consumed");
 
       return "success" as const;
     });

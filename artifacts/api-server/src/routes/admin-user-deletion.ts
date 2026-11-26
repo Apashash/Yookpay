@@ -59,10 +59,9 @@ router.delete("/users/:id", async (req: AuthRequest, res) => {
       await tx.delete(userFeesTable).where(eq(userFeesTable.userId, user.id));
       await tx.delete(userOperatorFeesTable).where(eq(userOperatorFeesTable.userId, user.id));
       await tx.execute(sql`
-        DELETE ledger FROM wallet_ledger ledger
-        LEFT JOIN wallets wallet ON wallet.id = ledger.wallet_id
-        LEFT JOIN transactions transaction_record ON transaction_record.id = ledger.transaction_id
-        WHERE wallet.user_id = ${user.id} OR transaction_record.user_id = ${user.id}
+        DELETE FROM wallet_ledger
+        WHERE wallet_id IN (SELECT id FROM wallets WHERE user_id = ${user.id})
+           OR transaction_id IN (SELECT id FROM transactions WHERE user_id = ${user.id})
       `);
       await tx.delete(cryptoExchangesTable).where(eq(cryptoExchangesTable.userId, user.id));
       await tx.delete(paymentLinksTable).where(eq(paymentLinksTable.userId, user.id));

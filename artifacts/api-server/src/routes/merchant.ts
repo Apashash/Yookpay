@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, pgQuery } from "@workspace/db";
+import { db, pgQuery, insertAndSelect } from "@workspace/db";
 import { apiKeysTable, userFeesTable, transactionsTable, walletsTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { createHash, randomUUID } from "crypto";
@@ -242,7 +242,7 @@ router.post("/v1/payin", async (req, res) => {
       flow,
       providerAmount: amount,
     };
-    const txInsert1 = await db.insert(transactionsTable).values({
+    const tx = await insertAndSelect<typeof transactionsTable.$inferSelect>(db, transactionsTable, {
       userId: merchant.userId,
       type: "DEPOSIT",
       amount: String(amount),
@@ -257,8 +257,7 @@ router.post("/v1/payin", async (req, res) => {
       status: "PENDING",
       yookpayMargin: String(Math.round(amount * (feeConfig?.margin ?? 0))),
       metadata: transactionMetadata,
-    }).returning();
-    const [tx] = txInsert1;
+    });
 
     logger.info({ merchantUserId: merchant.userId, ref: reference, amount, flow, provider }, "Merchant payin initiated");
 
@@ -569,7 +568,7 @@ router.post("/v1/payout", async (req, res) => {
         .where(eq(walletsTable.id, wallet.id));
     }
 
-    const txInsert2 = await db.insert(transactionsTable).values({
+    const tx = await insertAndSelect<typeof transactionsTable.$inferSelect>(db, transactionsTable, {
       userId: merchantUserId,
       type:         "WITHDRAWAL",
       status:       "PENDING",
@@ -584,8 +583,7 @@ router.post("/v1/payout", async (req, res) => {
       reference,
       yookpayMargin: String(Math.round(amount * (feeConfig?.margin ?? 0))),
       metadata: transactionMetadata,
-    }).returning();
-    const [tx] = txInsert2;
+    });
 
     if (provider === "PAWAPAY" || provider === "ACCOUNTPE") {
       try {

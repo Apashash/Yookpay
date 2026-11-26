@@ -1,30 +1,30 @@
 import { z } from "zod/v4";
-export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
+export declare const cryptoExchangesTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
     name: "crypto_exchanges";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/pg-core").PgColumn<{
+        id: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "id";
             tableName: "crypto_exchanges";
             dataType: "number";
-            columnType: "PgSerial";
+            columnType: "MySqlInt";
             data: number;
-            driverParam: number;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
-            isAutoincrement: false;
+            isAutoincrement: true;
             hasRuntimeDefault: false;
             enumValues: undefined;
             baseColumn: never;
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        userId: import("drizzle-orm/pg-core").PgColumn<{
+        userId: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "user_id";
             tableName: "crypto_exchanges";
             dataType: "number";
-            columnType: "PgInteger";
+            columnType: "MySqlInt";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -37,13 +37,13 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        fromCurrency: import("drizzle-orm/pg-core").PgColumn<{
+        fromCurrency: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "from_currency";
             tableName: "crypto_exchanges";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -53,16 +53,14 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 10;
-        }>;
-        toCurrency: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        toCurrency: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "to_currency";
             tableName: "crypto_exchanges";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: false;
             isPrimaryKey: false;
@@ -72,14 +70,12 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 10;
-        }>;
-        fromAmount: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        fromAmount: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "from_amount";
             tableName: "crypto_exchanges";
             dataType: "string";
-            columnType: "PgNumeric";
+            columnType: "MySqlDecimal";
             data: string;
             driverParam: string;
             notNull: true;
@@ -92,11 +88,11 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        usdtAmount: import("drizzle-orm/pg-core").PgColumn<{
+        usdtAmount: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "usdt_amount";
             tableName: "crypto_exchanges";
             dataType: "string";
-            columnType: "PgNumeric";
+            columnType: "MySqlDecimal";
             data: string;
             driverParam: string;
             notNull: true;
@@ -109,11 +105,11 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        toAmount: import("drizzle-orm/pg-core").PgColumn<{
+        toAmount: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "to_amount";
             tableName: "crypto_exchanges";
             dataType: "string";
-            columnType: "PgNumeric";
+            columnType: "MySqlDecimal";
             data: string;
             driverParam: string;
             notNull: false;
@@ -126,11 +122,11 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        exchangeRate: import("drizzle-orm/pg-core").PgColumn<{
+        exchangeRate: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "exchange_rate";
             tableName: "crypto_exchanges";
             dataType: "string";
-            columnType: "PgNumeric";
+            columnType: "MySqlDecimal";
             data: string;
             driverParam: string;
             notNull: true;
@@ -143,11 +139,11 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        feeAmount: import("drizzle-orm/pg-core").PgColumn<{
+        feeAmount: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "fee_amount";
             tableName: "crypto_exchanges";
             dataType: "string";
-            columnType: "PgNumeric";
+            columnType: "MySqlDecimal";
             data: string;
             driverParam: string;
             notNull: true;
@@ -160,13 +156,13 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        status: import("drizzle-orm/pg-core").PgColumn<{
+        status: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "status";
             tableName: "crypto_exchanges";
             dataType: "string";
-            columnType: "PgVarchar";
+            columnType: "MySqlVarChar";
             data: string;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -176,14 +172,12 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             baseColumn: never;
             identity: undefined;
             generated: undefined;
-        }, {}, {
-            length: 30;
-        }>;
-        txStep1Id: import("drizzle-orm/pg-core").PgColumn<{
+        }, {}, {}>;
+        txStep1Id: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "tx_step1_id";
             tableName: "crypto_exchanges";
             dataType: "number";
-            columnType: "PgInteger";
+            columnType: "MySqlInt";
             data: number;
             driverParam: string | number;
             notNull: false;
@@ -196,11 +190,11 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        txStep2Id: import("drizzle-orm/pg-core").PgColumn<{
+        txStep2Id: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "tx_step2_id";
             tableName: "crypto_exchanges";
             dataType: "number";
-            columnType: "PgInteger";
+            columnType: "MySqlInt";
             data: number;
             driverParam: string | number;
             notNull: false;
@@ -213,11 +207,11 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        adminNotes: import("drizzle-orm/pg-core").PgColumn<{
+        adminNotes: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "admin_notes";
             tableName: "crypto_exchanges";
             dataType: "string";
-            columnType: "PgText";
+            columnType: "MySqlText";
             data: string;
             driverParam: string;
             notNull: false;
@@ -230,13 +224,13 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        createdAt: import("drizzle-orm/pg-core").PgColumn<{
+        createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "created_at";
             tableName: "crypto_exchanges";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -247,13 +241,13 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
+        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "updated_at";
             tableName: "crypto_exchanges";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -265,7 +259,7 @@ export declare const cryptoExchangesTable: import("drizzle-orm/pg-core").PgTable
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "pg";
+    dialect: "mysql";
 }>;
 export declare const insertCryptoExchangeSchema: z.ZodObject<{
     status: z.ZodOptional<z.ZodString>;

@@ -1,13 +1,13 @@
 import { z } from "zod/v4";
-export declare const supportLinksTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
+export declare const supportLinksTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
     name: "support_links";
     schema: undefined;
     columns: {
-        id: import("drizzle-orm/pg-core").PgColumn<{
+        id: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "id";
             tableName: "support_links";
             dataType: "number";
-            columnType: "PgInteger";
+            columnType: "MySqlInt";
             data: number;
             driverParam: string | number;
             notNull: true;
@@ -20,11 +20,11 @@ export declare const supportLinksTable: import("drizzle-orm/pg-core").PgTableWit
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        whatsappUrl: import("drizzle-orm/pg-core").PgColumn<{
+        whatsappUrl: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "whatsapp_url";
             tableName: "support_links";
             dataType: "string";
-            columnType: "PgText";
+            columnType: "MySqlText";
             data: string;
             driverParam: string;
             notNull: true;
@@ -37,11 +37,11 @@ export declare const supportLinksTable: import("drizzle-orm/pg-core").PgTableWit
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        facebookUrl: import("drizzle-orm/pg-core").PgColumn<{
+        facebookUrl: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "facebook_url";
             tableName: "support_links";
             dataType: "string";
-            columnType: "PgText";
+            columnType: "MySqlText";
             data: string;
             driverParam: string;
             notNull: true;
@@ -54,11 +54,11 @@ export declare const supportLinksTable: import("drizzle-orm/pg-core").PgTableWit
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        telegramUrl: import("drizzle-orm/pg-core").PgColumn<{
+        telegramUrl: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "telegram_url";
             tableName: "support_links";
             dataType: "string";
-            columnType: "PgText";
+            columnType: "MySqlText";
             data: string;
             driverParam: string;
             notNull: true;
@@ -71,11 +71,11 @@ export declare const supportLinksTable: import("drizzle-orm/pg-core").PgTableWit
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        phoneUrl: import("drizzle-orm/pg-core").PgColumn<{
+        phoneUrl: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "phone_url";
             tableName: "support_links";
             dataType: "string";
-            columnType: "PgText";
+            columnType: "MySqlText";
             data: string;
             driverParam: string;
             notNull: true;
@@ -88,13 +88,13 @@ export declare const supportLinksTable: import("drizzle-orm/pg-core").PgTableWit
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
+        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "updated_at";
             tableName: "support_links";
             dataType: "date";
-            columnType: "PgTimestamp";
+            columnType: "MySqlDateTime";
             data: Date;
-            driverParam: string;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: false;
@@ -106,7 +106,7 @@ export declare const supportLinksTable: import("drizzle-orm/pg-core").PgTableWit
             generated: undefined;
         }, {}, {}>;
     };
-    dialect: "pg";
+    dialect: "mysql";
 }>;
 export declare const insertSupportLinksSchema: z.ZodObject<{
     id: z.ZodOptional<z.ZodInt>;
