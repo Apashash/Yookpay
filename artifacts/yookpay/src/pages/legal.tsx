@@ -189,7 +189,7 @@ export default function Legal() {
             <h3>Qui traite les données ?</h3>
             <p>
               La plateforme YookPay est exploitée par ASHTECH SARL, au Cameroun. Pour toute demande
-              portant sur vos données, utilisez les canaux d’assistance publiés sur le site et
+              portant sur vos données, utilisez les canaux d’assistance disponibles sur le site et
               indiquez « Confidentialité » dans votre message.
             </p>
 
@@ -325,6 +325,10 @@ export default function Legal() {
                 <strong>100 000 FCFA</strong>
               </div>
               <div>
+                <span>Responsable de publication</span>
+                <strong>ASHTECH SARL</strong>
+              </div>
+              <div>
                 <span>Hébergement du site public</span>
                 <strong>Hostinger · entité et coordonnées à confirmer</strong>
               </div>
@@ -337,13 +341,13 @@ export default function Legal() {
               et de disponibilité applicables.
             </p>
             <p>
-              Le responsable de publication, l’adresse de contact juridique, l’entité exacte
-              d’hébergement et les coordonnées complètes de l’hébergeur doivent être confirmés par
-              ASHTECH SARL avant de retirer l’avertissement de projet en haut de cette page. Pour le
-              moment, contactez l’équipe via les canaux d’assistance affichés sur YookPay.
+              Aucune adresse e-mail juridique dédiée n’a été communiquée. L’entité exacte
+              d’hébergement et ses coordonnées complètes doivent aussi être confirmées avant de
+              retirer l’avertissement de projet en haut de cette page. Pour le moment, consultez les
+              canaux d’assistance disponibles sur YookPay.
             </p>
             <Link className="legal-contact-link" href="/#contact">
-              Contacter l’équipe YookPay <ArrowUpRight aria-hidden="true" />
+              Voir les canaux de contact <ArrowUpRight aria-hidden="true" />
             </Link>
           </section>
         </div>
