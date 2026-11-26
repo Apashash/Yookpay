@@ -1,0 +1,10 @@
+---
+name: YookPay Hostinger deployment
+description: Production deployment source and safe update procedure.
+---
+
+YookPay production is a Hostinger Node.js app built from the GitHub `main` branch. Pushing an approved commit to `main` starts the build, publication, and application restart.
+
+**Why:** The workspace can be checked out on a task branch while local `main` is stale; `git push origin main` may target an outdated commit instead of the approved changes.
+
+**How to apply:** Before publishing, verify Hostinger's source branch and deployed commit, confirm the intended commit fast-forwards the remote production branch, push the exact approved commit as `HEAD:main`, then verify the completed build and live HTTP responses. Avoid starting a second Hostinger deployment if the push already triggered one.
