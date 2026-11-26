@@ -12,6 +12,7 @@ import {
   isAccountPePayinConfigured,
   isAccountPePayoutConfigured,
 } from "../lib/accountpe";
+import { getPaydunyaChannel, isPaydunyaConfigured, isPaydunyaSoftPayConfigured } from "../lib/paydunya";
 
 const router = Router();
 
@@ -287,7 +288,7 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
 router.get("/available-operators", async (_req, res) => {
   try {
     // Merge services from all configured providers; operator appears once.
-    const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes] = await Promise.all([
+    const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes, paydunyaRoutes] = await Promise.all([
       db.execute<{ operator: string; country: string; type: string }>(
         sql`SELECT operator, country, type FROM pixpay_services WHERE active = true`
       ),
@@ -303,6 +304,9 @@ router.get("/available-operators", async (_req, res) => {
       pgQuery<{ country: string; operator: string; type: string }>(
         "SELECT country, operator, type FROM payment_provider_config WHERE type IN ('DEPOSIT','WITHDRAWAL') AND provider='ACCOUNTPE'",
       ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; type: string }> })),
+      pgQuery<{ country: string; operator: string; type: string }>(
+        "SELECT country, operator, type FROM payment_provider_config WHERE type IN ('DEPOSIT','WITHDRAWAL') AND provider='PAYDUNYA'",
+      ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; type: string }> })),
     ]);
 
     const map: Record<string, { deposit: string[]; withdrawal: string[]; providers: Record<string, string[]> }> = {};
@@ -314,6 +318,9 @@ router.get("/available-operators", async (_req, res) => {
     const accountPeRouteKeys = new Set(
       accountPeRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`),
     );
+    const paydunyaRouteKeys = new Set(
+      paydunyaRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`),
+    );
 
     const addRow = (row: { operator: string; country: string | null; type: string }, source: string) => {
       const country  = row.country?.toUpperCase();
@@ -323,6 +330,7 @@ router.get("/available-operators", async (_req, res) => {
       if (operator === "CARD") return; // Card shown separately
       if (disabledOperators.has(`${country}:${operator}`)) return;
       if (accountPeRouteKeys.has(`${country}:${operator}:${type}`) && source !== "ACCOUNTPE") return;
+      if (paydunyaRouteKeys.has(`${country}:${operator}:${type}`) && source !== "PAYDUNYA") return;
       if (!map[country]) map[country] = { deposit: [], withdrawal: [], providers: {} };
       if (type === "DEPOSIT"    && !map[country].deposit.includes(operator))    map[country].deposit.push(operator);
       if (type === "WITHDRAWAL" && !map[country].withdrawal.includes(operator)) map[country].withdrawal.push(operator);
@@ -349,6 +357,13 @@ router.get("/available-operators", async (_req, res) => {
       if (disabledOperators.has(key)) continue;
       const method = await getAccountPeMethod(row.country, row.operator).catch(() => null);
       if (method) addRow({ ...row, type }, "ACCOUNTPE");
+    }
+    for (const row of paydunyaRoutes.rows) {
+      const type = row.type.toUpperCase() as "DEPOSIT" | "WITHDRAWAL";
+      const paydunyaReady = type === "DEPOSIT" ? isPaydunyaSoftPayConfigured() : isPaydunyaConfigured("WITHDRAWAL");
+      if (!paydunyaReady) continue;
+      if (!getPaydunyaChannel(row.country, row.operator, type)) continue;
+      addRow({ ...row, type }, "PAYDUNYA");
     }
 
     res.json({ available: map });

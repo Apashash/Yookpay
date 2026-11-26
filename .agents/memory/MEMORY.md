@@ -6,3 +6,4 @@
 - [Account deletion](account-deletion.md) — the user chose permanent erasure, not archival, for administrator-initiated account deletion.
 - [IziChangePay reconciliation](izichange-payments.md) — accept delayed signed retries only with current-resource checks; payouts settle on confirmed, and irregular amounts need special handling.
 - [AccountPe live service coverage](accountpe-availability.md) — activate only methods returned by the live country catalog and preserve per-account fee overrides.
+- [YookPay API domain](yookpay-api-domain.md) — the user chose `api.yookpay.com`; keep the existing portal domains and their CDN settings unchanged.

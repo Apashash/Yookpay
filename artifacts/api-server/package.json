@@ -7,7 +7,7 @@
     "dev": "bash ../../scripts/start-local-api.sh",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.cjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "pnpm --filter @workspace/api-zod run build && tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@workspace/api-zod": "workspace:*",

@@ -54,6 +54,21 @@ import {
   isAccountPePayoutConfigured,
   normalizeAccountPeMobile,
 } from "../lib/accountpe";
+import {
+  createPaydunyaDisbursement,
+  getPaydunyaChannel,
+  isPaydunyaConfigured,
+  isPaydunyaSoftPayConfigured,
+  normalizePaydunyaPhone,
+  paydunyaSoftPayRequiresOtp,
+  PaydunyaApiError,
+  submitPaydunyaDisbursement,
+} from "../lib/paydunya";
+import {
+  markPaydunyaTransactionFailed,
+  reconcilePaydunyaTransaction,
+  startPaydunyaDeposit,
+} from "../lib/paydunyaSettlement";
 
 const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
 
@@ -556,7 +571,7 @@ async function getPawaPayProviderCode(operator: string, currency: string, type: 
 }
 
 // Helper: get admin-configured provider preference for a route
-// Returns "MAVIANCE" or "PIXPAY" (default).
+// Returns the admin-configured provider for this route, or "PIXPAY" by default.
 // Priority: 1) PAYMENT_PROVIDER env var (global override for Plesk)
 //           2) payment_provider_config DB table (per-route admin config)
 //           3) "PIXPAY" fallback
@@ -564,7 +579,7 @@ async function getProviderForRoute(
   country: string,
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
-): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE"> {
+): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA"> {
   // Saved operator routing applies platform-wide; the environment setting is a fallback.
   try {
     const result = await pgQuery<{ provider: string }>(
@@ -578,6 +593,7 @@ async function getProviderForRoute(
       if (p === "MAVIANCE") return "MAVIANCE";
       if (p === "PAWAPAY") return "PAWAPAY";
       if (p === "ACCOUNTPE") return "ACCOUNTPE";
+      if (p === "PAYDUNYA") return "PAYDUNYA";
       if (p === "PIXPAY") return "PIXPAY";
     }
   } catch {
@@ -646,11 +662,22 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
     // ─── Provider selection ──────────────────────────────────────────────────
     const provider = await getProviderForRoute(country, operator, "DEPOSIT");
     const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country.toUpperCase() === "NG";
+    if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
+      res.status(503).json({
+        error: "ProviderNotConfigured",
+        message: "PayDunya SoftPay exige les clés de production et PAYDUNYA_MODE=live.",
+      });
+      return;
+    }
     if (!isAccountPeHostedNigeria && phone.length < 6) {
       res.status(400).json({ error: "PhoneRequired", message: "Un numéro de téléphone valide est requis pour ce dépôt." });
       return;
     }
-    if (flow === "OTP" && !omOtp && (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
+    const requiresOtp = provider === "PAYDUNYA"
+      ? paydunyaSoftPayRequiresOtp(country, operator)
+      : flow === "OTP" && provider !== "ACCOUNTPE";
+    if (requiresOtp && !omOtp &&
+        (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
       res.status(400).json({
         error: "OtpRequired",
         message: "Un code OTP Orange Money est requis. Composez #144*82# pour l'obtenir.",
@@ -664,6 +691,8 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       : null;
     const serviceId = provider === "ACCOUNTPE"
       ? accountPeMethod?.payment_method ?? null
+      : provider === "PAYDUNYA"
+      ? getPaydunyaChannel(country, operator, "DEPOSIT")
       : provider === "PAWAPAY"
       ? await getPawaPayProviderCode(operator, currency, "DEPOSIT", country)
       : provider === "MAVIANCE"
@@ -712,6 +741,32 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       { txId: tx.id, reference, userId: req.userId, amount, providerAmount, walletNetAmount, currency, operator, country, flow, feeBearer, provider },
       `Deposit transaction created — calling ${provider}`
     );
+
+    if (provider === "PAYDUNYA") {
+      try {
+        const result = await startPaydunyaDeposit(tx, { otp: omOtp });
+        const [updatedTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+        res.status(result.state === "SETTLED" ? 201 : 202).json({
+          transaction: formatTx(updatedTx ?? tx),
+          feeBreakdown,
+          feeBearer,
+          provider: "PAYDUNYA",
+          pending: result.state === "PENDING",
+          flow: "SOFTPAY",
+          message: result.message,
+          actionLinks: result.actionLinks,
+          ...(result.qrCodeDataUrl ? { qrCodeDataUrl: result.qrCodeDataUrl } : {}),
+        });
+      } catch (err) {
+        const errorCode = err instanceof PaydunyaApiError ? err.responseCode ?? err.name : "REQUEST_FAILED";
+        req.log.error({ txId: tx.id, reference, errorCode }, "PayDunya deposit request failed");
+        res.status(err instanceof PaydunyaApiError ? err.status ?? 502 : 502).json({
+          error: "ProviderError",
+          message: err instanceof Error ? err.message : "La demande de dépôt PayDunya a échoué.",
+        });
+      }
+      return;
+    }
 
     if (provider === "ACCOUNTPE") {
       try {
@@ -1033,6 +1088,13 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
 
     // ─── Provider selection ──────────────────────────────────────────────────
     const provider = await getProviderForRoute(country, operator, "WITHDRAWAL");
+    if (provider === "PAYDUNYA" && !isPaydunyaConfigured("WITHDRAWAL")) {
+      res.status(503).json({
+        error: "ProviderNotConfigured",
+        message: "PayDunya doit être configuré en mode production avant d’activer les retraits.",
+      });
+      return;
+    }
     if (provider === "ACCOUNTPE" && !isAccountPePayoutConfigured()) {
       res.status(503).json({
         error: "ProviderNotConfigured",
@@ -1049,6 +1111,8 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
       operator.toUpperCase() === "BANK_TRANSFER";
     const serviceId = provider === "ACCOUNTPE"
       ? accountPeMethod?.payment_method ?? null
+      : provider === "PAYDUNYA"
+      ? getPaydunyaChannel(country, operator, "WITHDRAWAL")
       : provider === "PAWAPAY"
       ? await getPawaPayProviderCode(operator, currency, "WITHDRAWAL", country)
       : provider === "MAVIANCE"
@@ -1085,11 +1149,30 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
         return;
       }
     }
+    let paydunyaAccountAlias: string | null = null;
+    if (provider === "PAYDUNYA") {
+      if (!Number.isInteger(amount) || !Number.isInteger(phoneNetAmount)) {
+        res.status(400).json({
+          error: "InvalidAmount",
+          message: "PayDunya exige un montant entier en XOF pour les retraits. Ajustez le montant ou le mode de frais.",
+        });
+        return;
+      }
+      try {
+        paydunyaAccountAlias = normalizePaydunyaPhone(phone, country);
+      } catch (error) {
+        res.status(400).json({
+          error: "InvalidPhone",
+          message: error instanceof Error ? error.message : "Le numéro ne respecte pas le format PayDunya.",
+        });
+        return;
+      }
+    }
     // ─────────────────────────────────────────────────────────────────────────
 
     // Deduct wallet BEFORE calling provider (IPN/expiry will refund on FAILED)
     const newBalance = parseFloat(wallet.balance) - walletDebit;
-    if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE") await db
+    if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE" && provider !== "PAYDUNYA") await db
       .update(walletsTable)
       .set({ balance: Math.max(newBalance, 0).toFixed(2), updatedAt: new Date() })
       .where(eq(walletsTable.id, wallet.id));
@@ -1110,7 +1193,7 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
         yookpayMargin: yookpayMarginAmount.toString(),
         metadata: { initiatedAt: new Date().toISOString(), feeBearer, flow, walletDebit, providerAmount: pixPayAmount, provider },
       });
-    if (provider === "PAWAPAY" || provider === "ACCOUNTPE") {
+    if (provider === "PAWAPAY" || provider === "ACCOUNTPE" || provider === "PAYDUNYA") {
       try {
         await reserveWithdrawal(tx.id, wallet.id, walletDebit);
       } catch {
@@ -1219,6 +1302,100 @@ router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthR
         });
         return;
       }
+    }
+    if (provider === "PAYDUNYA") {
+      let disburseToken = "";
+      let tokenPersisted = false;
+      let txWithToken = tx;
+      try {
+        const created = await createPaydunyaDisbursement({
+          accountAlias: paydunyaAccountAlias!,
+          amount: phoneNetAmount,
+          withdrawMode: String(serviceId),
+        });
+        disburseToken = typeof created.disburse_token === "string" ? created.disburse_token.trim() : "";
+        if (!disburseToken) {
+          throw new PaydunyaApiError("PayDunya n’a pas retourné de référence de retrait.", 502, "INVALID_DISBURSEMENT_RESPONSE");
+        }
+        const metadata = {
+          ...(tx.metadata as Record<string, unknown>),
+          provider: "PAYDUNYA",
+          providerAmount: phoneNetAmount,
+          paydunyaToken: disburseToken,
+          paydunyaWithdrawalMode: String(serviceId),
+          paydunyaStatus: "created",
+        };
+        txWithToken = { ...tx, providerReference: disburseToken, metadata };
+        const tokenSaveResult = await db.update(transactionsTable).set({
+          providerReference: disburseToken,
+          metadata,
+          updatedAt: new Date(),
+        }).where(and(
+          eq(transactionsTable.id, tx.id),
+          eq(transactionsTable.status, "PENDING"),
+        ));
+        if (affectedRows(tokenSaveResult) === 0) {
+          throw new Error("Could not persist PayDunya payout token");
+        }
+        tokenPersisted = true;
+
+        try {
+          await submitPaydunyaDisbursement({ disburseToken, reference });
+        } catch (submitError) {
+          req.log.warn(
+            { txId: tx.id, reference, responseCode: submitError instanceof PaydunyaApiError ? submitError.responseCode : undefined },
+            "PayDunya payout submit response uncertain; verifying the same token",
+          );
+        }
+      } catch (err) {
+        if (!disburseToken || !tokenPersisted) {
+          const code = err instanceof PaydunyaApiError ? err.responseCode ?? err.name : "REQUEST_FAILED";
+          await markPaydunyaTransactionFailed(tx, code);
+          req.log.error({ txId: tx.id, reference, code }, "PayDunya payout could not be created; wallet reservation released");
+          res.status(err instanceof PaydunyaApiError ? err.status ?? 502 : 502).json({
+            error: "ProviderError",
+            message: err instanceof Error ? err.message : "La demande de retrait PayDunya a échoué.",
+          });
+          return;
+        }
+        req.log.warn({ txId: tx.id, reference }, "PayDunya payout submission could not be verified immediately");
+      }
+
+      if (disburseToken) {
+        try {
+          const result = await reconcilePaydunyaTransaction(txWithToken);
+          if (result.state === "SETTLED" && result.status === "FAILED") {
+            res.status(422).json({
+              error: "ProviderFailed",
+              message: "PayDunya a refusé le retrait. Le solde réservé a été recrédité.",
+            });
+            return;
+          }
+          const [currentTx] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, tx.id))
+            .limit(1);
+          res.status(201).json({
+            transaction: formatTx(currentTx ?? txWithToken),
+            feeBreakdown,
+            feeBearer,
+            provider: "PAYDUNYA",
+            pending: result.state !== "SETTLED",
+            message: result.state === "SETTLED"
+              ? "Retrait PayDunya effectué."
+              : "Retrait en cours de traitement par PayDunya.",
+          });
+        } catch (err) {
+          req.log.warn({ txId: tx.id, reference, err }, "PayDunya payout status remains unverified; reservation retained");
+          res.status(202).json({
+            transaction: formatTx(txWithToken),
+            provider: "PAYDUNYA",
+            pending: true,
+            message: "Retrait en vérification. Le solde reste réservé jusqu’à confirmation de PayDunya.",
+          });
+        }
+        return;
+      }
+      return;
     }
     // ─── Maviance withdrawal ─────────────────────────────────────────────────
     if (provider === "MAVIANCE") {

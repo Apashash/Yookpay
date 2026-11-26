@@ -4,6 +4,7 @@
 # dist folders are committed for Plesk deployment (pre-built)
 artifacts/api-server/dist/
 artifacts/mockup-sandbox/dist/
+lib/api-zod/dist/
 tmp
 out-tsc
 *.tsbuildinfo

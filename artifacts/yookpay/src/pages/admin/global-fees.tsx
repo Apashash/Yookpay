@@ -25,7 +25,7 @@ import { UsdtRateSettings } from "@/components/admin/usdt-rate-settings";
 import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 
-type Provider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE";
+type Provider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA";
 type TransactionType = "DEPOSIT" | "WITHDRAWAL";
 
 interface OperationDraft {
@@ -58,6 +58,9 @@ interface OperatorFeesResponse {
   accountPeConfigured: boolean;
   accountPePayinConfigured: boolean;
   accountPePayoutConfigured: boolean;
+  paydunyaConfigured: boolean;
+  paydunyaDepositConfigured: boolean;
+  paydunyaWithdrawalConfigured: boolean;
 }
 
 interface AccountPeActivationResult {
@@ -73,6 +76,7 @@ const PROVIDERS: { value: Provider; label: string }[] = [
   { value: "MAVIANCE", label: "Maviance" },
   { value: "PAWAPAY", label: "pawaPay" },
   { value: "ACCOUNTPE", label: "AccountPe · Mobile Money" },
+  { value: "PAYDUNYA", label: "PayDunya" },
 ];
 
 const PROVIDER_LABELS: Record<Provider, string> = {
@@ -80,6 +84,7 @@ const PROVIDER_LABELS: Record<Provider, string> = {
   MAVIANCE: "Maviance",
   PAWAPAY: "pawaPay",
   ACCOUNTPE: "AccountPe",
+  PAYDUNYA: "PayDunya",
 };
 
 function percent(rate: number) {
@@ -336,7 +341,7 @@ export default function AdminFees() {
                               <p className="mt-2 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
                                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                                 {row.providerIsPayinOnly
-                                  ? "AccountPe traite les dépôts uniquement; le fournisseur de retrait reste inchangé."
+                                  ? `${PROVIDER_LABELS[row.providerDeposit]} traite les dépôts uniquement pour cette route; le fournisseur de retrait reste inchangé.`
                                   : "Dépôt et retrait ont actuellement des fournisseurs différents."}
                               </p>
                             )}
@@ -714,13 +719,18 @@ export function AdminFeeOperatorEditor() {
                           ? feesQuery.data?.accountPePayinConfigured
                           : feesQuery.data?.accountPePayoutConfigured
                       );
+                      const paydunyaNotReady = item.value === "PAYDUNYA" && !(
+                        editingOperation === "DEPOSIT"
+                          ? feesQuery.data?.paydunyaDepositConfigured
+                          : feesQuery.data?.paydunyaWithdrawalConfigured
+                      );
                       return (
                         <SelectItem
                           key={item.value}
                           value={item.value}
-                          disabled={accountPeNotReady || !available}
+                          disabled={accountPeNotReady || paydunyaNotReady || !available}
                         >
-                          {item.label}{accountPeNotReady ? " · configuration requise" : available ? "" : " · service non actif"}
+                          {item.label}{accountPeNotReady || paydunyaNotReady ? " · configuration requise" : available ? "" : " · service non actif"}
                         </SelectItem>
                       );
                     })}
@@ -734,6 +744,13 @@ export function AdminFeeOperatorEditor() {
                 {provider === "ACCOUNTPE" && activeProviders.includes("ACCOUNTPE") && (
                   <span className="block text-xs text-amber-700 dark:text-amber-400">
                     Route configurée depuis la liste vérifiée. La connexion de production à AccountPe reste à confirmer.
+                  </span>
+                )}
+                {provider === "PAYDUNYA" && activeProviders.includes("PAYDUNYA") && (
+                  <span className="block text-xs text-amber-700 dark:text-amber-400">
+                    {editingOperation === "DEPOSIT"
+                      ? "SoftPay traite le paiement par API sur YookPay. Certains opérateurs demandent une confirmation dans leur application ou un QR code; la méthode doit être activée sur le compte PayDunya."
+                      : "Retraits PayDunya limités aux opérateurs documentés en XOF et aux montants entiers."}
                   </span>
                 )}
               </label>
