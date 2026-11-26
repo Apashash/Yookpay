@@ -62099,7 +62099,8 @@ var hostingerMigrationOrder = [
   "user_operator_fees",
   "wallet_ledger"
 ];
-async function migratePostgresToHostinger() {
+var hostingerMigrationDeleteOrder = [...hostingerMigrationOrder].reverse();
+async function copyPostgresToHostinger(mode) {
   if (process.env.REPLIT_DEPLOYMENT !== "1") {
     throw Object.assign(new Error("Migration is only available in the published production app."), {
       code: "PRODUCTION_DEPLOYMENT_REQUIRED"
@@ -62123,31 +62124,75 @@ async function migratePostgresToHostinger() {
   let sourceTransactionOpen = false;
   try {
     const [tableRows] = await target.query(
-      "SELECT TABLE_NAME FROM information_schema.tables WHERE table_schema = DATABASE() AND TABLE_TYPE = 'BASE TABLE'"
+      "SELECT TABLE_NAME, ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND TABLE_TYPE = 'BASE TABLE'"
     );
-    const actualTables = tableRows.map(
-      ({ TABLE_NAME }) => TABLE_NAME.toLowerCase()
-    ).sort();
+    const tableMetadata = tableRows;
+    const actualTables = tableMetadata.map(({ TABLE_NAME }) => TABLE_NAME.toLowerCase()).sort();
     if (actualTables.length !== expectedTables.length || actualTables.some((table, index2) => table !== expectedTables[index2])) {
       throw Object.assign(new Error("Hostinger schema inventory does not match the migration schema."), {
         code: "TARGET_SCHEMA_MISMATCH"
       });
     }
+    if (tableMetadata.some(({ ENGINE }) => ENGINE?.toLowerCase() !== "innodb")) {
+      throw Object.assign(new Error("Hostinger tables must use a transactional storage engine."), {
+        code: "TARGET_ENGINE_NOT_TRANSACTIONAL"
+      });
+    }
+    const [kycColumnRows] = await target.query(
+      "SELECT DATA_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'kyc_documents' AND column_name = 'file_data'"
+    );
+    if (String(kycColumnRows[0]?.DATA_TYPE ?? "").toLowerCase() !== "longtext") {
+      throw Object.assign(new Error("Hostinger KYC document storage must use LONGTEXT."), {
+        code: "TARGET_KYC_COLUMN_UNSAFE"
+      });
+    }
+    const targetCounts = {};
     for (const table of hostingerMigrationOrder) {
       const [countRows] = await target.query(
         `SELECT COUNT(*) AS row_count FROM \`${table}\``
       );
-      if (Number(countRows[0]?.row_count ?? 0) !== 0) {
-        throw Object.assign(new Error("Hostinger target is not empty; refusing to merge production data."), {
-          code: "TARGET_NOT_EMPTY"
-        });
-      }
+      targetCounts[table] = Number(countRows[0]?.row_count ?? 0);
+    }
+    const targetTotalRows = Object.values(targetCounts).reduce((sum2, count4) => sum2 + count4, 0);
+    if (mode === "initial" && targetTotalRows > 0) {
+      throw Object.assign(new Error("Hostinger target is not empty; refusing to merge production data."), {
+        code: "TARGET_NOT_EMPTY"
+      });
+    }
+    if (mode === "replace" && targetTotalRows === 0) {
+      throw Object.assign(new Error("Hostinger has no initial copy to replace."), {
+        code: "TARGET_EMPTY"
+      });
     }
     source = await getPostgresPool().connect();
     await source.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     sourceTransactionOpen = true;
+    if (mode === "replace") {
+      const maintenanceResult = await source.query(
+        'SELECT value FROM public.platform_config WHERE "key" = $1 LIMIT 1',
+        ["maintenance_mode"]
+      );
+      if (maintenanceResult.rows[0]?.value !== "true") {
+        throw Object.assign(new Error("Enable maintenance mode before the final Hostinger synchronization."), {
+          code: "MAINTENANCE_REQUIRED"
+        });
+      }
+      const pendingResult = await source.query(
+        "SELECT COUNT(*)::bigint AS pending_count FROM public.transactions WHERE status = 'PENDING'"
+      );
+      if (Number(pendingResult.rows[0]?.pending_count ?? 0) > 0) {
+        throw Object.assign(new Error("Pending transactions must be resolved before the final synchronization."), {
+          code: "PENDING_TRANSACTIONS"
+        });
+      }
+    }
     await target.beginTransaction();
     targetTransactionOpen = true;
+    if (mode === "replace") {
+      for (const table of hostingerMigrationDeleteOrder) {
+        await target.query(`DELETE FROM \`${table}\``);
+      }
+    }
     const exactSourceTypes = {
       getTypeParser(oid, format) {
         if ([20, 1082, 1114, 1184, 1700, 114, 3802].includes(oid)) {
@@ -62213,6 +62258,12 @@ async function migratePostgresToHostinger() {
     source?.release();
     await target.end();
   }
+}
+async function migratePostgresToHostinger() {
+  return copyPostgresToHostinger("initial");
+}
+async function refreshPostgresToHostinger() {
+  return copyPostgresToHostinger("replace");
 }
 
 // src/lib/maintenance.ts
@@ -70429,6 +70480,52 @@ router10.post("/database/hostinger/migrate", async (req, res) => {
       migrated: false,
       error: code,
       message: code === "TARGET_NOT_EMPTY" ? "La base Hostinger n\u2019est pas vide ; aucune donn\xE9e n\u2019a \xE9t\xE9 modifi\xE9e." : "La copie des donn\xE9es a \xE9chou\xE9 et la transaction a \xE9t\xE9 annul\xE9e."
+    });
+  }
+});
+router10.post("/database/hostinger/refresh", async (req, res) => {
+  if (process.env.REPLIT_DEPLOYMENT !== "1") {
+    res.status(404).json({ error: "NotFound", message: "Synchronisation disponible uniquement sur l\u2019application publi\xE9e." });
+    return;
+  }
+  if (req.body?.confirmation !== "REPLACE_HOSTINGER_FROM_PRODUCTION") {
+    res.status(400).json({ error: "ConfirmationRequired", message: "Confirmation du remplacement manquante." });
+    return;
+  }
+  try {
+    const report = await refreshPostgresToHostinger();
+    req.log.info(
+      { adminId: req.userId, totalRows: report.totalRows, tables: Object.keys(report.tableCounts).length },
+      "Production PostgreSQL data refreshed in Hostinger MySQL"
+    );
+    res.json({ refreshed: true, ...report });
+  } catch (error62) {
+    const code = error62 && typeof error62 === "object" && "code" in error62 ? String(error62.code) : "REFRESH_FAILED";
+    req.log.error({ adminId: req.userId, code }, "Production-to-Hostinger synchronization failed");
+    const conflictCodes = /* @__PURE__ */ new Set([
+      "TARGET_EMPTY",
+      "TARGET_SCHEMA_MISMATCH",
+      "TARGET_ENGINE_NOT_TRANSACTIONAL",
+      "TARGET_KYC_COLUMN_UNSAFE",
+      "MAINTENANCE_REQUIRED",
+      "PENDING_TRANSACTIONS",
+      "SOURCE_IS_NOT_POSTGRES"
+    ]);
+    const status = code === "PRODUCTION_DEPLOYMENT_REQUIRED" ? 404 : conflictCodes.has(code) ? 409 : 500;
+    const messages = {
+      TARGET_EMPTY: "La base Hostinger est vide. Effectuez d\u2019abord la copie initiale.",
+      TARGET_SCHEMA_MISMATCH: "Le sch\xE9ma Hostinger ne correspond pas aux 22 tables attendues ; aucune donn\xE9e n\u2019a \xE9t\xE9 modifi\xE9e.",
+      TARGET_ENGINE_NOT_TRANSACTIONAL: "Les tables Hostinger doivent utiliser InnoDB pour garantir l\u2019annulation en cas d\u2019\xE9chec.",
+      TARGET_KYC_COLUMN_UNSAFE: "Le champ des documents KYC doit \xEAtre en LONGTEXT avant la synchronisation.",
+      MAINTENANCE_REQUIRED: "Activez le mode maintenance avant la synchronisation finale.",
+      PENDING_TRANSACTIONS: "Terminez les transactions en attente avant la synchronisation finale.",
+      SOURCE_IS_NOT_POSTGRES: "La source active n\u2019est plus PostgreSQL ; cette action n\u2019est plus disponible.",
+      TARGET_NOT_EMPTY: "La copie Hostinger n\u2019a pas pu \xEAtre remplac\xE9e."
+    };
+    res.status(status).json({
+      refreshed: false,
+      error: code,
+      message: messages[code] ?? "La synchronisation a \xE9chou\xE9 et la transaction a \xE9t\xE9 annul\xE9e."
     });
   }
 });

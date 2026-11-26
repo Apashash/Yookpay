@@ -416,7 +416,11 @@ const hostingerMigrationOrder = [
   "wallet_ledger",
 ] as const;
 
-export async function migratePostgresToHostinger(): Promise<{
+const hostingerMigrationDeleteOrder = [...hostingerMigrationOrder].reverse();
+
+type HostingerCopyMode = "initial" | "replace";
+
+async function copyPostgresToHostinger(mode: HostingerCopyMode): Promise<{
   totalRows: number;
   tableCounts: Record<string, number>;
 }> {
@@ -445,11 +449,10 @@ export async function migratePostgresToHostinger(): Promise<{
 
   try {
     const [tableRows] = await target.query(
-      "SELECT TABLE_NAME FROM information_schema.tables WHERE table_schema = DATABASE() AND TABLE_TYPE = 'BASE TABLE'",
+      "SELECT TABLE_NAME, ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND TABLE_TYPE = 'BASE TABLE'",
     );
-    const actualTables = (tableRows as Array<{ TABLE_NAME: string }>).map(({ TABLE_NAME }) =>
-      TABLE_NAME.toLowerCase(),
-    ).sort();
+    const tableMetadata = tableRows as Array<{ TABLE_NAME: string; ENGINE: string | null }>;
+    const actualTables = tableMetadata.map(({ TABLE_NAME }) => TABLE_NAME.toLowerCase()).sort();
     if (
       actualTables.length !== expectedTables.length ||
       actualTables.some((table, index) => table !== expectedTables[index])
@@ -459,22 +462,73 @@ export async function migratePostgresToHostinger(): Promise<{
       });
     }
 
+    if (tableMetadata.some(({ ENGINE }) => ENGINE?.toLowerCase() !== "innodb")) {
+      throw Object.assign(new Error("Hostinger tables must use a transactional storage engine."), {
+        code: "TARGET_ENGINE_NOT_TRANSACTIONAL",
+      });
+    }
+
+    const [kycColumnRows] = await target.query(
+      "SELECT DATA_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'kyc_documents' AND column_name = 'file_data'",
+    ) as [Array<{ DATA_TYPE: string }>, unknown];
+    if (String(kycColumnRows[0]?.DATA_TYPE ?? "").toLowerCase() !== "longtext") {
+      throw Object.assign(new Error("Hostinger KYC document storage must use LONGTEXT."), {
+        code: "TARGET_KYC_COLUMN_UNSAFE",
+      });
+    }
+
+    const targetCounts: Record<string, number> = {};
     for (const table of hostingerMigrationOrder) {
       const [countRows] = await target.query(
         `SELECT COUNT(*) AS row_count FROM \`${table}\``,
       ) as [Array<{ row_count: number }>, unknown];
-      if (Number(countRows[0]?.row_count ?? 0) !== 0) {
-        throw Object.assign(new Error("Hostinger target is not empty; refusing to merge production data."), {
-          code: "TARGET_NOT_EMPTY",
-        });
-      }
+      targetCounts[table] = Number(countRows[0]?.row_count ?? 0);
+    }
+    const targetTotalRows = Object.values(targetCounts).reduce((sum, count) => sum + count, 0);
+    if (mode === "initial" && targetTotalRows > 0) {
+      throw Object.assign(new Error("Hostinger target is not empty; refusing to merge production data."), {
+        code: "TARGET_NOT_EMPTY",
+      });
+    }
+    if (mode === "replace" && targetTotalRows === 0) {
+      throw Object.assign(new Error("Hostinger has no initial copy to replace."), {
+        code: "TARGET_EMPTY",
+      });
     }
 
     source = await getPostgresPool().connect();
     await source.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     sourceTransactionOpen = true;
+
+    if (mode === "replace") {
+      const maintenanceResult = await source.query<{ value: string }>(
+        'SELECT value FROM public.platform_config WHERE "key" = $1 LIMIT 1',
+        ["maintenance_mode"],
+      );
+      if (maintenanceResult.rows[0]?.value !== "true") {
+        throw Object.assign(new Error("Enable maintenance mode before the final Hostinger synchronization."), {
+          code: "MAINTENANCE_REQUIRED",
+        });
+      }
+
+      const pendingResult = await source.query<{ pending_count: string }>(
+        "SELECT COUNT(*)::bigint AS pending_count FROM public.transactions WHERE status = 'PENDING'",
+      );
+      if (Number(pendingResult.rows[0]?.pending_count ?? 0) > 0) {
+        throw Object.assign(new Error("Pending transactions must be resolved before the final synchronization."), {
+          code: "PENDING_TRANSACTIONS",
+        });
+      }
+    }
+
     await target.beginTransaction();
     targetTransactionOpen = true;
+
+    if (mode === "replace") {
+      for (const table of hostingerMigrationDeleteOrder) {
+        await target.query(`DELETE FROM \`${table}\``);
+      }
+    }
 
     const exactSourceTypes = {
       getTypeParser(oid: number, format?: any) {
@@ -548,6 +602,14 @@ export async function migratePostgresToHostinger(): Promise<{
     source?.release();
     await target.end();
   }
+}
+
+export async function migratePostgresToHostinger() {
+  return copyPostgresToHostinger("initial");
+}
+
+export async function refreshPostgresToHostinger() {
+  return copyPostgresToHostinger("replace");
 }
 
 export * from "./schema";

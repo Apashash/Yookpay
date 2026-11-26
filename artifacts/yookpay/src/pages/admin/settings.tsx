@@ -34,9 +34,16 @@ interface HostingerMigrationReport {
   tableCounts: Record<string, number>;
 }
 
-function getHostingerMigrationErrorMessage(error: unknown): string {
+interface HostingerRefreshReport {
+  refreshed: true;
+  totalRows: number;
+  tableCounts: Record<string, number>;
+}
+
+function getHostingerMigrationErrorMessage(error: unknown, operation: "copie" | "synchronisation" = "copie"): string {
+  const action = operation === "copie" ? "La copie" : "La synchronisation";
   if (!error || typeof error !== "object") {
-    return "La copie a échoué. PostgreSQL reste actif et aucune bascule n’a été faite.";
+    return `${action} a échoué. PostgreSQL reste actif et aucune bascule n’a été faite.`;
   }
 
   const status = "status" in error && typeof error.status === "number" ? error.status : undefined;
@@ -49,10 +56,10 @@ function getHostingerMigrationErrorMessage(error: unknown): string {
     return data.message;
   }
   if (status === 404) {
-    return "Cette version publiée ne reconnaît pas encore la route de copie. Actualisez la page et réessayez.";
+    return `Cette version publiée ne reconnaît pas encore l’action de ${operation}. Actualisez la page et réessayez.`;
   }
 
-  return "La copie a échoué. PostgreSQL reste actif et aucune bascule n’a été faite.";
+  return `${action} a échoué. PostgreSQL reste actif et aucune bascule n’a été faite.`;
 }
 
 export default function AdminSettings() {
@@ -60,13 +67,15 @@ export default function AdminSettings() {
   const { toast } = useToast();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [migrationConfirmOpen, setMigrationConfirmOpen] = useState(false);
+  const [refreshConfirmOpen, setRefreshConfirmOpen] = useState(false);
   const [migrationReport, setMigrationReport] = useState<HostingerMigrationReport | null>(null);
+  const [refreshReport, setRefreshReport] = useState<HostingerRefreshReport | null>(null);
   const { data, isLoading, isError, refetch } = useQuery<MaintenanceStatus>({
     queryKey: ["admin-maintenance"],
     queryFn: () => customFetch<MaintenanceStatus>("/api/admin/maintenance"),
   });
 
-  const migrationMutation = useMutation({
+  const migrationMutation = useMutation<HostingerMigrationReport>({
     mutationFn: () =>
       customFetch<HostingerMigrationReport>("/api/admin/database/hostinger/migrate", {
         method: "POST",
@@ -83,6 +92,28 @@ export default function AdminSettings() {
       toast({
         title: "Copie non effectuée",
         description: getHostingerMigrationErrorMessage(error),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const refreshMutation = useMutation<HostingerRefreshReport>({
+    mutationFn: () =>
+      customFetch<HostingerRefreshReport>("/api/admin/database/hostinger/refresh", {
+        method: "POST",
+        body: JSON.stringify({ confirmation: "REPLACE_HOSTINGER_FROM_PRODUCTION" }),
+      }),
+    onSuccess: (report) => {
+      setRefreshReport(report);
+      toast({
+        title: "Synchronisation terminée",
+        description: `${report.totalRows} lignes actualisées dans ${Object.keys(report.tableCounts).length} tables. YookPay reste sur PostgreSQL.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Synchronisation non effectuée",
+        description: getHostingerMigrationErrorMessage(error, "synchronisation"),
         variant: "destructive",
       });
     },
@@ -256,6 +287,55 @@ export default function AdminSettings() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Database className="h-5 w-5 text-primary" />
+            Synchronisation finale vers Hostinger
+          </CardTitle>
+          <CardDescription>
+            Actualisez la copie MySQL juste avant une éventuelle bascule, sans changer la base active.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+            Cette action remplace toutes les lignes de la copie Hostinger avec un instantané cohérent de PostgreSQL. PostgreSQL reste intact et YookPay ne bascule pas. L’opération exige le mode maintenance et aucune transaction en attente. Si elle échoue, le remplacement est annulé.
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {data?.enabled
+              ? "La maintenance est activée. La synchronisation sera refusée s’il reste des transactions en attente."
+              : "Activez d’abord le mode maintenance ci-dessus avant de lancer la synchronisation."}
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => setRefreshConfirmOpen(true)}
+            disabled={refreshMutation.isPending || !!refreshReport || !data?.enabled}
+          >
+            {refreshMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {refreshReport ? "Synchronisation effectuée" : "Remplacer la copie Hostinger"}
+          </Button>
+          {refreshReport && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm dark:border-emerald-900 dark:bg-emerald-950/20">
+              <p className="font-semibold text-emerald-900 dark:text-emerald-100">
+                {refreshReport.totalRows} lignes vérifiées dans {Object.keys(refreshReport.tableCounts).length} tables.
+              </p>
+              <p className="mt-1 text-muted-foreground">PostgreSQL reste la base active. La bascule est une action séparée.</p>
+              <details className="mt-3">
+                <summary className="cursor-pointer font-medium">Voir les nombres de lignes par table</summary>
+                <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+                  {Object.entries(refreshReport.tableCounts).map(([table, count]) => (
+                    <li key={table} className="flex justify-between gap-4">
+                      <span>{table}</span>
+                      <span className="font-mono tabular-nums">{count}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -291,6 +371,26 @@ export default function AdminSettings() {
               onClick={() => migrationMutation.mutate()}
             >
               {migrationMutation.isPending ? "Copie en cours…" : "Confirmer la copie"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={refreshConfirmOpen} onOpenChange={setRefreshConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remplacer la copie actuelle sur Hostinger ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Toutes les lignes MySQL existantes seront supprimées puis recopiées depuis PostgreSQL dans une transaction. PostgreSQL ne sera pas modifié et restera la base active. Cette action est refusée si la maintenance n’est pas activée ou s’il reste des transactions en attente. Vérifiez que vous pouvez remplacer la copie Hostinger avant de continuer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={refreshMutation.isPending}>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={refreshMutation.isPending}
+              onClick={() => refreshMutation.mutate()}
+            >
+              {refreshMutation.isPending ? "Synchronisation en cours…" : "Confirmer le remplacement"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { affectedRows } from "../lib/dbResult";
-import { db, pool, pgQuery, migratePostgresToHostinger } from "@workspace/db";
+import { db, pool, pgQuery, migratePostgresToHostinger, refreshPostgresToHostinger } from "@workspace/db";
 import { usersTable, walletsTable, transactionsTable, kycDocumentsTable, userFeesTable, platformConfigTable } from "@workspace/db/schema";
 import { eq, desc, sql, and, count } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
@@ -61,6 +61,61 @@ router.post("/database/hostinger/migrate", async (req: AuthRequest, res) => {
       message: code === "TARGET_NOT_EMPTY"
         ? "La base Hostinger n’est pas vide ; aucune donnée n’a été modifiée."
         : "La copie des données a échoué et la transaction a été annulée.",
+    });
+  }
+});
+
+router.post("/database/hostinger/refresh", async (req: AuthRequest, res) => {
+  if (process.env.REPLIT_DEPLOYMENT !== "1") {
+    res.status(404).json({ error: "NotFound", message: "Synchronisation disponible uniquement sur l’application publiée." });
+    return;
+  }
+  if (req.body?.confirmation !== "REPLACE_HOSTINGER_FROM_PRODUCTION") {
+    res.status(400).json({ error: "ConfirmationRequired", message: "Confirmation du remplacement manquante." });
+    return;
+  }
+
+  try {
+    const report = await refreshPostgresToHostinger();
+    req.log.info(
+      { adminId: req.userId, totalRows: report.totalRows, tables: Object.keys(report.tableCounts).length },
+      "Production PostgreSQL data refreshed in Hostinger MySQL",
+    );
+    res.json({ refreshed: true, ...report });
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error
+      ? String((error as { code?: unknown }).code)
+      : "REFRESH_FAILED";
+    req.log.error({ adminId: req.userId, code }, "Production-to-Hostinger synchronization failed");
+
+    const conflictCodes = new Set([
+      "TARGET_EMPTY",
+      "TARGET_SCHEMA_MISMATCH",
+      "TARGET_ENGINE_NOT_TRANSACTIONAL",
+      "TARGET_KYC_COLUMN_UNSAFE",
+      "MAINTENANCE_REQUIRED",
+      "PENDING_TRANSACTIONS",
+      "SOURCE_IS_NOT_POSTGRES",
+    ]);
+    const status = code === "PRODUCTION_DEPLOYMENT_REQUIRED"
+      ? 404
+      : conflictCodes.has(code)
+        ? 409
+        : 500;
+    const messages: Record<string, string> = {
+      TARGET_EMPTY: "La base Hostinger est vide. Effectuez d’abord la copie initiale.",
+      TARGET_SCHEMA_MISMATCH: "Le schéma Hostinger ne correspond pas aux 22 tables attendues ; aucune donnée n’a été modifiée.",
+      TARGET_ENGINE_NOT_TRANSACTIONAL: "Les tables Hostinger doivent utiliser InnoDB pour garantir l’annulation en cas d’échec.",
+      TARGET_KYC_COLUMN_UNSAFE: "Le champ des documents KYC doit être en LONGTEXT avant la synchronisation.",
+      MAINTENANCE_REQUIRED: "Activez le mode maintenance avant la synchronisation finale.",
+      PENDING_TRANSACTIONS: "Terminez les transactions en attente avant la synchronisation finale.",
+      SOURCE_IS_NOT_POSTGRES: "La source active n’est plus PostgreSQL ; cette action n’est plus disponible.",
+      TARGET_NOT_EMPTY: "La copie Hostinger n’a pas pu être remplacée.",
+    };
+    res.status(status).json({
+      refreshed: false,
+      error: code,
+      message: messages[code] ?? "La synchronisation a échoué et la transaction a été annulée.",
     });
   }
 });

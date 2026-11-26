@@ -25,5 +25,9 @@ export declare function migratePostgresToHostinger(): Promise<{
     totalRows: number;
     tableCounts: Record<string, number>;
 }>;
+export declare function refreshPostgresToHostinger(): Promise<{
+    totalRows: number;
+    tableCounts: Record<string, number>;
+}>;
 export * from "./schema";
 //# sourceMappingURL=index.d.ts.map
