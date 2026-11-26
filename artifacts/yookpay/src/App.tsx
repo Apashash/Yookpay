@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
@@ -9,41 +9,74 @@ import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getAppSurface, getDomainRedirect, getSurfaceUrl } from "@/lib/domains";
 
-import Login from "@/pages/login";
-import Register from "@/pages/register";
-import Dashboard from "@/pages/dashboard";
-import Wallets from "@/pages/wallets";
-import WalletDetail from "@/pages/wallet-detail";
-import Deposit from "@/pages/deposit";
-import Withdraw from "@/pages/withdraw";
-import Transfer from "@/pages/transfer";
-import Transactions from "@/pages/transactions";
-import Settings from "@/pages/settings";
-import Services from "@/pages/services";
-import ApiKeys from "@/pages/api-keys";
-import ApiKeyDetail from "@/pages/api-key-detail";
-import Kyc from "@/pages/kyc";
-import AdminDashboard from "@/pages/admin/index";
-import AdminUsers from "@/pages/admin/users";
-import AdminUserDetail from "@/pages/admin/user-detail";
-import AdminKycQueue from "@/pages/admin/kyc-queue";
-import AdminTransactions from "@/pages/admin/transactions";
-import AdminTransactionDetail from "@/pages/admin/transaction-detail";
-import AdminFees, { AdminFeeOperatorEditor } from "@/pages/admin/global-fees";
-import AdminSupportLinks from "@/pages/admin/support-links";
-import AdminSettings from "@/pages/admin/settings";
-import AdminRecovery from "@/pages/admin-recovery";
-import { NotificationsPage } from "@/pages/notifications";
 import Landing from "@/pages/landing";
-import Docs from "@/pages/docs";
 import Health from "@/pages/health";
-import YookLink from "@/pages/yooklink";
-import YookLinkDetail from "@/pages/yooklink-detail";
-import Pay from "@/pages/pay";
 import Maintenance from "@/pages/maintenance";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
+
+type RoutePage = React.ComponentType<any>;
+
+function lazyPage(load: () => Promise<{ default: RoutePage }>): RoutePage {
+  const Page = lazy(load);
+  return function DeferredPage(props) {
+    return <Page {...props} />;
+  };
+}
+
+const Login = lazyPage(() => import("@/pages/login"));
+const Register = lazyPage(() => import("@/pages/register"));
+const Dashboard = lazyPage(() => import("@/pages/dashboard"));
+const Wallets = lazyPage(() => import("@/pages/wallets"));
+const WalletDetail = lazyPage(() => import("@/pages/wallet-detail"));
+const Deposit = lazyPage(() => import("@/pages/deposit"));
+const Withdraw = lazyPage(() => import("@/pages/withdraw"));
+const Transfer = lazyPage(() => import("@/pages/transfer"));
+const Transactions = lazyPage(() => import("@/pages/transactions"));
+const Settings = lazyPage(() => import("@/pages/settings"));
+const Services = lazyPage(() => import("@/pages/services"));
+const ApiKeys = lazyPage(() => import("@/pages/api-keys"));
+const ApiKeyDetail = lazyPage(() => import("@/pages/api-key-detail"));
+const Kyc = lazyPage(() => import("@/pages/kyc"));
+const AdminDashboard = lazyPage(() => import("@/pages/admin/index"));
+const AdminUsers = lazyPage(() => import("@/pages/admin/users"));
+const AdminUserDetail = lazyPage(() => import("@/pages/admin/user-detail"));
+const AdminKycQueue = lazyPage(() => import("@/pages/admin/kyc-queue"));
+const AdminTransactions = lazyPage(() => import("@/pages/admin/transactions"));
+const AdminTransactionDetail = lazyPage(() => import("@/pages/admin/transaction-detail"));
+const AdminFees = lazyPage(() => import("@/pages/admin/global-fees"));
+const AdminFeeOperatorEditor = lazyPage(async () => {
+  const page = await import("@/pages/admin/global-fees");
+  return { default: page.AdminFeeOperatorEditor };
+});
+const AdminSupportLinks = lazyPage(() => import("@/pages/admin/support-links"));
+const AdminSettings = lazyPage(() => import("@/pages/admin/settings"));
+const AdminRecovery = lazyPage(() => import("@/pages/admin-recovery"));
+const LazyNotificationsPage = lazyPage(async () => {
+  const page = await import("@/pages/notifications");
+  return { default: page.NotificationsPage };
+});
+const Docs = lazyPage(() => import("@/pages/docs"));
+const YookLink = lazyPage(() => import("@/pages/yooklink"));
+const YookLinkDetail = lazyPage(() => import("@/pages/yooklink-detail"));
+const Pay = lazyPage(() => import("@/pages/pay"));
+
+function RouteLoading() {
+  return (
+    <div
+      className="flex min-h-[40vh] items-center justify-center bg-background text-muted-foreground"
+      role="status"
+      aria-live="polite"
+    >
+      <span
+        className="mr-3 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-primary"
+        aria-hidden="true"
+      />
+      Chargement…
+    </div>
+  );
+}
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { user, isLoading } = useAuth();
@@ -58,7 +91,9 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   
   return (
     <DashboardLayout>
-      <Component />
+      <Suspense fallback={<RouteLoading />}>
+        <Component />
+      </Suspense>
     </DashboardLayout>
   );
 }
@@ -75,17 +110,19 @@ function AdminRoute({ component: Component }: { component: React.ComponentType }
   
   return (
     <DashboardLayout>
-      <Component />
+      <Suspense fallback={<RouteLoading />}>
+        <Component />
+      </Suspense>
     </DashboardLayout>
   );
 }
 
 function UserNotificationsPage() {
-  return <NotificationsPage isAdmin={false} />;
+  return <LazyNotificationsPage isAdmin={false} />;
 }
 
 function AdminNotificationsPage() {
-  return <NotificationsPage isAdmin />;
+  return <LazyNotificationsPage isAdmin />;
 }
 
 interface MaintenanceStatus {
@@ -255,7 +292,9 @@ function App() {
             <AuthProvider>
               <MaintenanceGate>
                 <HostDomainPolicy>
-                  <Router />
+                    <Suspense fallback={<RouteLoading />}>
+                      <Router />
+                    </Suspense>
                 </HostDomainPolicy>
               </MaintenanceGate>
             </AuthProvider>

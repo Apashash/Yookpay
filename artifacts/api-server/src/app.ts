@@ -75,8 +75,22 @@ const frontendDist = resolveFrontendDist();
 
 logger.info({ frontendDist }, "Serving frontend from");
 
-app.use(express.static(frontendDist));
+const fingerprintedAssets = `${path.join(frontendDist, "assets")}${path.sep}`;
+app.use(express.static(frontendDist, {
+  setHeaders(res, filePath) {
+    const isFingerprint =
+      filePath.startsWith(fingerprintedAssets) &&
+      /-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i.test(path.basename(filePath));
+
+    if (isFingerprint) {
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    } else if (path.basename(filePath) === "index.html") {
+      res.setHeader("Cache-Control", "no-cache, must-revalidate");
+    }
+  },
+}));
 app.get(/^(?!\/api).*/, (_req, res) => {
+  res.setHeader("Cache-Control", "no-cache, must-revalidate");
   res.sendFile(path.join(frontendDist, "index.html"));
 });
 
