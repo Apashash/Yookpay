@@ -3,18 +3,18 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import { ArrowRight, ArrowUpRight, Check, Menu, Phone, X } from "lucide-react";
+import type { IconType } from "react-icons";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { SupportFloat } from "@/components/support-float";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { OperatorLogo } from "@/components/operator-logo";
+import { YookProductIcon, type YookProductIconName } from "@/components/yook-product-icons";
+import { OPERATOR_SHOWCASE } from "@/lib/operator-showcase";
 import {
-  ConversionIcon as RefreshCw,
-  CryptoIcon as Bitcoin,
   GlobeIcon as Globe,
   GrowthIcon as TrendingUp,
   LightningIcon as Zap,
   MobileIcon as Smartphone,
-  UsersIcon as Users,
   VerificationIcon as Shield,
 } from "@/components/product-icons";
 import { getCountry } from "@/lib/countries";
@@ -69,22 +69,26 @@ const COUNTRIES = [
 });
 
 const OPERATORS: { name: string; code: string; note?: string }[] = [
-  { name: "Orange Money", code: "ORANGE" },
-  { name: "Wave", code: "WAVE" },
-  { name: "MTN MoMo", code: "MTN" },
-  { name: "Moov Money", code: "MOOV" },
-  { name: "Free Money", code: "FREE" },
+  { name: "Free Money", code: "FREE", note: "Sénégal" },
   { name: "USDT (TRC-20)", code: "CRYPTO", note: "Réseau blockchain" },
 ];
 
-const FEATURES = [
+type LandingFeature = {
+  icon?: IconType;
+  product?: YookProductIconName;
+  productPair?: readonly [YookProductIconName, YookProductIconName];
+  title: string;
+  desc: string;
+};
+
+const FEATURES: LandingFeature[] = [
   {
-    icon: Smartphone,
+    product: "yook-in",
     title: "Yook-In — Encaissements",
     desc: "Recevez des paiements via les moyens répertoriés et disponibles pour le pays concerné.",
   },
   {
-    icon: Globe,
+    product: "yook-out",
     title: "Yook-Out — Décaissements",
     desc: "Envoyez des fonds vers les moyens de paiement pris en charge, selon leur disponibilité.",
   },
@@ -99,13 +103,13 @@ const FEATURES = [
     desc: "L’accès aux services dépend des contrôles et des conditions d’éligibilité applicables.",
   },
   {
-    icon: RefreshCw,
+    product: "yookswap",
     title: "YookSwap — Conversion",
     desc: "Demandez un devis pour échanger entre un portefeuille local et USDT lorsque le parcours est disponible.",
   },
   {
-    icon: Bitcoin,
-    title: "YookInk et YookPage",
+    productPair: ["yooklink", "yookpage"],
+    title: "YookLink et YookPage",
     desc: "Créez un lien avec la fonction YookLink ; YookPage est la page hébergée ouverte par ce lien.",
   },
 ];
@@ -357,10 +361,20 @@ export default function Landing() {
             </div>
 
             <div className="yp-feature-list" data-yp-stagger>
-              {FEATURES.map(({ icon: Icon, title, desc }, index) => (
+              {FEATURES.map(({ icon: Icon, product, productPair, title, desc }, index) => (
                 <article className="yp-feature" key={title} data-yp-reveal>
                   <div className="yp-feature-top">
-                    <span className="yp-feature-icon"><Icon aria-hidden="true" /></span>
+                    {product ? (
+                      <YookProductIcon product={product} />
+                    ) : productPair ? (
+                      <span className="yp-product-icon-pair" aria-hidden="true">
+                        {productPair.map((productName) => (
+                          <YookProductIcon key={productName} product={productName} compact />
+                        ))}
+                      </span>
+                    ) : Icon ? (
+                      <span className="yp-feature-icon"><Icon aria-hidden="true" /></span>
+                    ) : null}
                     <span className="yp-feature-num">{String(index + 1).padStart(2, "0")}</span>
                   </div>
                   <h3>{title}</h3>
@@ -398,15 +412,36 @@ export default function Landing() {
           <div className="yp-operator-head">
             <div className="yp-section-head" data-yp-reveal>
               <div className="yp-eyebrow">À travers les réseaux</div>
-                <h2 className="yp-title">Réseaux répertoriés</h2>
-                <p className="yp-intro">Les moyens affichés varient selon le pays et le parcours de paiement.</p>
+                <h2 className="yp-title">Réseaux de paiement en Afrique</h2>
+                <p className="yp-intro">Les logos présentent un panorama régional. Leur disponibilité sur YookPay dépend du pays et du catalogue actif.</p>
             </div>
           </div>
           <div className="yp-operator-grid" data-yp-stagger>
+            {OPERATOR_SHOWCASE.map((operator) => (
+              <article className="yp-operator yp-operator--artwork" key={operator.id} data-yp-reveal>
+                <img
+                  src={operator.image}
+                  alt={`${operator.name} — ${operator.region}`}
+                  width={operator.width}
+                  height={operator.height}
+                  loading="lazy"
+                  decoding="async"
+                  data-testid={`img-operator-${operator.id}`}
+                />
+              </article>
+            ))}
             {OPERATORS.map((operator) => (
-              <article className="yp-operator" key={operator.code} data-yp-reveal>
-                <OperatorLogo operator={operator.code} label={operator.name} size="xl" />
-                {operator.note && <span className="yp-operator-region-label">{operator.note}</span>}
+              <article className="yp-operator yp-operator--current" key={operator.code} data-yp-reveal>
+                <OperatorLogo
+                  operator={operator.code}
+                  label={operator.name}
+                  size="md"
+                  className="yp-operator-current-logo"
+                />
+                <span className="yp-operator-current-copy">
+                  <strong className="yp-operator-current-name">{operator.name}</strong>
+                  {operator.note && <span className="yp-operator-region-label">{operator.note}</span>}
+                </span>
               </article>
             ))}
           </div>

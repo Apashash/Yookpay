@@ -686,6 +686,65 @@ html:not(.dark) .yp-ref {
   height: 18px;
 }
 
+.yp-product-icon {
+  display: inline-grid;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  color: #fff;
+  box-shadow: 0 8px 18px hsl(var(--yp-product-shadow) / 0.24);
+}
+
+.yp-product-icon svg {
+  display: block;
+  width: 38px;
+  height: 38px;
+}
+
+.yp-product-icon--yook-in {
+  --yp-product-shadow: 214 85% 48%;
+  background: #1479ed;
+}
+
+.yp-product-icon--yook-out {
+  --yp-product-shadow: 258 78% 55%;
+  background: #673ce8;
+}
+
+.yp-product-icon--yooklink {
+  --yp-product-shadow: 176 88% 36%;
+  background: #08aaa2;
+}
+
+.yp-product-icon--yookswap {
+  --yp-product-shadow: 36 92% 48%;
+  background: #f29509;
+}
+
+.yp-product-icon--yookpage {
+  --yp-product-shadow: 148 76% 40%;
+  background: #13b86a;
+}
+
+.yp-product-icon--compact {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+}
+
+.yp-product-icon--compact svg {
+  width: 31px;
+  height: 31px;
+}
+
+.yp-product-icon-pair {
+  display: inline-flex;
+  gap: 7px;
+}
+
 .yp-feature-num {
   color: var(--muted);
   font-family: var(--app-font-mono);
@@ -792,8 +851,8 @@ html:not(.dark) .yp-ref {
 
 .yp-operator-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .yp-operator {
@@ -822,6 +881,59 @@ html:not(.dark) .yp-ref {
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;
+}
+
+.yp-operator--artwork {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.yp-operator--artwork img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+
+.yp-operator--artwork:hover {
+  border-color: transparent;
+  box-shadow: none;
+  transform: translateY(-3px);
+  filter: drop-shadow(0 8px 14px hsl(0 0% 0% / 0.12));
+}
+
+.yp-operator--current {
+  min-height: 100px;
+  aspect-ratio: 1.95 / 1;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 12px;
+  background: #fff;
+}
+
+.yp-operator-current-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  text-align: left;
+}
+
+.yp-operator-current-name {
+  color: #17243a;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.yp-operator--current .yp-operator-region-label {
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 .yp-cta-band {
@@ -1176,6 +1288,10 @@ html:not(.dark) .yp-ref {
   .yp-network-grid > div:first-child {
     max-width: 620px;
   }
+
+  .yp-operator-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 620px) {
@@ -1402,6 +1518,23 @@ html:not(.dark) .yp-ref {
     min-height: 142px;
     gap: 10px;
     padding: 14px 8px;
+  }
+
+  .yp-operator--artwork {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .yp-operator--current {
+    min-height: 82px;
+    padding: 8px;
+    gap: 7px;
+  }
+
+  .yp-operator--current .yp-operator-current-logo {
+    width: 36px;
+    height: 36px;
+    padding: 5px;
   }
 
   .yp-operator-region-label {
