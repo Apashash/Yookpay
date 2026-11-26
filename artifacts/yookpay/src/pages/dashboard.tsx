@@ -347,9 +347,6 @@ export default function Dashboard() {
         <Card className="col-span-4">
           <CardHeader>
             <CardTitle>Volume (7 derniers jours)</CardTitle>
-            <CardDescription>
-              Volume agrégé toutes devises confondues (équivalent XAF)
-            </CardDescription>
           </CardHeader>
           <CardContent className="pl-0">
             {isLoadingVolume ? (
