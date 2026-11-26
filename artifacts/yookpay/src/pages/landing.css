@@ -1520,8 +1520,45 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-operator-grid {
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    width: calc(100% + 21px);
+    margin-right: -21px;
     gap: 14px;
+    padding: 0 21px 10px 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--lime-ink) var(--line);
+  }
+
+  .yp-operator-grid:focus-visible {
+    outline: 2px solid var(--lime-ink);
+    outline-offset: 4px;
+  }
+
+  .yp-operator-grid::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .yp-operator-grid::-webkit-scrollbar-track {
+    background: var(--line);
+    border-radius: 99px;
+  }
+
+  .yp-operator-grid::-webkit-scrollbar-thumb {
+    background: var(--lime-ink);
+    border-radius: 99px;
+  }
+
+  .yp-operator-grid > .yp-operator {
+    flex: 0 0 calc((100% - 14px) / 2);
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 
   .yp-operator {

@@ -415,7 +415,13 @@ export default function Landing() {
                 <p className="yp-intro">Les logos présentent un panorama régional. Leur disponibilité sur YookPay dépend du pays et du catalogue actif.</p>
             </div>
           </div>
-          <div className="yp-operator-grid" data-yp-stagger>
+          <div
+            className="yp-operator-grid"
+            data-yp-stagger
+            role="region"
+            aria-label="Opérateurs de paiement"
+            tabIndex={0}
+          >
             {OPERATOR_SHOWCASE.map((operator) => (
               <article className="yp-operator yp-operator--artwork" key={operator.id} data-yp-reveal>
                 <img
