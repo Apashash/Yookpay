@@ -7,4 +7,4 @@ The user chose `api.yookpay.com` as the dedicated public API hostname.
 
 **Why:** The user explicitly selected this hostname for YookPay's API after considering alternatives.
 
-**How to apply:** Use this hostname for the API endpoint. Preserve the public, user-portal, and admin-portal domains and their CDN settings. Confirm any Payduna allowlisting requirement distinguishes the server hostname from its outbound IP.
+**How to apply:** Use this hostname for the API endpoint. Keep dashboard calls same-origin on their existing domains and preserve their CDN settings. Confirm whether Payduna needs the server hostname or its outbound IP.
