@@ -91,8 +91,49 @@
   font-weight: 600;
 }
 
+.yp-mobile-menu-toggle {
+  display: none;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.yp-mobile-menu-toggle:hover {
+  transform: translateY(-1px);
+  border-color: var(--lime);
+}
+
+.yp-mobile-menu-toggle svg {
+  width: 17px;
+  height: 17px;
+}
+
+.yp-mobile-menu {
+  display: none;
+}
+
+.yp-mobile-menu[hidden] {
+  display: none !important;
+}
+
 .yp-login {
   padding: 11px 14px;
+}
+
+.yp-mobile-register {
+  display: none;
+}
+
+.yp-desktop-register {
+  display: inline;
 }
 
 .yp-ref .yp-theme-toggle {
@@ -274,6 +315,7 @@
   border-radius: 20px;
   background: var(--surface);
   box-shadow: 0 28px 75px hsl(0 0% 0% / 0.11);
+  animation: yp-card-drift 7s ease-in-out infinite;
 }
 
 .yp-card-top {
@@ -352,6 +394,7 @@
   place-items: center;
   background: var(--lime);
   color: hsl(0 0% 9%);
+  animation: yp-flow-nudge 3s ease-in-out infinite;
 }
 
 .yp-flow-arrow svg {
@@ -687,12 +730,13 @@
   border: 1px solid var(--line);
   border-radius: 11px;
   background: var(--surface);
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .yp-country:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: var(--lime);
+  box-shadow: 0 12px 25px hsl(0 0% 0% / 0.06);
 }
 
 .yp-country-flag {
@@ -757,11 +801,12 @@
   padding: 12px;
   border-radius: 16px;
   background: transparent;
-  transition: transform 0.2s ease;
+  transition: transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.yp-operator:hover {
-  transform: translateY(-2px);
+.yp-operator:hover,
+.yp-operator:focus-within {
+  transform: translateY(-5px);
 }
 
 .yp-operator-region-label {
@@ -947,6 +992,19 @@
   font-size: 10px;
 }
 
+.yp-ref.yp-motion-ready [data-yp-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.62s ease var(--yp-reveal-delay, 0ms),
+    transform 0.62s cubic-bezier(0.2, 0.7, 0.2, 1) var(--yp-reveal-delay, 0ms);
+}
+
+.yp-ref.yp-motion-ready [data-yp-reveal].yp-is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @keyframes yp-arrive {
   from {
     opacity: 0;
@@ -970,6 +1028,40 @@
   }
 }
 
+@keyframes yp-card-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes yp-flow-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes yp-menu-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .yp-ref *,
   .yp-ref *::before,
@@ -987,7 +1079,54 @@
   }
 
   .yp-navlinks {
-    gap: 15px;
+    display: none;
+  }
+
+  .yp-mobile-menu-toggle {
+    display: inline-flex;
+  }
+
+  .yp-mobile-menu:not([hidden]) {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 16px;
+    left: 16px;
+    z-index: 1;
+    display: grid;
+    gap: 4px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 16px 38px hsl(0 0% 0% / 0.12);
+    animation: yp-menu-drop 0.22s ease-out both;
+  }
+
+  .yp-mobile-menu a {
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 12px;
+    border-radius: 9px;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+    transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+  }
+
+  .yp-mobile-menu a:hover,
+  .yp-mobile-menu a:focus-visible {
+    transform: translateX(2px);
+    background: var(--surface-muted);
+    color: var(--lime-ink);
+  }
+
+  .yp-mobile-menu svg {
+    width: 15px;
+    height: 15px;
+    color: var(--lime-ink);
   }
 
   .yp-hero {

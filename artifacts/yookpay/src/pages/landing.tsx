@@ -1,7 +1,8 @@
 import { Link } from "wouter";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
-import { ArrowRight, ArrowUpRight, Check, Phone } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Menu, Phone, X } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { SupportFloat } from "@/components/support-float";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -117,6 +118,70 @@ const STATS = [
 ];
 
 export default function Landing() {
+  const pageRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!page) return;
+
+    const revealTargets = Array.from(page.querySelectorAll<HTMLElement>("[data-yp-reveal]"));
+    const staggerGroups = page.querySelectorAll<HTMLElement>("[data-yp-stagger]");
+    staggerGroups.forEach((group) => {
+      Array.from(group.children).forEach((child, index) => {
+        if (!(child instanceof HTMLElement) || !child.hasAttribute("data-yp-reveal")) return;
+        child.style.setProperty("--yp-reveal-delay", `${Math.min(index, 6) * 75}ms`);
+      });
+    });
+
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion || !("IntersectionObserver" in window)) return;
+
+    page.classList.add("yp-motion-ready");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("yp-is-visible");
+          observer.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.14, rootMargin: "0px 0px -36px 0px" },
+    );
+    revealTargets.forEach((target) => observer.observe(target));
+
+    return () => {
+      observer.disconnect();
+      page.classList.remove("yp-motion-ready");
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    const closeOnDesktopResize = () => {
+      if (window.innerWidth > 850) setMobileMenuOpen(false);
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("resize", closeOnDesktopResize);
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("resize", closeOnDesktopResize);
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+    };
+  }, [mobileMenuOpen]);
+
   const userLoginUrl = getSurfaceUrl(
     "user",
     "/login",
@@ -142,10 +207,11 @@ export default function Landing() {
     { key: "facebook_url" as const, label: "Facebook", icon: FacebookIcon, tone: "facebook" },
     { key: "phone_url" as const, label: "Service client", icon: Phone, tone: "phone" },
   ].filter((channel) => supportLinks?.[channel.key]?.trim());
+  const closeMobileMenu = () => setMobileMenuOpen(false);
 
   return (
-    <main className="yp-ref">
-      <header className="yp-nav">
+    <main className="yp-ref" ref={pageRef}>
+      <header className="yp-nav" ref={headerRef}>
         <a className="yp-brand" href="/" aria-label="YookPay, accueil">
           <YookPayLogo size="sm" className="yp-brand-symbol" showText={false} />
           <span>YookPay</span>
@@ -165,12 +231,42 @@ export default function Landing() {
             <span className="yp-mobile-register">Inscription</span>
             <span className="yp-desktop-register">Créer un compte</span>
           </a>
+          <button
+            type="button"
+            className="yp-mobile-menu-toggle"
+            aria-label={mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="yp-mobile-menu"
+            data-testid="button-mobile-nav-toggle"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+          >
+            {mobileMenuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </button>
         </div>
+        <nav
+          id="yp-mobile-menu"
+          className="yp-mobile-menu"
+          aria-label="Navigation mobile"
+          hidden={!mobileMenuOpen}
+        >
+          <a href="#fonctionnalites" data-testid="link-mobile-nav-features" onClick={closeMobileMenu}>
+            Fonctionnalités <ArrowRight aria-hidden="true" />
+          </a>
+          <a href="#pays" data-testid="link-mobile-nav-countries" onClick={closeMobileMenu}>
+            Pays <ArrowRight aria-hidden="true" />
+          </a>
+          <a href="#operateurs" data-testid="link-mobile-nav-operators" onClick={closeMobileMenu}>
+            Opérateurs <ArrowRight aria-hidden="true" />
+          </a>
+          <Link href="/docs" data-testid="link-mobile-nav-api" onClick={closeMobileMenu}>
+            API <ArrowRight aria-hidden="true" />
+          </Link>
+        </nav>
       </header>
 
       <section className="yp-hero" id="accueil">
         <div className="yp-hero-inner">
-          <div className="yp-hero-copy-wrap">
+          <div className="yp-hero-copy-wrap" data-yp-reveal>
             <div className="yp-kicker">
               <b>YOOKPAY</b>
               <span>Plateforme de paiement africaine</span>
@@ -230,9 +326,9 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="yp-stats" aria-label="YookPay en chiffres">
+      <section className="yp-stats" aria-label="YookPay en chiffres" data-yp-stagger>
         {STATS.map(({ value, label, icon: Icon }) => (
-          <div className="yp-stat" key={label}>
+          <div className="yp-stat" key={label} data-yp-reveal>
             <span className="yp-stat-icon"><Icon aria-hidden="true" /></span>
             <span><strong>{value}</strong><small>{label}</small></span>
           </div>
@@ -243,14 +339,14 @@ export default function Landing() {
         <div className="yp-wrap">
           <div className="yp-feature-layout">
             <div>
-              <div className="yp-section-head">
+              <div className="yp-section-head" data-yp-reveal>
                 <div className="yp-eyebrow">YookPay</div>
                 <h2 className="yp-title">Fonctionnalités</h2>
                 <p className="yp-intro">
                   Dépôts, retraits et conversions avec les opérateurs disponibles dans les pays couverts.
                 </p>
               </div>
-              <aside className="yp-feature-aside">
+              <aside className="yp-feature-aside" data-yp-reveal>
                 <div className="yp-aside-icon"><ArrowUpRight aria-hidden="true" /></div>
                 <h3>Les paiements, à votre rythme.</h3>
                 <p>Retrouvez les fonctionnalités YookPay pensées pour vos opérations Mobile Money et multidevises.</p>
@@ -260,9 +356,9 @@ export default function Landing() {
               </aside>
             </div>
 
-            <div className="yp-feature-list">
+            <div className="yp-feature-list" data-yp-stagger>
               {FEATURES.map(({ icon: Icon, title, desc }, index) => (
-                <article className="yp-feature" key={title}>
+                <article className="yp-feature" key={title} data-yp-reveal>
                   <div className="yp-feature-top">
                     <span className="yp-feature-icon"><Icon aria-hidden="true" /></span>
                     <span className="yp-feature-num">{String(index + 1).padStart(2, "0")}</span>
@@ -278,14 +374,14 @@ export default function Landing() {
 
       <section className="yp-network" id="pays">
         <div className="yp-wrap yp-network-grid">
-          <div>
+          <div data-yp-reveal>
             <div className="yp-eyebrow">Présent dans la région</div>
             <h2 className="yp-title">Disponible dans 8 pays</h2>
             <p className="yp-intro">XOF, XAF, CDF et USDT, les devises utilisées dans plusieurs pays africains.</p>
           </div>
-          <div className="yp-country-grid">
+          <div className="yp-country-grid" data-yp-stagger>
             {COUNTRIES.map(({ name, currency, flag }) => (
-              <article className="yp-country" key={name}>
+              <article className="yp-country" key={name} data-yp-reveal>
                 <span className="yp-country-flag" aria-hidden="true">{flag}</span>
                 <span>
                   <span className="yp-country-name">{name}</span>
@@ -300,15 +396,15 @@ export default function Landing() {
       <section className="yp-operators" id="operateurs">
         <div className="yp-wrap">
           <div className="yp-operator-head">
-            <div className="yp-section-head">
+            <div className="yp-section-head" data-yp-reveal>
               <div className="yp-eyebrow">À travers les réseaux</div>
               <h2 className="yp-title">Opérateurs supportés</h2>
               <p className="yp-intro">Consultez les opérateurs Mobile Money disponibles dans les pays couverts.</p>
             </div>
           </div>
-          <div className="yp-operator-grid">
+          <div className="yp-operator-grid" data-yp-stagger>
             {OPERATORS.map((operator) => (
-              <article className="yp-operator" key={operator.code}>
+              <article className="yp-operator" key={operator.code} data-yp-reveal>
                 <OperatorLogo operator={operator.code} label={operator.name} size="xl" />
                 {operator.note && <span className="yp-operator-region-label">{operator.note}</span>}
               </article>
@@ -318,7 +414,7 @@ export default function Landing() {
       </section>
 
       <section className="yp-cta-band">
-        <div className="yp-cta-panel">
+        <div className="yp-cta-panel" data-yp-reveal>
           <div className="yp-cta-copy">
             <div className="yp-eyebrow">À vous de jouer</div>
             <h2>Créez votre compte YookPay</h2>
@@ -333,14 +429,14 @@ export default function Landing() {
       {contactChannels.length > 0 && (
         <section className="yp-contact">
           <div className="yp-contact-inner">
-            <div className="yp-section-head">
+            <div className="yp-section-head" data-yp-reveal>
               <div className="yp-eyebrow">Assistance YookPay</div>
               <h2 className="yp-title">Besoin d’aide ?</h2>
               <p className="yp-intro">
                 Notre équipe est disponible 24h/24 pour répondre à vos questions.
               </p>
             </div>
-            <div className="yp-support-links">
+            <div className="yp-support-links" data-yp-stagger>
               {contactChannels.map(({ key, label, icon: Icon, tone }) => (
                 <a
                   key={key}
@@ -348,6 +444,7 @@ export default function Landing() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`yp-support-link ${tone}`}
+                  data-yp-reveal
                 >
                   <Icon />
                   {label}
@@ -358,7 +455,7 @@ export default function Landing() {
         </section>
       )}
 
-      <footer className="yp-footer">
+      <footer className="yp-footer" data-yp-reveal>
         <a className="yp-brand" href="/" aria-label="YookPay, accueil">
           <YookPayLogo size="sm" className="yp-brand-symbol" showText={false} />
           <span>YookPay</span>

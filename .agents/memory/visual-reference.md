@@ -32,3 +32,9 @@ The landing page should use real country flags and show operator logos in large 
 **Why:** The user explicitly requested these corrections after reviewing the mobile landing page.
 
 **How to apply:** Reuse YookPay's country metadata and operator assets across shared selectors and admin views. Preserve the neutral, charcoal, and pale-lime palette, and use flat fills rather than color gradients.
+
+The user wants the landing page's responsive behavior and motion to take inspiration from PayDunya without copying its brand, content, or media.
+
+**Why:** The user asked to match the way PayDunya adapts to screen sizes and animates its page, while keeping YookPay's identity.
+
+**How to apply:** Use behavior patterns such as a mobile menu, scroll reveals, and restrained hover motion; preserve YookPay's colors and typography, and respect reduced-motion settings.
