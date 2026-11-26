@@ -86,3 +86,7 @@ ADMIN_BOOTSTRAP_EMAIL = "apashash3@gmail.com"
 
 [userenv.development]
 IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT = "true"
+
+[[ports]]
+localPort = 5000
+externalPort = 80
