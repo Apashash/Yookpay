@@ -214,7 +214,7 @@ function Divider({ label, icon: Icon, color }: { label: string; icon: React.Comp
    CODE SAMPLES
 ═══════════════════════════════════════════════════════════ */
 
-const BASE = "https://yookpay.partner.ashtechpay.top";
+const BASE = "https://yookpay.com";
 
 const PAYIN_BODY = `{
   "country":  "CM",
@@ -871,7 +871,7 @@ export default function Docs() {
             <p className="text-white/55 text-sm leading-relaxed">
               Chaque requête doit inclure votre clé API dans l'en-tête HTTP <IC>x-api-key</IC>. L'authentification utilise cet en-tête, sans session, cookie ni jeton JWT.
             </p>
-            <CodeBlock lang="http" title="En-tête requis" code={`POST /api/merchant/v1/payin HTTP/1.1\nHost: yookpay.partner.ashtechpay.top\nx-api-key: YKP_IN_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nContent-Type: application/json`} />
+            <CodeBlock lang="http" title="En-tête requis" code={`POST /api/merchant/v1/payin HTTP/1.1\nHost: yookpay.com\nx-api-key: YKP_IN_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nContent-Type: application/json`} />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="rounded-xl border border-blue-500/25 bg-blue-500/5 p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -1376,7 +1376,7 @@ if (tx.status === "SUCCESS") {
                 { n: "1", t: "Tableau de bord → Liens de paiement → Nouveau lien" },
                 { n: "2", t: 'Donnez un titre, une description, une photo (optionnel), sélectionnez les pays acceptés' },
                 { n: "3", t: 'Choisissez "Prix fixe" (avec montant et devise) ou "Libre" (le client saisit le montant)' },
-                { n: "4", t: "Copiez l'URL générée : https://yookpay.partner.ashtechpay.top/pay/{token}" },
+                { n: "4", t: "Copiez l'URL générée : https://yookpay.com/pay/{token}" },
                 { n: "5", t: "Partagez le lien avec vos clients. Il est actif immédiatement." },
               ].map(s => (
                 <div key={s.n} className="flex items-start gap-3 text-sm">

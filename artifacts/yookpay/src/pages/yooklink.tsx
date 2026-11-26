@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { filterCountryOptions, PAYMENT_LINK_COUNTRIES } from "@/lib/countries";
+import { getSurfaceUrl } from "@/lib/domains";
 import {
   Link2, Copy, Check, Trash2, Plus, Image, X, ExternalLink,
   Loader2, MousePointerClick, Pencil, TrendingUp, Search, ChevronDown,
@@ -58,7 +59,12 @@ const CURRENCIES = [
 ];
 
 export function getPublicUrl(token: string): string {
-  return `${window.location.origin}/pay/${token}`;
+  return getSurfaceUrl(
+    "public",
+    `/pay/${encodeURIComponent(token)}`,
+    window.location.hostname,
+    window.location.origin,
+  );
 }
 
 export function CopyButton({ text }: { text: string }) {

@@ -19,6 +19,7 @@ import { useEffect } from "react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { useToast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { getAppSurface, getSurfaceUrl } from "@/lib/domains";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -55,6 +56,19 @@ export default function Login() {
 
   useEffect(() => {
     if (!isLoading && token) {
+      const surface = getAppSurface(window.location.hostname);
+      if (surface === "user" && userRole === "ADMIN") {
+        window.location.replace(
+          getSurfaceUrl("admin", "/login", window.location.hostname, window.location.origin),
+        );
+        return;
+      }
+      if (surface === "admin" && userRole !== "ADMIN") {
+        window.location.replace(
+          getSurfaceUrl("user", "/login", window.location.hostname, window.location.origin),
+        );
+        return;
+      }
       setLocation(userRole === "ADMIN" ? "/admin" : "/dashboard");
     }
   }, [token, userRole, isLoading, setLocation]);
@@ -64,6 +78,25 @@ export default function Login() {
       { data },
       {
         onSuccess: (res) => {
+          const surface = getAppSurface(window.location.hostname);
+          const role = (res.user as typeof res.user & { role?: string }).role;
+          if (surface === "user" && role === "ADMIN") {
+            toast({
+              variant: "destructive",
+              title: "Connexion administrateur requise",
+              description: "Ouvrez ashtech-backadmin.yookpay.com pour accéder au panneau administrateur.",
+            });
+            return;
+          }
+          if (surface === "admin" && role !== "ADMIN") {
+            toast({
+              variant: "destructive",
+              title: "Espace réservé aux administrateurs",
+              description: "Ouvrez backoffice-ashtech.yookpay.com pour accéder à votre compte utilisateur.",
+            });
+            return;
+          }
+
           setAuth(res.token, res.user);
           toast({
             title: "Welcome back",
@@ -97,7 +130,9 @@ export default function Login() {
           <YookPayLogo size="lg" />
         </div>
         <h2 className="text-center text-2xl font-bold tracking-tight text-foreground">
-          Connexion à votre compte
+          {getAppSurface(window.location.hostname) === "admin"
+            ? "Connexion administrateur"
+            : "Connexion à votre compte"}
         </h2>
         <p className="mt-2 text-center text-sm text-muted-foreground">
           Pas encore de compte ?{" "}
