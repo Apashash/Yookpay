@@ -797,14 +797,16 @@ export default function Docs() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { icon: Zap,    c: "text-yellow-400", bg: "bg-yellow-400/10 border-yellow-400/20", title: "Création d'une transaction", desc: "La réponse contient sa référence et son statut PENDING." },
-                { icon: Globe,  c: "text-emerald-400",bg: "bg-emerald-400/10 border-emerald-400/20",title: "12 pays, 3 devises",     desc: "11 opérateurs Mobile Money en XAF, XOF et CDF" },
-                { icon: Shield, c: "text-blue-400",   bg: "bg-blue-400/10 border-blue-400/20",     title: "HTTPS · SHA-256",         desc: "Clés hachées, jamais stockées en clair" },
+                { icon: Zap, title: "Création d'une transaction", desc: "La réponse contient sa référence et son statut PENDING." },
+                { icon: Globe, title: "12 pays, 3 devises", desc: "11 opérateurs Mobile Money en XAF, XOF et CDF" },
+                { icon: Shield, title: "HTTPS · SHA-256", desc: "Clés hachées, jamais stockées en clair" },
               ].map(f => (
-                <div key={f.title} className={`rounded-xl border p-4 space-y-2 ${f.bg}`}>
-                  <f.icon className={`h-5 w-5 ${f.c}`} />
+                <div key={f.title} className="rounded-xl border border-border bg-card p-4 space-y-3">
+                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/15 text-primary-ink">
+                    <f.icon className="h-4 w-4" />
+                  </span>
                   <p className="font-bold text-sm">{f.title}</p>
-                  <p className="text-xs text-white/45 leading-relaxed">{f.desc}</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
                 </div>
               ))}
             </div>

@@ -57,7 +57,7 @@ const VISUALS: Record<NotificationType, { Icon: typeof Bell; label: string; icon
   DEPOSIT: { Icon: ArrowDownToLine, label: "Dépôt", icon: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", tag: "text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-950/70" },
   WITHDRAWAL: { Icon: ArrowUpFromLine, label: "Retrait", icon: "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300", tag: "text-orange-700 bg-orange-50 dark:text-orange-300 dark:bg-orange-950/70" },
   PAYMENT_LINK: { Icon: Link2, label: "Lien de paiement", icon: "bg-lime-100 text-lime-800 dark:bg-lime-950 dark:text-lime-300", tag: "text-lime-800 bg-lime-50 dark:text-lime-300 dark:bg-lime-950/70" },
-  EXCHANGE: { Icon: ArrowRightLeft, label: "Échange", icon: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300", tag: "text-sky-700 bg-sky-50 dark:text-sky-300 dark:bg-sky-950/70" },
+  EXCHANGE: { Icon: ArrowRightLeft, label: "Échange", icon: "bg-lime-100 text-lime-800 dark:bg-lime-950 dark:text-lime-300", tag: "text-lime-800 bg-lime-50 dark:text-lime-300 dark:bg-lime-950/70" },
   SYSTEM: { Icon: Info, label: "Mise à jour du compte", icon: "bg-stone-200 text-stone-700 dark:bg-stone-800 dark:text-stone-200", tag: "text-stone-700 bg-stone-100 dark:text-stone-300 dark:bg-stone-800" },
   KYC: { Icon: ShieldCheck, label: "Vérification", icon: "bg-lime-100 text-lime-800 dark:bg-lime-950 dark:text-lime-300", tag: "text-lime-800 bg-lime-50 dark:text-lime-300 dark:bg-lime-950/70" },
 };
