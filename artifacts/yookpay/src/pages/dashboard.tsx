@@ -55,6 +55,13 @@ import type { DateRange } from "react-day-picker";
 
 type Period = "day" | "week" | "month" | "year" | "custom";
 type TxType = "ALL" | "DEPOSIT" | "WITHDRAWAL" | "TRANSFER";
+interface DashboardWallet {
+  id: number;
+  currency: string;
+  balance: number;
+  lockedBalance?: number;
+  country: string | null;
+}
 
 function getPeriodRange(period: Period, customRange: DateRange | undefined): { from: Date; to: Date } | null {
   const now = new Date();
@@ -93,15 +100,28 @@ export default function Dashboard() {
     queryFn: () => customFetch<any>(`/api/dashboard/summary${summaryParams ? `?${summaryParams}` : ""}`),
   });
 
+  const { data: wallets = [] } = useQuery<DashboardWallet[]>({
+    queryKey: ["dashboard-wallets"],
+    queryFn: () => customFetch<DashboardWallet[]>("/api/wallets"),
+    refetchInterval: 15_000,
+  });
+
   const { data: volumeData, isLoading: isLoadingVolume } = useGetVolumeChart({
     query: { queryKey: getGetVolumeChartQueryKey() },
   });
 
-  // Keep wallet ordering stable across the selected periods.
+  const primaryCountry = (user as { country?: string | null } | null)?.country ?? null;
+
+  // Keep the selected country visible; show other wallets only while funded.
   const sortedWallets = useMemo(() => {
-    if (!summary) return [];
-    return [...summary.wallets].sort((a, b) => b.balance - a.balance);
-  }, [summary?.wallets]);
+    return wallets
+      .filter((wallet) => (
+        wallet.country === primaryCountry ||
+        Number(wallet.balance) > 0 ||
+        Number(wallet.lockedBalance ?? 0) > 0
+      ))
+      .sort((a, b) => Number(b.balance) - Number(a.balance));
+  }, [wallets, primaryCountry]);
 
   const filteredTransactions = useMemo(() => {
     if (!summary) return [];
