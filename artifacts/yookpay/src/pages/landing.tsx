@@ -5,6 +5,11 @@ import { ArrowRight, ArrowUpRight, Check, Phone } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { SupportFloat } from "@/components/support-float";
 import { ThemeToggle } from "@/components/theme-toggle";
+import freeLogo from "@/assets/operator-logos/free.webp";
+import moovLogo from "@/assets/operator-logos/moov.webp";
+import mtnLogo from "@/assets/operator-logos/mtn.webp";
+import orangeLogo from "@/assets/operator-logos/orange.webp";
+import waveLogo from "@/assets/operator-logos/wave.webp";
 import {
   ConversionIcon as RefreshCw,
   CryptoIcon as Bitcoin,
@@ -15,6 +20,7 @@ import {
   UsersIcon as Users,
   VerificationIcon as Shield,
 } from "@/components/product-icons";
+import { getCountry } from "@/lib/countries";
 import { getSurfaceUrl } from "@/lib/domains";
 import "./landing.css";
 
@@ -43,24 +49,43 @@ const FacebookIcon = () => (
   </svg>
 );
 
-const OPERATORS = [
-  { name: "Orange Money", regions: "CI · SN · BF", mark: "OM" },
-  { name: "MTN MoMo", regions: "CI · CM", mark: "MTN" },
-  { name: "Wave", regions: "SN · CI", mark: "W" },
-  { name: "Moov Money", regions: "CI · BF", mark: "M" },
-  { name: "Free Money", regions: "SN", mark: "F" },
-  { name: "USDT (TRC-20)", regions: "Réseau blockchain", mark: "₮" },
-];
+function getLandingCountryMetadata(code: string) {
+  const country = getCountry(code);
+  if (!country) {
+    throw new Error(`Missing YookPay country metadata for ${code}`);
+  }
+  return country;
+}
 
 const COUNTRIES = [
-  { name: "Côte d’Ivoire", code: "CI", currency: "XOF" },
-  { name: "Sénégal", code: "SN", currency: "XOF" },
-  { name: "Cameroun", code: "CM", currency: "XAF" },
-  { name: "Burkina Faso", code: "BF", currency: "XOF" },
-  { name: "Bénin", code: "BJ", currency: "XOF" },
-  { name: "Mali", code: "ML", currency: "XOF" },
-  { name: "Togo", code: "TG", currency: "XOF" },
-  { name: "Congo RDC", code: "CD", currency: "CDF" },
+  { name: "Côte d’Ivoire", code: "CI" },
+  { name: "Sénégal", code: "SN" },
+  { name: "Cameroun", code: "CM" },
+  { name: "Burkina Faso", code: "BF" },
+  { name: "Bénin", code: "BJ" },
+  { name: "Mali", code: "ML" },
+  { name: "Togo", code: "TG" },
+  { name: "Congo RDC", code: "CD" },
+].map((country) => {
+  const metadata = getLandingCountryMetadata(country.code);
+  return { ...country, currency: metadata.currency, flag: metadata.flag };
+});
+
+type LandingOperator = {
+  name: string;
+  countryCodes: string[];
+  logo?: string;
+  note?: string;
+  mark?: string;
+};
+
+const OPERATORS: LandingOperator[] = [
+  { name: "Orange Money", countryCodes: ["CI", "SN", "BF"], logo: orangeLogo },
+  { name: "MTN MoMo", countryCodes: ["CI", "CM"], logo: mtnLogo },
+  { name: "Wave", countryCodes: ["SN", "CI"], logo: waveLogo },
+  { name: "Moov Money", countryCodes: ["CI", "BF"], logo: moovLogo },
+  { name: "Free Money", countryCodes: ["SN"], logo: freeLogo },
+  { name: "USDT (TRC-20)", countryCodes: [], note: "Réseau blockchain", mark: "₮" },
 ];
 
 const FEATURES = [
@@ -271,9 +296,9 @@ export default function Landing() {
             <p className="yp-intro">XOF, XAF, CDF et USDT, les devises utilisées dans plusieurs pays africains.</p>
           </div>
           <div className="yp-country-grid">
-            {COUNTRIES.map(({ name, code, currency }) => (
+            {COUNTRIES.map(({ name, currency, flag }) => (
               <article className="yp-country" key={name}>
-                <span className="yp-country-code" aria-hidden="true">{code}</span>
+                <span className="yp-country-flag" aria-hidden="true">{flag}</span>
                 <span>
                   <span className="yp-country-name">{name}</span>
                   <span className="yp-currency">{currency}</span>
@@ -292,15 +317,33 @@ export default function Landing() {
               <h2 className="yp-title">Opérateurs supportés</h2>
               <p className="yp-intro">Consultez les opérateurs Mobile Money disponibles dans les pays couverts.</p>
             </div>
-            <p className="yp-operator-note">Les codes indiquent les pays associés à chaque opérateur.</p>
           </div>
           <div className="yp-operator-grid">
-            {OPERATORS.map(({ name, regions, mark }) => (
-              <article className="yp-operator" key={name}>
-                <span className="yp-operator-mark" aria-hidden="true">{mark}</span>
-                <span>
-                  <span className="yp-operator-name">{name}</span>
-                  <span className="yp-operator-regions">{regions}</span>
+            {OPERATORS.map((operator) => (
+              <article className="yp-operator" key={operator.name}>
+                <span className="yp-operator-logo" aria-hidden="true">
+                  {operator.logo ? (
+                    <img src={operator.logo} alt="" decoding="async" />
+                  ) : (
+                    <span className="yp-operator-mark">{operator.mark}</span>
+                  )}
+                </span>
+                <span className="yp-operator-copy">
+                  <span className="yp-operator-name">{operator.name}</span>
+                  <span className="yp-operator-regions" aria-label={operator.note ?? "Pays disponibles"}>
+                    {operator.countryCodes.length > 0 ? (
+                      operator.countryCodes.map((code) => {
+                        const country = getLandingCountryMetadata(code);
+                        return (
+                          <span className="yp-region-flag" key={code} role="img" aria-label={country.name}>
+                            {country.flag}
+                          </span>
+                        );
+                      })
+                    ) : (
+                      <span className="yp-operator-region-label">{operator.note}</span>
+                    )}
+                  </span>
                 </span>
               </article>
             ))}
