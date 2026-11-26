@@ -24,11 +24,11 @@ var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
-var __copyProps = (to, from, except2, desc2) => {
+var __copyProps = (to, from, except, desc4) => {
   if (from && typeof from === "object" || typeof from === "function") {
     for (let key of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to, key) && key !== except2)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc2 = __getOwnPropDesc(from, key)) || desc2.enumerable });
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc4 = __getOwnPropDesc(from, key)) || desc4.enumerable });
   }
   return to;
 };
@@ -759,8 +759,8 @@ var require_depd = __commonJS({
       return deprecate;
     }
     function eehaslisteners(emitter, type) {
-      var count2 = typeof emitter.listenerCount !== "function" ? emitter.listeners(type).length : emitter.listenerCount(type);
-      return count2 > 0;
+      var count4 = typeof emitter.listenerCount !== "function" ? emitter.listeners(type).length : emitter.listenerCount(type);
+      return count4 > 0;
     }
     function isignored(namespace) {
       if (process.noDeprecation) {
@@ -830,12 +830,12 @@ var require_depd = __commonJS({
     }
     function callSiteLocation(callSite) {
       var file2 = callSite.getFileName() || "<anonymous>";
-      var line2 = callSite.getLineNumber();
+      var line = callSite.getLineNumber();
       var colm = callSite.getColumnNumber();
       if (callSite.isEval()) {
         file2 = callSite.getEvalOrigin() + ", " + file2;
       }
-      var site = [file2, line2, colm];
+      var site = [file2, line, colm];
       site.callSite = callSite;
       site.name = callSite.getFunctionName();
       return site;
@@ -857,8 +857,8 @@ var require_depd = __commonJS({
       return typeName && callSite.getMethodName() ? typeName + "." + funcName : funcName;
     }
     function formatPlain(msg, caller, stack) {
-      var timestamp2 = (/* @__PURE__ */ new Date()).toUTCString();
-      var formatted = timestamp2 + " " + this._namespace + " deprecated " + msg;
+      var timestamp = (/* @__PURE__ */ new Date()).toUTCString();
+      var formatted = timestamp + " " + this._namespace + " deprecated " + msg;
       if (this._traced) {
         for (var i = 0; i < stack.length; i++) {
           formatted += "\n    at " + stack[i].toString();
@@ -1350,10 +1350,10 @@ var require_http_errors = __commonJS({
       return ServerError;
     }
     function nameFunc(func, name) {
-      var desc2 = Object.getOwnPropertyDescriptor(func, "name");
-      if (desc2 && desc2.configurable) {
-        desc2.value = name;
-        Object.defineProperty(func, "name", desc2);
+      var desc4 = Object.getOwnPropertyDescriptor(func, "name");
+      if (desc4 && desc4.configurable) {
+        desc4.value = name;
+        Object.defineProperty(func, "name", desc4);
       }
     }
     function populateConstructorExports(exports3, codes, HttpError) {
@@ -5757,8 +5757,8 @@ var require_dist = __commonJS({
     }
     function skipOWS(header, index2, len) {
       while (index2 < len) {
-        const char2 = header.charCodeAt(index2);
-        if (char2 !== SP && char2 !== HTAB)
+        const char = header.charCodeAt(index2);
+        if (char !== SP && char !== HTAB)
           break;
         index2++;
       }
@@ -5766,8 +5766,8 @@ var require_dist = __commonJS({
     }
     function trailingOWS(header, start, end) {
       while (end > start) {
-        const char2 = header.charCodeAt(end - 1);
-        if (char2 !== SP && char2 !== HTAB)
+        const char = header.charCodeAt(end - 1);
+        if (char !== SP && char !== HTAB)
           break;
         end--;
       }
@@ -15249,7 +15249,7 @@ var require_mime_types = __commonJS({
       }
       return exports2.types[extension2] || false;
     }
-    function populateMaps(extensions, types3) {
+    function populateMaps(extensions, types2) {
       Object.keys(db2).forEach(function forEachMimeType(type) {
         var mime = db2[type];
         var exts = mime.extensions;
@@ -15259,14 +15259,14 @@ var require_mime_types = __commonJS({
         extensions[type] = exts;
         for (var i = 0; i < exts.length; i++) {
           var extension2 = exts[i];
-          types3[extension2] = _preferredType(extension2, types3[extension2], type);
+          types2[extension2] = _preferredType(extension2, types2[extension2], type);
           const legacyType = _preferredTypeLegacy(
             extension2,
-            types3[extension2],
+            types2[extension2],
             type
           );
-          if (legacyType !== types3[extension2]) {
-            exports2._extensionConflicts.push([extension2, legacyType, types3[extension2]]);
+          if (legacyType !== types2[extension2]) {
+            exports2._extensionConflicts.push([extension2, legacyType, types2[extension2]]);
           }
         }
       });
@@ -15375,23 +15375,23 @@ var require_type_is = __commonJS({
         value = value.headers["content-type"];
       }
       var i;
-      var types3 = types_;
+      var types2 = types_;
       var val = normalizeType(value);
       if (!val) {
         return false;
       }
-      if (types3 && !Array.isArray(types3)) {
-        types3 = new Array(arguments.length - 1);
-        for (i = 0; i < types3.length; i++) {
-          types3[i] = arguments[i + 1];
+      if (types2 && !Array.isArray(types2)) {
+        types2 = new Array(arguments.length - 1);
+        for (i = 0; i < types2.length; i++) {
+          types2[i] = arguments[i + 1];
         }
       }
-      if (!types3 || !types3.length) {
+      if (!types2 || !types2.length) {
         return val;
       }
       var type;
-      for (i = 0; i < types3.length; i++) {
-        if (mimeMatch(normalize(type = types3[i]), val)) {
+      for (i = 0; i < types2.length; i++) {
+        if (mimeMatch(normalize(type = types2[i]), val)) {
           return type[0] === "+" || type.indexOf("*") !== -1 ? val : type;
         }
       }
@@ -15402,9 +15402,9 @@ var require_type_is = __commonJS({
     }
     function typeofrequest(req, types_) {
       if (!hasbody(req)) return null;
-      var types3 = arguments.length > 2 ? Array.prototype.slice.call(arguments, 1) : types_;
+      var types2 = arguments.length > 2 ? Array.prototype.slice.call(arguments, 1) : types_;
       var value = req.headers["content-type"];
-      return typeis(value, types3);
+      return typeis(value, types2);
     }
     function normalize(type) {
       if (typeof type !== "string") {
@@ -15729,8 +15729,8 @@ var require_json = __commonJS({
         }
       };
     }
-    function createStrictSyntaxError(str, char2) {
-      const index2 = str.indexOf(char2);
+    function createStrictSyntaxError(str, char) {
+      const index2 = str.indexOf(char);
       let partial2 = "";
       if (index2 !== -1) {
         partial2 = str.substring(0, index2) + JSON_SYNTAX_CHAR.repeat(str.length - index2);
@@ -15795,8 +15795,8 @@ var require_text = __commonJS({
     var debug = require_src()("body-parser:text");
     var read = require_read();
     var { normalizeOptions, passthrough } = require_utils();
-    module2.exports = text2;
-    function text2(options) {
+    module2.exports = text14;
+    function text14(options) {
       const normalizedOptions = normalizeOptions(options, "text/plain");
       return function textParser(req, res, next) {
         read(req, res, next, passthrough, debug, normalizedOptions);
@@ -15865,9 +15865,9 @@ var require_object_inspect = __commonJS({
       }
       var sepRegex = /[0-9](?=(?:[0-9]{3})+(?![0-9]))/g;
       if (typeof num === "number") {
-        var int2 = num < 0 ? -$floor(-num) : $floor(num);
-        if (int2 !== num) {
-          var intStr = String(int2);
+        var int22 = num < 0 ? -$floor(-num) : $floor(num);
+        if (int22 !== num) {
+          var intStr = String(int22);
           var dec = $slice.call(str, intStr.length + 1);
           return $replace.call(intStr, sepRegex, "$&_") + "." + $replace.call($replace.call(dec, /([0-9]{3})/g, "$&_"), /_$/, "");
         }
@@ -16861,14 +16861,14 @@ var require_get = __commonJS({
         throw e;
       }
     }
-    var desc2 = !!hasProtoAccessor && gOPD && gOPD(
+    var desc4 = !!hasProtoAccessor && gOPD && gOPD(
       Object.prototype,
       /** @type {keyof typeof Object.prototype} */
       "__proto__"
     );
     var $Object = Object;
     var $getPrototypeOf = $Object.getPrototypeOf;
-    module2.exports = desc2 && typeof desc2.get === "function" ? callBind([desc2.get]) : typeof $getPrototypeOf === "function" ? (
+    module2.exports = desc4 && typeof desc4.get === "function" ? callBind([desc4.get]) : typeof $getPrototypeOf === "function" ? (
       /** @type {import('./get')} */
       function getDunder(value) {
         return $getPrototypeOf(value == null ? value : $Object(value));
@@ -17218,10 +17218,10 @@ var require_get_intrinsic = __commonJS({
             return void undefined2;
           }
           if ($gOPD && i + 1 >= parts.length) {
-            var desc2 = $gOPD(value, part);
-            isOwn = !!desc2;
-            if (isOwn && "get" in desc2 && !("originalValue" in desc2.get)) {
-              value = desc2.get;
+            var desc4 = $gOPD(value, part);
+            isOwn = !!desc4;
+            if (isOwn && "get" in desc4 && !("originalValue" in desc4.get)) {
+              value = desc4.get;
             } else {
               value = value[part];
             }
@@ -17551,13 +17551,13 @@ var require_utils2 = __commonJS({
       return max;
     };
     var countElements = function countElements2(arr) {
-      var count2 = 0;
+      var count4 = 0;
       for (var i = 0; i < arr.length; ++i) {
         if (has.call(arr, i)) {
-          count2 += 1;
+          count4 += 1;
         }
       }
-      return count2;
+      return count4;
     };
     var limitedPair = function limitedPair2(first, second, options) {
       var pair = [first, second];
@@ -18679,14 +18679,14 @@ var require_urlencoded = __commonJS({
       };
     }
     function parameterCount(body, limit) {
-      let count2 = 0;
+      let count4 = 0;
       let index2 = -1;
       do {
-        count2++;
-        if (count2 > limit) return void 0;
+        count4++;
+        if (count4 > limit) return void 0;
         index2 = body.indexOf("&", index2 + 1);
       } while (index2 !== -1);
-      return count2;
+      return count4;
     }
   }
 });
@@ -19014,8 +19014,8 @@ var require_view = __commonJS({
     var extname = path3.extname;
     var join = path3.join;
     var resolve = path3.resolve;
-    module2.exports = View2;
-    function View2(name, options) {
+    module2.exports = View;
+    function View(name, options) {
       var opts = options || {};
       this.defaultEngine = opts.defaultEngine;
       this.ext = extname(name);
@@ -19041,7 +19041,7 @@ var require_view = __commonJS({
       this.engine = opts.engines[this.ext];
       this.path = this.lookup(fileName);
     }
-    View2.prototype.lookup = function lookup(name) {
+    View.prototype.lookup = function lookup(name) {
       var path4;
       var roots = [].concat(this.root);
       debug('lookup "%s"', name);
@@ -19054,7 +19054,7 @@ var require_view = __commonJS({
       }
       return path4;
     };
-    View2.prototype.render = function render(options, callback) {
+    View.prototype.render = function render(options, callback) {
       var sync = true;
       debug('render "%s"', this.path);
       this.engine(this.path, options, function onRender() {
@@ -19072,7 +19072,7 @@ var require_view = __commonJS({
       });
       sync = false;
     };
-    View2.prototype.resolve = function resolve2(dir, file2) {
+    View.prototype.resolve = function resolve2(dir, file2) {
       var ext = this.ext;
       var path4 = join(dir, file2);
       var stat = tryStat(path4);
@@ -19394,7 +19394,7 @@ var require_ipaddr = __commonJS({
           return ipaddr.IPv6.parse("::ffff:" + this.toString());
         };
         IPv4.prototype.prefixLengthFromSubnetMask = function() {
-          var cidr2, i, k, octet, stop, zeros, zerotable;
+          var cidr, i, k, octet, stop, zeros, zerotable;
           zerotable = {
             0: 8,
             128: 7,
@@ -19406,7 +19406,7 @@ var require_ipaddr = __commonJS({
             254: 1,
             255: 0
           };
-          cidr2 = 0;
+          cidr = 0;
           stop = false;
           for (i = k = 3; k >= 0; i = k += -1) {
             octet = this.octets[i];
@@ -19418,12 +19418,12 @@ var require_ipaddr = __commonJS({
               if (zeros !== 8) {
                 stop = true;
               }
-              cidr2 += zeros;
+              cidr += zeros;
             } else {
               return null;
             }
           }
-          return 32 - cidr2;
+          return 32 - cidr;
         };
         return IPv4;
       })();
@@ -19601,7 +19601,7 @@ var require_ipaddr = __commonJS({
           return new ipaddr.IPv4([high >> 8, high & 255, low >> 8, low & 255]);
         };
         IPv6.prototype.prefixLengthFromSubnetMask = function() {
-          var cidr2, i, k, part, stop, zeros, zerotable;
+          var cidr, i, k, part, stop, zeros, zerotable;
           zerotable = {
             0: 16,
             32768: 15,
@@ -19621,7 +19621,7 @@ var require_ipaddr = __commonJS({
             65534: 1,
             65535: 0
           };
-          cidr2 = 0;
+          cidr = 0;
           stop = false;
           for (i = k = 7; k >= 0; i = k += -1) {
             part = this.parts[i];
@@ -19633,12 +19633,12 @@ var require_ipaddr = __commonJS({
               if (zeros !== 16) {
                 stop = true;
               }
-              cidr2 += zeros;
+              cidr += zeros;
             } else {
               return null;
             }
           }
-          return 128 - cidr2;
+          return 128 - cidr;
         };
         return IPv6;
       })();
@@ -19810,11 +19810,11 @@ var require_ipaddr = __commonJS({
         return new this(octets);
       };
       ipaddr.IPv4.broadcastAddressFromCIDR = function(string4) {
-        var cidr2, error62, i, ipInterfaceOctets, octets, subnetMaskOctets;
+        var cidr, error62, i, ipInterfaceOctets, octets, subnetMaskOctets;
         try {
-          cidr2 = this.parseCIDR(string4);
-          ipInterfaceOctets = cidr2[0].toByteArray();
-          subnetMaskOctets = this.subnetMaskFromPrefixLength(cidr2[1]).toByteArray();
+          cidr = this.parseCIDR(string4);
+          ipInterfaceOctets = cidr[0].toByteArray();
+          subnetMaskOctets = this.subnetMaskFromPrefixLength(cidr[1]).toByteArray();
           octets = [];
           i = 0;
           while (i < 4) {
@@ -19828,11 +19828,11 @@ var require_ipaddr = __commonJS({
         }
       };
       ipaddr.IPv4.networkAddressFromCIDR = function(string4) {
-        var cidr2, error62, i, ipInterfaceOctets, octets, subnetMaskOctets;
+        var cidr, error62, i, ipInterfaceOctets, octets, subnetMaskOctets;
         try {
-          cidr2 = this.parseCIDR(string4);
-          ipInterfaceOctets = cidr2[0].toByteArray();
-          subnetMaskOctets = this.subnetMaskFromPrefixLength(cidr2[1]).toByteArray();
+          cidr = this.parseCIDR(string4);
+          ipInterfaceOctets = cidr[0].toByteArray();
+          subnetMaskOctets = this.subnetMaskFromPrefixLength(cidr[1]).toByteArray();
           octets = [];
           i = 0;
           while (i < 4) {
@@ -20104,8 +20104,8 @@ var require_utils3 = __commonJS({
     exports2.normalizeType = function(type) {
       return ~type.indexOf("/") ? acceptParams(type) : { value: mime.lookup(type) || "application/octet-stream", params: {} };
     };
-    exports2.normalizeTypes = function(types3) {
-      return types3.map(exports2.normalizeType);
+    exports2.normalizeTypes = function(types2) {
+      return types2.map(exports2.normalizeType);
     };
     function acceptParams(str) {
       var length = str.length;
@@ -20329,11 +20329,11 @@ var require_dist2 = __commonJS({
     exports2.TokenData = TokenData;
     var PathError = class extends TypeError {
       constructor(message, originalPath) {
-        let text2 = message;
+        let text14 = message;
         if (originalPath)
-          text2 += `: ${originalPath}`;
-        text2 += `; visit https://git.new/pathToRegexpError for info`;
-        super(text2);
+          text14 += `: ${originalPath}`;
+        text14 += `; visit https://git.new/pathToRegexpError for info`;
+        super(text14);
         this.originalPath = originalPath;
       }
     };
@@ -21341,7 +21341,7 @@ var require_application = __commonJS({
     "use strict";
     var finalhandler = require_finalhandler();
     var debug = require_src()("express:application");
-    var View2 = require_view();
+    var View = require_view();
     var http = require("node:http");
     var methods = require_utils3().methods;
     var compileETag = require_utils3().compileETag;
@@ -21400,7 +21400,7 @@ var require_application = __commonJS({
       this.locals = /* @__PURE__ */ Object.create(null);
       this.mountpath = "/";
       this.locals.settings = this.settings;
-      this.set("view", View2);
+      this.set("view", View);
       this.set("views", resolve("views"));
       this.set("jsonp callback name", "callback");
       if (env === "production") {
@@ -21556,8 +21556,8 @@ var require_application = __commonJS({
         view = cache[name];
       }
       if (!view) {
-        var View3 = this.get("view");
-        view = new View3(name, {
+        var View2 = this.get("view");
+        view = new View2(name, {
           defaultEngine: this.get("view engine"),
           root: this.get("views"),
           engines
@@ -22003,13 +22003,13 @@ var require_mediaType = __commonJS({
       return spec.q > 0;
     }
     function quoteCount(string4) {
-      var count2 = 0;
+      var count4 = 0;
       var index2 = 0;
       while ((index2 = string4.indexOf('"', index2)) !== -1) {
-        count2++;
+        count4++;
         index2++;
       }
-      return count2;
+      return count4;
     }
     function splitKeyValuePair(str) {
       var index2 = str.indexOf("=");
@@ -22124,23 +22124,23 @@ var require_accepts = __commonJS({
       this.negotiator = new Negotiator(req);
     }
     Accepts.prototype.type = Accepts.prototype.types = function(types_) {
-      var types3 = types_;
-      if (types3 && !Array.isArray(types3)) {
-        types3 = new Array(arguments.length);
-        for (var i = 0; i < types3.length; i++) {
-          types3[i] = arguments[i];
+      var types2 = types_;
+      if (types2 && !Array.isArray(types2)) {
+        types2 = new Array(arguments.length);
+        for (var i = 0; i < types2.length; i++) {
+          types2[i] = arguments[i];
         }
       }
-      if (!types3 || types3.length === 0) {
+      if (!types2 || types2.length === 0) {
         return this.negotiator.mediaTypes();
       }
       if (!this.headers.accept) {
-        return types3[0];
+        return types2[0];
       }
-      var mimes = types3.map(extToMime);
+      var mimes = types2.map(extToMime);
       var accepts = this.negotiator.mediaTypes(mimes.filter(validMime));
       var first = accepts[0];
-      return first ? types3[mimes.indexOf(first)] : false;
+      return first ? types2[mimes.indexOf(first)] : false;
     };
     Accepts.prototype.encoding = Accepts.prototype.encodings = function(encodings_) {
       var encodings = encodings_;
@@ -22204,23 +22204,23 @@ var require_type_is2 = __commonJS({
     module2.exports.match = mimeMatch;
     function typeis(value, types_) {
       var i;
-      var types3 = types_;
+      var types2 = types_;
       var val = tryNormalizeType(value);
       if (!val) {
         return false;
       }
-      if (types3 && !Array.isArray(types3)) {
-        types3 = new Array(arguments.length - 1);
-        for (i = 0; i < types3.length; i++) {
-          types3[i] = arguments[i + 1];
+      if (types2 && !Array.isArray(types2)) {
+        types2 = new Array(arguments.length - 1);
+        for (i = 0; i < types2.length; i++) {
+          types2[i] = arguments[i + 1];
         }
       }
-      if (!types3 || !types3.length) {
+      if (!types2 || !types2.length) {
         return val;
       }
       var type;
-      for (i = 0; i < types3.length; i++) {
-        if (mimeMatch(normalize(type = types3[i]), val)) {
+      for (i = 0; i < types2.length; i++) {
+        if (mimeMatch(normalize(type = types2[i]), val)) {
           return type[0] === "+" || type.indexOf("*") !== -1 ? val : type;
         }
       }
@@ -22231,9 +22231,9 @@ var require_type_is2 = __commonJS({
     }
     function typeofrequest(req, types_) {
       if (!hasbody(req)) return null;
-      var types3 = arguments.length > 2 ? Array.prototype.slice.call(arguments, 1) : types_;
+      var types2 = arguments.length > 2 ? Array.prototype.slice.call(arguments, 1) : types_;
       var value = req.headers["content-type"];
-      return typeis(value, types3);
+      return typeis(value, types2);
     }
     function normalize(type) {
       if (typeof type !== "string") {
@@ -22327,8 +22327,8 @@ var require_fresh = __commonJS({
       return true;
     }
     function parseHttpDate(date6) {
-      var timestamp2 = date6 && Date.parse(date6);
-      return typeof timestamp2 === "number" ? timestamp2 : NaN;
+      var timestamp = date6 && Date.parse(date6);
+      return typeof timestamp === "number" ? timestamp : NaN;
     }
     function parseTokenList(str) {
       var end = 0;
@@ -22495,9 +22495,9 @@ var require_request = __commonJS({
       var querystring = parse3(this).query;
       return queryparse(querystring);
     });
-    req.is = function is2(types3) {
-      var arr = types3;
-      if (!Array.isArray(types3)) {
+    req.is = function is2(types2) {
+      var arr = types2;
+      if (!Array.isArray(types2)) {
         arr = new Array(arguments.length);
         for (var i = 0; i < arr.length; i++) {
           arr[i] = arguments[i];
@@ -22729,8 +22729,8 @@ var require_content_disposition = __commonJS({
     function pdecode(str, hex3) {
       return String.fromCharCode(parseInt(hex3, 16));
     }
-    function pencode(char2) {
-      return "%" + String(char2).charCodeAt(0).toString(16).toUpperCase();
+    function pencode(char) {
+      return "%" + String(char).charCodeAt(0).toString(16).toUpperCase();
     }
     function qstring(val) {
       var str = String(val);
@@ -23362,8 +23362,8 @@ var require_send = __commonJS({
       }
     }
     function hasListeners(emitter, type) {
-      var count2 = typeof emitter.listenerCount !== "function" ? emitter.listeners(type).length : emitter.listenerCount(type);
-      return count2 > 0;
+      var count4 = typeof emitter.listenerCount !== "function" ? emitter.listeners(type).length : emitter.listenerCount(type);
+      return count4 > 0;
     }
     function normalizeList(val, name) {
       var list = [].concat(val || []);
@@ -23375,8 +23375,8 @@ var require_send = __commonJS({
       return list;
     }
     function parseHttpDate(date6) {
-      var timestamp2 = date6 && Date.parse(date6);
-      return typeof timestamp2 === "number" ? timestamp2 : NaN;
+      var timestamp = date6 && Date.parse(date6);
+      return typeof timestamp === "number" ? timestamp : NaN;
     }
     function parseTokenList(str) {
       var end = 0;
@@ -24824,35 +24824,35 @@ var require_redact = __commonJS({
       let inQuotes = false;
       let quoteChar = "";
       for (let i = 0; i < path3.length; i++) {
-        const char2 = path3[i];
-        if (!inBrackets && char2 === ".") {
+        const char = path3[i];
+        if (!inBrackets && char === ".") {
           if (current) {
             parts.push(current);
             current = "";
           }
-        } else if (char2 === "[") {
+        } else if (char === "[") {
           if (current) {
             parts.push(current);
             current = "";
           }
           inBrackets = true;
-        } else if (char2 === "]" && inBrackets) {
+        } else if (char === "]" && inBrackets) {
           parts.push(current);
           current = "";
           inBrackets = false;
           inQuotes = false;
-        } else if ((char2 === '"' || char2 === "'") && inBrackets) {
+        } else if ((char === '"' || char === "'") && inBrackets) {
           if (!inQuotes) {
             inQuotes = true;
-            quoteChar = char2;
-          } else if (char2 === quoteChar) {
+            quoteChar = char;
+          } else if (char === quoteChar) {
             inQuotes = false;
             quoteChar = "";
           } else {
-            current += char2;
+            current += char;
           }
         } else {
-          current += char2;
+          current += char;
         }
       }
       if (current) {
@@ -25149,18 +25149,18 @@ var require_redact = __commonJS({
       let inQuotes = false;
       let quoteChar = "";
       for (let i = 0; i < path3.length; i++) {
-        const char2 = path3[i];
-        if ((char2 === '"' || char2 === "'") && bracketCount > 0) {
+        const char = path3[i];
+        if ((char === '"' || char === "'") && bracketCount > 0) {
           if (!inQuotes) {
             inQuotes = true;
-            quoteChar = char2;
-          } else if (char2 === quoteChar) {
+            quoteChar = char;
+          } else if (char === quoteChar) {
             inQuotes = false;
             quoteChar = "";
           }
-        } else if (char2 === "[" && !inQuotes) {
+        } else if (char === "[" && !inQuotes) {
           bracketCount++;
-        } else if (char2 === "]" && !inQuotes) {
+        } else if (char === "]" && !inQuotes) {
           bracketCount--;
           if (bracketCount < 0) {
             throw new Error(`Invalid redaction path (${path3})`);
@@ -26378,7 +26378,7 @@ var require_indexes = __commonJS({
 var require_thread_stream = __commonJS({
   "../../node_modules/.pnpm/thread-stream@3.1.0/node_modules/thread-stream/index.js"(exports2, module2) {
     "use strict";
-    var { version: version3 } = require_package();
+    var { version: version2 } = require_package();
     var { EventEmitter } = require("events");
     var { Worker } = require("worker_threads");
     var { join } = require("path");
@@ -26427,7 +26427,7 @@ var require_thread_stream = __commonJS({
           stateBuf: stream[kImpl].stateBuf,
           workerData: {
             $context: {
-              threadStreamVersion: version3
+              threadStreamVersion: version2
             },
             ...workerData
           }
@@ -27009,14 +27009,14 @@ var require_tools = __commonJS({
       let result = "";
       let last = 0;
       let found = false;
-      let point2 = 255;
+      let point = 255;
       const l = str.length;
       if (l > 100) {
         return JSON.stringify(str);
       }
-      for (var i = 0; i < l && point2 >= 32; i++) {
-        point2 = str.charCodeAt(i);
-        if (point2 === 34 || point2 === 92) {
+      for (var i = 0; i < l && point >= 32; i++) {
+        point = str.charCodeAt(i);
+        if (point === 34 || point === 92) {
           result += str.slice(last, i) + "\\";
           last = i;
           found = true;
@@ -27027,16 +27027,16 @@ var require_tools = __commonJS({
       } else {
         result += str.slice(last);
       }
-      return point2 < 32 ? JSON.stringify(str) : '"' + result + '"';
+      return point < 32 ? JSON.stringify(str) : '"' + result + '"';
     }
-    function asJson(obj, msg, num, time4) {
+    function asJson(obj, msg, num, time3) {
       if (asJsonChan.hasSubscribers === false) {
-        return _asJson.call(this, obj, msg, num, time4);
+        return _asJson.call(this, obj, msg, num, time3);
       }
       const store = { instance: this, arguments };
-      return asJsonChan.traceSync(_asJson, store, this, obj, msg, num, time4);
+      return asJsonChan.traceSync(_asJson, store, this, obj, msg, num, time3);
     }
-    function _asJson(obj, msg, num, time4) {
+    function _asJson(obj, msg, num, time3) {
       const stringify2 = this[stringifySym];
       const stringifySafe = this[stringifySafeSym];
       const stringifiers = this[stringifiersSym];
@@ -27046,7 +27046,7 @@ var require_tools = __commonJS({
       const formatters = this[formattersSym];
       const messageKey = this[messageKeySym];
       const errorKey = this[errorKeySym];
-      let data = this[lsCacheSym][num] + time4;
+      let data = this[lsCacheSym][num] + time3;
       data = data + chindings;
       let value;
       if (formatters.log) {
@@ -27537,7 +27537,7 @@ var require_proto = __commonJS({
       noop
     } = require_tools();
     var {
-      version: version3
+      version: version2
     } = require_meta();
     var redaction = require_redaction();
     var constructor = class Pino {
@@ -27549,7 +27549,7 @@ var require_proto = __commonJS({
       setBindings,
       flush,
       isLevelEnabled,
-      version: version3,
+      version: version2,
       get level() {
         return this[getLevelSym]();
       },
@@ -28501,7 +28501,7 @@ var require_pino = __commonJS({
     var stdSerializers = require_pino_std_serializers();
     var caller = require_caller();
     var redaction = require_redaction();
-    var time4 = require_time();
+    var time3 = require_time();
     var proto = require_proto();
     var symbols = require_symbols();
     var { configure } = require_safe_stable_stringify();
@@ -28516,7 +28516,7 @@ var require_pino = __commonJS({
       normalizeDestFileDescriptor,
       noop
     } = require_tools();
-    var { version: version3 } = require_meta();
+    var { version: version2 } = require_meta();
     var {
       chindingsSym,
       redactFmtSym,
@@ -28542,7 +28542,7 @@ var require_pino = __commonJS({
       mixinMergeStrategySym,
       msgPrefixSym
     } = symbols;
-    var { epochTime, nullTime } = time4;
+    var { epochTime, nullTime } = time3;
     var { pid } = process;
     var hostname3 = os.hostname();
     var defaultErrorSerializer = stdSerializers.err;
@@ -28588,7 +28588,7 @@ var require_pino = __commonJS({
         redact,
         crlf,
         serializers: serializers2,
-        timestamp: timestamp2,
+        timestamp,
         messageKey,
         errorKey,
         nestedKey,
@@ -28638,8 +28638,8 @@ var require_pino = __commonJS({
           chindings = coreChindings(Object.assign({}, base, { name }));
         }
       }
-      const time5 = timestamp2 instanceof Function ? timestamp2 : timestamp2 ? epochTime : nullTime;
-      const timeSliceIndex = time5().indexOf(":") + 1;
+      const time4 = timestamp instanceof Function ? timestamp : timestamp ? epochTime : nullTime;
+      const timeSliceIndex = time4().indexOf(":") + 1;
       if (useOnlyCustomLevels && !customLevels) throw Error("customLevels is required if useOnlyCustomLevels is set true");
       if (mixin && typeof mixin !== "function") throw Error(`Unknown mixin type "${typeof mixin}" - expected "function"`);
       if (msgPrefix && typeof msgPrefix !== "string") throw Error(`Unknown msgPrefix type "${typeof msgPrefix}" - expected "string"`);
@@ -28655,7 +28655,7 @@ var require_pino = __commonJS({
         [levelCompSym]: levelCompFunc,
         [useOnlyCustomLevelsSym]: useOnlyCustomLevels,
         [streamSym]: stream,
-        [timeSym]: time5,
+        [timeSym]: time4,
         [timeSliceIndexSym]: timeSliceIndex,
         [stringifySym]: stringify,
         [stringifySafeSym]: stringifySafe,
@@ -28695,9 +28695,9 @@ var require_pino = __commonJS({
     module2.exports.multistream = require_multistream();
     module2.exports.levels = mappings();
     module2.exports.stdSerializers = serializers;
-    module2.exports.stdTimeFunctions = Object.assign({}, time4);
+    module2.exports.stdTimeFunctions = Object.assign({}, time3);
     module2.exports.symbols = symbols;
-    module2.exports.version = version3;
+    module2.exports.version = version2;
     module2.exports.default = pino2;
     module2.exports.pino = pino2;
   }
@@ -29113,8 +29113,8 @@ function assignProp(target, prop, value) {
   });
 }
 function rawShape(def) {
-  const desc2 = Object.getOwnPropertyDescriptor(def, "shape");
-  return desc2?.get ? desc2.get.raw : desc2?.value;
+  const desc4 = Object.getOwnPropertyDescriptor(def, "shape");
+  return desc4?.get ? desc4.get.raw : desc4?.value;
 }
 function sourceShape(schema) {
   return rawShape(schema._zod.def) ?? schema._zod.def.shape;
@@ -29139,27 +29139,27 @@ function putProp(target, key, value) {
 function mirrorShape(target, source, keys, wrap) {
   const raw = sourceShape(source);
   for (const key of keys) {
-    const desc2 = Object.getOwnPropertyDescriptor(raw, key);
-    if (!desc2.enumerable)
+    const desc4 = Object.getOwnPropertyDescriptor(raw, key);
+    if (!desc4.enumerable)
       continue;
-    if (desc2.get) {
+    if (desc4.get) {
       deferProp(target, key, () => {
         const value = source._zod.def.shape[key];
         return wrap ? wrap(value, key) : value;
       });
     } else
-      putProp(target, key, wrap ? wrap(desc2.value, key) : desc2.value);
+      putProp(target, key, wrap ? wrap(desc4.value, key) : desc4.value);
   }
 }
 function mirrorProps(target, source) {
   for (const key of Reflect.ownKeys(source)) {
-    const desc2 = Object.getOwnPropertyDescriptor(source, key);
-    if (!desc2.enumerable)
+    const desc4 = Object.getOwnPropertyDescriptor(source, key);
+    if (!desc4.enumerable)
       continue;
-    if (desc2.get)
+    if (desc4.get)
       deferProp(target, key, () => source[key]);
     else
-      putProp(target, key, desc2.value);
+      putProp(target, key, desc4.value);
   }
 }
 function mergeDefs(...defs) {
@@ -29501,14 +29501,14 @@ function codePointLength(str) {
   const units = str.length;
   if (!highSurrogate.test(str))
     return units;
-  let count2 = units;
+  let count4 = units;
   for (let i = 0; i < units - 1; i++) {
     if ((str.charCodeAt(i) & 64512) === 55296 && (str.charCodeAt(i + 1) & 64512) === 56320) {
-      count2--;
+      count4--;
       i++;
     }
   }
-  return count2;
+  return count4;
 }
 function getLengthableOrigin(input2) {
   if (Array.isArray(input2))
@@ -29594,11 +29594,11 @@ function uint8ArrayToHex(bytes) {
 }
 function members(proto, table) {
   for (const key in table) {
-    const desc2 = Object.getOwnPropertyDescriptor(table, key);
-    if (desc2.get)
-      Object.defineProperty(proto, key, { ...desc2, enumerable: false });
+    const desc4 = Object.getOwnPropertyDescriptor(table, key);
+    if (desc4.get)
+      Object.defineProperty(proto, key, { ...desc4, enumerable: false });
     else
-      defineBound(proto, key, desc2.value);
+      defineBound(proto, key, desc4.value);
   }
 }
 function own(inst, key, value, enumerable = true) {
@@ -29679,11 +29679,11 @@ function installLazyProp(inst, key, make, enumerable) {
   Object.defineProperty(proto, key, {
     configurable: true,
     get() {
-      const desc2 = { configurable: true, writable: true, enumerable, value: void 0 };
-      Object.defineProperty(this, key, desc2);
-      desc2.value = make(this);
-      Object.defineProperty(this, key, desc2);
-      return desc2.value;
+      const desc4 = { configurable: true, writable: true, enumerable, value: void 0 };
+      Object.defineProperty(this, key, desc4);
+      desc4.value = make(this);
+      Object.defineProperty(this, key, desc4);
+      return desc4.value;
     },
     set(value) {
       Object.defineProperty(this, key, { configurable: true, writable: true, enumerable, value });
@@ -30418,10 +30418,10 @@ var init_regexes = __esm({
     duration = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/;
     extendedDuration = /^[-+]?P(?!$)(?:(?:[-+]?\d+Y)|(?:[-+]?\d+[.,]\d+Y$))?(?:(?:[-+]?\d+M)|(?:[-+]?\d+[.,]\d+M$))?(?:(?:[-+]?\d+W)|(?:[-+]?\d+[.,]\d+W$))?(?:(?:[-+]?\d+D)|(?:[-+]?\d+[.,]\d+D$))?(?:T(?=[\d+-])(?:(?:[-+]?\d+H)|(?:[-+]?\d+[.,]\d+H$))?(?:(?:[-+]?\d+M)|(?:[-+]?\d+[.,]\d+M$))?(?:[-+]?\d+(?:[.,]\d+)?S)?)??$/;
     guid = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
-    uuid = (version3) => {
-      if (!version3)
+    uuid = (version2) => {
+      if (!version2)
         return /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
-      return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version3}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
+      return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version2}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
     };
     uuid4 = /* @__PURE__ */ uuid(4);
     uuid6 = /* @__PURE__ */ uuid(6);
@@ -30998,8 +30998,8 @@ var init_doc = __esm({
         const lines = content.split("\n").filter((x) => x);
         const minIndent = Math.min(...lines.map((x) => x.length - x.trimStart().length));
         const dedented = lines.map((x) => x.slice(minIndent)).map((x) => " ".repeat(this.indent * 2) + x);
-        for (const line2 of dedented) {
-          this.content.push(line2);
+        for (const line of dedented) {
+          this.content.push(line);
         }
       }
       compile() {
@@ -31131,12 +31131,12 @@ function isValidBase64URL(data) {
 }
 function isLuhnAlgo(digits) {
   let length = digits.length;
-  let bit2 = 1;
+  let bit = 1;
   let sum2 = 0;
   while (length) {
     const value = digits.charCodeAt(--length) - 48;
-    bit2 ^= 1;
-    sum2 += bit2 ? [0, 2, 4, 6, 8, 1, 3, 5, 7, 9][value] : value;
+    bit ^= 1;
+    sum2 += bit ? [0, 2, 4, 6, 8, 1, 3, 5, 7, 9][value] : value;
   }
   return sum2 % 10 === 0;
 }
@@ -31360,8 +31360,8 @@ function handleExclusiveUnionResults(results, final, inst, ctx) {
   }
   return final;
 }
-function getDiscriminatedOption(union3, value) {
-  const internals = union3._zod;
+function getDiscriminatedOption(union2, value) {
+  const internals = union2._zod;
   let map2 = internals.bag.optionsMap;
   if (!map2) {
     map2 = discriminatorMap(internals.def);
@@ -32357,8 +32357,8 @@ var init_schemas = __esm({
     NO_SYMBOL_KEYS = [];
     $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
       $ZodType.init(inst, def);
-      const desc2 = Object.getOwnPropertyDescriptor(def, "shape");
-      const sh = desc2?.get ? desc2.get.raw : def.shape ?? {};
+      const desc4 = Object.getOwnPropertyDescriptor(def, "shape");
+      const sh = desc4?.get ? desc4.get.raw : def.shape ?? {};
       if (sh) {
         const get = () => {
           const newSh = { ...sh };
@@ -33506,10 +33506,10 @@ function isRecursive(inst, stack, resolve) {
   const shape = (sh, spread) => {
     let answer = NONE;
     for (const key of Reflect.ownKeys(sh)) {
-      const desc2 = Object.getOwnPropertyDescriptor(sh, key);
-      if (spread && !desc2.enumerable)
+      const desc4 = Object.getOwnPropertyDescriptor(sh, key);
+      if (spread && !desc4.enumerable)
         continue;
-      const child = desc2.get ? ASSUMED : desc2.value?._zod ? isRecursive(desc2.value, stack, resolve) : NONE;
+      const child = desc4.get ? ASSUMED : desc4.value?._zod ? isRecursive(desc4.value, stack, resolve) : NONE;
       if (child > answer)
         answer = child;
     }
@@ -33603,10 +33603,10 @@ function isRecursive(inst, stack, resolve) {
     default: {
       kind;
       for (const key in def) {
-        const desc2 = Object.getOwnPropertyDescriptor(def, key);
-        if (!desc2 || desc2.get)
+        const desc4 = Object.getOwnPropertyDescriptor(def, key);
+        if (!desc4 || desc4.get)
           continue;
-        const value = desc2.value;
+        const value = desc4.value;
         if (!value || typeof value !== "object")
           continue;
         if (value._zod)
@@ -33999,8 +33999,8 @@ var init_az = __esm({
 });
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/be.js
-function getBelarusianPlural(count2, one, few, many) {
-  const absCount = Math.abs(count2);
+function getBelarusianPlural(count4, one, few, many) {
+  const absCount = Math.abs(count4);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -36773,8 +36773,8 @@ var init_hu = __esm({
 });
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hy.js
-function getArmenianPlural(count2, one, many) {
-  return Math.abs(count2) === 1 ? one : many;
+function getArmenianPlural(count4, one, many) {
+  return Math.abs(count4) === 1 ? one : many;
 }
 function withDefiniteArticle(word) {
   if (!word)
@@ -37936,8 +37936,8 @@ var capitalizeFirstCharacter, error33;
 var init_lt = __esm({
   "../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/lt.js"() {
     init_util();
-    capitalizeFirstCharacter = (text2) => {
-      return text2.charAt(0).toUpperCase() + text2.slice(1);
+    capitalizeFirstCharacter = (text14) => {
+      return text14.charAt(0).toUpperCase() + text14.slice(1);
     };
     error33 = () => {
       const Sizable = {
@@ -39649,8 +39649,8 @@ var init_ro = __esm({
 });
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ru.js
-function getRussianPlural(count2, one, few, many) {
-  const absCount = Math.abs(count2);
+function getRussianPlural(count4, one, few, many) {
+  const absCount = Math.abs(count4);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -44111,10 +44111,10 @@ function _properties(shape, params) {
   });
 }
 // @__NO_SIDE_EFFECTS__
-function _mime(types3, params) {
+function _mime(types2, params) {
   return new $ZodCheckMimeType({
     check: "mime_type",
-    mime: types3,
+    mime: types2,
     ...normalizeParams(params)
   });
 }
@@ -44717,7 +44717,7 @@ function compactTypeUnion(schema) {
   const options = schema.anyOf;
   if (!Array.isArray(options) || options.length === 0 || schema.type !== void 0)
     return;
-  const types3 = [];
+  const types2 = [];
   for (const option of options) {
     if (!option || typeof option !== "object")
       return;
@@ -44729,12 +44729,12 @@ function compactTypeUnion(schema) {
     for (const member of Array.isArray(type) ? type : [type]) {
       if (typeof member !== "string")
         return;
-      if (!types3.includes(member))
-        types3.push(member);
+      if (!types2.includes(member))
+        types2.push(member);
     }
   }
   delete schema.anyOf;
-  schema.type = types3.length === 1 ? types3[0] : types3;
+  schema.type = types2.length === 1 ? types2[0] : types2;
 }
 function undeclaredConstraint(member) {
   const extra = member.additionalProperties;
@@ -44804,12 +44804,12 @@ function foldIntersection(json3) {
   if (!unions.length) {
     folded = foldObjects(allOf);
   } else {
-    const union3 = unions[0];
-    const keyword = UNION_KEYS.find((k) => Array.isArray(union3[k]));
-    if (Object.keys(union3).length !== 1)
+    const union2 = unions[0];
+    const keyword = UNION_KEYS.find((k) => Array.isArray(union2[k]));
+    if (Object.keys(union2).length !== 1)
       return;
-    const rest = allOf.filter((m) => m !== union3);
-    const branches = union3[keyword].map((branch) => foldObjects([...rest, branch]));
+    const rest = allOf.filter((m) => m !== union2);
+    const branches = union2[keyword].map((branch) => foldObjects([...rest, branch]));
     if (branches.some((b) => !b))
       return;
     folded = { [keyword]: branches };
@@ -45111,8 +45111,8 @@ function stringifyKeyNames(bySchema, json3, visited) {
     if (mapped.some((branch, i) => branch !== branches[i]))
       json3 = { ...json3, [keyword]: mapped };
   }
-  const types3 = Array.isArray(json3.type) ? json3.type : [json3.type];
-  const numericType = !types3.includes("string") && types3.some((t) => t === "number" || t === "integer");
+  const types2 = Array.isArray(json3.type) ? json3.type : [json3.type];
+  const numericType = !types2.includes("string") && types2.some((t) => t === "number" || t === "integer");
   const values = json3.enum ?? (json3.const !== void 0 ? [json3.const] : void 0);
   if (!numericType && !values?.some((v) => typeof v === "number"))
     return json3;
@@ -45125,7 +45125,7 @@ function stringifyKeyNames(bySchema, json3, visited) {
     return rest;
   rest.type = "string";
   if (!values)
-    rest.pattern = (types3.includes("number") ? number : integer).source;
+    rest.pattern = (types2.includes("number") ? number : integer).source;
   return rest;
 }
 function rewriteKeyNames(ctx) {
@@ -47859,7 +47859,7 @@ var init_schemas2 = __esm({
       inst._zod.processJSONSchema = (ctx, json3, params) => fileProcessor(inst, ctx, json3, params);
       inst.min = (size, params) => inst.check(_minSize(size, params));
       inst.max = (size, params) => inst.check(_maxSize(size, params));
-      inst.mime = (types3, params) => inst.check(_mime(Array.isArray(types3) ? types3 : [types3], params));
+      inst.mime = (types2, params) => inst.check(_mime(Array.isArray(types2) ? types2 : [types2], params));
     });
     ZodTransform = /* @__PURE__ */ $constructor("ZodTransform", (inst, def) => {
       _ensureDefaultMemoizer();
@@ -48695,10 +48695,10 @@ function fromJSONSchema(schema, params) {
   } catch {
     throw new Error("fromJSONSchema input is not valid JSON (possibly cyclic); use $defs/$ref for recursive schemas");
   }
-  const version3 = detectVersion(normalized, params?.defaultTarget);
+  const version2 = detectVersion(normalized, params?.defaultTarget);
   const defs = normalized.$defs || normalized.definitions || {};
   const ctx = {
-    version: version3,
+    version: version2,
     defs,
     refs: /* @__PURE__ */ new Map(),
     processing: /* @__PURE__ */ new Set(),
@@ -50200,16 +50200,16 @@ var require_TokenExpiredError = __commonJS({
 var require_timespan = __commonJS({
   "../../node_modules/.pnpm/jsonwebtoken@9.0.3/node_modules/jsonwebtoken/lib/timespan.js"(exports2, module2) {
     var ms = require_ms();
-    module2.exports = function(time4, iat) {
-      var timestamp2 = iat || Math.floor(Date.now() / 1e3);
-      if (typeof time4 === "string") {
-        var milliseconds = ms(time4);
+    module2.exports = function(time3, iat) {
+      var timestamp = iat || Math.floor(Date.now() / 1e3);
+      if (typeof time3 === "string") {
+        var milliseconds = ms(time3);
         if (typeof milliseconds === "undefined") {
           return;
         }
-        return Math.floor(timestamp2 + milliseconds / 1e3);
-      } else if (typeof time4 === "number") {
-        return timestamp2 + time4;
+        return Math.floor(timestamp + milliseconds / 1e3);
+      } else if (typeof time3 === "number") {
+        return timestamp + time3;
       } else {
         return;
       }
@@ -50370,13 +50370,13 @@ var require_parse_options = __commonJS({
 var require_identifiers = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/internal/identifiers.js"(exports2, module2) {
     "use strict";
-    var numeric2 = /^[0-9]+$/;
+    var numeric = /^[0-9]+$/;
     var compareIdentifiers = (a, b) => {
       if (typeof a === "number" && typeof b === "number") {
         return a === b ? 0 : a < b ? -1 : 1;
       }
-      const anum = numeric2.test(a);
-      const bnum = numeric2.test(b);
+      const anum = numeric.test(a);
+      const bnum = numeric.test(b);
       if (anum && bnum) {
         a = +a;
         b = +b;
@@ -50401,31 +50401,31 @@ var require_semver = __commonJS({
     var parseOptions2 = require_parse_options();
     var { compareIdentifiers } = require_identifiers();
     var SemVer = class _SemVer {
-      constructor(version3, options) {
+      constructor(version2, options) {
         options = parseOptions2(options);
-        if (version3 instanceof _SemVer) {
-          if (version3.loose === !!options.loose && version3.includePrerelease === !!options.includePrerelease) {
-            return version3;
+        if (version2 instanceof _SemVer) {
+          if (version2.loose === !!options.loose && version2.includePrerelease === !!options.includePrerelease) {
+            return version2;
           } else {
-            version3 = version3.version;
+            version2 = version2.version;
           }
-        } else if (typeof version3 !== "string") {
-          throw new TypeError(`Invalid version. Must be a string. Got type "${typeof version3}".`);
+        } else if (typeof version2 !== "string") {
+          throw new TypeError(`Invalid version. Must be a string. Got type "${typeof version2}".`);
         }
-        if (version3.length > MAX_LENGTH) {
+        if (version2.length > MAX_LENGTH) {
           throw new TypeError(
             `version is longer than ${MAX_LENGTH} characters`
           );
         }
-        debug("SemVer", version3, options);
+        debug("SemVer", version2, options);
         this.options = options;
         this.loose = !!options.loose;
         this.includePrerelease = !!options.includePrerelease;
-        const m = version3.trim().match(options.loose ? re[t.LOOSE] : re[t.FULL]);
+        const m = version2.trim().match(options.loose ? re[t.LOOSE] : re[t.FULL]);
         if (!m) {
-          throw new TypeError(`Invalid Version: ${version3}`);
+          throw new TypeError(`Invalid Version: ${version2}`);
         }
-        this.raw = version3;
+        this.raw = version2;
         this.major = +m[1];
         this.minor = +m[2];
         this.patch = +m[3];
@@ -50675,12 +50675,12 @@ var require_parse2 = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/parse.js"(exports2, module2) {
     "use strict";
     var SemVer = require_semver();
-    var parse3 = (version3, options, throwErrors = false) => {
-      if (version3 instanceof SemVer) {
-        return version3;
+    var parse3 = (version2, options, throwErrors = false) => {
+      if (version2 instanceof SemVer) {
+        return version2;
       }
       try {
-        return new SemVer(version3, options);
+        return new SemVer(version2, options);
       } catch (er) {
         if (!throwErrors) {
           return null;
@@ -50697,8 +50697,8 @@ var require_valid = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/valid.js"(exports2, module2) {
     "use strict";
     var parse3 = require_parse2();
-    var valid = (version3, options) => {
-      const v = parse3(version3, options);
+    var valid = (version2, options) => {
+      const v = parse3(version2, options);
       return v ? v.version : null;
     };
     module2.exports = valid;
@@ -50710,8 +50710,8 @@ var require_clean = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/clean.js"(exports2, module2) {
     "use strict";
     var parse3 = require_parse2();
-    var clean = (version3, options) => {
-      const s = parse3(version3.trim().replace(/^[=v]+/, ""), options);
+    var clean = (version2, options) => {
+      const s = parse3(version2.trim().replace(/^[=v]+/, ""), options);
       return s ? s.version : null;
     };
     module2.exports = clean;
@@ -50723,7 +50723,7 @@ var require_inc = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/inc.js"(exports2, module2) {
     "use strict";
     var SemVer = require_semver();
-    var inc = (version3, release, options, identifier, identifierBase) => {
+    var inc = (version2, release, options, identifier, identifierBase) => {
       if (typeof options === "string") {
         identifierBase = identifier;
         identifier = options;
@@ -50731,7 +50731,7 @@ var require_inc = __commonJS({
       }
       try {
         return new SemVer(
-          version3 instanceof SemVer ? version3.version : version3,
+          version2 instanceof SemVer ? version2.version : version2,
           options
         ).inc(release, identifier, identifierBase).version;
       } catch (er) {
@@ -50747,9 +50747,9 @@ var require_diff = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/diff.js"(exports2, module2) {
     "use strict";
     var parse3 = require_parse2();
-    var diff = (version1, version22) => {
+    var diff = (version1, version2) => {
       const v1 = parse3(version1, null, true);
-      const v2 = parse3(version22, null, true);
+      const v2 = parse3(version2, null, true);
       const comparison = v1.compare(v2);
       if (comparison === 0) {
         return null;
@@ -50821,8 +50821,8 @@ var require_prerelease = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/prerelease.js"(exports2, module2) {
     "use strict";
     var parse3 = require_parse2();
-    var prerelease = (version3, options) => {
-      const parsed = parse3(version3, options);
+    var prerelease = (version2, options) => {
+      const parsed = parse3(version2, options);
       return parsed && parsed.prerelease.length ? parsed.prerelease : null;
     };
     module2.exports = prerelease;
@@ -50898,8 +50898,8 @@ var require_gt = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/gt.js"(exports2, module2) {
     "use strict";
     var compare2 = require_compare();
-    var gt2 = (a, b, loose) => compare2(a, b, loose) > 0;
-    module2.exports = gt2;
+    var gt = (a, b, loose) => compare2(a, b, loose) > 0;
+    module2.exports = gt;
   }
 });
 
@@ -50918,8 +50918,8 @@ var require_eq = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/eq.js"(exports2, module2) {
     "use strict";
     var compare2 = require_compare();
-    var eq2 = (a, b, loose) => compare2(a, b, loose) === 0;
-    module2.exports = eq2;
+    var eq21 = (a, b, loose) => compare2(a, b, loose) === 0;
+    module2.exports = eq21;
   }
 });
 
@@ -50957,9 +50957,9 @@ var require_lte = __commonJS({
 var require_cmp = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/cmp.js"(exports2, module2) {
     "use strict";
-    var eq2 = require_eq();
+    var eq21 = require_eq();
     var neq = require_neq();
-    var gt2 = require_gt();
+    var gt = require_gt();
     var gte2 = require_gte();
     var lt2 = require_lt();
     var lte2 = require_lte();
@@ -50984,11 +50984,11 @@ var require_cmp = __commonJS({
         case "":
         case "=":
         case "==":
-          return eq2(a, b, loose);
+          return eq21(a, b, loose);
         case "!=":
           return neq(a, b, loose);
         case ">":
-          return gt2(a, b, loose);
+          return gt(a, b, loose);
         case ">=":
           return gte2(a, b, loose);
         case "<":
@@ -51010,24 +51010,24 @@ var require_coerce = __commonJS({
     var SemVer = require_semver();
     var parse3 = require_parse2();
     var { safeRe: re, t } = require_re();
-    var coerce = (version3, options) => {
-      if (version3 instanceof SemVer) {
-        return version3;
+    var coerce = (version2, options) => {
+      if (version2 instanceof SemVer) {
+        return version2;
       }
-      if (typeof version3 === "number") {
-        version3 = String(version3);
+      if (typeof version2 === "number") {
+        version2 = String(version2);
       }
-      if (typeof version3 !== "string") {
+      if (typeof version2 !== "string") {
         return null;
       }
       options = options || {};
       let match = null;
       if (!options.rtl) {
-        match = version3.match(options.includePrerelease ? re[t.COERCEFULL] : re[t.COERCE]);
+        match = version2.match(options.includePrerelease ? re[t.COERCEFULL] : re[t.COERCE]);
       } else {
         const coerceRtlRegex = options.includePrerelease ? re[t.COERCERTLFULL] : re[t.COERCERTL];
         let next;
-        while ((next = coerceRtlRegex.exec(version3)) && (!match || match.index + match[0].length !== version3.length)) {
+        while ((next = coerceRtlRegex.exec(version2)) && (!match || match.index + match[0].length !== version2.length)) {
           if (!match || next.index + next[0].length !== match.index + match[0].length) {
             match = next;
           }
@@ -51211,19 +51211,19 @@ var require_range2 = __commonJS({
         });
       }
       // if ANY of the sets match ALL of its comparators, then pass
-      test(version3) {
-        if (!version3) {
+      test(version2) {
+        if (!version2) {
           return false;
         }
-        if (typeof version3 === "string") {
+        if (typeof version2 === "string") {
           try {
-            version3 = new SemVer(version3, this.options);
+            version2 = new SemVer(version2, this.options);
           } catch (er) {
             return false;
           }
         }
         for (let i = 0; i < this.set.length; i++) {
-          if (testSet(this.set[i], version3, this.options)) {
+          if (testSet(this.set[i], version2, this.options)) {
             return true;
           }
         }
@@ -51438,13 +51438,13 @@ var require_range2 = __commonJS({
       }
       return `${from} ${to}`.trim();
     };
-    var testSet = (set2, version3, options) => {
+    var testSet = (set2, version2, options) => {
       for (let i = 0; i < set2.length; i++) {
-        if (!set2[i].test(version3)) {
+        if (!set2[i].test(version2)) {
           return false;
         }
       }
-      if (version3.prerelease.length && !options.includePrerelease) {
+      if (version2.prerelease.length && !options.includePrerelease) {
         for (let i = 0; i < set2.length; i++) {
           debug(set2[i].semver);
           if (set2[i].semver === Comparator.ANY) {
@@ -51452,7 +51452,7 @@ var require_range2 = __commonJS({
           }
           if (set2[i].semver.prerelease.length > 0) {
             const allowed = set2[i].semver;
-            if (allowed.major === version3.major && allowed.minor === version3.minor && allowed.patch === version3.patch) {
+            if (allowed.major === version2.major && allowed.minor === version2.minor && allowed.patch === version2.patch) {
               return true;
             }
           }
@@ -51513,19 +51513,19 @@ var require_comparator = __commonJS({
       toString() {
         return this.value;
       }
-      test(version3) {
-        debug("Comparator.test", version3, this.options.loose);
-        if (this.semver === ANY || version3 === ANY) {
+      test(version2) {
+        debug("Comparator.test", version2, this.options.loose);
+        if (this.semver === ANY || version2 === ANY) {
           return true;
         }
-        if (typeof version3 === "string") {
+        if (typeof version2 === "string") {
           try {
-            version3 = new SemVer(version3, this.options);
+            version2 = new SemVer(version2, this.options);
           } catch (er) {
             return false;
           }
         }
-        return cmp(version3, this.operator, this.semver, this.options);
+        return cmp(version2, this.operator, this.semver, this.options);
       }
       intersects(comp, options) {
         if (!(comp instanceof _Comparator)) {
@@ -51582,13 +51582,13 @@ var require_satisfies = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/satisfies.js"(exports2, module2) {
     "use strict";
     var Range = require_range2();
-    var satisfies = (version3, range, options) => {
+    var satisfies = (version2, range, options) => {
       try {
         range = new Range(range, options);
       } catch (er) {
         return false;
       }
-      return range.test(version3);
+      return range.test(version2);
     };
     module2.exports = satisfies;
   }
@@ -51668,7 +51668,7 @@ var require_min_version = __commonJS({
     "use strict";
     var SemVer = require_semver();
     var Range = require_range2();
-    var gt2 = require_gt();
+    var gt = require_gt();
     var minVersion = (range, loose) => {
       range = new Range(range, loose);
       let minver = new SemVer("0.0.0");
@@ -51696,7 +51696,7 @@ var require_min_version = __commonJS({
             /* fallthrough */
             case "":
             case ">=":
-              if (!setMin || gt2(compver, setMin)) {
+              if (!setMin || gt(compver, setMin)) {
                 setMin = compver;
               }
               break;
@@ -51708,7 +51708,7 @@ var require_min_version = __commonJS({
               throw new Error(`Unexpected operation: ${comparator.operator}`);
           }
         });
-        if (setMin && (!minver || gt2(minver, setMin))) {
+        if (setMin && (!minver || gt(minver, setMin))) {
           minver = setMin;
         }
       }
@@ -51746,17 +51746,17 @@ var require_outside = __commonJS({
     var { ANY } = Comparator;
     var Range = require_range2();
     var satisfies = require_satisfies();
-    var gt2 = require_gt();
+    var gt = require_gt();
     var lt2 = require_lt();
     var lte2 = require_lte();
     var gte2 = require_gte();
-    var outside = (version3, range, hilo, options) => {
-      version3 = new SemVer(version3, options);
+    var outside = (version2, range, hilo, options) => {
+      version2 = new SemVer(version2, options);
       range = new Range(range, options);
       let gtfn, ltefn, ltfn, comp, ecomp;
       switch (hilo) {
         case ">":
-          gtfn = gt2;
+          gtfn = gt;
           ltefn = lte2;
           ltfn = lt2;
           comp = ">";
@@ -51765,14 +51765,14 @@ var require_outside = __commonJS({
         case "<":
           gtfn = lt2;
           ltefn = gte2;
-          ltfn = gt2;
+          ltfn = gt;
           comp = "<";
           ecomp = "<=";
           break;
         default:
           throw new TypeError('Must provide a hilo val of "<" or ">"');
       }
-      if (satisfies(version3, range, options)) {
+      if (satisfies(version2, range, options)) {
         return false;
       }
       for (let i = 0; i < range.set.length; ++i) {
@@ -51794,9 +51794,9 @@ var require_outside = __commonJS({
         if (high.operator === comp || high.operator === ecomp) {
           return false;
         }
-        if ((!low.operator || low.operator === comp) && ltefn(version3, low.semver)) {
+        if ((!low.operator || low.operator === comp) && ltefn(version2, low.semver)) {
           return false;
-        } else if (low.operator === ecomp && ltfn(version3, low.semver)) {
+        } else if (low.operator === ecomp && ltfn(version2, low.semver)) {
           return false;
         }
       }
@@ -51811,7 +51811,7 @@ var require_gtr = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/ranges/gtr.js"(exports2, module2) {
     "use strict";
     var outside = require_outside();
-    var gtr = (version3, range, options) => outside(version3, range, ">", options);
+    var gtr = (version2, range, options) => outside(version2, range, ">", options);
     module2.exports = gtr;
   }
 });
@@ -51821,7 +51821,7 @@ var require_ltr = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/ranges/ltr.js"(exports2, module2) {
     "use strict";
     var outside = require_outside();
-    var ltr = (version3, range, options) => outside(version3, range, "<", options);
+    var ltr = (version2, range, options) => outside(version2, range, "<", options);
     module2.exports = ltr;
   }
 });
@@ -51851,12 +51851,12 @@ var require_simplify = __commonJS({
       let first = null;
       let prev = null;
       const v = versions.sort((a, b) => compare2(a, b, options));
-      for (const version3 of v) {
-        const included = satisfies(version3, range, options);
+      for (const version2 of v) {
+        const included = satisfies(version2, range, options);
         if (included) {
-          prev = version3;
+          prev = version2;
           if (!first) {
-            first = version3;
+            first = version2;
           }
         } else {
           if (prev) {
@@ -51943,10 +51943,10 @@ var require_subset = __commonJS({
         }
       }
       const eqSet = /* @__PURE__ */ new Set();
-      let gt2, lt2;
+      let gt, lt2;
       for (const c of sub) {
         if (c.operator === ">" || c.operator === ">=") {
-          gt2 = higherGT(gt2, c, options);
+          gt = higherGT(gt, c, options);
         } else if (c.operator === "<" || c.operator === "<=") {
           lt2 = lowerLT(lt2, c, options);
         } else {
@@ -51957,23 +51957,23 @@ var require_subset = __commonJS({
         return null;
       }
       let gtltComp;
-      if (gt2 && lt2) {
-        gtltComp = compare2(gt2.semver, lt2.semver, options);
+      if (gt && lt2) {
+        gtltComp = compare2(gt.semver, lt2.semver, options);
         if (gtltComp > 0) {
           return null;
-        } else if (gtltComp === 0 && (gt2.operator !== ">=" || lt2.operator !== "<=")) {
+        } else if (gtltComp === 0 && (gt.operator !== ">=" || lt2.operator !== "<=")) {
           return null;
         }
       }
-      for (const eq2 of eqSet) {
-        if (gt2 && !satisfies(eq2, String(gt2), options)) {
+      for (const eq21 of eqSet) {
+        if (gt && !satisfies(eq21, String(gt), options)) {
           return null;
         }
-        if (lt2 && !satisfies(eq2, String(lt2), options)) {
+        if (lt2 && !satisfies(eq21, String(lt2), options)) {
           return null;
         }
         for (const c of dom) {
-          if (!satisfies(eq2, String(c), options)) {
+          if (!satisfies(eq21, String(c), options)) {
             return false;
           }
         }
@@ -51982,25 +51982,25 @@ var require_subset = __commonJS({
       let higher, lower;
       let hasDomLT, hasDomGT;
       let needDomLTPre = lt2 && !options.includePrerelease && lt2.semver.prerelease.length ? lt2.semver : false;
-      let needDomGTPre = gt2 && !options.includePrerelease && gt2.semver.prerelease.length ? gt2.semver : false;
+      let needDomGTPre = gt && !options.includePrerelease && gt.semver.prerelease.length ? gt.semver : false;
       if (needDomLTPre && needDomLTPre.prerelease.length === 1 && lt2.operator === "<" && needDomLTPre.prerelease[0] === 0) {
         needDomLTPre = false;
       }
       for (const c of dom) {
         hasDomGT = hasDomGT || c.operator === ">" || c.operator === ">=";
         hasDomLT = hasDomLT || c.operator === "<" || c.operator === "<=";
-        if (gt2) {
+        if (gt) {
           if (needDomGTPre) {
             if (c.semver.prerelease && c.semver.prerelease.length && c.semver.major === needDomGTPre.major && c.semver.minor === needDomGTPre.minor && c.semver.patch === needDomGTPre.patch) {
               needDomGTPre = false;
             }
           }
           if (c.operator === ">" || c.operator === ">=") {
-            higher = higherGT(gt2, c, options);
-            if (higher === c && higher !== gt2) {
+            higher = higherGT(gt, c, options);
+            if (higher === c && higher !== gt) {
               return false;
             }
-          } else if (gt2.operator === ">=" && !satisfies(gt2.semver, String(c), options)) {
+          } else if (gt.operator === ">=" && !satisfies(gt.semver, String(c), options)) {
             return false;
           }
         }
@@ -52019,14 +52019,14 @@ var require_subset = __commonJS({
             return false;
           }
         }
-        if (!c.operator && (lt2 || gt2) && gtltComp !== 0) {
+        if (!c.operator && (lt2 || gt) && gtltComp !== 0) {
           return false;
         }
       }
-      if (gt2 && hasDomLT && !lt2 && gtltComp !== 0) {
+      if (gt && hasDomLT && !lt2 && gtltComp !== 0) {
         return false;
       }
-      if (lt2 && hasDomGT && !gt2 && gtltComp !== 0) {
+      if (lt2 && hasDomGT && !gt && gtltComp !== 0) {
         return false;
       }
       if (needDomGTPre || needDomLTPre) {
@@ -52075,9 +52075,9 @@ var require_semver2 = __commonJS({
     var compareBuild = require_compare_build();
     var sort = require_sort();
     var rsort = require_rsort();
-    var gt2 = require_gt();
+    var gt = require_gt();
     var lt2 = require_lt();
-    var eq2 = require_eq();
+    var eq21 = require_eq();
     var neq = require_neq();
     var gte2 = require_gte();
     var lte2 = require_lte();
@@ -52113,9 +52113,9 @@ var require_semver2 = __commonJS({
       compareBuild,
       sort,
       rsort,
-      gt: gt2,
+      gt,
       lt: lt2,
-      eq: eq2,
+      eq: eq21,
       neq,
       gte: gte2,
       lte: lte2,
@@ -53026,15 +53026,15 @@ var require_sign2 = __commonJS({
           return failure2(error62);
         }
       }
-      const timestamp2 = payload.iat || Math.floor(Date.now() / 1e3);
+      const timestamp = payload.iat || Math.floor(Date.now() / 1e3);
       if (options.noTimestamp) {
         delete payload.iat;
       } else if (isObjectPayload) {
-        payload.iat = timestamp2;
+        payload.iat = timestamp;
       }
       if (typeof options.notBefore !== "undefined") {
         try {
-          payload.nbf = timespan(options.notBefore, timestamp2);
+          payload.nbf = timespan(options.notBefore, timestamp);
         } catch (err) {
           return failure2(err);
         }
@@ -53044,7 +53044,7 @@ var require_sign2 = __commonJS({
       }
       if (typeof options.expiresIn !== "undefined" && typeof payload === "object") {
         try {
-          payload.exp = timespan(options.expiresIn, timestamp2);
+          payload.exp = timespan(options.expiresIn, timestamp);
         } catch (err) {
           return failure2(err);
         }
@@ -53150,8 +53150,8 @@ var require_postgres_array = __commonJS({
       consumeDimensions() {
         if (this.source[0] === "[") {
           while (!this.isEof()) {
-            var char2 = this.nextCharacter();
-            if (char2.value === "=") break;
+            var char = this.nextCharacter();
+            if (char.value === "=") break;
           }
         }
       }
@@ -53387,9 +53387,9 @@ var require_postgres_interval = __commonJS({
       var microseconds = fraction + "000000".slice(fraction.length);
       return parseInt(microseconds, 10) / 1e3;
     }
-    function parse3(interval2) {
-      if (!interval2) return {};
-      var matches = INTERVAL.exec(interval2);
+    function parse3(interval) {
+      if (!interval) return {};
+      var matches = INTERVAL.exec(interval);
       var isNegative = matches[8] === "-";
       return Object.keys(positions).reduce(function(parsed, property) {
         var position = positions[property];
@@ -53569,12 +53569,12 @@ var require_textParsers = __commonJS({
       if (value[0] !== "<" && value[1] !== "(") {
         return null;
       }
-      var point2 = "(";
+      var point = "(";
       var radius = "";
       var pointParsed = false;
       for (var i = 2; i < value.length - 1; i++) {
         if (!pointParsed) {
-          point2 += value[i];
+          point += value[i];
         }
         if (value[i] === ")") {
           pointParsed = true;
@@ -53587,7 +53587,7 @@ var require_textParsers = __commonJS({
         }
         radius += value[i];
       }
-      var result = parsePoint(point2);
+      var result = parsePoint(point);
       result.radius = parseFloat(radius);
       return result;
     };
@@ -53878,11 +53878,11 @@ var require_binaryParsers = __commonJS({
         var array2 = [];
         var i2;
         if (dimension.length > 1) {
-          var count2 = dimension.shift();
-          for (i2 = 0; i2 < count2; i2++) {
+          var count4 = dimension.shift();
+          for (i2 = 0; i2 < count4; i2++) {
             array2[i2] = parse3(dimension, elementType2);
           }
-          dimension.unshift(count2);
+          dimension.unshift(count4);
         } else {
           for (i2 = 0; i2 < dimension[0]; i2++) {
             array2[i2] = parseElement(elementType2);
@@ -54270,12 +54270,12 @@ var require_utils_legacy = __commonJS({
       const outer = md5(Buffer.concat([Buffer.from(inner), salt]));
       return "md5" + outer;
     }
-    function sha256(text2) {
-      return nodeCrypto2.createHash("sha256").update(text2).digest();
+    function sha256(text14) {
+      return nodeCrypto2.createHash("sha256").update(text14).digest();
     }
-    function hashByName(hashName, text2) {
+    function hashByName(hashName, text14) {
       hashName = hashName.replace(/(\D)-/, "$1");
-      return nodeCrypto2.createHash(hashName).update(text2).digest();
+      return nodeCrypto2.createHash(hashName).update(text14).digest();
     }
     function hmacSha256(key, msg) {
       return nodeCrypto2.createHmac("sha256", key).update(msg).digest();
@@ -54328,11 +54328,11 @@ var require_utils_webcrypto = __commonJS({
       const outer = await md5(Buffer.concat([Buffer.from(inner), salt]));
       return "md5" + outer;
     }
-    async function sha256(text2) {
-      return await subtleCrypto.digest("SHA-256", text2);
+    async function sha256(text14) {
+      return await subtleCrypto.digest("SHA-256", text14);
     }
-    async function hashByName(hashName, text2) {
-      return await subtleCrypto.digest(hashName, text2);
+    async function hashByName(hashName, text14) {
+      return await subtleCrypto.digest(hashName, text14);
     }
     async function hmacSha256(keyBuffer, msg) {
       const key = await subtleCrypto.importKey("raw", keyBuffer, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -54553,21 +54553,21 @@ var require_sasl = __commonJS({
         throw new Error("SASL: SCRAM-SERVER-FINAL-MESSAGE: server signature does not match");
       }
     }
-    function isPrintableChars(text2) {
-      if (typeof text2 !== "string") {
+    function isPrintableChars(text14) {
+      if (typeof text14 !== "string") {
         throw new TypeError("SASL: text must be a string");
       }
-      return text2.split("").map((_, i) => text2.charCodeAt(i)).every((c) => c >= 33 && c <= 43 || c >= 45 && c <= 126);
+      return text14.split("").map((_, i) => text14.charCodeAt(i)).every((c) => c >= 33 && c <= 43 || c >= 45 && c <= 126);
     }
-    function isBase64(text2) {
-      return /^(?:[a-zA-Z0-9+/]{4})*(?:[a-zA-Z0-9+/]{2}==|[a-zA-Z0-9+/]{3}=)?$/.test(text2);
+    function isBase64(text14) {
+      return /^(?:[a-zA-Z0-9+/]{4})*(?:[a-zA-Z0-9+/]{2}==|[a-zA-Z0-9+/]{3}=)?$/.test(text14);
     }
-    function parseAttributePairs(text2) {
-      if (typeof text2 !== "string") {
+    function parseAttributePairs(text14) {
+      if (typeof text14 !== "string") {
         throw new TypeError("SASL: attribute pairs text must be a string");
       }
       return new Map(
-        text2.split(",").map((attrValue) => {
+        text14.split(",").map((attrValue) => {
           if (!/^.=/.test(attrValue)) {
             throw new Error("SASL: Invalid attribute pair entry");
           }
@@ -54643,9 +54643,9 @@ var require_sasl = __commonJS({
 var require_type_overrides = __commonJS({
   "../../node_modules/.pnpm/pg@8.20.0/node_modules/pg/lib/type-overrides.js"(exports2, module2) {
     "use strict";
-    var types3 = require_pg_types();
+    var types2 = require_pg_types();
     function TypeOverrides2(userTypes) {
-      this._types = userTypes || types3;
+      this._types = userTypes || types2;
       this.text = {};
       this.binary = {};
     }
@@ -55004,17 +55004,17 @@ var require_connection_parameters = __commonJS({
 var require_result = __commonJS({
   "../../node_modules/.pnpm/pg@8.20.0/node_modules/pg/lib/result.js"(exports2, module2) {
     "use strict";
-    var types3 = require_pg_types();
+    var types2 = require_pg_types();
     var matchRegexp = /^([A-Za-z]+)(?: (\d+))?(?: (\d+))?/;
     var Result2 = class {
-      constructor(rowMode, types4) {
+      constructor(rowMode, types3) {
         this.command = null;
         this.rowCount = null;
         this.oid = null;
         this.rows = [];
         this.fields = [];
         this._parsers = void 0;
-        this._types = types4;
+        this._types = types3;
         this.RowCtor = null;
         this.rowAsArray = rowMode === "array";
         if (this.rowAsArray) {
@@ -55076,12 +55076,12 @@ var require_result = __commonJS({
         }
         const row = {};
         for (let i = 0; i < fieldDescriptions.length; i++) {
-          const desc2 = fieldDescriptions[i];
-          row[desc2.name] = null;
+          const desc4 = fieldDescriptions[i];
+          row[desc4.name] = null;
           if (this._types) {
-            this._parsers[i] = this._types.getTypeParser(desc2.dataTypeID, desc2.format || "text");
+            this._parsers[i] = this._types.getTypeParser(desc4.dataTypeID, desc4.format || "text");
           } else {
-            this._parsers[i] = types3.getTypeParser(desc2.dataTypeID, desc2.format || "text");
+            this._parsers[i] = types2.getTypeParser(desc4.dataTypeID, desc4.format || "text");
           }
         }
         this._prebuiltEmptyResultObject = { ...row };
@@ -55426,9 +55426,9 @@ var require_messages = __commonJS({
     };
     exports2.ReadyForQueryMessage = ReadyForQueryMessage;
     var CommandCompleteMessage = class {
-      constructor(length, text2) {
+      constructor(length, text14) {
         this.length = length;
-        this.text = text2;
+        this.text = text14;
         this.name = "commandComplete";
       }
     };
@@ -55577,8 +55577,8 @@ var require_serializer = __commonJS({
         /* code.startup */
       );
     };
-    var query = (text2) => {
-      return writer.addCString(text2).flush(
+    var query = (text14) => {
+      return writer.addCString(text14).flush(
         81
         /* code.query */
       );
@@ -55591,11 +55591,11 @@ var require_serializer = __commonJS({
         console.error("You supplied %s (%s)", name, name.length);
         console.error("This can cause conflicts and silent errors executing queries");
       }
-      const types3 = query2.types || emptyArray;
-      const len = types3.length;
+      const types2 = query2.types || emptyArray;
+      const len = types2.length;
       const buffer = writer.addCString(name).addCString(query2.text).addInt16(len);
       for (let i = 0; i < len; i++) {
-        buffer.addInt32(types3[i]);
+        buffer.addInt32(types2[i]);
       }
       return writer.flush(
         80
@@ -55698,8 +55698,8 @@ var require_serializer = __commonJS({
       return msg.name ? cstringMessage(68, `${msg.type}${msg.name || ""}`) : msg.type === "P" ? emptyDescribePortal : emptyDescribeStatement;
     };
     var close = (msg) => {
-      const text2 = `${msg.type}${msg.name || ""}`;
-      return cstringMessage(67, text2);
+      const text14 = `${msg.type}${msg.name || ""}`;
+      return cstringMessage(67, text14);
     };
     var copyData = (chunk) => {
       return writer.add(chunk).flush(
@@ -55971,8 +55971,8 @@ var require_parser = __commonJS({
       return new messages_1.ReadyForQueryMessage(LATEINIT_LENGTH, status);
     };
     var parseCommandCompleteMessage = (reader) => {
-      const text2 = reader.cstring();
-      return new messages_1.CommandCompleteMessage(LATEINIT_LENGTH, text2);
+      const text14 = reader.cstring();
+      return new messages_1.CommandCompleteMessage(LATEINIT_LENGTH, text14);
     };
     var parseCopyData = (reader, length) => {
       const chunk = reader.bytes(length - 4);
@@ -56339,8 +56339,8 @@ var require_connection = __commonJS({
         }
         return this.stream.write(buffer);
       }
-      query(text2) {
-        this._send(serialize.query(text2));
+      query(text14) {
+        this._send(serialize.query(text14));
       }
       // send parse message
       parse(query) {
@@ -56577,8 +56577,8 @@ var require_helper = __commonJS({
     module2.exports.getPassword = function(connInfo, stream, cb) {
       var pass;
       var lineStream = stream.pipe(split());
-      function onLine(line2) {
-        var entry = parseLine(line2);
+      function onLine(line) {
+        var entry = parseLine(line);
         if (entry && isValidEntry(entry) && matcher(connInfo, entry)) {
           pass = entry[passKey];
           lineStream.end();
@@ -56596,8 +56596,8 @@ var require_helper = __commonJS({
       stream.on("error", onErr);
       lineStream.on("data", onLine).on("end", onEnd).on("error", onErr);
     };
-    var parseLine = module2.exports.parseLine = function(line2) {
-      if (line2.length < 11 || line2.match(/^\s+#/)) {
+    var parseLine = module2.exports.parseLine = function(line) {
+      if (line.length < 11 || line.match(/^\s+#/)) {
         return null;
       }
       var curChar = "";
@@ -56608,15 +56608,15 @@ var require_helper = __commonJS({
       var obj = {};
       var isLastField = false;
       var addToObj = function(idx, i0, i1) {
-        var field = line2.substring(i0, i1);
+        var field = line.substring(i0, i1);
         if (!Object.hasOwnProperty.call(process.env, "PGPASS_NO_DEESCAPE")) {
           field = field.replace(/\\([:\\])/g, "$1");
         }
         obj[fieldNames[idx]] = field;
       };
-      for (var i = 0; i < line2.length - 1; i += 1) {
-        curChar = line2.charAt(i + 1);
-        prevChar = line2.charAt(i);
+      for (var i = 0; i < line.length - 1; i += 1) {
+        curChar = line.charAt(i + 1);
+        prevChar = line.charAt(i);
         isLastField = fieldIdx == nrOfFields - 1;
         if (isLastField) {
           addToObj(fieldIdx, startIdx);
@@ -57365,7 +57365,7 @@ var require_pg_pool = __commonJS({
         pool3.emit("error", err, client);
       };
     }
-    var Pool3 = class extends EventEmitter {
+    var Pool2 = class extends EventEmitter {
       constructor(options, Client2) {
         super();
         this.options = Object.assign({}, options);
@@ -57657,9 +57657,9 @@ var require_pg_pool = __commonJS({
         this._idle.push(new IdleItem(client, idleListener, tid));
         this._pulseQueue();
       }
-      query(text2, values, cb) {
-        if (typeof text2 === "function") {
-          const response2 = promisify(this.Promise, text2);
+      query(text14, values, cb) {
+        if (typeof text14 === "function") {
+          const response2 = promisify(this.Promise, text14);
           setImmediate(function() {
             return response2.callback(new Error("Passing a function as the first parameter to pool.query is not supported"));
           });
@@ -57687,7 +57687,7 @@ var require_pg_pool = __commonJS({
           client.once("error", onError);
           this.log("dispatching query");
           try {
-            client.query(text2, values, (err2, res) => {
+            client.query(text14, values, (err2, res) => {
               this.log("query dispatched");
               client.removeListener("error", onError);
               if (clientReleased) {
@@ -57732,7 +57732,7 @@ var require_pg_pool = __commonJS({
         return this._clients.length;
       }
     };
-    module2.exports = Pool3;
+    module2.exports = Pool2;
   }
 });
 
@@ -58147,12 +58147,12 @@ var require_lib5 = __commonJS({
     var Connection2 = require_connection();
     var Result2 = require_result();
     var utils = require_utils4();
-    var Pool3 = require_pg_pool();
+    var Pool2 = require_pg_pool();
     var TypeOverrides2 = require_type_overrides();
     var { DatabaseError: DatabaseError2 } = require_dist3();
     var { escapeIdentifier: escapeIdentifier2, escapeLiteral: escapeLiteral2 } = require_utils4();
     var poolFactory = (Client3) => {
-      return class BoundPool extends Pool3 {
+      return class BoundPool extends Pool2 {
         constructor(options) {
           super(options, Client3);
         }
@@ -58204,8059 +58204,6 @@ var require_lib5 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/entity.js
-function is(value, type) {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-  if (value instanceof type) {
-    return true;
-  }
-  if (!Object.prototype.hasOwnProperty.call(type, entityKind)) {
-    throw new Error(
-      `Class "${type.name ?? "<unknown>"}" doesn't look like a Drizzle entity. If this is incorrect and the class is provided by Drizzle, please report this as a bug.`
-    );
-  }
-  let cls = Object.getPrototypeOf(value).constructor;
-  if (cls) {
-    while (cls) {
-      if (entityKind in cls && cls[entityKind] === type[entityKind]) {
-        return true;
-      }
-      cls = Object.getPrototypeOf(cls);
-    }
-  }
-  return false;
-}
-var entityKind;
-var init_entity = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/entity.js"() {
-    entityKind = /* @__PURE__ */ Symbol.for("drizzle:entityKind");
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/logger.js
-var ConsoleLogWriter, DefaultLogger, NoopLogger;
-var init_logger = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/logger.js"() {
-    init_entity();
-    ConsoleLogWriter = class {
-      static [entityKind] = "ConsoleLogWriter";
-      write(message) {
-        console.log(message);
-      }
-    };
-    DefaultLogger = class {
-      static [entityKind] = "DefaultLogger";
-      writer;
-      constructor(config2) {
-        this.writer = config2?.writer ?? new ConsoleLogWriter();
-      }
-      logQuery(query, params) {
-        const stringifiedParams = params.map((p) => {
-          try {
-            return JSON.stringify(p);
-          } catch {
-            return String(p);
-          }
-        });
-        const paramsStr = stringifiedParams.length ? ` -- params: [${stringifiedParams.join(", ")}]` : "";
-        this.writer.write(`Query: ${query}${paramsStr}`);
-      }
-    };
-    NoopLogger = class {
-      static [entityKind] = "NoopLogger";
-      logQuery() {
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/query-promise.js
-var QueryPromise;
-var init_query_promise = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/query-promise.js"() {
-    init_entity();
-    QueryPromise = class {
-      static [entityKind] = "QueryPromise";
-      [Symbol.toStringTag] = "QueryPromise";
-      catch(onRejected) {
-        return this.then(void 0, onRejected);
-      }
-      finally(onFinally) {
-        return this.then(
-          (value) => {
-            onFinally?.();
-            return value;
-          },
-          (reason) => {
-            onFinally?.();
-            throw reason;
-          }
-        );
-      }
-      then(onFulfilled, onRejected) {
-        return this.execute().then(onFulfilled, onRejected);
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/column.js
-var Column;
-var init_column = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/column.js"() {
-    init_entity();
-    Column = class {
-      constructor(table, config2) {
-        this.table = table;
-        this.config = config2;
-        this.name = config2.name;
-        this.keyAsName = config2.keyAsName;
-        this.notNull = config2.notNull;
-        this.default = config2.default;
-        this.defaultFn = config2.defaultFn;
-        this.onUpdateFn = config2.onUpdateFn;
-        this.hasDefault = config2.hasDefault;
-        this.primary = config2.primaryKey;
-        this.isUnique = config2.isUnique;
-        this.uniqueName = config2.uniqueName;
-        this.uniqueType = config2.uniqueType;
-        this.dataType = config2.dataType;
-        this.columnType = config2.columnType;
-        this.generated = config2.generated;
-        this.generatedIdentity = config2.generatedIdentity;
-      }
-      static [entityKind] = "Column";
-      name;
-      keyAsName;
-      primary;
-      notNull;
-      default;
-      defaultFn;
-      onUpdateFn;
-      hasDefault;
-      isUnique;
-      uniqueName;
-      uniqueType;
-      dataType;
-      columnType;
-      enumValues = void 0;
-      generated = void 0;
-      generatedIdentity = void 0;
-      config;
-      mapFromDriverValue(value) {
-        return value;
-      }
-      mapToDriverValue(value) {
-        return value;
-      }
-      // ** @internal */
-      shouldDisableInsert() {
-        return this.config.generated !== void 0 && this.config.generated.type !== "byDefault";
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/column-builder.js
-var ColumnBuilder;
-var init_column_builder = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/column-builder.js"() {
-    init_entity();
-    ColumnBuilder = class {
-      static [entityKind] = "ColumnBuilder";
-      config;
-      constructor(name, dataType, columnType) {
-        this.config = {
-          name,
-          keyAsName: name === "",
-          notNull: false,
-          default: void 0,
-          hasDefault: false,
-          primaryKey: false,
-          isUnique: false,
-          uniqueName: void 0,
-          uniqueType: void 0,
-          dataType,
-          columnType,
-          generated: void 0
-        };
-      }
-      /**
-       * Changes the data type of the column. Commonly used with `json` columns. Also, useful for branded types.
-       *
-       * @example
-       * ```ts
-       * const users = pgTable('users', {
-       * 	id: integer('id').$type<UserId>().primaryKey(),
-       * 	details: json('details').$type<UserDetails>().notNull(),
-       * });
-       * ```
-       */
-      $type() {
-        return this;
-      }
-      /**
-       * Adds a `not null` clause to the column definition.
-       *
-       * Affects the `select` model of the table - columns *without* `not null` will be nullable on select.
-       */
-      notNull() {
-        this.config.notNull = true;
-        return this;
-      }
-      /**
-       * Adds a `default <value>` clause to the column definition.
-       *
-       * Affects the `insert` model of the table - columns *with* `default` are optional on insert.
-       *
-       * If you need to set a dynamic default value, use {@link $defaultFn} instead.
-       */
-      default(value) {
-        this.config.default = value;
-        this.config.hasDefault = true;
-        return this;
-      }
-      /**
-       * Adds a dynamic default value to the column.
-       * The function will be called when the row is inserted, and the returned value will be used as the column value.
-       *
-       * **Note:** This value does not affect the `drizzle-kit` behavior, it is only used at runtime in `drizzle-orm`.
-       */
-      $defaultFn(fn) {
-        this.config.defaultFn = fn;
-        this.config.hasDefault = true;
-        return this;
-      }
-      /**
-       * Alias for {@link $defaultFn}.
-       */
-      $default = this.$defaultFn;
-      /**
-       * Adds a dynamic update value to the column.
-       * The function will be called when the row is updated, and the returned value will be used as the column value if none is provided.
-       * If no `default` (or `$defaultFn`) value is provided, the function will be called when the row is inserted as well, and the returned value will be used as the column value.
-       *
-       * **Note:** This value does not affect the `drizzle-kit` behavior, it is only used at runtime in `drizzle-orm`.
-       */
-      $onUpdateFn(fn) {
-        this.config.onUpdateFn = fn;
-        this.config.hasDefault = true;
-        return this;
-      }
-      /**
-       * Alias for {@link $onUpdateFn}.
-       */
-      $onUpdate = this.$onUpdateFn;
-      /**
-       * Adds a `primary key` clause to the column definition. This implicitly makes the column `not null`.
-       *
-       * In SQLite, `integer primary key` implicitly makes the column auto-incrementing.
-       */
-      primaryKey() {
-        this.config.primaryKey = true;
-        this.config.notNull = true;
-        return this;
-      }
-      /** @internal Sets the name of the column to the key within the table definition if a name was not given. */
-      setName(name) {
-        if (this.config.name !== "") return;
-        this.config.name = name;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/table.utils.js
-var TableName;
-var init_table_utils = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/table.utils.js"() {
-    TableName = /* @__PURE__ */ Symbol.for("drizzle:Name");
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/foreign-keys.js
-var ForeignKeyBuilder, ForeignKey;
-var init_foreign_keys = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/foreign-keys.js"() {
-    init_entity();
-    init_table_utils();
-    ForeignKeyBuilder = class {
-      static [entityKind] = "PgForeignKeyBuilder";
-      /** @internal */
-      reference;
-      /** @internal */
-      _onUpdate = "no action";
-      /** @internal */
-      _onDelete = "no action";
-      constructor(config2, actions) {
-        this.reference = () => {
-          const { name, columns, foreignColumns } = config2();
-          return { name, columns, foreignTable: foreignColumns[0].table, foreignColumns };
-        };
-        if (actions) {
-          this._onUpdate = actions.onUpdate;
-          this._onDelete = actions.onDelete;
-        }
-      }
-      onUpdate(action) {
-        this._onUpdate = action === void 0 ? "no action" : action;
-        return this;
-      }
-      onDelete(action) {
-        this._onDelete = action === void 0 ? "no action" : action;
-        return this;
-      }
-      /** @internal */
-      build(table) {
-        return new ForeignKey(table, this);
-      }
-    };
-    ForeignKey = class {
-      constructor(table, builder) {
-        this.table = table;
-        this.reference = builder.reference;
-        this.onUpdate = builder._onUpdate;
-        this.onDelete = builder._onDelete;
-      }
-      static [entityKind] = "PgForeignKey";
-      reference;
-      onUpdate;
-      onDelete;
-      getName() {
-        const { name, columns, foreignColumns } = this.reference();
-        const columnNames = columns.map((column) => column.name);
-        const foreignColumnNames = foreignColumns.map((column) => column.name);
-        const chunks = [
-          this.table[TableName],
-          ...columnNames,
-          foreignColumns[0].table[TableName],
-          ...foreignColumnNames
-        ];
-        return name ?? `${chunks.join("_")}_fk`;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/tracing-utils.js
-function iife(fn, ...args) {
-  return fn(...args);
-}
-var init_tracing_utils = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/tracing-utils.js"() {
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/unique-constraint.js
-function unique(name) {
-  return new UniqueOnConstraintBuilder(name);
-}
-function uniqueKeyName(table, columns) {
-  return `${table[TableName]}_${columns.join("_")}_unique`;
-}
-var UniqueConstraintBuilder, UniqueOnConstraintBuilder, UniqueConstraint;
-var init_unique_constraint = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/unique-constraint.js"() {
-    init_entity();
-    init_table_utils();
-    UniqueConstraintBuilder = class {
-      constructor(columns, name) {
-        this.name = name;
-        this.columns = columns;
-      }
-      static [entityKind] = "PgUniqueConstraintBuilder";
-      /** @internal */
-      columns;
-      /** @internal */
-      nullsNotDistinctConfig = false;
-      nullsNotDistinct() {
-        this.nullsNotDistinctConfig = true;
-        return this;
-      }
-      /** @internal */
-      build(table) {
-        return new UniqueConstraint(table, this.columns, this.nullsNotDistinctConfig, this.name);
-      }
-    };
-    UniqueOnConstraintBuilder = class {
-      static [entityKind] = "PgUniqueOnConstraintBuilder";
-      /** @internal */
-      name;
-      constructor(name) {
-        this.name = name;
-      }
-      on(...columns) {
-        return new UniqueConstraintBuilder(columns, this.name);
-      }
-    };
-    UniqueConstraint = class {
-      constructor(table, columns, nullsNotDistinct, name) {
-        this.table = table;
-        this.columns = columns;
-        this.name = name ?? uniqueKeyName(this.table, this.columns.map((column) => column.name));
-        this.nullsNotDistinct = nullsNotDistinct;
-      }
-      static [entityKind] = "PgUniqueConstraint";
-      columns;
-      name;
-      nullsNotDistinct = false;
-      getName() {
-        return this.name;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/utils/array.js
-function parsePgArrayValue(arrayString, startFrom, inQuotes) {
-  for (let i = startFrom; i < arrayString.length; i++) {
-    const char2 = arrayString[i];
-    if (char2 === "\\") {
-      i++;
-      continue;
-    }
-    if (char2 === '"') {
-      return [arrayString.slice(startFrom, i).replace(/\\/g, ""), i + 1];
-    }
-    if (inQuotes) {
-      continue;
-    }
-    if (char2 === "," || char2 === "}") {
-      return [arrayString.slice(startFrom, i).replace(/\\/g, ""), i];
-    }
-  }
-  return [arrayString.slice(startFrom).replace(/\\/g, ""), arrayString.length];
-}
-function parsePgNestedArray(arrayString, startFrom = 0) {
-  const result = [];
-  let i = startFrom;
-  let lastCharIsComma = false;
-  while (i < arrayString.length) {
-    const char2 = arrayString[i];
-    if (char2 === ",") {
-      if (lastCharIsComma || i === startFrom) {
-        result.push("");
-      }
-      lastCharIsComma = true;
-      i++;
-      continue;
-    }
-    lastCharIsComma = false;
-    if (char2 === "\\") {
-      i += 2;
-      continue;
-    }
-    if (char2 === '"') {
-      const [value2, startFrom2] = parsePgArrayValue(arrayString, i + 1, true);
-      result.push(value2);
-      i = startFrom2;
-      continue;
-    }
-    if (char2 === "}") {
-      return [result, i + 1];
-    }
-    if (char2 === "{") {
-      const [value2, startFrom2] = parsePgNestedArray(arrayString, i + 1);
-      result.push(value2);
-      i = startFrom2;
-      continue;
-    }
-    const [value, newStartFrom] = parsePgArrayValue(arrayString, i, false);
-    result.push(value);
-    i = newStartFrom;
-  }
-  return [result, i];
-}
-function parsePgArray(arrayString) {
-  const [result] = parsePgNestedArray(arrayString, 1);
-  return result;
-}
-function makePgArray(array2) {
-  return `{${array2.map((item) => {
-    if (Array.isArray(item)) {
-      return makePgArray(item);
-    }
-    if (typeof item === "string") {
-      return `"${item.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
-    }
-    return `${item}`;
-  }).join(",")}}`;
-}
-var init_array = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/utils/array.js"() {
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/common.js
-var PgColumnBuilder, PgColumn, ExtraConfigColumn, IndexedColumn, PgArrayBuilder, PgArray;
-var init_common = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/common.js"() {
-    init_column_builder();
-    init_column();
-    init_entity();
-    init_foreign_keys();
-    init_tracing_utils();
-    init_unique_constraint();
-    init_array();
-    PgColumnBuilder = class extends ColumnBuilder {
-      foreignKeyConfigs = [];
-      static [entityKind] = "PgColumnBuilder";
-      array(size) {
-        return new PgArrayBuilder(this.config.name, this, size);
-      }
-      references(ref, actions = {}) {
-        this.foreignKeyConfigs.push({ ref, actions });
-        return this;
-      }
-      unique(name, config2) {
-        this.config.isUnique = true;
-        this.config.uniqueName = name;
-        this.config.uniqueType = config2?.nulls;
-        return this;
-      }
-      generatedAlwaysAs(as) {
-        this.config.generated = {
-          as,
-          type: "always",
-          mode: "stored"
-        };
-        return this;
-      }
-      /** @internal */
-      buildForeignKeys(column, table) {
-        return this.foreignKeyConfigs.map(({ ref, actions }) => {
-          return iife(
-            (ref2, actions2) => {
-              const builder = new ForeignKeyBuilder(() => {
-                const foreignColumn = ref2();
-                return { columns: [column], foreignColumns: [foreignColumn] };
-              });
-              if (actions2.onUpdate) {
-                builder.onUpdate(actions2.onUpdate);
-              }
-              if (actions2.onDelete) {
-                builder.onDelete(actions2.onDelete);
-              }
-              return builder.build(table);
-            },
-            ref,
-            actions
-          );
-        });
-      }
-      /** @internal */
-      buildExtraConfigColumn(table) {
-        return new ExtraConfigColumn(table, this.config);
-      }
-    };
-    PgColumn = class extends Column {
-      constructor(table, config2) {
-        if (!config2.uniqueName) {
-          config2.uniqueName = uniqueKeyName(table, [config2.name]);
-        }
-        super(table, config2);
-        this.table = table;
-      }
-      static [entityKind] = "PgColumn";
-    };
-    ExtraConfigColumn = class extends PgColumn {
-      static [entityKind] = "ExtraConfigColumn";
-      getSQLType() {
-        return this.getSQLType();
-      }
-      indexConfig = {
-        order: this.config.order ?? "asc",
-        nulls: this.config.nulls ?? "last",
-        opClass: this.config.opClass
-      };
-      defaultConfig = {
-        order: "asc",
-        nulls: "last",
-        opClass: void 0
-      };
-      asc() {
-        this.indexConfig.order = "asc";
-        return this;
-      }
-      desc() {
-        this.indexConfig.order = "desc";
-        return this;
-      }
-      nullsFirst() {
-        this.indexConfig.nulls = "first";
-        return this;
-      }
-      nullsLast() {
-        this.indexConfig.nulls = "last";
-        return this;
-      }
-      /**
-       * ### PostgreSQL documentation quote
-       *
-       * > An operator class with optional parameters can be specified for each column of an index.
-       * The operator class identifies the operators to be used by the index for that column.
-       * For example, a B-tree index on four-byte integers would use the int4_ops class;
-       * this operator class includes comparison functions for four-byte integers.
-       * In practice the default operator class for the column's data type is usually sufficient.
-       * The main point of having operator classes is that for some data types, there could be more than one meaningful ordering.
-       * For example, we might want to sort a complex-number data type either by absolute value or by real part.
-       * We could do this by defining two operator classes for the data type and then selecting the proper class when creating an index.
-       * More information about operator classes check:
-       *
-       * ### Useful links
-       * https://www.postgresql.org/docs/current/sql-createindex.html
-       *
-       * https://www.postgresql.org/docs/current/indexes-opclass.html
-       *
-       * https://www.postgresql.org/docs/current/xindex.html
-       *
-       * ### Additional types
-       * If you have the `pg_vector` extension installed in your database, you can use the
-       * `vector_l2_ops`, `vector_ip_ops`, `vector_cosine_ops`, `vector_l1_ops`, `bit_hamming_ops`, `bit_jaccard_ops`, `halfvec_l2_ops`, `sparsevec_l2_ops` options, which are predefined types.
-       *
-       * **You can always specify any string you want in the operator class, in case Drizzle doesn't have it natively in its types**
-       *
-       * @param opClass
-       * @returns
-       */
-      op(opClass) {
-        this.indexConfig.opClass = opClass;
-        return this;
-      }
-    };
-    IndexedColumn = class {
-      static [entityKind] = "IndexedColumn";
-      constructor(name, keyAsName, type, indexConfig) {
-        this.name = name;
-        this.keyAsName = keyAsName;
-        this.type = type;
-        this.indexConfig = indexConfig;
-      }
-      name;
-      keyAsName;
-      type;
-      indexConfig;
-    };
-    PgArrayBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgArrayBuilder";
-      constructor(name, baseBuilder, size) {
-        super(name, "array", "PgArray");
-        this.config.baseBuilder = baseBuilder;
-        this.config.size = size;
-      }
-      /** @internal */
-      build(table) {
-        const baseColumn = this.config.baseBuilder.build(table);
-        return new PgArray(
-          table,
-          this.config,
-          baseColumn
-        );
-      }
-    };
-    PgArray = class _PgArray extends PgColumn {
-      constructor(table, config2, baseColumn, range) {
-        super(table, config2);
-        this.baseColumn = baseColumn;
-        this.range = range;
-        this.size = config2.size;
-      }
-      size;
-      static [entityKind] = "PgArray";
-      getSQLType() {
-        return `${this.baseColumn.getSQLType()}[${typeof this.size === "number" ? this.size : ""}]`;
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          value = parsePgArray(value);
-        }
-        return value.map((v) => this.baseColumn.mapFromDriverValue(v));
-      }
-      mapToDriverValue(value, isNestedArray = false) {
-        const a = value.map(
-          (v) => v === null ? null : is(this.baseColumn, _PgArray) ? this.baseColumn.mapToDriverValue(v, true) : this.baseColumn.mapToDriverValue(v)
-        );
-        if (isNestedArray) return a;
-        return makePgArray(a);
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/enum.js
-function isPgEnum(obj) {
-  return !!obj && typeof obj === "function" && isPgEnumSym in obj && obj[isPgEnumSym] === true;
-}
-function pgEnumWithSchema(enumName, values, schema) {
-  const enumInstance = Object.assign(
-    (name) => new PgEnumColumnBuilder(name ?? "", enumInstance),
-    {
-      enumName,
-      enumValues: values,
-      schema,
-      [isPgEnumSym]: true
-    }
-  );
-  return enumInstance;
-}
-function pgEnumObjectWithSchema(enumName, values, schema) {
-  const enumInstance = Object.assign(
-    (name) => new PgEnumObjectColumnBuilder(name ?? "", enumInstance),
-    {
-      enumName,
-      enumValues: Object.values(values),
-      schema,
-      [isPgEnumSym]: true
-    }
-  );
-  return enumInstance;
-}
-var PgEnumObjectColumnBuilder, PgEnumObjectColumn, isPgEnumSym, PgEnumColumnBuilder, PgEnumColumn;
-var init_enum = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/enum.js"() {
-    init_entity();
-    init_common();
-    PgEnumObjectColumnBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgEnumObjectColumnBuilder";
-      constructor(name, enumInstance) {
-        super(name, "string", "PgEnumObjectColumn");
-        this.config.enum = enumInstance;
-      }
-      /** @internal */
-      build(table) {
-        return new PgEnumObjectColumn(
-          table,
-          this.config
-        );
-      }
-    };
-    PgEnumObjectColumn = class extends PgColumn {
-      static [entityKind] = "PgEnumObjectColumn";
-      enum;
-      enumValues = this.config.enum.enumValues;
-      constructor(table, config2) {
-        super(table, config2);
-        this.enum = config2.enum;
-      }
-      getSQLType() {
-        return this.enum.enumName;
-      }
-    };
-    isPgEnumSym = /* @__PURE__ */ Symbol.for("drizzle:isPgEnum");
-    PgEnumColumnBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgEnumColumnBuilder";
-      constructor(name, enumInstance) {
-        super(name, "string", "PgEnumColumn");
-        this.config.enum = enumInstance;
-      }
-      /** @internal */
-      build(table) {
-        return new PgEnumColumn(
-          table,
-          this.config
-        );
-      }
-    };
-    PgEnumColumn = class extends PgColumn {
-      static [entityKind] = "PgEnumColumn";
-      enum = this.config.enum;
-      enumValues = this.config.enum.enumValues;
-      constructor(table, config2) {
-        super(table, config2);
-        this.enum = config2.enum;
-      }
-      getSQLType() {
-        return this.enum.enumName;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/subquery.js
-var Subquery, WithSubquery;
-var init_subquery = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/subquery.js"() {
-    init_entity();
-    Subquery = class {
-      static [entityKind] = "Subquery";
-      constructor(sql2, fields, alias, isWith = false, usedTables = []) {
-        this._ = {
-          brand: "Subquery",
-          sql: sql2,
-          selectedFields: fields,
-          alias,
-          isWith,
-          usedTables
-        };
-      }
-      // getSQL(): SQL<unknown> {
-      // 	return new SQL([this]);
-      // }
-    };
-    WithSubquery = class extends Subquery {
-      static [entityKind] = "WithSubquery";
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/version.js
-var version2;
-var init_version = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/version.js"() {
-    version2 = "0.45.4";
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/tracing.js
-var otel, rawTracer, tracer;
-var init_tracing = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/tracing.js"() {
-    init_tracing_utils();
-    init_version();
-    tracer = {
-      startActiveSpan(name, fn) {
-        if (!otel) {
-          return fn();
-        }
-        if (!rawTracer) {
-          rawTracer = otel.trace.getTracer("drizzle-orm", version2);
-        }
-        return iife(
-          (otel2, rawTracer2) => rawTracer2.startActiveSpan(
-            name,
-            (span) => {
-              try {
-                return fn(span);
-              } catch (e) {
-                span.setStatus({
-                  code: otel2.SpanStatusCode.ERROR,
-                  message: e instanceof Error ? e.message : "Unknown error"
-                  // eslint-disable-line no-instanceof/no-instanceof
-                });
-                throw e;
-              } finally {
-                span.end();
-              }
-            }
-          ),
-          otel,
-          rawTracer
-        );
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/view-common.js
-var ViewBaseConfig;
-var init_view_common = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/view-common.js"() {
-    ViewBaseConfig = /* @__PURE__ */ Symbol.for("drizzle:ViewBaseConfig");
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/table.js
-function isTable(table) {
-  return typeof table === "object" && table !== null && IsDrizzleTable in table;
-}
-function getTableName(table) {
-  return table[TableName];
-}
-function getTableUniqueName(table) {
-  return `${table[Schema] ?? "public"}.${table[TableName]}`;
-}
-var Schema, Columns, ExtraConfigColumns, OriginalName, BaseName, IsAlias, ExtraConfigBuilder, IsDrizzleTable, Table;
-var init_table = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/table.js"() {
-    init_entity();
-    init_table_utils();
-    Schema = /* @__PURE__ */ Symbol.for("drizzle:Schema");
-    Columns = /* @__PURE__ */ Symbol.for("drizzle:Columns");
-    ExtraConfigColumns = /* @__PURE__ */ Symbol.for("drizzle:ExtraConfigColumns");
-    OriginalName = /* @__PURE__ */ Symbol.for("drizzle:OriginalName");
-    BaseName = /* @__PURE__ */ Symbol.for("drizzle:BaseName");
-    IsAlias = /* @__PURE__ */ Symbol.for("drizzle:IsAlias");
-    ExtraConfigBuilder = /* @__PURE__ */ Symbol.for("drizzle:ExtraConfigBuilder");
-    IsDrizzleTable = /* @__PURE__ */ Symbol.for("drizzle:IsDrizzleTable");
-    Table = class {
-      static [entityKind] = "Table";
-      /** @internal */
-      static Symbol = {
-        Name: TableName,
-        Schema,
-        OriginalName,
-        Columns,
-        ExtraConfigColumns,
-        BaseName,
-        IsAlias,
-        ExtraConfigBuilder
-      };
-      /**
-       * @internal
-       * Can be changed if the table is aliased.
-       */
-      [TableName];
-      /**
-       * @internal
-       * Used to store the original name of the table, before any aliasing.
-       */
-      [OriginalName];
-      /** @internal */
-      [Schema];
-      /** @internal */
-      [Columns];
-      /** @internal */
-      [ExtraConfigColumns];
-      /**
-       *  @internal
-       * Used to store the table name before the transformation via the `tableCreator` functions.
-       */
-      [BaseName];
-      /** @internal */
-      [IsAlias] = false;
-      /** @internal */
-      [IsDrizzleTable] = true;
-      /** @internal */
-      [ExtraConfigBuilder] = void 0;
-      constructor(name, schema, baseName) {
-        this[TableName] = this[OriginalName] = name;
-        this[Schema] = schema;
-        this[BaseName] = baseName;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/sql.js
-function isSQLWrapper(value) {
-  return value !== null && value !== void 0 && typeof value.getSQL === "function";
-}
-function mergeQueries(queries) {
-  const result = { sql: "", params: [] };
-  for (const query of queries) {
-    result.sql += query.sql;
-    result.params.push(...query.params);
-    if (query.typings?.length) {
-      if (!result.typings) {
-        result.typings = [];
-      }
-      result.typings.push(...query.typings);
-    }
-  }
-  return result;
-}
-function isDriverValueEncoder(value) {
-  return typeof value === "object" && value !== null && "mapToDriverValue" in value && typeof value.mapToDriverValue === "function";
-}
-function sql(strings, ...params) {
-  const queryChunks = [];
-  if (params.length > 0 || strings.length > 0 && strings[0] !== "") {
-    queryChunks.push(new StringChunk(strings[0]));
-  }
-  for (const [paramIndex, param2] of params.entries()) {
-    queryChunks.push(param2, new StringChunk(strings[paramIndex + 1]));
-  }
-  return new SQL(queryChunks);
-}
-function fillPlaceholders(params, values) {
-  return params.map((p) => {
-    if (is(p, Placeholder)) {
-      if (!(p.name in values)) {
-        throw new Error(`No value for placeholder "${p.name}" was provided`);
-      }
-      return values[p.name];
-    }
-    if (is(p, Param) && is(p.value, Placeholder)) {
-      if (!(p.value.name in values)) {
-        throw new Error(`No value for placeholder "${p.value.name}" was provided`);
-      }
-      return p.encoder.mapToDriverValue(values[p.value.name]);
-    }
-    return p;
-  });
-}
-function isView(view) {
-  return typeof view === "object" && view !== null && IsDrizzleView in view;
-}
-var FakePrimitiveParam, StringChunk, SQL, Name, noopDecoder, noopEncoder, noopMapper, Param, Placeholder, IsDrizzleView, View;
-var init_sql = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/sql.js"() {
-    init_entity();
-    init_enum();
-    init_subquery();
-    init_tracing();
-    init_view_common();
-    init_column();
-    init_table();
-    FakePrimitiveParam = class {
-      static [entityKind] = "FakePrimitiveParam";
-    };
-    StringChunk = class {
-      static [entityKind] = "StringChunk";
-      value;
-      constructor(value) {
-        this.value = Array.isArray(value) ? value : [value];
-      }
-      getSQL() {
-        return new SQL([this]);
-      }
-    };
-    SQL = class _SQL {
-      constructor(queryChunks) {
-        this.queryChunks = queryChunks;
-        for (const chunk of queryChunks) {
-          if (is(chunk, Table)) {
-            const schemaName = chunk[Table.Symbol.Schema];
-            this.usedTables.push(
-              schemaName === void 0 ? chunk[Table.Symbol.Name] : schemaName + "." + chunk[Table.Symbol.Name]
-            );
-          }
-        }
-      }
-      static [entityKind] = "SQL";
-      /** @internal */
-      decoder = noopDecoder;
-      shouldInlineParams = false;
-      /** @internal */
-      usedTables = [];
-      append(query) {
-        this.queryChunks.push(...query.queryChunks);
-        return this;
-      }
-      toQuery(config2) {
-        return tracer.startActiveSpan("drizzle.buildSQL", (span) => {
-          const query = this.buildQueryFromSourceParams(this.queryChunks, config2);
-          span?.setAttributes({
-            "drizzle.query.text": query.sql,
-            "drizzle.query.params": JSON.stringify(query.params)
-          });
-          return query;
-        });
-      }
-      buildQueryFromSourceParams(chunks, _config) {
-        const config2 = Object.assign({}, _config, {
-          inlineParams: _config.inlineParams || this.shouldInlineParams,
-          paramStartIndex: _config.paramStartIndex || { value: 0 }
-        });
-        const {
-          casing,
-          escapeName,
-          escapeParam,
-          prepareTyping,
-          inlineParams,
-          paramStartIndex
-        } = config2;
-        return mergeQueries(chunks.map((chunk) => {
-          if (is(chunk, StringChunk)) {
-            return { sql: chunk.value.join(""), params: [] };
-          }
-          if (is(chunk, Name)) {
-            return { sql: escapeName(chunk.value), params: [] };
-          }
-          if (chunk === void 0) {
-            return { sql: "", params: [] };
-          }
-          if (Array.isArray(chunk)) {
-            const result = [new StringChunk("(")];
-            for (const [i, p] of chunk.entries()) {
-              result.push(p);
-              if (i < chunk.length - 1) {
-                result.push(new StringChunk(", "));
-              }
-            }
-            result.push(new StringChunk(")"));
-            return this.buildQueryFromSourceParams(result, config2);
-          }
-          if (is(chunk, _SQL)) {
-            return this.buildQueryFromSourceParams(chunk.queryChunks, {
-              ...config2,
-              inlineParams: inlineParams || chunk.shouldInlineParams
-            });
-          }
-          if (is(chunk, Table)) {
-            const schemaName = chunk[Table.Symbol.Schema];
-            const tableName = chunk[Table.Symbol.Name];
-            return {
-              sql: schemaName === void 0 || chunk[IsAlias] ? escapeName(tableName) : escapeName(schemaName) + "." + escapeName(tableName),
-              params: []
-            };
-          }
-          if (is(chunk, Column)) {
-            const columnName = casing.getColumnCasing(chunk);
-            if (_config.invokeSource === "indexes") {
-              return { sql: escapeName(columnName), params: [] };
-            }
-            const schemaName = chunk.table[Table.Symbol.Schema];
-            return {
-              sql: chunk.table[IsAlias] || schemaName === void 0 ? escapeName(chunk.table[Table.Symbol.Name]) + "." + escapeName(columnName) : escapeName(schemaName) + "." + escapeName(chunk.table[Table.Symbol.Name]) + "." + escapeName(columnName),
-              params: []
-            };
-          }
-          if (is(chunk, View)) {
-            const schemaName = chunk[ViewBaseConfig].schema;
-            const viewName = chunk[ViewBaseConfig].name;
-            return {
-              sql: schemaName === void 0 || chunk[ViewBaseConfig].isAlias ? escapeName(viewName) : escapeName(schemaName) + "." + escapeName(viewName),
-              params: []
-            };
-          }
-          if (is(chunk, Param)) {
-            if (is(chunk.value, Placeholder)) {
-              return { sql: escapeParam(paramStartIndex.value++, chunk), params: [chunk], typings: ["none"] };
-            }
-            const mappedValue = chunk.value === null ? null : chunk.encoder.mapToDriverValue(chunk.value);
-            if (is(mappedValue, _SQL)) {
-              return this.buildQueryFromSourceParams([mappedValue], config2);
-            }
-            if (inlineParams) {
-              return { sql: this.mapInlineParam(mappedValue, config2), params: [] };
-            }
-            let typings = ["none"];
-            if (prepareTyping) {
-              typings = [prepareTyping(chunk.encoder)];
-            }
-            return { sql: escapeParam(paramStartIndex.value++, mappedValue), params: [mappedValue], typings };
-          }
-          if (is(chunk, Placeholder)) {
-            return { sql: escapeParam(paramStartIndex.value++, chunk), params: [chunk], typings: ["none"] };
-          }
-          if (is(chunk, _SQL.Aliased) && chunk.fieldAlias !== void 0) {
-            return { sql: escapeName(chunk.fieldAlias), params: [] };
-          }
-          if (is(chunk, Subquery)) {
-            if (chunk._.isWith) {
-              return { sql: escapeName(chunk._.alias), params: [] };
-            }
-            return this.buildQueryFromSourceParams([
-              new StringChunk("("),
-              chunk._.sql,
-              new StringChunk(") "),
-              new Name(chunk._.alias)
-            ], config2);
-          }
-          if (isPgEnum(chunk)) {
-            if (chunk.schema) {
-              return { sql: escapeName(chunk.schema) + "." + escapeName(chunk.enumName), params: [] };
-            }
-            return { sql: escapeName(chunk.enumName), params: [] };
-          }
-          if (isSQLWrapper(chunk)) {
-            if (chunk.shouldOmitSQLParens?.()) {
-              return this.buildQueryFromSourceParams([chunk.getSQL()], config2);
-            }
-            return this.buildQueryFromSourceParams([
-              new StringChunk("("),
-              chunk.getSQL(),
-              new StringChunk(")")
-            ], config2);
-          }
-          if (inlineParams) {
-            return { sql: this.mapInlineParam(chunk, config2), params: [] };
-          }
-          return { sql: escapeParam(paramStartIndex.value++, chunk), params: [chunk], typings: ["none"] };
-        }));
-      }
-      mapInlineParam(chunk, { escapeString }) {
-        if (chunk === null) {
-          return "null";
-        }
-        if (typeof chunk === "number" || typeof chunk === "boolean") {
-          return chunk.toString();
-        }
-        if (typeof chunk === "string") {
-          return escapeString(chunk);
-        }
-        if (typeof chunk === "object") {
-          const mappedValueAsString = chunk.toString();
-          if (mappedValueAsString === "[object Object]") {
-            return escapeString(JSON.stringify(chunk));
-          }
-          return escapeString(mappedValueAsString);
-        }
-        throw new Error("Unexpected param value: " + chunk);
-      }
-      getSQL() {
-        return this;
-      }
-      as(alias) {
-        if (alias === void 0) {
-          return this;
-        }
-        return new _SQL.Aliased(this, alias);
-      }
-      mapWith(decoder) {
-        this.decoder = typeof decoder === "function" ? { mapFromDriverValue: decoder } : decoder;
-        return this;
-      }
-      inlineParams() {
-        this.shouldInlineParams = true;
-        return this;
-      }
-      /**
-       * This method is used to conditionally include a part of the query.
-       *
-       * @param condition - Condition to check
-       * @returns itself if the condition is `true`, otherwise `undefined`
-       */
-      if(condition) {
-        return condition ? this : void 0;
-      }
-    };
-    Name = class {
-      constructor(value) {
-        this.value = value;
-      }
-      static [entityKind] = "Name";
-      brand;
-      getSQL() {
-        return new SQL([this]);
-      }
-    };
-    noopDecoder = {
-      mapFromDriverValue: (value) => value
-    };
-    noopEncoder = {
-      mapToDriverValue: (value) => value
-    };
-    noopMapper = {
-      ...noopDecoder,
-      ...noopEncoder
-    };
-    Param = class {
-      /**
-       * @param value - Parameter value
-       * @param encoder - Encoder to convert the value to a driver parameter
-       */
-      constructor(value, encoder = noopEncoder) {
-        this.value = value;
-        this.encoder = encoder;
-      }
-      static [entityKind] = "Param";
-      brand;
-      getSQL() {
-        return new SQL([this]);
-      }
-    };
-    ((sql2) => {
-      function empty() {
-        return new SQL([]);
-      }
-      sql2.empty = empty;
-      function fromList(list) {
-        return new SQL(list);
-      }
-      sql2.fromList = fromList;
-      function raw(str) {
-        return new SQL([new StringChunk(str)]);
-      }
-      sql2.raw = raw;
-      function join(chunks, separator) {
-        const result = [];
-        for (const [i, chunk] of chunks.entries()) {
-          if (i > 0 && separator !== void 0) {
-            result.push(separator);
-          }
-          result.push(chunk);
-        }
-        return new SQL(result);
-      }
-      sql2.join = join;
-      function identifier(value) {
-        return new Name(value);
-      }
-      sql2.identifier = identifier;
-      function placeholder2(name2) {
-        return new Placeholder(name2);
-      }
-      sql2.placeholder = placeholder2;
-      function param2(value, encoder) {
-        return new Param(value, encoder);
-      }
-      sql2.param = param2;
-    })(sql || (sql = {}));
-    ((SQL2) => {
-      class Aliased {
-        constructor(sql2, fieldAlias) {
-          this.sql = sql2;
-          this.fieldAlias = fieldAlias;
-        }
-        static [entityKind] = "SQL.Aliased";
-        /** @internal */
-        isSelectionField = false;
-        getSQL() {
-          return this.sql;
-        }
-        /** @internal */
-        clone() {
-          return new Aliased(this.sql, this.fieldAlias);
-        }
-      }
-      SQL2.Aliased = Aliased;
-    })(SQL || (SQL = {}));
-    Placeholder = class {
-      constructor(name2) {
-        this.name = name2;
-      }
-      static [entityKind] = "Placeholder";
-      getSQL() {
-        return new SQL([this]);
-      }
-    };
-    IsDrizzleView = /* @__PURE__ */ Symbol.for("drizzle:IsDrizzleView");
-    View = class {
-      static [entityKind] = "View";
-      /** @internal */
-      [ViewBaseConfig];
-      /** @internal */
-      [IsDrizzleView] = true;
-      constructor({ name: name2, schema, selectedFields, query }) {
-        this[ViewBaseConfig] = {
-          name: name2,
-          originalName: name2,
-          schema,
-          selectedFields,
-          query,
-          isExisting: !query,
-          isAlias: false
-        };
-      }
-      getSQL() {
-        return new SQL([this]);
-      }
-    };
-    Column.prototype.getSQL = function() {
-      return new SQL([this]);
-    };
-    Table.prototype.getSQL = function() {
-      return new SQL([this]);
-    };
-    Subquery.prototype.getSQL = function() {
-      return new SQL([this]);
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/alias.js
-function aliasedTable(table, tableAlias) {
-  return new Proxy(table, new TableAliasProxyHandler(tableAlias, false));
-}
-function aliasedTableColumn(column, tableAlias) {
-  return new Proxy(
-    column,
-    new ColumnAliasProxyHandler(new Proxy(column.table, new TableAliasProxyHandler(tableAlias, false)))
-  );
-}
-function mapColumnsInAliasedSQLToAlias(query, alias) {
-  return new SQL.Aliased(mapColumnsInSQLToAlias(query.sql, alias), query.fieldAlias);
-}
-function mapColumnsInSQLToAlias(query, alias) {
-  return sql.join(query.queryChunks.map((c) => {
-    if (is(c, Column)) {
-      return aliasedTableColumn(c, alias);
-    }
-    if (is(c, SQL)) {
-      return mapColumnsInSQLToAlias(c, alias);
-    }
-    if (is(c, SQL.Aliased)) {
-      return mapColumnsInAliasedSQLToAlias(c, alias);
-    }
-    return c;
-  }));
-}
-var ColumnAliasProxyHandler, TableAliasProxyHandler, RelationTableAliasProxyHandler;
-var init_alias = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/alias.js"() {
-    init_column();
-    init_entity();
-    init_sql();
-    init_table();
-    init_view_common();
-    ColumnAliasProxyHandler = class {
-      constructor(table) {
-        this.table = table;
-      }
-      static [entityKind] = "ColumnAliasProxyHandler";
-      get(columnObj, prop) {
-        if (prop === "table") {
-          return this.table;
-        }
-        return columnObj[prop];
-      }
-    };
-    TableAliasProxyHandler = class {
-      constructor(alias, replaceOriginalName) {
-        this.alias = alias;
-        this.replaceOriginalName = replaceOriginalName;
-      }
-      static [entityKind] = "TableAliasProxyHandler";
-      get(target, prop) {
-        if (prop === Table.Symbol.IsAlias) {
-          return true;
-        }
-        if (prop === Table.Symbol.Name) {
-          return this.alias;
-        }
-        if (this.replaceOriginalName && prop === Table.Symbol.OriginalName) {
-          return this.alias;
-        }
-        if (prop === ViewBaseConfig) {
-          return {
-            ...target[ViewBaseConfig],
-            name: this.alias,
-            isAlias: true
-          };
-        }
-        if (prop === Table.Symbol.Columns) {
-          const columns = target[Table.Symbol.Columns];
-          if (!columns) {
-            return columns;
-          }
-          const proxiedColumns = {};
-          Object.keys(columns).map((key) => {
-            proxiedColumns[key] = new Proxy(
-              columns[key],
-              new ColumnAliasProxyHandler(new Proxy(target, this))
-            );
-          });
-          return proxiedColumns;
-        }
-        const value = target[prop];
-        if (is(value, Column)) {
-          return new Proxy(value, new ColumnAliasProxyHandler(new Proxy(target, this)));
-        }
-        return value;
-      }
-    };
-    RelationTableAliasProxyHandler = class {
-      constructor(alias) {
-        this.alias = alias;
-      }
-      static [entityKind] = "RelationTableAliasProxyHandler";
-      get(target, prop) {
-        if (prop === "sourceTable") {
-          return aliasedTable(target.sourceTable, this.alias);
-        }
-        return target[prop];
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/selection-proxy.js
-var SelectionProxyHandler;
-var init_selection_proxy = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/selection-proxy.js"() {
-    init_alias();
-    init_column();
-    init_entity();
-    init_sql();
-    init_subquery();
-    init_view_common();
-    SelectionProxyHandler = class _SelectionProxyHandler {
-      static [entityKind] = "SelectionProxyHandler";
-      config;
-      constructor(config2) {
-        this.config = { ...config2 };
-      }
-      get(subquery, prop) {
-        if (prop === "_") {
-          return {
-            ...subquery["_"],
-            selectedFields: new Proxy(
-              subquery._.selectedFields,
-              this
-            )
-          };
-        }
-        if (prop === ViewBaseConfig) {
-          return {
-            ...subquery[ViewBaseConfig],
-            selectedFields: new Proxy(
-              subquery[ViewBaseConfig].selectedFields,
-              this
-            )
-          };
-        }
-        if (typeof prop === "symbol") {
-          return subquery[prop];
-        }
-        const columns = is(subquery, Subquery) ? subquery._.selectedFields : is(subquery, View) ? subquery[ViewBaseConfig].selectedFields : subquery;
-        const value = columns[prop];
-        if (is(value, SQL.Aliased)) {
-          if (this.config.sqlAliasedBehavior === "sql" && !value.isSelectionField) {
-            return value.sql;
-          }
-          const newValue = value.clone();
-          newValue.isSelectionField = true;
-          return newValue;
-        }
-        if (is(value, SQL)) {
-          if (this.config.sqlBehavior === "sql") {
-            return value;
-          }
-          throw new Error(
-            `You tried to reference "${prop}" field from a subquery, which is a raw SQL field, but it doesn't have an alias declared. Please add an alias to the field using ".as('alias')" method.`
-          );
-        }
-        if (is(value, Column)) {
-          if (this.config.alias) {
-            return new Proxy(
-              value,
-              new ColumnAliasProxyHandler(
-                new Proxy(
-                  value.table,
-                  new TableAliasProxyHandler(this.config.alias, this.config.replaceOriginalName ?? false)
-                )
-              )
-            );
-          }
-          return value;
-        }
-        if (typeof value !== "object" || value === null) {
-          return value;
-        }
-        return new Proxy(value, new _SelectionProxyHandler(this.config));
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/utils.js
-function mapResultRow(columns, row, joinsNotNullableMap) {
-  const nullifyMap = {};
-  const result = columns.reduce(
-    (result2, { path: path3, field }, columnIndex) => {
-      let decoder;
-      if (is(field, Column)) {
-        decoder = field;
-      } else if (is(field, SQL)) {
-        decoder = field.decoder;
-      } else if (is(field, Subquery)) {
-        decoder = field._.sql.decoder;
-      } else {
-        decoder = field.sql.decoder;
-      }
-      let node2 = result2;
-      for (const [pathChunkIndex, pathChunk] of path3.entries()) {
-        if (pathChunkIndex < path3.length - 1) {
-          if (!(pathChunk in node2)) {
-            node2[pathChunk] = {};
-          }
-          node2 = node2[pathChunk];
-        } else {
-          const rawValue = row[columnIndex];
-          const value = node2[pathChunk] = rawValue === null ? null : decoder.mapFromDriverValue(rawValue);
-          if (joinsNotNullableMap && is(field, Column) && path3.length === 2) {
-            const objectName = path3[0];
-            if (!(objectName in nullifyMap)) {
-              nullifyMap[objectName] = value === null ? getTableName(field.table) : false;
-            } else if (typeof nullifyMap[objectName] === "string" && nullifyMap[objectName] !== getTableName(field.table)) {
-              nullifyMap[objectName] = false;
-            }
-          }
-        }
-      }
-      return result2;
-    },
-    {}
-  );
-  if (joinsNotNullableMap && Object.keys(nullifyMap).length > 0) {
-    for (const [objectName, tableName] of Object.entries(nullifyMap)) {
-      if (typeof tableName === "string" && !joinsNotNullableMap[tableName]) {
-        result[objectName] = null;
-      }
-    }
-  }
-  return result;
-}
-function orderSelectedFields(fields, pathPrefix) {
-  return Object.entries(fields).reduce((result, [name, field]) => {
-    if (typeof name !== "string") {
-      return result;
-    }
-    const newPath = pathPrefix ? [...pathPrefix, name] : [name];
-    if (is(field, Column) || is(field, SQL) || is(field, SQL.Aliased) || is(field, Subquery)) {
-      result.push({ path: newPath, field });
-    } else if (is(field, Table)) {
-      result.push(...orderSelectedFields(field[Table.Symbol.Columns], newPath));
-    } else {
-      result.push(...orderSelectedFields(field, newPath));
-    }
-    return result;
-  }, []);
-}
-function haveSameKeys(left, right) {
-  const leftKeys = Object.keys(left);
-  const rightKeys = Object.keys(right);
-  if (leftKeys.length !== rightKeys.length) {
-    return false;
-  }
-  for (const [index2, key] of leftKeys.entries()) {
-    if (key !== rightKeys[index2]) {
-      return false;
-    }
-  }
-  return true;
-}
-function mapUpdateSet(table, values) {
-  const entries = Object.entries(values).filter(([, value]) => value !== void 0).map(([key, value]) => {
-    if (is(value, SQL) || is(value, Column)) {
-      return [key, value];
-    } else {
-      return [key, new Param(value, table[Table.Symbol.Columns][key])];
-    }
-  });
-  if (entries.length === 0) {
-    throw new Error("No values to set");
-  }
-  return Object.fromEntries(entries);
-}
-function applyMixins(baseClass, extendedClasses) {
-  for (const extendedClass of extendedClasses) {
-    for (const name of Object.getOwnPropertyNames(extendedClass.prototype)) {
-      if (name === "constructor") continue;
-      Object.defineProperty(
-        baseClass.prototype,
-        name,
-        Object.getOwnPropertyDescriptor(extendedClass.prototype, name) || /* @__PURE__ */ Object.create(null)
-      );
-    }
-  }
-}
-function getTableColumns(table) {
-  return table[Table.Symbol.Columns];
-}
-function getViewSelectedFields(view) {
-  return view[ViewBaseConfig].selectedFields;
-}
-function getTableLikeName(table) {
-  return is(table, Subquery) ? table._.alias : is(table, View) ? table[ViewBaseConfig].name : is(table, SQL) ? void 0 : table[Table.Symbol.IsAlias] ? table[Table.Symbol.Name] : table[Table.Symbol.BaseName];
-}
-function getColumnNameAndConfig(a, b) {
-  return {
-    name: typeof a === "string" && a.length > 0 ? a : "",
-    config: typeof a === "object" ? a : b
-  };
-}
-function isConfig(data) {
-  if (typeof data !== "object" || data === null) return false;
-  if (data.constructor.name !== "Object") return false;
-  if ("logger" in data) {
-    const type = typeof data["logger"];
-    if (type !== "boolean" && (type !== "object" || typeof data["logger"]["logQuery"] !== "function") && type !== "undefined") return false;
-    return true;
-  }
-  if ("schema" in data) {
-    const type = typeof data["schema"];
-    if (type !== "object" && type !== "undefined") return false;
-    return true;
-  }
-  if ("casing" in data) {
-    const type = typeof data["casing"];
-    if (type !== "string" && type !== "undefined") return false;
-    return true;
-  }
-  if ("mode" in data) {
-    if (data["mode"] !== "default" || data["mode"] !== "planetscale" || data["mode"] !== void 0) return false;
-    return true;
-  }
-  if ("connection" in data) {
-    const type = typeof data["connection"];
-    if (type !== "string" && type !== "object" && type !== "undefined") return false;
-    return true;
-  }
-  if ("client" in data) {
-    const type = typeof data["client"];
-    if (type !== "object" && type !== "function" && type !== "undefined") return false;
-    return true;
-  }
-  if (Object.keys(data).length === 0) return true;
-  return false;
-}
-var textDecoder;
-var init_utils = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/utils.js"() {
-    init_column();
-    init_entity();
-    init_sql();
-    init_subquery();
-    init_table();
-    init_view_common();
-    textDecoder = typeof TextDecoder === "undefined" ? null : new TextDecoder();
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/int.common.js
-var PgIntColumnBaseBuilder;
-var init_int_common = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/int.common.js"() {
-    init_entity();
-    init_common();
-    PgIntColumnBaseBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgIntColumnBaseBuilder";
-      generatedAlwaysAsIdentity(sequence) {
-        if (sequence) {
-          const { name, ...options } = sequence;
-          this.config.generatedIdentity = {
-            type: "always",
-            sequenceName: name,
-            sequenceOptions: options
-          };
-        } else {
-          this.config.generatedIdentity = {
-            type: "always"
-          };
-        }
-        this.config.hasDefault = true;
-        this.config.notNull = true;
-        return this;
-      }
-      generatedByDefaultAsIdentity(sequence) {
-        if (sequence) {
-          const { name, ...options } = sequence;
-          this.config.generatedIdentity = {
-            type: "byDefault",
-            sequenceName: name,
-            sequenceOptions: options
-          };
-        } else {
-          this.config.generatedIdentity = {
-            type: "byDefault"
-          };
-        }
-        this.config.hasDefault = true;
-        this.config.notNull = true;
-        return this;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/bigint.js
-function bigint4(a, b) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  if (config2.mode === "number") {
-    return new PgBigInt53Builder(name);
-  }
-  return new PgBigInt64Builder(name);
-}
-var PgBigInt53Builder, PgBigInt53, PgBigInt64Builder, PgBigInt64;
-var init_bigint = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/bigint.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    init_int_common();
-    PgBigInt53Builder = class extends PgIntColumnBaseBuilder {
-      static [entityKind] = "PgBigInt53Builder";
-      constructor(name) {
-        super(name, "number", "PgBigInt53");
-      }
-      /** @internal */
-      build(table) {
-        return new PgBigInt53(table, this.config);
-      }
-    };
-    PgBigInt53 = class extends PgColumn {
-      static [entityKind] = "PgBigInt53";
-      getSQLType() {
-        return "bigint";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "number") {
-          return value;
-        }
-        return Number(value);
-      }
-    };
-    PgBigInt64Builder = class extends PgIntColumnBaseBuilder {
-      static [entityKind] = "PgBigInt64Builder";
-      constructor(name) {
-        super(name, "bigint", "PgBigInt64");
-      }
-      /** @internal */
-      build(table) {
-        return new PgBigInt64(
-          table,
-          this.config
-        );
-      }
-    };
-    PgBigInt64 = class extends PgColumn {
-      static [entityKind] = "PgBigInt64";
-      getSQLType() {
-        return "bigint";
-      }
-      // eslint-disable-next-line unicorn/prefer-native-coercion-functions
-      mapFromDriverValue(value) {
-        return BigInt(value);
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/bigserial.js
-function bigserial(a, b) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  if (config2.mode === "number") {
-    return new PgBigSerial53Builder(name);
-  }
-  return new PgBigSerial64Builder(name);
-}
-var PgBigSerial53Builder, PgBigSerial53, PgBigSerial64Builder, PgBigSerial64;
-var init_bigserial = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/bigserial.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgBigSerial53Builder = class extends PgColumnBuilder {
-      static [entityKind] = "PgBigSerial53Builder";
-      constructor(name) {
-        super(name, "number", "PgBigSerial53");
-        this.config.hasDefault = true;
-        this.config.notNull = true;
-      }
-      /** @internal */
-      build(table) {
-        return new PgBigSerial53(
-          table,
-          this.config
-        );
-      }
-    };
-    PgBigSerial53 = class extends PgColumn {
-      static [entityKind] = "PgBigSerial53";
-      getSQLType() {
-        return "bigserial";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "number") {
-          return value;
-        }
-        return Number(value);
-      }
-    };
-    PgBigSerial64Builder = class extends PgColumnBuilder {
-      static [entityKind] = "PgBigSerial64Builder";
-      constructor(name) {
-        super(name, "bigint", "PgBigSerial64");
-        this.config.hasDefault = true;
-      }
-      /** @internal */
-      build(table) {
-        return new PgBigSerial64(
-          table,
-          this.config
-        );
-      }
-    };
-    PgBigSerial64 = class extends PgColumn {
-      static [entityKind] = "PgBigSerial64";
-      getSQLType() {
-        return "bigserial";
-      }
-      // eslint-disable-next-line unicorn/prefer-native-coercion-functions
-      mapFromDriverValue(value) {
-        return BigInt(value);
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/boolean.js
-function boolean4(name) {
-  return new PgBooleanBuilder(name ?? "");
-}
-var PgBooleanBuilder, PgBoolean;
-var init_boolean = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/boolean.js"() {
-    init_entity();
-    init_common();
-    PgBooleanBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgBooleanBuilder";
-      constructor(name) {
-        super(name, "boolean", "PgBoolean");
-      }
-      /** @internal */
-      build(table) {
-        return new PgBoolean(table, this.config);
-      }
-    };
-    PgBoolean = class extends PgColumn {
-      static [entityKind] = "PgBoolean";
-      getSQLType() {
-        return "boolean";
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/char.js
-function char(a, b = {}) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  return new PgCharBuilder(name, config2);
-}
-var PgCharBuilder, PgChar;
-var init_char = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/char.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgCharBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgCharBuilder";
-      constructor(name, config2) {
-        super(name, "string", "PgChar");
-        this.config.length = config2.length;
-        this.config.enumValues = config2.enum;
-      }
-      /** @internal */
-      build(table) {
-        return new PgChar(
-          table,
-          this.config
-        );
-      }
-    };
-    PgChar = class extends PgColumn {
-      static [entityKind] = "PgChar";
-      length = this.config.length;
-      enumValues = this.config.enumValues;
-      getSQLType() {
-        return this.length === void 0 ? `char` : `char(${this.length})`;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/cidr.js
-function cidr(name) {
-  return new PgCidrBuilder(name ?? "");
-}
-var PgCidrBuilder, PgCidr;
-var init_cidr = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/cidr.js"() {
-    init_entity();
-    init_common();
-    PgCidrBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgCidrBuilder";
-      constructor(name) {
-        super(name, "string", "PgCidr");
-      }
-      /** @internal */
-      build(table) {
-        return new PgCidr(table, this.config);
-      }
-    };
-    PgCidr = class extends PgColumn {
-      static [entityKind] = "PgCidr";
-      getSQLType() {
-        return "cidr";
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/custom.js
-function customType(customTypeParams) {
-  return (a, b) => {
-    const { name, config: config2 } = getColumnNameAndConfig(a, b);
-    return new PgCustomColumnBuilder(name, config2, customTypeParams);
-  };
-}
-var PgCustomColumnBuilder, PgCustomColumn;
-var init_custom = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/custom.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgCustomColumnBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgCustomColumnBuilder";
-      constructor(name, fieldConfig, customTypeParams) {
-        super(name, "custom", "PgCustomColumn");
-        this.config.fieldConfig = fieldConfig;
-        this.config.customTypeParams = customTypeParams;
-      }
-      /** @internal */
-      build(table) {
-        return new PgCustomColumn(
-          table,
-          this.config
-        );
-      }
-    };
-    PgCustomColumn = class extends PgColumn {
-      static [entityKind] = "PgCustomColumn";
-      sqlName;
-      mapTo;
-      mapFrom;
-      constructor(table, config2) {
-        super(table, config2);
-        this.sqlName = config2.customTypeParams.dataType(config2.fieldConfig);
-        this.mapTo = config2.customTypeParams.toDriver;
-        this.mapFrom = config2.customTypeParams.fromDriver;
-      }
-      getSQLType() {
-        return this.sqlName;
-      }
-      mapFromDriverValue(value) {
-        return typeof this.mapFrom === "function" ? this.mapFrom(value) : value;
-      }
-      mapToDriverValue(value) {
-        return typeof this.mapTo === "function" ? this.mapTo(value) : value;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/date.common.js
-var PgDateColumnBaseBuilder;
-var init_date_common = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/date.common.js"() {
-    init_entity();
-    init_sql();
-    init_common();
-    PgDateColumnBaseBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgDateColumnBaseBuilder";
-      defaultNow() {
-        return this.default(sql`now()`);
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/date.js
-function date5(a, b) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  if (config2?.mode === "date") {
-    return new PgDateBuilder(name);
-  }
-  return new PgDateStringBuilder(name);
-}
-var PgDateBuilder, PgDate, PgDateStringBuilder, PgDateString;
-var init_date = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/date.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    init_date_common();
-    PgDateBuilder = class extends PgDateColumnBaseBuilder {
-      static [entityKind] = "PgDateBuilder";
-      constructor(name) {
-        super(name, "date", "PgDate");
-      }
-      /** @internal */
-      build(table) {
-        return new PgDate(table, this.config);
-      }
-    };
-    PgDate = class extends PgColumn {
-      static [entityKind] = "PgDate";
-      getSQLType() {
-        return "date";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") return new Date(value);
-        return value;
-      }
-      mapToDriverValue(value) {
-        return value.toISOString();
-      }
-    };
-    PgDateStringBuilder = class extends PgDateColumnBaseBuilder {
-      static [entityKind] = "PgDateStringBuilder";
-      constructor(name) {
-        super(name, "string", "PgDateString");
-      }
-      /** @internal */
-      build(table) {
-        return new PgDateString(
-          table,
-          this.config
-        );
-      }
-    };
-    PgDateString = class extends PgColumn {
-      static [entityKind] = "PgDateString";
-      getSQLType() {
-        return "date";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") return value;
-        return value.toISOString().slice(0, -14);
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/double-precision.js
-function doublePrecision(name) {
-  return new PgDoublePrecisionBuilder(name ?? "");
-}
-var PgDoublePrecisionBuilder, PgDoublePrecision;
-var init_double_precision = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/double-precision.js"() {
-    init_entity();
-    init_common();
-    PgDoublePrecisionBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgDoublePrecisionBuilder";
-      constructor(name) {
-        super(name, "number", "PgDoublePrecision");
-      }
-      /** @internal */
-      build(table) {
-        return new PgDoublePrecision(
-          table,
-          this.config
-        );
-      }
-    };
-    PgDoublePrecision = class extends PgColumn {
-      static [entityKind] = "PgDoublePrecision";
-      getSQLType() {
-        return "double precision";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          return Number.parseFloat(value);
-        }
-        return value;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/inet.js
-function inet(name) {
-  return new PgInetBuilder(name ?? "");
-}
-var PgInetBuilder, PgInet;
-var init_inet = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/inet.js"() {
-    init_entity();
-    init_common();
-    PgInetBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgInetBuilder";
-      constructor(name) {
-        super(name, "string", "PgInet");
-      }
-      /** @internal */
-      build(table) {
-        return new PgInet(table, this.config);
-      }
-    };
-    PgInet = class extends PgColumn {
-      static [entityKind] = "PgInet";
-      getSQLType() {
-        return "inet";
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/integer.js
-function integer2(name) {
-  return new PgIntegerBuilder(name ?? "");
-}
-var PgIntegerBuilder, PgInteger;
-var init_integer = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/integer.js"() {
-    init_entity();
-    init_common();
-    init_int_common();
-    PgIntegerBuilder = class extends PgIntColumnBaseBuilder {
-      static [entityKind] = "PgIntegerBuilder";
-      constructor(name) {
-        super(name, "number", "PgInteger");
-      }
-      /** @internal */
-      build(table) {
-        return new PgInteger(table, this.config);
-      }
-    };
-    PgInteger = class extends PgColumn {
-      static [entityKind] = "PgInteger";
-      getSQLType() {
-        return "integer";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          return Number.parseInt(value);
-        }
-        return value;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/interval.js
-function interval(a, b = {}) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  return new PgIntervalBuilder(name, config2);
-}
-var PgIntervalBuilder, PgInterval;
-var init_interval = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/interval.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgIntervalBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgIntervalBuilder";
-      constructor(name, intervalConfig) {
-        super(name, "string", "PgInterval");
-        this.config.intervalConfig = intervalConfig;
-      }
-      /** @internal */
-      build(table) {
-        return new PgInterval(table, this.config);
-      }
-    };
-    PgInterval = class extends PgColumn {
-      static [entityKind] = "PgInterval";
-      fields = this.config.intervalConfig.fields;
-      precision = this.config.intervalConfig.precision;
-      getSQLType() {
-        const fields = this.fields ? ` ${this.fields}` : "";
-        const precision = this.precision ? `(${this.precision})` : "";
-        return `interval${fields}${precision}`;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/json.js
-function json2(name) {
-  return new PgJsonBuilder(name ?? "");
-}
-var PgJsonBuilder, PgJson;
-var init_json = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/json.js"() {
-    init_entity();
-    init_common();
-    PgJsonBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgJsonBuilder";
-      constructor(name) {
-        super(name, "json", "PgJson");
-      }
-      /** @internal */
-      build(table) {
-        return new PgJson(table, this.config);
-      }
-    };
-    PgJson = class extends PgColumn {
-      static [entityKind] = "PgJson";
-      constructor(table, config2) {
-        super(table, config2);
-      }
-      getSQLType() {
-        return "json";
-      }
-      mapToDriverValue(value) {
-        return JSON.stringify(value);
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          try {
-            return JSON.parse(value);
-          } catch {
-            return value;
-          }
-        }
-        return value;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/jsonb.js
-function jsonb(name) {
-  return new PgJsonbBuilder(name ?? "");
-}
-var PgJsonbBuilder, PgJsonb;
-var init_jsonb = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/jsonb.js"() {
-    init_entity();
-    init_common();
-    PgJsonbBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgJsonbBuilder";
-      constructor(name) {
-        super(name, "json", "PgJsonb");
-      }
-      /** @internal */
-      build(table) {
-        return new PgJsonb(table, this.config);
-      }
-    };
-    PgJsonb = class extends PgColumn {
-      static [entityKind] = "PgJsonb";
-      constructor(table, config2) {
-        super(table, config2);
-      }
-      getSQLType() {
-        return "jsonb";
-      }
-      mapToDriverValue(value) {
-        return JSON.stringify(value);
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          try {
-            return JSON.parse(value);
-          } catch {
-            return value;
-          }
-        }
-        return value;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/line.js
-function line(a, b) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  if (!config2?.mode || config2.mode === "tuple") {
-    return new PgLineBuilder(name);
-  }
-  return new PgLineABCBuilder(name);
-}
-var PgLineBuilder, PgLineTuple, PgLineABCBuilder, PgLineABC;
-var init_line = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/line.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgLineBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgLineBuilder";
-      constructor(name) {
-        super(name, "array", "PgLine");
-      }
-      /** @internal */
-      build(table) {
-        return new PgLineTuple(
-          table,
-          this.config
-        );
-      }
-    };
-    PgLineTuple = class extends PgColumn {
-      static [entityKind] = "PgLine";
-      getSQLType() {
-        return "line";
-      }
-      mapFromDriverValue(value) {
-        const [a, b, c] = value.slice(1, -1).split(",");
-        return [Number.parseFloat(a), Number.parseFloat(b), Number.parseFloat(c)];
-      }
-      mapToDriverValue(value) {
-        return `{${value[0]},${value[1]},${value[2]}}`;
-      }
-    };
-    PgLineABCBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgLineABCBuilder";
-      constructor(name) {
-        super(name, "json", "PgLineABC");
-      }
-      /** @internal */
-      build(table) {
-        return new PgLineABC(
-          table,
-          this.config
-        );
-      }
-    };
-    PgLineABC = class extends PgColumn {
-      static [entityKind] = "PgLineABC";
-      getSQLType() {
-        return "line";
-      }
-      mapFromDriverValue(value) {
-        const [a, b, c] = value.slice(1, -1).split(",");
-        return { a: Number.parseFloat(a), b: Number.parseFloat(b), c: Number.parseFloat(c) };
-      }
-      mapToDriverValue(value) {
-        return `{${value.a},${value.b},${value.c}}`;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/macaddr.js
-function macaddr(name) {
-  return new PgMacaddrBuilder(name ?? "");
-}
-var PgMacaddrBuilder, PgMacaddr;
-var init_macaddr = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/macaddr.js"() {
-    init_entity();
-    init_common();
-    PgMacaddrBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgMacaddrBuilder";
-      constructor(name) {
-        super(name, "string", "PgMacaddr");
-      }
-      /** @internal */
-      build(table) {
-        return new PgMacaddr(table, this.config);
-      }
-    };
-    PgMacaddr = class extends PgColumn {
-      static [entityKind] = "PgMacaddr";
-      getSQLType() {
-        return "macaddr";
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/macaddr8.js
-function macaddr8(name) {
-  return new PgMacaddr8Builder(name ?? "");
-}
-var PgMacaddr8Builder, PgMacaddr8;
-var init_macaddr8 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/macaddr8.js"() {
-    init_entity();
-    init_common();
-    PgMacaddr8Builder = class extends PgColumnBuilder {
-      static [entityKind] = "PgMacaddr8Builder";
-      constructor(name) {
-        super(name, "string", "PgMacaddr8");
-      }
-      /** @internal */
-      build(table) {
-        return new PgMacaddr8(table, this.config);
-      }
-    };
-    PgMacaddr8 = class extends PgColumn {
-      static [entityKind] = "PgMacaddr8";
-      getSQLType() {
-        return "macaddr8";
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/numeric.js
-function numeric(a, b) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  const mode = config2?.mode;
-  return mode === "number" ? new PgNumericNumberBuilder(name, config2?.precision, config2?.scale) : mode === "bigint" ? new PgNumericBigIntBuilder(name, config2?.precision, config2?.scale) : new PgNumericBuilder(name, config2?.precision, config2?.scale);
-}
-var PgNumericBuilder, PgNumeric, PgNumericNumberBuilder, PgNumericNumber, PgNumericBigIntBuilder, PgNumericBigInt;
-var init_numeric = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/numeric.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgNumericBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgNumericBuilder";
-      constructor(name, precision, scale) {
-        super(name, "string", "PgNumeric");
-        this.config.precision = precision;
-        this.config.scale = scale;
-      }
-      /** @internal */
-      build(table) {
-        return new PgNumeric(table, this.config);
-      }
-    };
-    PgNumeric = class extends PgColumn {
-      static [entityKind] = "PgNumeric";
-      precision;
-      scale;
-      constructor(table, config2) {
-        super(table, config2);
-        this.precision = config2.precision;
-        this.scale = config2.scale;
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") return value;
-        return String(value);
-      }
-      getSQLType() {
-        if (this.precision !== void 0 && this.scale !== void 0) {
-          return `numeric(${this.precision}, ${this.scale})`;
-        } else if (this.precision === void 0) {
-          return "numeric";
-        } else {
-          return `numeric(${this.precision})`;
-        }
-      }
-    };
-    PgNumericNumberBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgNumericNumberBuilder";
-      constructor(name, precision, scale) {
-        super(name, "number", "PgNumericNumber");
-        this.config.precision = precision;
-        this.config.scale = scale;
-      }
-      /** @internal */
-      build(table) {
-        return new PgNumericNumber(
-          table,
-          this.config
-        );
-      }
-    };
-    PgNumericNumber = class extends PgColumn {
-      static [entityKind] = "PgNumericNumber";
-      precision;
-      scale;
-      constructor(table, config2) {
-        super(table, config2);
-        this.precision = config2.precision;
-        this.scale = config2.scale;
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "number") return value;
-        return Number(value);
-      }
-      mapToDriverValue = String;
-      getSQLType() {
-        if (this.precision !== void 0 && this.scale !== void 0) {
-          return `numeric(${this.precision}, ${this.scale})`;
-        } else if (this.precision === void 0) {
-          return "numeric";
-        } else {
-          return `numeric(${this.precision})`;
-        }
-      }
-    };
-    PgNumericBigIntBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgNumericBigIntBuilder";
-      constructor(name, precision, scale) {
-        super(name, "bigint", "PgNumericBigInt");
-        this.config.precision = precision;
-        this.config.scale = scale;
-      }
-      /** @internal */
-      build(table) {
-        return new PgNumericBigInt(
-          table,
-          this.config
-        );
-      }
-    };
-    PgNumericBigInt = class extends PgColumn {
-      static [entityKind] = "PgNumericBigInt";
-      precision;
-      scale;
-      constructor(table, config2) {
-        super(table, config2);
-        this.precision = config2.precision;
-        this.scale = config2.scale;
-      }
-      mapFromDriverValue = BigInt;
-      mapToDriverValue = String;
-      getSQLType() {
-        if (this.precision !== void 0 && this.scale !== void 0) {
-          return `numeric(${this.precision}, ${this.scale})`;
-        } else if (this.precision === void 0) {
-          return "numeric";
-        } else {
-          return `numeric(${this.precision})`;
-        }
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/point.js
-function point(a, b) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  if (!config2?.mode || config2.mode === "tuple") {
-    return new PgPointTupleBuilder(name);
-  }
-  return new PgPointObjectBuilder(name);
-}
-var PgPointTupleBuilder, PgPointTuple, PgPointObjectBuilder, PgPointObject;
-var init_point = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/point.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgPointTupleBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgPointTupleBuilder";
-      constructor(name) {
-        super(name, "array", "PgPointTuple");
-      }
-      /** @internal */
-      build(table) {
-        return new PgPointTuple(
-          table,
-          this.config
-        );
-      }
-    };
-    PgPointTuple = class extends PgColumn {
-      static [entityKind] = "PgPointTuple";
-      getSQLType() {
-        return "point";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          const [x, y] = value.slice(1, -1).split(",");
-          return [Number.parseFloat(x), Number.parseFloat(y)];
-        }
-        return [value.x, value.y];
-      }
-      mapToDriverValue(value) {
-        return `(${value[0]},${value[1]})`;
-      }
-    };
-    PgPointObjectBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgPointObjectBuilder";
-      constructor(name) {
-        super(name, "json", "PgPointObject");
-      }
-      /** @internal */
-      build(table) {
-        return new PgPointObject(
-          table,
-          this.config
-        );
-      }
-    };
-    PgPointObject = class extends PgColumn {
-      static [entityKind] = "PgPointObject";
-      getSQLType() {
-        return "point";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          const [x, y] = value.slice(1, -1).split(",");
-          return { x: Number.parseFloat(x), y: Number.parseFloat(y) };
-        }
-        return value;
-      }
-      mapToDriverValue(value) {
-        return `(${value.x},${value.y})`;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js
-function hexToBytes(hex3) {
-  const bytes = [];
-  for (let c = 0; c < hex3.length; c += 2) {
-    bytes.push(Number.parseInt(hex3.slice(c, c + 2), 16));
-  }
-  return new Uint8Array(bytes);
-}
-function bytesToFloat64(bytes, offset) {
-  const buffer = new ArrayBuffer(8);
-  const view = new DataView(buffer);
-  for (let i = 0; i < 8; i++) {
-    view.setUint8(i, bytes[offset + i]);
-  }
-  return view.getFloat64(0, true);
-}
-function parseEWKB(hex3) {
-  const bytes = hexToBytes(hex3);
-  let offset = 0;
-  const byteOrder = bytes[offset];
-  offset += 1;
-  const view = new DataView(bytes.buffer);
-  const geomType = view.getUint32(offset, byteOrder === 1);
-  offset += 4;
-  let _srid;
-  if (geomType & 536870912) {
-    _srid = view.getUint32(offset, byteOrder === 1);
-    offset += 4;
-  }
-  if ((geomType & 65535) === 1) {
-    const x = bytesToFloat64(bytes, offset);
-    offset += 8;
-    const y = bytesToFloat64(bytes, offset);
-    offset += 8;
-    return [x, y];
-  }
-  throw new Error("Unsupported geometry type");
-}
-var init_utils2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js"() {
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js
-function geometry(a, b) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  if (!config2?.mode || config2.mode === "tuple") {
-    return new PgGeometryBuilder(name);
-  }
-  return new PgGeometryObjectBuilder(name);
-}
-var PgGeometryBuilder, PgGeometry, PgGeometryObjectBuilder, PgGeometryObject;
-var init_geometry = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    init_utils2();
-    PgGeometryBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgGeometryBuilder";
-      constructor(name) {
-        super(name, "array", "PgGeometry");
-      }
-      /** @internal */
-      build(table) {
-        return new PgGeometry(
-          table,
-          this.config
-        );
-      }
-    };
-    PgGeometry = class extends PgColumn {
-      static [entityKind] = "PgGeometry";
-      getSQLType() {
-        return "geometry(point)";
-      }
-      mapFromDriverValue(value) {
-        return parseEWKB(value);
-      }
-      mapToDriverValue(value) {
-        return `point(${value[0]} ${value[1]})`;
-      }
-    };
-    PgGeometryObjectBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgGeometryObjectBuilder";
-      constructor(name) {
-        super(name, "json", "PgGeometryObject");
-      }
-      /** @internal */
-      build(table) {
-        return new PgGeometryObject(
-          table,
-          this.config
-        );
-      }
-    };
-    PgGeometryObject = class extends PgColumn {
-      static [entityKind] = "PgGeometryObject";
-      getSQLType() {
-        return "geometry(point)";
-      }
-      mapFromDriverValue(value) {
-        const parsed = parseEWKB(value);
-        return { x: parsed[0], y: parsed[1] };
-      }
-      mapToDriverValue(value) {
-        return `point(${value.x} ${value.y})`;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/real.js
-function real(name) {
-  return new PgRealBuilder(name ?? "");
-}
-var PgRealBuilder, PgReal;
-var init_real = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/real.js"() {
-    init_entity();
-    init_common();
-    PgRealBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgRealBuilder";
-      constructor(name, length) {
-        super(name, "number", "PgReal");
-        this.config.length = length;
-      }
-      /** @internal */
-      build(table) {
-        return new PgReal(table, this.config);
-      }
-    };
-    PgReal = class extends PgColumn {
-      static [entityKind] = "PgReal";
-      constructor(table, config2) {
-        super(table, config2);
-      }
-      getSQLType() {
-        return "real";
-      }
-      mapFromDriverValue = (value) => {
-        if (typeof value === "string") {
-          return Number.parseFloat(value);
-        }
-        return value;
-      };
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/serial.js
-function serial(name) {
-  return new PgSerialBuilder(name ?? "");
-}
-var PgSerialBuilder, PgSerial;
-var init_serial = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/serial.js"() {
-    init_entity();
-    init_common();
-    PgSerialBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgSerialBuilder";
-      constructor(name) {
-        super(name, "number", "PgSerial");
-        this.config.hasDefault = true;
-        this.config.notNull = true;
-      }
-      /** @internal */
-      build(table) {
-        return new PgSerial(table, this.config);
-      }
-    };
-    PgSerial = class extends PgColumn {
-      static [entityKind] = "PgSerial";
-      getSQLType() {
-        return "serial";
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/smallint.js
-function smallint(name) {
-  return new PgSmallIntBuilder(name ?? "");
-}
-var PgSmallIntBuilder, PgSmallInt;
-var init_smallint = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/smallint.js"() {
-    init_entity();
-    init_common();
-    init_int_common();
-    PgSmallIntBuilder = class extends PgIntColumnBaseBuilder {
-      static [entityKind] = "PgSmallIntBuilder";
-      constructor(name) {
-        super(name, "number", "PgSmallInt");
-      }
-      /** @internal */
-      build(table) {
-        return new PgSmallInt(table, this.config);
-      }
-    };
-    PgSmallInt = class extends PgColumn {
-      static [entityKind] = "PgSmallInt";
-      getSQLType() {
-        return "smallint";
-      }
-      mapFromDriverValue = (value) => {
-        if (typeof value === "string") {
-          return Number(value);
-        }
-        return value;
-      };
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/smallserial.js
-function smallserial(name) {
-  return new PgSmallSerialBuilder(name ?? "");
-}
-var PgSmallSerialBuilder, PgSmallSerial;
-var init_smallserial = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/smallserial.js"() {
-    init_entity();
-    init_common();
-    PgSmallSerialBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgSmallSerialBuilder";
-      constructor(name) {
-        super(name, "number", "PgSmallSerial");
-        this.config.hasDefault = true;
-        this.config.notNull = true;
-      }
-      /** @internal */
-      build(table) {
-        return new PgSmallSerial(
-          table,
-          this.config
-        );
-      }
-    };
-    PgSmallSerial = class extends PgColumn {
-      static [entityKind] = "PgSmallSerial";
-      getSQLType() {
-        return "smallserial";
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/text.js
-function text(a, b = {}) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  return new PgTextBuilder(name, config2);
-}
-var PgTextBuilder, PgText;
-var init_text = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/text.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgTextBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgTextBuilder";
-      constructor(name, config2) {
-        super(name, "string", "PgText");
-        this.config.enumValues = config2.enum;
-      }
-      /** @internal */
-      build(table) {
-        return new PgText(table, this.config);
-      }
-    };
-    PgText = class extends PgColumn {
-      static [entityKind] = "PgText";
-      enumValues = this.config.enumValues;
-      getSQLType() {
-        return "text";
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/time.js
-function time3(a, b = {}) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  return new PgTimeBuilder(name, config2.withTimezone ?? false, config2.precision);
-}
-var PgTimeBuilder, PgTime;
-var init_time = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/time.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    init_date_common();
-    PgTimeBuilder = class extends PgDateColumnBaseBuilder {
-      constructor(name, withTimezone, precision) {
-        super(name, "string", "PgTime");
-        this.withTimezone = withTimezone;
-        this.precision = precision;
-        this.config.withTimezone = withTimezone;
-        this.config.precision = precision;
-      }
-      static [entityKind] = "PgTimeBuilder";
-      /** @internal */
-      build(table) {
-        return new PgTime(table, this.config);
-      }
-    };
-    PgTime = class extends PgColumn {
-      static [entityKind] = "PgTime";
-      withTimezone;
-      precision;
-      constructor(table, config2) {
-        super(table, config2);
-        this.withTimezone = config2.withTimezone;
-        this.precision = config2.precision;
-      }
-      getSQLType() {
-        const precision = this.precision === void 0 ? "" : `(${this.precision})`;
-        return `time${precision}${this.withTimezone ? " with time zone" : ""}`;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/timestamp.js
-function timestamp(a, b = {}) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  if (config2?.mode === "string") {
-    return new PgTimestampStringBuilder(name, config2.withTimezone ?? false, config2.precision);
-  }
-  return new PgTimestampBuilder(name, config2?.withTimezone ?? false, config2?.precision);
-}
-var PgTimestampBuilder, PgTimestamp, PgTimestampStringBuilder, PgTimestampString;
-var init_timestamp = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/timestamp.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    init_date_common();
-    PgTimestampBuilder = class extends PgDateColumnBaseBuilder {
-      static [entityKind] = "PgTimestampBuilder";
-      constructor(name, withTimezone, precision) {
-        super(name, "date", "PgTimestamp");
-        this.config.withTimezone = withTimezone;
-        this.config.precision = precision;
-      }
-      /** @internal */
-      build(table) {
-        return new PgTimestamp(table, this.config);
-      }
-    };
-    PgTimestamp = class extends PgColumn {
-      static [entityKind] = "PgTimestamp";
-      withTimezone;
-      precision;
-      constructor(table, config2) {
-        super(table, config2);
-        this.withTimezone = config2.withTimezone;
-        this.precision = config2.precision;
-      }
-      getSQLType() {
-        const precision = this.precision === void 0 ? "" : ` (${this.precision})`;
-        return `timestamp${precision}${this.withTimezone ? " with time zone" : ""}`;
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") return new Date(this.withTimezone ? value : value + "+0000");
-        return value;
-      }
-      mapToDriverValue = (value) => {
-        return value.toISOString();
-      };
-    };
-    PgTimestampStringBuilder = class extends PgDateColumnBaseBuilder {
-      static [entityKind] = "PgTimestampStringBuilder";
-      constructor(name, withTimezone, precision) {
-        super(name, "string", "PgTimestampString");
-        this.config.withTimezone = withTimezone;
-        this.config.precision = precision;
-      }
-      /** @internal */
-      build(table) {
-        return new PgTimestampString(
-          table,
-          this.config
-        );
-      }
-    };
-    PgTimestampString = class extends PgColumn {
-      static [entityKind] = "PgTimestampString";
-      withTimezone;
-      precision;
-      constructor(table, config2) {
-        super(table, config2);
-        this.withTimezone = config2.withTimezone;
-        this.precision = config2.precision;
-      }
-      getSQLType() {
-        const precision = this.precision === void 0 ? "" : `(${this.precision})`;
-        return `timestamp${precision}${this.withTimezone ? " with time zone" : ""}`;
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") return value;
-        const shortened = value.toISOString().slice(0, -1).replace("T", " ");
-        if (this.withTimezone) {
-          const offset = value.getTimezoneOffset();
-          const sign = offset <= 0 ? "+" : "-";
-          return `${shortened}${sign}${Math.floor(Math.abs(offset) / 60).toString().padStart(2, "0")}`;
-        }
-        return shortened;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/uuid.js
-function uuid3(name) {
-  return new PgUUIDBuilder(name ?? "");
-}
-var PgUUIDBuilder, PgUUID;
-var init_uuid = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/uuid.js"() {
-    init_entity();
-    init_sql();
-    init_common();
-    PgUUIDBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgUUIDBuilder";
-      constructor(name) {
-        super(name, "string", "PgUUID");
-      }
-      /**
-       * Adds `default gen_random_uuid()` to the column definition.
-       */
-      defaultRandom() {
-        return this.default(sql`gen_random_uuid()`);
-      }
-      /** @internal */
-      build(table) {
-        return new PgUUID(table, this.config);
-      }
-    };
-    PgUUID = class extends PgColumn {
-      static [entityKind] = "PgUUID";
-      getSQLType() {
-        return "uuid";
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/varchar.js
-function varchar(a, b = {}) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  return new PgVarcharBuilder(name, config2);
-}
-var PgVarcharBuilder, PgVarchar;
-var init_varchar = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/varchar.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgVarcharBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgVarcharBuilder";
-      constructor(name, config2) {
-        super(name, "string", "PgVarchar");
-        this.config.length = config2.length;
-        this.config.enumValues = config2.enum;
-      }
-      /** @internal */
-      build(table) {
-        return new PgVarchar(
-          table,
-          this.config
-        );
-      }
-    };
-    PgVarchar = class extends PgColumn {
-      static [entityKind] = "PgVarchar";
-      length = this.config.length;
-      enumValues = this.config.enumValues;
-      getSQLType() {
-        return this.length === void 0 ? `varchar` : `varchar(${this.length})`;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js
-function bit(a, b) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  return new PgBinaryVectorBuilder(name, config2);
-}
-var PgBinaryVectorBuilder, PgBinaryVector;
-var init_bit = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgBinaryVectorBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgBinaryVectorBuilder";
-      constructor(name, config2) {
-        super(name, "string", "PgBinaryVector");
-        this.config.dimensions = config2.dimensions;
-      }
-      /** @internal */
-      build(table) {
-        return new PgBinaryVector(
-          table,
-          this.config
-        );
-      }
-    };
-    PgBinaryVector = class extends PgColumn {
-      static [entityKind] = "PgBinaryVector";
-      dimensions = this.config.dimensions;
-      getSQLType() {
-        return `bit(${this.dimensions})`;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js
-function halfvec(a, b) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  return new PgHalfVectorBuilder(name, config2);
-}
-var PgHalfVectorBuilder, PgHalfVector;
-var init_halfvec = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgHalfVectorBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgHalfVectorBuilder";
-      constructor(name, config2) {
-        super(name, "array", "PgHalfVector");
-        this.config.dimensions = config2.dimensions;
-      }
-      /** @internal */
-      build(table) {
-        return new PgHalfVector(
-          table,
-          this.config
-        );
-      }
-    };
-    PgHalfVector = class extends PgColumn {
-      static [entityKind] = "PgHalfVector";
-      dimensions = this.config.dimensions;
-      getSQLType() {
-        return `halfvec(${this.dimensions})`;
-      }
-      mapToDriverValue(value) {
-        return JSON.stringify(value);
-      }
-      mapFromDriverValue(value) {
-        return value.slice(1, -1).split(",").map((v) => Number.parseFloat(v));
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js
-function sparsevec(a, b) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  return new PgSparseVectorBuilder(name, config2);
-}
-var PgSparseVectorBuilder, PgSparseVector;
-var init_sparsevec = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgSparseVectorBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgSparseVectorBuilder";
-      constructor(name, config2) {
-        super(name, "string", "PgSparseVector");
-        this.config.dimensions = config2.dimensions;
-      }
-      /** @internal */
-      build(table) {
-        return new PgSparseVector(
-          table,
-          this.config
-        );
-      }
-    };
-    PgSparseVector = class extends PgColumn {
-      static [entityKind] = "PgSparseVector";
-      dimensions = this.config.dimensions;
-      getSQLType() {
-        return `sparsevec(${this.dimensions})`;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js
-function vector(a, b) {
-  const { name, config: config2 } = getColumnNameAndConfig(a, b);
-  return new PgVectorBuilder(name, config2);
-}
-var PgVectorBuilder, PgVector;
-var init_vector = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgVectorBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgVectorBuilder";
-      constructor(name, config2) {
-        super(name, "array", "PgVector");
-        this.config.dimensions = config2.dimensions;
-      }
-      /** @internal */
-      build(table) {
-        return new PgVector(
-          table,
-          this.config
-        );
-      }
-    };
-    PgVector = class extends PgColumn {
-      static [entityKind] = "PgVector";
-      dimensions = this.config.dimensions;
-      getSQLType() {
-        return `vector(${this.dimensions})`;
-      }
-      mapToDriverValue(value) {
-        return JSON.stringify(value);
-      }
-      mapFromDriverValue(value) {
-        return value.slice(1, -1).split(",").map((v) => Number.parseFloat(v));
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/all.js
-function getPgColumnBuilders() {
-  return {
-    bigint: bigint4,
-    bigserial,
-    boolean: boolean4,
-    char,
-    cidr,
-    customType,
-    date: date5,
-    doublePrecision,
-    inet,
-    integer: integer2,
-    interval,
-    json: json2,
-    jsonb,
-    line,
-    macaddr,
-    macaddr8,
-    numeric,
-    point,
-    geometry,
-    real,
-    serial,
-    smallint,
-    smallserial,
-    text,
-    time: time3,
-    timestamp,
-    uuid: uuid3,
-    varchar,
-    bit,
-    halfvec,
-    sparsevec,
-    vector
-  };
-}
-var init_all = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/all.js"() {
-    init_bigint();
-    init_bigserial();
-    init_boolean();
-    init_char();
-    init_cidr();
-    init_custom();
-    init_date();
-    init_double_precision();
-    init_inet();
-    init_integer();
-    init_interval();
-    init_json();
-    init_jsonb();
-    init_line();
-    init_macaddr();
-    init_macaddr8();
-    init_numeric();
-    init_point();
-    init_geometry();
-    init_real();
-    init_serial();
-    init_smallint();
-    init_smallserial();
-    init_text();
-    init_time();
-    init_timestamp();
-    init_uuid();
-    init_varchar();
-    init_bit();
-    init_halfvec();
-    init_sparsevec();
-    init_vector();
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/table.js
-function pgTableWithSchema(name, columns, extraConfig, schema, baseName = name) {
-  const rawTable = new PgTable(name, schema, baseName);
-  const parsedColumns = typeof columns === "function" ? columns(getPgColumnBuilders()) : columns;
-  const builtColumns = Object.fromEntries(
-    Object.entries(parsedColumns).map(([name2, colBuilderBase]) => {
-      const colBuilder = colBuilderBase;
-      colBuilder.setName(name2);
-      const column = colBuilder.build(rawTable);
-      rawTable[InlineForeignKeys].push(...colBuilder.buildForeignKeys(column, rawTable));
-      return [name2, column];
-    })
-  );
-  const builtColumnsForExtraConfig = Object.fromEntries(
-    Object.entries(parsedColumns).map(([name2, colBuilderBase]) => {
-      const colBuilder = colBuilderBase;
-      colBuilder.setName(name2);
-      const column = colBuilder.buildExtraConfigColumn(rawTable);
-      return [name2, column];
-    })
-  );
-  const table = Object.assign(rawTable, builtColumns);
-  table[Table.Symbol.Columns] = builtColumns;
-  table[Table.Symbol.ExtraConfigColumns] = builtColumnsForExtraConfig;
-  if (extraConfig) {
-    table[PgTable.Symbol.ExtraConfigBuilder] = extraConfig;
-  }
-  return Object.assign(table, {
-    enableRLS: () => {
-      table[PgTable.Symbol.EnableRLS] = true;
-      return table;
-    }
-  });
-}
-var InlineForeignKeys, EnableRLS, PgTable, pgTable;
-var init_table2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/table.js"() {
-    init_entity();
-    init_table();
-    init_all();
-    InlineForeignKeys = /* @__PURE__ */ Symbol.for("drizzle:PgInlineForeignKeys");
-    EnableRLS = /* @__PURE__ */ Symbol.for("drizzle:EnableRLS");
-    PgTable = class extends Table {
-      static [entityKind] = "PgTable";
-      /** @internal */
-      static Symbol = Object.assign({}, Table.Symbol, {
-        InlineForeignKeys,
-        EnableRLS
-      });
-      /**@internal */
-      [InlineForeignKeys] = [];
-      /** @internal */
-      [EnableRLS] = false;
-      /** @internal */
-      [Table.Symbol.ExtraConfigBuilder] = void 0;
-      /** @internal */
-      [Table.Symbol.ExtraConfigColumns] = {};
-    };
-    pgTable = (name, columns, extraConfig) => {
-      return pgTableWithSchema(name, columns, extraConfig, void 0);
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/checks.js
-var CheckBuilder, Check;
-var init_checks3 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/checks.js"() {
-    init_entity();
-    CheckBuilder = class {
-      constructor(name, value) {
-        this.name = name;
-        this.value = value;
-      }
-      static [entityKind] = "PgCheckBuilder";
-      brand;
-      /** @internal */
-      build(table) {
-        return new Check(table, this);
-      }
-    };
-    Check = class {
-      constructor(table, builder) {
-        this.table = table;
-        this.name = builder.name;
-        this.value = builder.value;
-      }
-      static [entityKind] = "PgCheck";
-      name;
-      value;
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/index.js
-var init_columns = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/columns/index.js"() {
-    init_bigint();
-    init_bigserial();
-    init_boolean();
-    init_char();
-    init_cidr();
-    init_common();
-    init_custom();
-    init_date();
-    init_double_precision();
-    init_enum();
-    init_inet();
-    init_int_common();
-    init_integer();
-    init_interval();
-    init_json();
-    init_jsonb();
-    init_line();
-    init_macaddr();
-    init_macaddr8();
-    init_numeric();
-    init_point();
-    init_geometry();
-    init_real();
-    init_serial();
-    init_smallint();
-    init_smallserial();
-    init_text();
-    init_time();
-    init_timestamp();
-    init_uuid();
-    init_varchar();
-    init_bit();
-    init_halfvec();
-    init_sparsevec();
-    init_vector();
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/indexes.js
-function index(name) {
-  return new IndexBuilderOn(false, name);
-}
-function uniqueIndex(name) {
-  return new IndexBuilderOn(true, name);
-}
-var IndexBuilderOn, IndexBuilder, Index;
-var init_indexes = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/indexes.js"() {
-    init_sql();
-    init_entity();
-    init_columns();
-    IndexBuilderOn = class {
-      constructor(unique2, name) {
-        this.unique = unique2;
-        this.name = name;
-      }
-      static [entityKind] = "PgIndexBuilderOn";
-      on(...columns) {
-        return new IndexBuilder(
-          columns.map((it) => {
-            if (is(it, SQL)) {
-              return it;
-            }
-            it = it;
-            const clonedIndexedColumn = new IndexedColumn(it.name, !!it.keyAsName, it.columnType, it.indexConfig);
-            it.indexConfig = JSON.parse(JSON.stringify(it.defaultConfig));
-            return clonedIndexedColumn;
-          }),
-          this.unique,
-          false,
-          this.name
-        );
-      }
-      onOnly(...columns) {
-        return new IndexBuilder(
-          columns.map((it) => {
-            if (is(it, SQL)) {
-              return it;
-            }
-            it = it;
-            const clonedIndexedColumn = new IndexedColumn(it.name, !!it.keyAsName, it.columnType, it.indexConfig);
-            it.indexConfig = it.defaultConfig;
-            return clonedIndexedColumn;
-          }),
-          this.unique,
-          true,
-          this.name
-        );
-      }
-      /**
-       * Specify what index method to use. Choices are `btree`, `hash`, `gist`, `spgist`, `gin`, `brin`, or user-installed access methods like `bloom`. The default method is `btree.
-       *
-       * If you have the `pg_vector` extension installed in your database, you can use the `hnsw` and `ivfflat` options, which are predefined types.
-       *
-       * **You can always specify any string you want in the method, in case Drizzle doesn't have it natively in its types**
-       *
-       * @param method The name of the index method to be used
-       * @param columns
-       * @returns
-       */
-      using(method, ...columns) {
-        return new IndexBuilder(
-          columns.map((it) => {
-            if (is(it, SQL)) {
-              return it;
-            }
-            it = it;
-            const clonedIndexedColumn = new IndexedColumn(it.name, !!it.keyAsName, it.columnType, it.indexConfig);
-            it.indexConfig = JSON.parse(JSON.stringify(it.defaultConfig));
-            return clonedIndexedColumn;
-          }),
-          this.unique,
-          true,
-          this.name,
-          method
-        );
-      }
-    };
-    IndexBuilder = class {
-      static [entityKind] = "PgIndexBuilder";
-      /** @internal */
-      config;
-      constructor(columns, unique2, only, name, method = "btree") {
-        this.config = {
-          name,
-          columns,
-          unique: unique2,
-          only,
-          method
-        };
-      }
-      concurrently() {
-        this.config.concurrently = true;
-        return this;
-      }
-      with(obj) {
-        this.config.with = obj;
-        return this;
-      }
-      where(condition) {
-        this.config.where = condition;
-        return this;
-      }
-      /** @internal */
-      build(table) {
-        return new Index(this.config, table);
-      }
-    };
-    Index = class {
-      static [entityKind] = "PgIndex";
-      config;
-      constructor(config2, table) {
-        this.config = { ...config2, table };
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/policies.js
-var PgPolicy;
-var init_policies = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/policies.js"() {
-    init_entity();
-    PgPolicy = class {
-      constructor(name, config2) {
-        this.name = name;
-        if (config2) {
-          this.as = config2.as;
-          this.for = config2.for;
-          this.to = config2.to;
-          this.using = config2.using;
-          this.withCheck = config2.withCheck;
-        }
-      }
-      static [entityKind] = "PgPolicy";
-      as;
-      for;
-      to;
-      using;
-      withCheck;
-      /** @internal */
-      _linkedTable;
-      link(table) {
-        this._linkedTable = table;
-        return this;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/primary-keys.js
-var PrimaryKeyBuilder, PrimaryKey;
-var init_primary_keys = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/primary-keys.js"() {
-    init_entity();
-    init_table2();
-    PrimaryKeyBuilder = class {
-      static [entityKind] = "PgPrimaryKeyBuilder";
-      /** @internal */
-      columns;
-      /** @internal */
-      name;
-      constructor(columns, name) {
-        this.columns = columns;
-        this.name = name;
-      }
-      /** @internal */
-      build(table) {
-        return new PrimaryKey(table, this.columns, this.name);
-      }
-    };
-    PrimaryKey = class {
-      constructor(table, columns, name) {
-        this.table = table;
-        this.columns = columns;
-        this.name = name;
-      }
-      static [entityKind] = "PgPrimaryKey";
-      columns;
-      name;
-      getName() {
-        return this.name ?? `${this.table[PgTable.Symbol.Name]}_${this.columns.map((column) => column.name).join("_")}_pk`;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/view-common.js
-var PgViewConfig;
-var init_view_common2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/view-common.js"() {
-    PgViewConfig = /* @__PURE__ */ Symbol.for("drizzle:PgViewConfig");
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/casing.js
-function toSnakeCase(input2) {
-  const words = input2.replace(/['\u2019]/g, "").match(/[\da-z]+|[A-Z]+(?![a-z])|[A-Z][\da-z]+/g) ?? [];
-  return words.map((word) => word.toLowerCase()).join("_");
-}
-function toCamelCase(input2) {
-  const words = input2.replace(/['\u2019]/g, "").match(/[\da-z]+|[A-Z]+(?![a-z])|[A-Z][\da-z]+/g) ?? [];
-  return words.reduce((acc, word, i) => {
-    const formattedWord = i === 0 ? word.toLowerCase() : `${word[0].toUpperCase()}${word.slice(1)}`;
-    return acc + formattedWord;
-  }, "");
-}
-function noopCase(input2) {
-  return input2;
-}
-var CasingCache;
-var init_casing = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/casing.js"() {
-    init_entity();
-    init_table();
-    CasingCache = class {
-      static [entityKind] = "CasingCache";
-      /** @internal */
-      cache = {};
-      cachedTables = {};
-      convert;
-      constructor(casing) {
-        this.convert = casing === "snake_case" ? toSnakeCase : casing === "camelCase" ? toCamelCase : noopCase;
-      }
-      getColumnCasing(column) {
-        if (!column.keyAsName) return column.name;
-        const schema = column.table[Table.Symbol.Schema] ?? "public";
-        const tableName = column.table[Table.Symbol.OriginalName];
-        const key = `${schema}.${tableName}.${column.name}`;
-        if (!this.cache[key]) {
-          this.cacheTable(column.table);
-        }
-        return this.cache[key];
-      }
-      cacheTable(table) {
-        const schema = table[Table.Symbol.Schema] ?? "public";
-        const tableName = table[Table.Symbol.OriginalName];
-        const tableKey = `${schema}.${tableName}`;
-        if (!this.cachedTables[tableKey]) {
-          for (const column of Object.values(table[Table.Symbol.Columns])) {
-            const columnKey = `${tableKey}.${column.name}`;
-            this.cache[columnKey] = this.convert(column.name);
-          }
-          this.cachedTables[tableKey] = true;
-        }
-      }
-      clearCache() {
-        this.cache = {};
-        this.cachedTables = {};
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/errors.js
-var DrizzleError, DrizzleQueryError, TransactionRollbackError;
-var init_errors3 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/errors.js"() {
-    init_entity();
-    DrizzleError = class extends Error {
-      static [entityKind] = "DrizzleError";
-      constructor({ message, cause }) {
-        super(message);
-        this.name = "DrizzleError";
-        this.cause = cause;
-      }
-    };
-    DrizzleQueryError = class _DrizzleQueryError extends Error {
-      constructor(query, params, cause) {
-        super(`Failed query: ${query}
-params: ${params}`);
-        this.query = query;
-        this.params = params;
-        this.cause = cause;
-        Error.captureStackTrace(this, _DrizzleQueryError);
-        if (cause) this.cause = cause;
-      }
-    };
-    TransactionRollbackError = class extends DrizzleError {
-      static [entityKind] = "TransactionRollbackError";
-      constructor() {
-        super({ message: "Rollback" });
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/expressions/conditions.js
-function bindIfParam(value, column) {
-  if (isDriverValueEncoder(column) && !isSQLWrapper(value) && !is(value, Param) && !is(value, Placeholder) && !is(value, Column) && !is(value, Table) && !is(value, View)) {
-    return new Param(value, column);
-  }
-  return value;
-}
-function and(...unfilteredConditions) {
-  const conditions = unfilteredConditions.filter(
-    (c) => c !== void 0
-  );
-  if (conditions.length === 0) {
-    return void 0;
-  }
-  if (conditions.length === 1) {
-    return new SQL(conditions);
-  }
-  return new SQL([
-    new StringChunk("("),
-    sql.join(conditions, new StringChunk(" and ")),
-    new StringChunk(")")
-  ]);
-}
-function or(...unfilteredConditions) {
-  const conditions = unfilteredConditions.filter(
-    (c) => c !== void 0
-  );
-  if (conditions.length === 0) {
-    return void 0;
-  }
-  if (conditions.length === 1) {
-    return new SQL(conditions);
-  }
-  return new SQL([
-    new StringChunk("("),
-    sql.join(conditions, new StringChunk(" or ")),
-    new StringChunk(")")
-  ]);
-}
-function not(condition) {
-  return sql`not ${condition}`;
-}
-function inArray(column, values) {
-  if (Array.isArray(values)) {
-    if (values.length === 0) {
-      return sql`false`;
-    }
-    return sql`${column} in ${values.map((v) => bindIfParam(v, column))}`;
-  }
-  return sql`${column} in ${bindIfParam(values, column)}`;
-}
-function notInArray(column, values) {
-  if (Array.isArray(values)) {
-    if (values.length === 0) {
-      return sql`true`;
-    }
-    return sql`${column} not in ${values.map((v) => bindIfParam(v, column))}`;
-  }
-  return sql`${column} not in ${bindIfParam(values, column)}`;
-}
-function isNull(value) {
-  return sql`${value} is null`;
-}
-function isNotNull(value) {
-  return sql`${value} is not null`;
-}
-function exists(subquery) {
-  return sql`exists ${subquery}`;
-}
-function notExists(subquery) {
-  return sql`not exists ${subquery}`;
-}
-function between(column, min, max) {
-  return sql`${column} between ${bindIfParam(min, column)} and ${bindIfParam(
-    max,
-    column
-  )}`;
-}
-function notBetween(column, min, max) {
-  return sql`${column} not between ${bindIfParam(
-    min,
-    column
-  )} and ${bindIfParam(max, column)}`;
-}
-function like(column, value) {
-  return sql`${column} like ${value}`;
-}
-function notLike(column, value) {
-  return sql`${column} not like ${value}`;
-}
-function ilike(column, value) {
-  return sql`${column} ilike ${value}`;
-}
-function notIlike(column, value) {
-  return sql`${column} not ilike ${value}`;
-}
-var eq, ne, gt, gte, lt, lte;
-var init_conditions = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/expressions/conditions.js"() {
-    init_column();
-    init_entity();
-    init_table();
-    init_sql();
-    eq = (left, right) => {
-      return sql`${left} = ${bindIfParam(right, left)}`;
-    };
-    ne = (left, right) => {
-      return sql`${left} <> ${bindIfParam(right, left)}`;
-    };
-    gt = (left, right) => {
-      return sql`${left} > ${bindIfParam(right, left)}`;
-    };
-    gte = (left, right) => {
-      return sql`${left} >= ${bindIfParam(right, left)}`;
-    };
-    lt = (left, right) => {
-      return sql`${left} < ${bindIfParam(right, left)}`;
-    };
-    lte = (left, right) => {
-      return sql`${left} <= ${bindIfParam(right, left)}`;
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/expressions/select.js
-function asc(column) {
-  return sql`${column} asc`;
-}
-function desc(column) {
-  return sql`${column} desc`;
-}
-var init_select = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/expressions/select.js"() {
-    init_sql();
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/expressions/index.js
-var init_expressions = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/expressions/index.js"() {
-    init_conditions();
-    init_select();
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/relations.js
-function getOperators() {
-  return {
-    and,
-    between,
-    eq,
-    exists,
-    gt,
-    gte,
-    ilike,
-    inArray,
-    isNull,
-    isNotNull,
-    like,
-    lt,
-    lte,
-    ne,
-    not,
-    notBetween,
-    notExists,
-    notLike,
-    notIlike,
-    notInArray,
-    or,
-    sql
-  };
-}
-function getOrderByOperators() {
-  return {
-    sql,
-    asc,
-    desc
-  };
-}
-function extractTablesRelationalConfig(schema, configHelpers) {
-  if (Object.keys(schema).length === 1 && "default" in schema && !is(schema["default"], Table)) {
-    schema = schema["default"];
-  }
-  const tableNamesMap = {};
-  const relationsBuffer = {};
-  const tablesConfig = {};
-  for (const [key, value] of Object.entries(schema)) {
-    if (is(value, Table)) {
-      const dbName = getTableUniqueName(value);
-      const bufferedRelations = relationsBuffer[dbName];
-      tableNamesMap[dbName] = key;
-      tablesConfig[key] = {
-        tsName: key,
-        dbName: value[Table.Symbol.Name],
-        schema: value[Table.Symbol.Schema],
-        columns: value[Table.Symbol.Columns],
-        relations: bufferedRelations?.relations ?? {},
-        primaryKey: bufferedRelations?.primaryKey ?? []
-      };
-      for (const column of Object.values(
-        value[Table.Symbol.Columns]
-      )) {
-        if (column.primary) {
-          tablesConfig[key].primaryKey.push(column);
-        }
-      }
-      const extraConfig = value[Table.Symbol.ExtraConfigBuilder]?.(value[Table.Symbol.ExtraConfigColumns]);
-      if (extraConfig) {
-        for (const configEntry of Object.values(extraConfig)) {
-          if (is(configEntry, PrimaryKeyBuilder)) {
-            tablesConfig[key].primaryKey.push(...configEntry.columns);
-          }
-        }
-      }
-    } else if (is(value, Relations)) {
-      const dbName = getTableUniqueName(value.table);
-      const tableName = tableNamesMap[dbName];
-      const relations2 = value.config(
-        configHelpers(value.table)
-      );
-      let primaryKey;
-      for (const [relationName, relation] of Object.entries(relations2)) {
-        if (tableName) {
-          const tableConfig = tablesConfig[tableName];
-          tableConfig.relations[relationName] = relation;
-          if (primaryKey) {
-            tableConfig.primaryKey.push(...primaryKey);
-          }
-        } else {
-          if (!(dbName in relationsBuffer)) {
-            relationsBuffer[dbName] = {
-              relations: {},
-              primaryKey
-            };
-          }
-          relationsBuffer[dbName].relations[relationName] = relation;
-        }
-      }
-    }
-  }
-  return { tables: tablesConfig, tableNamesMap };
-}
-function createOne(sourceTable) {
-  return function one(table, config2) {
-    return new One(
-      sourceTable,
-      table,
-      config2,
-      config2?.fields.reduce((res, f) => res && f.notNull, true) ?? false
-    );
-  };
-}
-function createMany(sourceTable) {
-  return function many(referencedTable, config2) {
-    return new Many(sourceTable, referencedTable, config2);
-  };
-}
-function normalizeRelation(schema, tableNamesMap, relation) {
-  if (is(relation, One) && relation.config) {
-    return {
-      fields: relation.config.fields,
-      references: relation.config.references
-    };
-  }
-  const referencedTableTsName = tableNamesMap[getTableUniqueName(relation.referencedTable)];
-  if (!referencedTableTsName) {
-    throw new Error(
-      `Table "${relation.referencedTable[Table.Symbol.Name]}" not found in schema`
-    );
-  }
-  const referencedTableConfig = schema[referencedTableTsName];
-  if (!referencedTableConfig) {
-    throw new Error(`Table "${referencedTableTsName}" not found in schema`);
-  }
-  const sourceTable = relation.sourceTable;
-  const sourceTableTsName = tableNamesMap[getTableUniqueName(sourceTable)];
-  if (!sourceTableTsName) {
-    throw new Error(
-      `Table "${sourceTable[Table.Symbol.Name]}" not found in schema`
-    );
-  }
-  const reverseRelations = [];
-  for (const referencedTableRelation of Object.values(
-    referencedTableConfig.relations
-  )) {
-    if (relation.relationName && relation !== referencedTableRelation && referencedTableRelation.relationName === relation.relationName || !relation.relationName && referencedTableRelation.referencedTable === relation.sourceTable) {
-      reverseRelations.push(referencedTableRelation);
-    }
-  }
-  if (reverseRelations.length > 1) {
-    throw relation.relationName ? new Error(
-      `There are multiple relations with name "${relation.relationName}" in table "${referencedTableTsName}"`
-    ) : new Error(
-      `There are multiple relations between "${referencedTableTsName}" and "${relation.sourceTable[Table.Symbol.Name]}". Please specify relation name`
-    );
-  }
-  if (reverseRelations[0] && is(reverseRelations[0], One) && reverseRelations[0].config) {
-    return {
-      fields: reverseRelations[0].config.references,
-      references: reverseRelations[0].config.fields
-    };
-  }
-  throw new Error(
-    `There is not enough information to infer relation "${sourceTableTsName}.${relation.fieldName}"`
-  );
-}
-function createTableRelationsHelpers(sourceTable) {
-  return {
-    one: createOne(sourceTable),
-    many: createMany(sourceTable)
-  };
-}
-function mapRelationalRow(tablesConfig, tableConfig, row, buildQueryResultSelection, mapColumnValue = (value) => value) {
-  const result = {};
-  for (const [
-    selectionItemIndex,
-    selectionItem
-  ] of buildQueryResultSelection.entries()) {
-    if (selectionItem.isJson) {
-      const relation = tableConfig.relations[selectionItem.tsKey];
-      const rawSubRows = row[selectionItemIndex];
-      const subRows = typeof rawSubRows === "string" ? JSON.parse(rawSubRows) : rawSubRows;
-      result[selectionItem.tsKey] = is(relation, One) ? subRows && mapRelationalRow(
-        tablesConfig,
-        tablesConfig[selectionItem.relationTableTsKey],
-        subRows,
-        selectionItem.selection,
-        mapColumnValue
-      ) : subRows.map(
-        (subRow) => mapRelationalRow(
-          tablesConfig,
-          tablesConfig[selectionItem.relationTableTsKey],
-          subRow,
-          selectionItem.selection,
-          mapColumnValue
-        )
-      );
-    } else {
-      const value = mapColumnValue(row[selectionItemIndex]);
-      const field = selectionItem.field;
-      let decoder;
-      if (is(field, Column)) {
-        decoder = field;
-      } else if (is(field, SQL)) {
-        decoder = field.decoder;
-      } else {
-        decoder = field.sql.decoder;
-      }
-      result[selectionItem.tsKey] = value === null ? null : decoder.mapFromDriverValue(value);
-    }
-  }
-  return result;
-}
-var Relation, Relations, One, Many;
-var init_relations = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/relations.js"() {
-    init_table();
-    init_column();
-    init_entity();
-    init_primary_keys();
-    init_expressions();
-    init_sql();
-    Relation = class {
-      constructor(sourceTable, referencedTable, relationName) {
-        this.sourceTable = sourceTable;
-        this.referencedTable = referencedTable;
-        this.relationName = relationName;
-        this.referencedTableName = referencedTable[Table.Symbol.Name];
-      }
-      static [entityKind] = "Relation";
-      referencedTableName;
-      fieldName;
-    };
-    Relations = class {
-      constructor(table, config2) {
-        this.table = table;
-        this.config = config2;
-      }
-      static [entityKind] = "Relations";
-    };
-    One = class _One extends Relation {
-      constructor(sourceTable, referencedTable, config2, isNullable) {
-        super(sourceTable, referencedTable, config2?.relationName);
-        this.config = config2;
-        this.isNullable = isNullable;
-      }
-      static [entityKind] = "One";
-      withFieldName(fieldName) {
-        const relation = new _One(
-          this.sourceTable,
-          this.referencedTable,
-          this.config,
-          this.isNullable
-        );
-        relation.fieldName = fieldName;
-        return relation;
-      }
-    };
-    Many = class _Many extends Relation {
-      constructor(sourceTable, referencedTable, config2) {
-        super(sourceTable, referencedTable, config2?.relationName);
-        this.config = config2;
-      }
-      static [entityKind] = "Many";
-      withFieldName(fieldName) {
-        const relation = new _Many(
-          this.sourceTable,
-          this.referencedTable,
-          this.config
-        );
-        relation.fieldName = fieldName;
-        return relation;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/functions/aggregate.js
-function count(expression) {
-  return sql`count(${expression || sql.raw("*")})`.mapWith(Number);
-}
-function sum(expression) {
-  return sql`sum(${expression})`.mapWith(String);
-}
-var init_aggregate = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/functions/aggregate.js"() {
-    init_sql();
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/functions/vector.js
-var init_vector2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/functions/vector.js"() {
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/functions/index.js
-var init_functions = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/functions/index.js"() {
-    init_aggregate();
-    init_vector2();
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/index.js
-var init_sql2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/sql/index.js"() {
-    init_expressions();
-    init_functions();
-    init_sql();
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/view-base.js
-var PgViewBase;
-var init_view_base = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/view-base.js"() {
-    init_entity();
-    init_sql();
-    PgViewBase = class extends View {
-      static [entityKind] = "PgViewBase";
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/dialect.js
-var PgDialect;
-var init_dialect = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/dialect.js"() {
-    init_alias();
-    init_casing();
-    init_column();
-    init_entity();
-    init_errors3();
-    init_columns();
-    init_table2();
-    init_relations();
-    init_sql2();
-    init_sql();
-    init_subquery();
-    init_table();
-    init_utils();
-    init_view_common();
-    init_view_base();
-    PgDialect = class {
-      static [entityKind] = "PgDialect";
-      /** @internal */
-      casing;
-      constructor(config2) {
-        this.casing = new CasingCache(config2?.casing);
-      }
-      async migrate(migrations, session, config2) {
-        const migrationsTable = typeof config2 === "string" ? "__drizzle_migrations" : config2.migrationsTable ?? "__drizzle_migrations";
-        const migrationsSchema = typeof config2 === "string" ? "drizzle" : config2.migrationsSchema ?? "drizzle";
-        const migrationTableCreate = sql`
-			CREATE TABLE IF NOT EXISTS ${sql.identifier(migrationsSchema)}.${sql.identifier(migrationsTable)} (
-				id SERIAL PRIMARY KEY,
-				hash text NOT NULL,
-				created_at bigint
-			)
-		`;
-        await session.execute(sql`CREATE SCHEMA IF NOT EXISTS ${sql.identifier(migrationsSchema)}`);
-        await session.execute(migrationTableCreate);
-        const dbMigrations = await session.all(
-          sql`select id, hash, created_at from ${sql.identifier(migrationsSchema)}.${sql.identifier(migrationsTable)} order by created_at desc limit 1`
-        );
-        const lastDbMigration = dbMigrations[0];
-        await session.transaction(async (tx) => {
-          for await (const migration of migrations) {
-            if (!lastDbMigration || Number(lastDbMigration.created_at) < migration.folderMillis) {
-              for (const stmt of migration.sql) {
-                await tx.execute(sql.raw(stmt));
-              }
-              await tx.execute(
-                sql`insert into ${sql.identifier(migrationsSchema)}.${sql.identifier(migrationsTable)} ("hash", "created_at") values(${migration.hash}, ${migration.folderMillis})`
-              );
-            }
-          }
-        });
-      }
-      escapeName(name) {
-        return `"${name.replace(/"/g, '""')}"`;
-      }
-      escapeParam(num) {
-        return `$${num + 1}`;
-      }
-      escapeString(str) {
-        return `'${str.replace(/'/g, "''")}'`;
-      }
-      buildWithCTE(queries) {
-        if (!queries?.length) return void 0;
-        const withSqlChunks = [sql`with `];
-        for (const [i, w] of queries.entries()) {
-          withSqlChunks.push(sql`${sql.identifier(w._.alias)} as (${w._.sql})`);
-          if (i < queries.length - 1) {
-            withSqlChunks.push(sql`, `);
-          }
-        }
-        withSqlChunks.push(sql` `);
-        return sql.join(withSqlChunks);
-      }
-      buildDeleteQuery({ table, where, returning, withList }) {
-        const withSql = this.buildWithCTE(withList);
-        const returningSql = returning ? sql` returning ${this.buildSelection(returning, { isSingleTable: true })}` : void 0;
-        const whereSql = where ? sql` where ${where}` : void 0;
-        return sql`${withSql}delete from ${table}${whereSql}${returningSql}`;
-      }
-      buildUpdateSet(table, set2) {
-        const tableColumns = table[Table.Symbol.Columns];
-        const columnNames = Object.keys(tableColumns).filter(
-          (colName) => set2[colName] !== void 0 || tableColumns[colName]?.onUpdateFn !== void 0
-        );
-        const setSize2 = columnNames.length;
-        return sql.join(columnNames.flatMap((colName, i) => {
-          const col = tableColumns[colName];
-          const onUpdateFnResult = col.onUpdateFn?.();
-          const value = set2[colName] ?? (is(onUpdateFnResult, SQL) ? onUpdateFnResult : sql.param(onUpdateFnResult, col));
-          const res = sql`${sql.identifier(this.casing.getColumnCasing(col))} = ${value}`;
-          if (i < setSize2 - 1) {
-            return [res, sql.raw(", ")];
-          }
-          return [res];
-        }));
-      }
-      buildUpdateQuery({ table, set: set2, where, returning, withList, from, joins }) {
-        const withSql = this.buildWithCTE(withList);
-        const tableName = table[PgTable.Symbol.Name];
-        const tableSchema = table[PgTable.Symbol.Schema];
-        const origTableName = table[PgTable.Symbol.OriginalName];
-        const alias = tableName === origTableName ? void 0 : tableName;
-        const tableSql = sql`${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias && sql` ${sql.identifier(alias)}`}`;
-        const setSql = this.buildUpdateSet(table, set2);
-        const fromSql = from && sql.join([sql.raw(" from "), this.buildFromTable(from)]);
-        const joinsSql = this.buildJoins(joins);
-        const returningSql = returning ? sql` returning ${this.buildSelection(returning, { isSingleTable: !from })}` : void 0;
-        const whereSql = where ? sql` where ${where}` : void 0;
-        return sql`${withSql}update ${tableSql} set ${setSql}${fromSql}${joinsSql}${whereSql}${returningSql}`;
-      }
-      /**
-       * Builds selection SQL with provided fields/expressions
-       *
-       * Examples:
-       *
-       * `select <selection> from`
-       *
-       * `insert ... returning <selection>`
-       *
-       * If `isSingleTable` is true, then columns won't be prefixed with table name
-       */
-      buildSelection(fields, { isSingleTable = false } = {}) {
-        const columnsLen = fields.length;
-        const chunks = fields.flatMap(({ field }, i) => {
-          const chunk = [];
-          if (is(field, SQL.Aliased) && field.isSelectionField) {
-            chunk.push(sql.identifier(field.fieldAlias));
-          } else if (is(field, SQL.Aliased) || is(field, SQL)) {
-            const query = is(field, SQL.Aliased) ? field.sql : field;
-            if (isSingleTable) {
-              chunk.push(
-                new SQL(
-                  query.queryChunks.map((c) => {
-                    if (is(c, PgColumn)) {
-                      return sql.identifier(this.casing.getColumnCasing(c));
-                    }
-                    return c;
-                  })
-                )
-              );
-            } else {
-              chunk.push(query);
-            }
-            if (is(field, SQL.Aliased)) {
-              chunk.push(sql` as ${sql.identifier(field.fieldAlias)}`);
-            }
-          } else if (is(field, Column)) {
-            if (isSingleTable) {
-              chunk.push(sql.identifier(this.casing.getColumnCasing(field)));
-            } else {
-              chunk.push(field);
-            }
-          } else if (is(field, Subquery)) {
-            const entries = Object.entries(field._.selectedFields);
-            if (entries.length === 1) {
-              const entry = entries[0][1];
-              const fieldDecoder = is(entry, SQL) ? entry.decoder : is(entry, Column) ? { mapFromDriverValue: (v) => entry.mapFromDriverValue(v) } : entry.sql.decoder;
-              if (fieldDecoder) {
-                field._.sql.decoder = fieldDecoder;
-              }
-            }
-            chunk.push(field);
-          }
-          if (i < columnsLen - 1) {
-            chunk.push(sql`, `);
-          }
-          return chunk;
-        });
-        return sql.join(chunks);
-      }
-      buildJoins(joins) {
-        if (!joins || joins.length === 0) {
-          return void 0;
-        }
-        const joinsArray = [];
-        for (const [index2, joinMeta] of joins.entries()) {
-          if (index2 === 0) {
-            joinsArray.push(sql` `);
-          }
-          const table = joinMeta.table;
-          const lateralSql = joinMeta.lateral ? sql` lateral` : void 0;
-          const onSql = joinMeta.on ? sql` on ${joinMeta.on}` : void 0;
-          if (is(table, PgTable)) {
-            const tableName = table[PgTable.Symbol.Name];
-            const tableSchema = table[PgTable.Symbol.Schema];
-            const origTableName = table[PgTable.Symbol.OriginalName];
-            const alias = tableName === origTableName ? void 0 : joinMeta.alias;
-            joinsArray.push(
-              sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias && sql` ${sql.identifier(alias)}`}${onSql}`
-            );
-          } else if (is(table, View)) {
-            const viewName = table[ViewBaseConfig].name;
-            const viewSchema = table[ViewBaseConfig].schema;
-            const origViewName = table[ViewBaseConfig].originalName;
-            const alias = viewName === origViewName ? void 0 : joinMeta.alias;
-            joinsArray.push(
-              sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${viewSchema ? sql`${sql.identifier(viewSchema)}.` : void 0}${sql.identifier(origViewName)}${alias && sql` ${sql.identifier(alias)}`}${onSql}`
-            );
-          } else {
-            joinsArray.push(
-              sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${table}${onSql}`
-            );
-          }
-          if (index2 < joins.length - 1) {
-            joinsArray.push(sql` `);
-          }
-        }
-        return sql.join(joinsArray);
-      }
-      buildFromTable(table) {
-        if (is(table, Table) && table[Table.Symbol.IsAlias]) {
-          let fullName = sql`${sql.identifier(table[Table.Symbol.OriginalName])}`;
-          if (table[Table.Symbol.Schema]) {
-            fullName = sql`${sql.identifier(table[Table.Symbol.Schema])}.${fullName}`;
-          }
-          return sql`${fullName} ${sql.identifier(table[Table.Symbol.Name])}`;
-        }
-        return table;
-      }
-      buildSelectQuery({
-        withList,
-        fields,
-        fieldsFlat,
-        where,
-        having,
-        table,
-        joins,
-        orderBy,
-        groupBy,
-        limit,
-        offset,
-        lockingClause,
-        distinct,
-        setOperators
-      }) {
-        const fieldsList = fieldsFlat ?? orderSelectedFields(fields);
-        for (const f of fieldsList) {
-          if (is(f.field, Column) && getTableName(f.field.table) !== (is(table, Subquery) ? table._.alias : is(table, PgViewBase) ? table[ViewBaseConfig].name : is(table, SQL) ? void 0 : getTableName(table)) && !((table2) => joins?.some(
-            ({ alias }) => alias === (table2[Table.Symbol.IsAlias] ? getTableName(table2) : table2[Table.Symbol.BaseName])
-          ))(f.field.table)) {
-            const tableName = getTableName(f.field.table);
-            throw new Error(
-              `Your "${f.path.join("->")}" field references a column "${tableName}"."${f.field.name}", but the table "${tableName}" is not part of the query! Did you forget to join it?`
-            );
-          }
-        }
-        const isSingleTable = !joins || joins.length === 0;
-        const withSql = this.buildWithCTE(withList);
-        let distinctSql;
-        if (distinct) {
-          distinctSql = distinct === true ? sql` distinct` : sql` distinct on (${sql.join(distinct.on, sql`, `)})`;
-        }
-        const selection = this.buildSelection(fieldsList, { isSingleTable });
-        const tableSql = this.buildFromTable(table);
-        const joinsSql = this.buildJoins(joins);
-        const whereSql = where ? sql` where ${where}` : void 0;
-        const havingSql = having ? sql` having ${having}` : void 0;
-        let orderBySql;
-        if (orderBy && orderBy.length > 0) {
-          orderBySql = sql` order by ${sql.join(orderBy, sql`, `)}`;
-        }
-        let groupBySql;
-        if (groupBy && groupBy.length > 0) {
-          groupBySql = sql` group by ${sql.join(groupBy, sql`, `)}`;
-        }
-        const limitSql = typeof limit === "object" || typeof limit === "number" && limit >= 0 ? sql` limit ${limit}` : void 0;
-        const offsetSql = offset ? sql` offset ${offset}` : void 0;
-        const lockingClauseSql = sql.empty();
-        if (lockingClause) {
-          const clauseSql = sql` for ${sql.raw(lockingClause.strength)}`;
-          if (lockingClause.config.of) {
-            clauseSql.append(
-              sql` of ${sql.join(
-                Array.isArray(lockingClause.config.of) ? lockingClause.config.of : [lockingClause.config.of],
-                sql`, `
-              )}`
-            );
-          }
-          if (lockingClause.config.noWait) {
-            clauseSql.append(sql` nowait`);
-          } else if (lockingClause.config.skipLocked) {
-            clauseSql.append(sql` skip locked`);
-          }
-          lockingClauseSql.append(clauseSql);
-        }
-        const finalQuery = sql`${withSql}select${distinctSql} ${selection} from ${tableSql}${joinsSql}${whereSql}${groupBySql}${havingSql}${orderBySql}${limitSql}${offsetSql}${lockingClauseSql}`;
-        if (setOperators.length > 0) {
-          return this.buildSetOperations(finalQuery, setOperators);
-        }
-        return finalQuery;
-      }
-      buildSetOperations(leftSelect, setOperators) {
-        const [setOperator, ...rest] = setOperators;
-        if (!setOperator) {
-          throw new Error("Cannot pass undefined values to any set operator");
-        }
-        if (rest.length === 0) {
-          return this.buildSetOperationQuery({ leftSelect, setOperator });
-        }
-        return this.buildSetOperations(
-          this.buildSetOperationQuery({ leftSelect, setOperator }),
-          rest
-        );
-      }
-      buildSetOperationQuery({
-        leftSelect,
-        setOperator: { type, isAll, rightSelect, limit, orderBy, offset }
-      }) {
-        const leftChunk = sql`(${leftSelect.getSQL()}) `;
-        const rightChunk = sql`(${rightSelect.getSQL()})`;
-        let orderBySql;
-        if (orderBy && orderBy.length > 0) {
-          const orderByValues = [];
-          for (const singleOrderBy of orderBy) {
-            if (is(singleOrderBy, PgColumn)) {
-              orderByValues.push(sql.identifier(singleOrderBy.name));
-            } else if (is(singleOrderBy, SQL)) {
-              for (let i = 0; i < singleOrderBy.queryChunks.length; i++) {
-                const chunk = singleOrderBy.queryChunks[i];
-                if (is(chunk, PgColumn)) {
-                  singleOrderBy.queryChunks[i] = sql.identifier(chunk.name);
-                }
-              }
-              orderByValues.push(sql`${singleOrderBy}`);
-            } else {
-              orderByValues.push(sql`${singleOrderBy}`);
-            }
-          }
-          orderBySql = sql` order by ${sql.join(orderByValues, sql`, `)} `;
-        }
-        const limitSql = typeof limit === "object" || typeof limit === "number" && limit >= 0 ? sql` limit ${limit}` : void 0;
-        const operatorChunk = sql.raw(`${type} ${isAll ? "all " : ""}`);
-        const offsetSql = offset ? sql` offset ${offset}` : void 0;
-        return sql`${leftChunk}${operatorChunk}${rightChunk}${orderBySql}${limitSql}${offsetSql}`;
-      }
-      buildInsertQuery({ table, values: valuesOrSelect, onConflict, returning, withList, select, overridingSystemValue_ }) {
-        const valuesSqlList = [];
-        const columns = table[Table.Symbol.Columns];
-        const colEntries = Object.entries(columns).filter(([_, col]) => !col.shouldDisableInsert());
-        const insertOrder = colEntries.map(
-          ([, column]) => sql.identifier(this.casing.getColumnCasing(column))
-        );
-        if (select) {
-          const select2 = valuesOrSelect;
-          if (is(select2, SQL)) {
-            valuesSqlList.push(select2);
-          } else {
-            valuesSqlList.push(select2.getSQL());
-          }
-        } else {
-          const values = valuesOrSelect;
-          valuesSqlList.push(sql.raw("values "));
-          for (const [valueIndex, value] of values.entries()) {
-            const valueList = [];
-            for (const [fieldName, col] of colEntries) {
-              const colValue = value[fieldName];
-              if (colValue === void 0 || is(colValue, Param) && colValue.value === void 0) {
-                if (col.defaultFn !== void 0) {
-                  const defaultFnResult = col.defaultFn();
-                  const defaultValue = is(defaultFnResult, SQL) ? defaultFnResult : sql.param(defaultFnResult, col);
-                  valueList.push(defaultValue);
-                } else if (!col.default && col.onUpdateFn !== void 0) {
-                  const onUpdateFnResult = col.onUpdateFn();
-                  const newValue = is(onUpdateFnResult, SQL) ? onUpdateFnResult : sql.param(onUpdateFnResult, col);
-                  valueList.push(newValue);
-                } else {
-                  valueList.push(sql`default`);
-                }
-              } else {
-                valueList.push(colValue);
-              }
-            }
-            valuesSqlList.push(valueList);
-            if (valueIndex < values.length - 1) {
-              valuesSqlList.push(sql`, `);
-            }
-          }
-        }
-        const withSql = this.buildWithCTE(withList);
-        const valuesSql = sql.join(valuesSqlList);
-        const returningSql = returning ? sql` returning ${this.buildSelection(returning, { isSingleTable: true })}` : void 0;
-        const onConflictSql = onConflict ? sql` on conflict ${onConflict}` : void 0;
-        const overridingSql = overridingSystemValue_ === true ? sql`overriding system value ` : void 0;
-        return sql`${withSql}insert into ${table} ${insertOrder} ${overridingSql}${valuesSql}${onConflictSql}${returningSql}`;
-      }
-      buildRefreshMaterializedViewQuery({ view, concurrently, withNoData }) {
-        const concurrentlySql = concurrently ? sql` concurrently` : void 0;
-        const withNoDataSql = withNoData ? sql` with no data` : void 0;
-        return sql`refresh materialized view${concurrentlySql} ${view}${withNoDataSql}`;
-      }
-      prepareTyping(encoder) {
-        if (is(encoder, PgJsonb) || is(encoder, PgJson)) {
-          return "json";
-        } else if (is(encoder, PgNumeric)) {
-          return "decimal";
-        } else if (is(encoder, PgTime)) {
-          return "time";
-        } else if (is(encoder, PgTimestamp) || is(encoder, PgTimestampString)) {
-          return "timestamp";
-        } else if (is(encoder, PgDate) || is(encoder, PgDateString)) {
-          return "date";
-        } else if (is(encoder, PgUUID)) {
-          return "uuid";
-        } else {
-          return "none";
-        }
-      }
-      sqlToQuery(sql2, invokeSource) {
-        return sql2.toQuery({
-          casing: this.casing,
-          escapeName: this.escapeName,
-          escapeParam: this.escapeParam,
-          escapeString: this.escapeString,
-          prepareTyping: this.prepareTyping,
-          invokeSource
-        });
-      }
-      // buildRelationalQueryWithPK({
-      // 	fullSchema,
-      // 	schema,
-      // 	tableNamesMap,
-      // 	table,
-      // 	tableConfig,
-      // 	queryConfig: config,
-      // 	tableAlias,
-      // 	isRoot = false,
-      // 	joinOn,
-      // }: {
-      // 	fullSchema: Record<string, unknown>;
-      // 	schema: TablesRelationalConfig;
-      // 	tableNamesMap: Record<string, string>;
-      // 	table: PgTable;
-      // 	tableConfig: TableRelationalConfig;
-      // 	queryConfig: true | DBQueryConfig<'many', true>;
-      // 	tableAlias: string;
-      // 	isRoot?: boolean;
-      // 	joinOn?: SQL;
-      // }): BuildRelationalQueryResult<PgTable, PgColumn> {
-      // 	// For { "<relation>": true }, return a table with selection of all columns
-      // 	if (config === true) {
-      // 		const selectionEntries = Object.entries(tableConfig.columns);
-      // 		const selection: BuildRelationalQueryResult<PgTable, PgColumn>['selection'] = selectionEntries.map((
-      // 			[key, value],
-      // 		) => ({
-      // 			dbKey: value.name,
-      // 			tsKey: key,
-      // 			field: value as PgColumn,
-      // 			relationTableTsKey: undefined,
-      // 			isJson: false,
-      // 			selection: [],
-      // 		}));
-      // 		return {
-      // 			tableTsKey: tableConfig.tsName,
-      // 			sql: table,
-      // 			selection,
-      // 		};
-      // 	}
-      // 	// let selection: BuildRelationalQueryResult<PgTable, PgColumn>['selection'] = [];
-      // 	// let selectionForBuild = selection;
-      // 	const aliasedColumns = Object.fromEntries(
-      // 		Object.entries(tableConfig.columns).map(([key, value]) => [key, aliasedTableColumn(value, tableAlias)]),
-      // 	);
-      // 	const aliasedRelations = Object.fromEntries(
-      // 		Object.entries(tableConfig.relations).map(([key, value]) => [key, aliasedRelation(value, tableAlias)]),
-      // 	);
-      // 	const aliasedFields = Object.assign({}, aliasedColumns, aliasedRelations);
-      // 	let where, hasUserDefinedWhere;
-      // 	if (config.where) {
-      // 		const whereSql = typeof config.where === 'function' ? config.where(aliasedFields, operators) : config.where;
-      // 		where = whereSql && mapColumnsInSQLToAlias(whereSql, tableAlias);
-      // 		hasUserDefinedWhere = !!where;
-      // 	}
-      // 	where = and(joinOn, where);
-      // 	// const fieldsSelection: { tsKey: string; value: PgColumn | SQL.Aliased; isExtra?: boolean }[] = [];
-      // 	let joins: Join[] = [];
-      // 	let selectedColumns: string[] = [];
-      // 	// Figure out which columns to select
-      // 	if (config.columns) {
-      // 		let isIncludeMode = false;
-      // 		for (const [field, value] of Object.entries(config.columns)) {
-      // 			if (value === undefined) {
-      // 				continue;
-      // 			}
-      // 			if (field in tableConfig.columns) {
-      // 				if (!isIncludeMode && value === true) {
-      // 					isIncludeMode = true;
-      // 				}
-      // 				selectedColumns.push(field);
-      // 			}
-      // 		}
-      // 		if (selectedColumns.length > 0) {
-      // 			selectedColumns = isIncludeMode
-      // 				? selectedColumns.filter((c) => config.columns?.[c] === true)
-      // 				: Object.keys(tableConfig.columns).filter((key) => !selectedColumns.includes(key));
-      // 		}
-      // 	} else {
-      // 		// Select all columns if selection is not specified
-      // 		selectedColumns = Object.keys(tableConfig.columns);
-      // 	}
-      // 	// for (const field of selectedColumns) {
-      // 	// 	const column = tableConfig.columns[field]! as PgColumn;
-      // 	// 	fieldsSelection.push({ tsKey: field, value: column });
-      // 	// }
-      // 	let initiallySelectedRelations: {
-      // 		tsKey: string;
-      // 		queryConfig: true | DBQueryConfig<'many', false>;
-      // 		relation: Relation;
-      // 	}[] = [];
-      // 	// let selectedRelations: BuildRelationalQueryResult<PgTable, PgColumn>['selection'] = [];
-      // 	// Figure out which relations to select
-      // 	if (config.with) {
-      // 		initiallySelectedRelations = Object.entries(config.with)
-      // 			.filter((entry): entry is [typeof entry[0], NonNullable<typeof entry[1]>] => !!entry[1])
-      // 			.map(([tsKey, queryConfig]) => ({ tsKey, queryConfig, relation: tableConfig.relations[tsKey]! }));
-      // 	}
-      // 	const manyRelations = initiallySelectedRelations.filter((r) =>
-      // 		is(r.relation, Many)
-      // 		&& (schema[tableNamesMap[r.relation.referencedTable[Table.Symbol.Name]]!]?.primaryKey.length ?? 0) > 0
-      // 	);
-      // 	// If this is the last Many relation (or there are no Many relations), we are on the innermost subquery level
-      // 	const isInnermostQuery = manyRelations.length < 2;
-      // 	const selectedExtras: {
-      // 		tsKey: string;
-      // 		value: SQL.Aliased;
-      // 	}[] = [];
-      // 	// Figure out which extras to select
-      // 	if (isInnermostQuery && config.extras) {
-      // 		const extras = typeof config.extras === 'function'
-      // 			? config.extras(aliasedFields, { sql })
-      // 			: config.extras;
-      // 		for (const [tsKey, value] of Object.entries(extras)) {
-      // 			selectedExtras.push({
-      // 				tsKey,
-      // 				value: mapColumnsInAliasedSQLToAlias(value, tableAlias),
-      // 			});
-      // 		}
-      // 	}
-      // 	// Transform `fieldsSelection` into `selection`
-      // 	// `fieldsSelection` shouldn't be used after this point
-      // 	// for (const { tsKey, value, isExtra } of fieldsSelection) {
-      // 	// 	selection.push({
-      // 	// 		dbKey: is(value, SQL.Aliased) ? value.fieldAlias : tableConfig.columns[tsKey]!.name,
-      // 	// 		tsKey,
-      // 	// 		field: is(value, Column) ? aliasedTableColumn(value, tableAlias) : value,
-      // 	// 		relationTableTsKey: undefined,
-      // 	// 		isJson: false,
-      // 	// 		isExtra,
-      // 	// 		selection: [],
-      // 	// 	});
-      // 	// }
-      // 	let orderByOrig = typeof config.orderBy === 'function'
-      // 		? config.orderBy(aliasedFields, orderByOperators)
-      // 		: config.orderBy ?? [];
-      // 	if (!Array.isArray(orderByOrig)) {
-      // 		orderByOrig = [orderByOrig];
-      // 	}
-      // 	const orderBy = orderByOrig.map((orderByValue) => {
-      // 		if (is(orderByValue, Column)) {
-      // 			return aliasedTableColumn(orderByValue, tableAlias) as PgColumn;
-      // 		}
-      // 		return mapColumnsInSQLToAlias(orderByValue, tableAlias);
-      // 	});
-      // 	const limit = isInnermostQuery ? config.limit : undefined;
-      // 	const offset = isInnermostQuery ? config.offset : undefined;
-      // 	// For non-root queries without additional config except columns, return a table with selection
-      // 	if (
-      // 		!isRoot
-      // 		&& initiallySelectedRelations.length === 0
-      // 		&& selectedExtras.length === 0
-      // 		&& !where
-      // 		&& orderBy.length === 0
-      // 		&& limit === undefined
-      // 		&& offset === undefined
-      // 	) {
-      // 		return {
-      // 			tableTsKey: tableConfig.tsName,
-      // 			sql: table,
-      // 			selection: selectedColumns.map((key) => ({
-      // 				dbKey: tableConfig.columns[key]!.name,
-      // 				tsKey: key,
-      // 				field: tableConfig.columns[key] as PgColumn,
-      // 				relationTableTsKey: undefined,
-      // 				isJson: false,
-      // 				selection: [],
-      // 			})),
-      // 		};
-      // 	}
-      // 	const selectedRelationsWithoutPK:
-      // 	// Process all relations without primary keys, because they need to be joined differently and will all be on the same query level
-      // 	for (
-      // 		const {
-      // 			tsKey: selectedRelationTsKey,
-      // 			queryConfig: selectedRelationConfigValue,
-      // 			relation,
-      // 		} of initiallySelectedRelations
-      // 	) {
-      // 		const normalizedRelation = normalizeRelation(schema, tableNamesMap, relation);
-      // 		const relationTableName = relation.referencedTable[Table.Symbol.Name];
-      // 		const relationTableTsName = tableNamesMap[relationTableName]!;
-      // 		const relationTable = schema[relationTableTsName]!;
-      // 		if (relationTable.primaryKey.length > 0) {
-      // 			continue;
-      // 		}
-      // 		const relationTableAlias = `${tableAlias}_${selectedRelationTsKey}`;
-      // 		const joinOn = and(
-      // 			...normalizedRelation.fields.map((field, i) =>
-      // 				eq(
-      // 					aliasedTableColumn(normalizedRelation.references[i]!, relationTableAlias),
-      // 					aliasedTableColumn(field, tableAlias),
-      // 				)
-      // 			),
-      // 		);
-      // 		const builtRelation = this.buildRelationalQueryWithoutPK({
-      // 			fullSchema,
-      // 			schema,
-      // 			tableNamesMap,
-      // 			table: fullSchema[relationTableTsName] as PgTable,
-      // 			tableConfig: schema[relationTableTsName]!,
-      // 			queryConfig: selectedRelationConfigValue,
-      // 			tableAlias: relationTableAlias,
-      // 			joinOn,
-      // 			nestedQueryRelation: relation,
-      // 		});
-      // 		const field = sql`${sql.identifier(relationTableAlias)}.${sql.identifier('data')}`.as(selectedRelationTsKey);
-      // 		joins.push({
-      // 			on: sql`true`,
-      // 			table: new Subquery(builtRelation.sql as SQL, {}, relationTableAlias),
-      // 			alias: relationTableAlias,
-      // 			joinType: 'left',
-      // 			lateral: true,
-      // 		});
-      // 		selectedRelations.push({
-      // 			dbKey: selectedRelationTsKey,
-      // 			tsKey: selectedRelationTsKey,
-      // 			field,
-      // 			relationTableTsKey: relationTableTsName,
-      // 			isJson: true,
-      // 			selection: builtRelation.selection,
-      // 		});
-      // 	}
-      // 	const oneRelations = initiallySelectedRelations.filter((r): r is typeof r & { relation: One } =>
-      // 		is(r.relation, One)
-      // 	);
-      // 	// Process all One relations with PKs, because they can all be joined on the same level
-      // 	for (
-      // 		const {
-      // 			tsKey: selectedRelationTsKey,
-      // 			queryConfig: selectedRelationConfigValue,
-      // 			relation,
-      // 		} of oneRelations
-      // 	) {
-      // 		const normalizedRelation = normalizeRelation(schema, tableNamesMap, relation);
-      // 		const relationTableName = relation.referencedTable[Table.Symbol.Name];
-      // 		const relationTableTsName = tableNamesMap[relationTableName]!;
-      // 		const relationTableAlias = `${tableAlias}_${selectedRelationTsKey}`;
-      // 		const relationTable = schema[relationTableTsName]!;
-      // 		if (relationTable.primaryKey.length === 0) {
-      // 			continue;
-      // 		}
-      // 		const joinOn = and(
-      // 			...normalizedRelation.fields.map((field, i) =>
-      // 				eq(
-      // 					aliasedTableColumn(normalizedRelation.references[i]!, relationTableAlias),
-      // 					aliasedTableColumn(field, tableAlias),
-      // 				)
-      // 			),
-      // 		);
-      // 		const builtRelation = this.buildRelationalQueryWithPK({
-      // 			fullSchema,
-      // 			schema,
-      // 			tableNamesMap,
-      // 			table: fullSchema[relationTableTsName] as PgTable,
-      // 			tableConfig: schema[relationTableTsName]!,
-      // 			queryConfig: selectedRelationConfigValue,
-      // 			tableAlias: relationTableAlias,
-      // 			joinOn,
-      // 		});
-      // 		const field = sql`case when ${sql.identifier(relationTableAlias)} is null then null else json_build_array(${
-      // 			sql.join(
-      // 				builtRelation.selection.map(({ field }) =>
-      // 					is(field, SQL.Aliased)
-      // 						? sql`${sql.identifier(relationTableAlias)}.${sql.identifier(field.fieldAlias)}`
-      // 						: is(field, Column)
-      // 						? aliasedTableColumn(field, relationTableAlias)
-      // 						: field
-      // 				),
-      // 				sql`, `,
-      // 			)
-      // 		}) end`.as(selectedRelationTsKey);
-      // 		const isLateralJoin = is(builtRelation.sql, SQL);
-      // 		joins.push({
-      // 			on: isLateralJoin ? sql`true` : joinOn,
-      // 			table: is(builtRelation.sql, SQL)
-      // 				? new Subquery(builtRelation.sql, {}, relationTableAlias)
-      // 				: aliasedTable(builtRelation.sql, relationTableAlias),
-      // 			alias: relationTableAlias,
-      // 			joinType: 'left',
-      // 			lateral: is(builtRelation.sql, SQL),
-      // 		});
-      // 		selectedRelations.push({
-      // 			dbKey: selectedRelationTsKey,
-      // 			tsKey: selectedRelationTsKey,
-      // 			field,
-      // 			relationTableTsKey: relationTableTsName,
-      // 			isJson: true,
-      // 			selection: builtRelation.selection,
-      // 		});
-      // 	}
-      // 	let distinct: PgSelectConfig['distinct'];
-      // 	let tableFrom: PgTable | Subquery = table;
-      // 	// Process first Many relation - each one requires a nested subquery
-      // 	const manyRelation = manyRelations[0];
-      // 	if (manyRelation) {
-      // 		const {
-      // 			tsKey: selectedRelationTsKey,
-      // 			queryConfig: selectedRelationQueryConfig,
-      // 			relation,
-      // 		} = manyRelation;
-      // 		distinct = {
-      // 			on: tableConfig.primaryKey.map((c) => aliasedTableColumn(c as PgColumn, tableAlias)),
-      // 		};
-      // 		const normalizedRelation = normalizeRelation(schema, tableNamesMap, relation);
-      // 		const relationTableName = relation.referencedTable[Table.Symbol.Name];
-      // 		const relationTableTsName = tableNamesMap[relationTableName]!;
-      // 		const relationTableAlias = `${tableAlias}_${selectedRelationTsKey}`;
-      // 		const joinOn = and(
-      // 			...normalizedRelation.fields.map((field, i) =>
-      // 				eq(
-      // 					aliasedTableColumn(normalizedRelation.references[i]!, relationTableAlias),
-      // 					aliasedTableColumn(field, tableAlias),
-      // 				)
-      // 			),
-      // 		);
-      // 		const builtRelationJoin = this.buildRelationalQueryWithPK({
-      // 			fullSchema,
-      // 			schema,
-      // 			tableNamesMap,
-      // 			table: fullSchema[relationTableTsName] as PgTable,
-      // 			tableConfig: schema[relationTableTsName]!,
-      // 			queryConfig: selectedRelationQueryConfig,
-      // 			tableAlias: relationTableAlias,
-      // 			joinOn,
-      // 		});
-      // 		const builtRelationSelectionField = sql`case when ${
-      // 			sql.identifier(relationTableAlias)
-      // 		} is null then '[]' else json_agg(json_build_array(${
-      // 			sql.join(
-      // 				builtRelationJoin.selection.map(({ field }) =>
-      // 					is(field, SQL.Aliased)
-      // 						? sql`${sql.identifier(relationTableAlias)}.${sql.identifier(field.fieldAlias)}`
-      // 						: is(field, Column)
-      // 						? aliasedTableColumn(field, relationTableAlias)
-      // 						: field
-      // 				),
-      // 				sql`, `,
-      // 			)
-      // 		})) over (partition by ${sql.join(distinct.on, sql`, `)}) end`.as(selectedRelationTsKey);
-      // 		const isLateralJoin = is(builtRelationJoin.sql, SQL);
-      // 		joins.push({
-      // 			on: isLateralJoin ? sql`true` : joinOn,
-      // 			table: isLateralJoin
-      // 				? new Subquery(builtRelationJoin.sql as SQL, {}, relationTableAlias)
-      // 				: aliasedTable(builtRelationJoin.sql as PgTable, relationTableAlias),
-      // 			alias: relationTableAlias,
-      // 			joinType: 'left',
-      // 			lateral: isLateralJoin,
-      // 		});
-      // 		// Build the "from" subquery with the remaining Many relations
-      // 		const builtTableFrom = this.buildRelationalQueryWithPK({
-      // 			fullSchema,
-      // 			schema,
-      // 			tableNamesMap,
-      // 			table,
-      // 			tableConfig,
-      // 			queryConfig: {
-      // 				...config,
-      // 				where: undefined,
-      // 				orderBy: undefined,
-      // 				limit: undefined,
-      // 				offset: undefined,
-      // 				with: manyRelations.slice(1).reduce<NonNullable<typeof config['with']>>(
-      // 					(result, { tsKey, queryConfig: configValue }) => {
-      // 						result[tsKey] = configValue;
-      // 						return result;
-      // 					},
-      // 					{},
-      // 				),
-      // 			},
-      // 			tableAlias,
-      // 		});
-      // 		selectedRelations.push({
-      // 			dbKey: selectedRelationTsKey,
-      // 			tsKey: selectedRelationTsKey,
-      // 			field: builtRelationSelectionField,
-      // 			relationTableTsKey: relationTableTsName,
-      // 			isJson: true,
-      // 			selection: builtRelationJoin.selection,
-      // 		});
-      // 		// selection = builtTableFrom.selection.map((item) =>
-      // 		// 	is(item.field, SQL.Aliased)
-      // 		// 		? { ...item, field: sql`${sql.identifier(tableAlias)}.${sql.identifier(item.field.fieldAlias)}` }
-      // 		// 		: item
-      // 		// );
-      // 		// selectionForBuild = [{
-      // 		// 	dbKey: '*',
-      // 		// 	tsKey: '*',
-      // 		// 	field: sql`${sql.identifier(tableAlias)}.*`,
-      // 		// 	selection: [],
-      // 		// 	isJson: false,
-      // 		// 	relationTableTsKey: undefined,
-      // 		// }];
-      // 		// const newSelectionItem: (typeof selection)[number] = {
-      // 		// 	dbKey: selectedRelationTsKey,
-      // 		// 	tsKey: selectedRelationTsKey,
-      // 		// 	field,
-      // 		// 	relationTableTsKey: relationTableTsName,
-      // 		// 	isJson: true,
-      // 		// 	selection: builtRelationJoin.selection,
-      // 		// };
-      // 		// selection.push(newSelectionItem);
-      // 		// selectionForBuild.push(newSelectionItem);
-      // 		tableFrom = is(builtTableFrom.sql, PgTable)
-      // 			? builtTableFrom.sql
-      // 			: new Subquery(builtTableFrom.sql, {}, tableAlias);
-      // 	}
-      // 	if (selectedColumns.length === 0 && selectedRelations.length === 0 && selectedExtras.length === 0) {
-      // 		throw new DrizzleError(`No fields selected for table "${tableConfig.tsName}" ("${tableAlias}")`);
-      // 	}
-      // 	let selection: BuildRelationalQueryResult<PgTable, PgColumn>['selection'];
-      // 	function prepareSelectedColumns() {
-      // 		return selectedColumns.map((key) => ({
-      // 			dbKey: tableConfig.columns[key]!.name,
-      // 			tsKey: key,
-      // 			field: tableConfig.columns[key] as PgColumn,
-      // 			relationTableTsKey: undefined,
-      // 			isJson: false,
-      // 			selection: [],
-      // 		}));
-      // 	}
-      // 	function prepareSelectedExtras() {
-      // 		return selectedExtras.map((item) => ({
-      // 			dbKey: item.value.fieldAlias,
-      // 			tsKey: item.tsKey,
-      // 			field: item.value,
-      // 			relationTableTsKey: undefined,
-      // 			isJson: false,
-      // 			selection: [],
-      // 		}));
-      // 	}
-      // 	if (isRoot) {
-      // 		selection = [
-      // 			...prepareSelectedColumns(),
-      // 			...prepareSelectedExtras(),
-      // 		];
-      // 	}
-      // 	if (hasUserDefinedWhere || orderBy.length > 0) {
-      // 		tableFrom = new Subquery(
-      // 			this.buildSelectQuery({
-      // 				table: is(tableFrom, PgTable) ? aliasedTable(tableFrom, tableAlias) : tableFrom,
-      // 				fields: {},
-      // 				fieldsFlat: selectionForBuild.map(({ field }) => ({
-      // 					path: [],
-      // 					field: is(field, Column) ? aliasedTableColumn(field, tableAlias) : field,
-      // 				})),
-      // 				joins,
-      // 				distinct,
-      // 			}),
-      // 			{},
-      // 			tableAlias,
-      // 		);
-      // 		selectionForBuild = selection.map((item) =>
-      // 			is(item.field, SQL.Aliased)
-      // 				? { ...item, field: sql`${sql.identifier(tableAlias)}.${sql.identifier(item.field.fieldAlias)}` }
-      // 				: item
-      // 		);
-      // 		joins = [];
-      // 		distinct = undefined;
-      // 	}
-      // 	const result = this.buildSelectQuery({
-      // 		table: is(tableFrom, PgTable) ? aliasedTable(tableFrom, tableAlias) : tableFrom,
-      // 		fields: {},
-      // 		fieldsFlat: selectionForBuild.map(({ field }) => ({
-      // 			path: [],
-      // 			field: is(field, Column) ? aliasedTableColumn(field, tableAlias) : field,
-      // 		})),
-      // 		where,
-      // 		limit,
-      // 		offset,
-      // 		joins,
-      // 		orderBy,
-      // 		distinct,
-      // 	});
-      // 	return {
-      // 		tableTsKey: tableConfig.tsName,
-      // 		sql: result,
-      // 		selection,
-      // 	};
-      // }
-      buildRelationalQueryWithoutPK({
-        fullSchema,
-        schema,
-        tableNamesMap,
-        table,
-        tableConfig,
-        queryConfig: config2,
-        tableAlias,
-        nestedQueryRelation,
-        joinOn
-      }) {
-        let selection = [];
-        let limit, offset, orderBy = [], where;
-        const joins = [];
-        if (config2 === true) {
-          const selectionEntries = Object.entries(tableConfig.columns);
-          selection = selectionEntries.map(([key, value]) => ({
-            dbKey: value.name,
-            tsKey: key,
-            field: aliasedTableColumn(value, tableAlias),
-            relationTableTsKey: void 0,
-            isJson: false,
-            selection: []
-          }));
-        } else {
-          const aliasedColumns = Object.fromEntries(
-            Object.entries(tableConfig.columns).map(([key, value]) => [key, aliasedTableColumn(value, tableAlias)])
-          );
-          if (config2.where) {
-            const whereSql = typeof config2.where === "function" ? config2.where(aliasedColumns, getOperators()) : config2.where;
-            where = whereSql && mapColumnsInSQLToAlias(whereSql, tableAlias);
-          }
-          const fieldsSelection = [];
-          let selectedColumns = [];
-          if (config2.columns) {
-            let isIncludeMode = false;
-            for (const [field, value] of Object.entries(config2.columns)) {
-              if (value === void 0) {
-                continue;
-              }
-              if (field in tableConfig.columns) {
-                if (!isIncludeMode && value === true) {
-                  isIncludeMode = true;
-                }
-                selectedColumns.push(field);
-              }
-            }
-            if (selectedColumns.length > 0) {
-              selectedColumns = isIncludeMode ? selectedColumns.filter((c) => config2.columns?.[c] === true) : Object.keys(tableConfig.columns).filter((key) => !selectedColumns.includes(key));
-            }
-          } else {
-            selectedColumns = Object.keys(tableConfig.columns);
-          }
-          for (const field of selectedColumns) {
-            const column = tableConfig.columns[field];
-            fieldsSelection.push({ tsKey: field, value: column });
-          }
-          let selectedRelations = [];
-          if (config2.with) {
-            selectedRelations = Object.entries(config2.with).filter((entry) => !!entry[1]).map(([tsKey, queryConfig]) => ({ tsKey, queryConfig, relation: tableConfig.relations[tsKey] }));
-          }
-          let extras;
-          if (config2.extras) {
-            extras = typeof config2.extras === "function" ? config2.extras(aliasedColumns, { sql }) : config2.extras;
-            for (const [tsKey, value] of Object.entries(extras)) {
-              fieldsSelection.push({
-                tsKey,
-                value: mapColumnsInAliasedSQLToAlias(value, tableAlias)
-              });
-            }
-          }
-          for (const { tsKey, value } of fieldsSelection) {
-            selection.push({
-              dbKey: is(value, SQL.Aliased) ? value.fieldAlias : tableConfig.columns[tsKey].name,
-              tsKey,
-              field: is(value, Column) ? aliasedTableColumn(value, tableAlias) : value,
-              relationTableTsKey: void 0,
-              isJson: false,
-              selection: []
-            });
-          }
-          let orderByOrig = typeof config2.orderBy === "function" ? config2.orderBy(aliasedColumns, getOrderByOperators()) : config2.orderBy ?? [];
-          if (!Array.isArray(orderByOrig)) {
-            orderByOrig = [orderByOrig];
-          }
-          orderBy = orderByOrig.map((orderByValue) => {
-            if (is(orderByValue, Column)) {
-              return aliasedTableColumn(orderByValue, tableAlias);
-            }
-            return mapColumnsInSQLToAlias(orderByValue, tableAlias);
-          });
-          limit = config2.limit;
-          offset = config2.offset;
-          for (const {
-            tsKey: selectedRelationTsKey,
-            queryConfig: selectedRelationConfigValue,
-            relation
-          } of selectedRelations) {
-            const normalizedRelation = normalizeRelation(schema, tableNamesMap, relation);
-            const relationTableName = getTableUniqueName(relation.referencedTable);
-            const relationTableTsName = tableNamesMap[relationTableName];
-            const relationTableAlias = `${tableAlias}_${selectedRelationTsKey}`;
-            const joinOn2 = and(
-              ...normalizedRelation.fields.map(
-                (field2, i) => eq(
-                  aliasedTableColumn(normalizedRelation.references[i], relationTableAlias),
-                  aliasedTableColumn(field2, tableAlias)
-                )
-              )
-            );
-            const builtRelation = this.buildRelationalQueryWithoutPK({
-              fullSchema,
-              schema,
-              tableNamesMap,
-              table: fullSchema[relationTableTsName],
-              tableConfig: schema[relationTableTsName],
-              queryConfig: is(relation, One) ? selectedRelationConfigValue === true ? { limit: 1 } : { ...selectedRelationConfigValue, limit: 1 } : selectedRelationConfigValue,
-              tableAlias: relationTableAlias,
-              joinOn: joinOn2,
-              nestedQueryRelation: relation
-            });
-            const field = sql`${sql.identifier(relationTableAlias)}.${sql.identifier("data")}`.as(selectedRelationTsKey);
-            joins.push({
-              on: sql`true`,
-              table: new Subquery(builtRelation.sql, {}, relationTableAlias),
-              alias: relationTableAlias,
-              joinType: "left",
-              lateral: true
-            });
-            selection.push({
-              dbKey: selectedRelationTsKey,
-              tsKey: selectedRelationTsKey,
-              field,
-              relationTableTsKey: relationTableTsName,
-              isJson: true,
-              selection: builtRelation.selection
-            });
-          }
-        }
-        if (selection.length === 0) {
-          throw new DrizzleError({ message: `No fields selected for table "${tableConfig.tsName}" ("${tableAlias}")` });
-        }
-        let result;
-        where = and(joinOn, where);
-        if (nestedQueryRelation) {
-          let field = sql`json_build_array(${sql.join(
-            selection.map(
-              ({ field: field2, tsKey, isJson }) => isJson ? sql`${sql.identifier(`${tableAlias}_${tsKey}`)}.${sql.identifier("data")}` : is(field2, SQL.Aliased) ? field2.sql : field2
-            ),
-            sql`, `
-          )})`;
-          if (is(nestedQueryRelation, Many)) {
-            field = sql`coalesce(json_agg(${field}${orderBy.length > 0 ? sql` order by ${sql.join(orderBy, sql`, `)}` : void 0}), '[]'::json)`;
-          }
-          const nestedSelection = [{
-            dbKey: "data",
-            tsKey: "data",
-            field: field.as("data"),
-            isJson: true,
-            relationTableTsKey: tableConfig.tsName,
-            selection
-          }];
-          const needsSubquery = limit !== void 0 || offset !== void 0 || orderBy.length > 0;
-          if (needsSubquery) {
-            result = this.buildSelectQuery({
-              table: aliasedTable(table, tableAlias),
-              fields: {},
-              fieldsFlat: [{
-                path: [],
-                field: sql.raw("*")
-              }],
-              where,
-              limit,
-              offset,
-              orderBy,
-              setOperators: []
-            });
-            where = void 0;
-            limit = void 0;
-            offset = void 0;
-            orderBy = [];
-          } else {
-            result = aliasedTable(table, tableAlias);
-          }
-          result = this.buildSelectQuery({
-            table: is(result, PgTable) ? result : new Subquery(result, {}, tableAlias),
-            fields: {},
-            fieldsFlat: nestedSelection.map(({ field: field2 }) => ({
-              path: [],
-              field: is(field2, Column) ? aliasedTableColumn(field2, tableAlias) : field2
-            })),
-            joins,
-            where,
-            limit,
-            offset,
-            orderBy,
-            setOperators: []
-          });
-        } else {
-          result = this.buildSelectQuery({
-            table: aliasedTable(table, tableAlias),
-            fields: {},
-            fieldsFlat: selection.map(({ field }) => ({
-              path: [],
-              field: is(field, Column) ? aliasedTableColumn(field, tableAlias) : field
-            })),
-            joins,
-            where,
-            limit,
-            offset,
-            orderBy,
-            setOperators: []
-          });
-        }
-        return {
-          tableTsKey: tableConfig.tsName,
-          sql: result,
-          selection
-        };
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/query-builders/query-builder.js
-var TypedQueryBuilder;
-var init_query_builder = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/query-builders/query-builder.js"() {
-    init_entity();
-    TypedQueryBuilder = class {
-      static [entityKind] = "TypedQueryBuilder";
-      /** @internal */
-      getSelectedFields() {
-        return this._.selectedFields;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/select.js
-function createSetOperator(type, isAll) {
-  return (leftSelect, rightSelect, ...restSelects) => {
-    const setOperators = [rightSelect, ...restSelects].map((select) => ({
-      type,
-      isAll,
-      rightSelect: select
-    }));
-    for (const setOperator of setOperators) {
-      if (!haveSameKeys(leftSelect.getSelectedFields(), setOperator.rightSelect.getSelectedFields())) {
-        throw new Error(
-          "Set operator error (union / intersect / except): selected fields are not the same or are in a different order"
-        );
-      }
-    }
-    return leftSelect.addSetOperators(setOperators);
-  };
-}
-var PgSelectBuilder, PgSelectQueryBuilderBase, PgSelectBase, getPgSetOperators, union2, unionAll, intersect, intersectAll, except, exceptAll;
-var init_select2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/select.js"() {
-    init_entity();
-    init_view_base();
-    init_query_builder();
-    init_query_promise();
-    init_selection_proxy();
-    init_sql();
-    init_subquery();
-    init_table();
-    init_tracing();
-    init_utils();
-    init_utils();
-    init_view_common();
-    init_utils3();
-    PgSelectBuilder = class {
-      static [entityKind] = "PgSelectBuilder";
-      fields;
-      session;
-      dialect;
-      withList = [];
-      distinct;
-      constructor(config2) {
-        this.fields = config2.fields;
-        this.session = config2.session;
-        this.dialect = config2.dialect;
-        if (config2.withList) {
-          this.withList = config2.withList;
-        }
-        this.distinct = config2.distinct;
-      }
-      authToken;
-      /** @internal */
-      setToken(token) {
-        this.authToken = token;
-        return this;
-      }
-      /**
-       * Specify the table, subquery, or other target that you're
-       * building a select query against.
-       *
-       * {@link https://www.postgresql.org/docs/current/sql-select.html#SQL-FROM | Postgres from documentation}
-       */
-      from(source) {
-        const isPartialSelect = !!this.fields;
-        const src = source;
-        let fields;
-        if (this.fields) {
-          fields = this.fields;
-        } else if (is(src, Subquery)) {
-          fields = Object.fromEntries(
-            Object.keys(src._.selectedFields).map((key) => [key, src[key]])
-          );
-        } else if (is(src, PgViewBase)) {
-          fields = src[ViewBaseConfig].selectedFields;
-        } else if (is(src, SQL)) {
-          fields = {};
-        } else {
-          fields = getTableColumns(src);
-        }
-        return new PgSelectBase({
-          table: src,
-          fields,
-          isPartialSelect,
-          session: this.session,
-          dialect: this.dialect,
-          withList: this.withList,
-          distinct: this.distinct
-        }).setToken(this.authToken);
-      }
-    };
-    PgSelectQueryBuilderBase = class extends TypedQueryBuilder {
-      static [entityKind] = "PgSelectQueryBuilder";
-      _;
-      config;
-      joinsNotNullableMap;
-      tableName;
-      isPartialSelect;
-      session;
-      dialect;
-      cacheConfig = void 0;
-      usedTables = /* @__PURE__ */ new Set();
-      constructor({ table, fields, isPartialSelect, session, dialect, withList, distinct }) {
-        super();
-        this.config = {
-          withList,
-          table,
-          fields: { ...fields },
-          distinct,
-          setOperators: []
-        };
-        this.isPartialSelect = isPartialSelect;
-        this.session = session;
-        this.dialect = dialect;
-        this._ = {
-          selectedFields: fields,
-          config: this.config
-        };
-        this.tableName = getTableLikeName(table);
-        this.joinsNotNullableMap = typeof this.tableName === "string" ? { [this.tableName]: true } : {};
-        for (const item of extractUsedTable(table)) this.usedTables.add(item);
-      }
-      /** @internal */
-      getUsedTables() {
-        return [...this.usedTables];
-      }
-      createJoin(joinType, lateral) {
-        return (table, on) => {
-          const baseTableName = this.tableName;
-          const tableName = getTableLikeName(table);
-          for (const item of extractUsedTable(table)) this.usedTables.add(item);
-          if (typeof tableName === "string" && this.config.joins?.some((join) => join.alias === tableName)) {
-            throw new Error(`Alias "${tableName}" is already used in this query`);
-          }
-          if (!this.isPartialSelect) {
-            if (Object.keys(this.joinsNotNullableMap).length === 1 && typeof baseTableName === "string") {
-              this.config.fields = {
-                [baseTableName]: this.config.fields
-              };
-            }
-            if (typeof tableName === "string" && !is(table, SQL)) {
-              const selection = is(table, Subquery) ? table._.selectedFields : is(table, View) ? table[ViewBaseConfig].selectedFields : table[Table.Symbol.Columns];
-              this.config.fields[tableName] = selection;
-            }
-          }
-          if (typeof on === "function") {
-            on = on(
-              new Proxy(
-                this.config.fields,
-                new SelectionProxyHandler({ sqlAliasedBehavior: "sql", sqlBehavior: "sql" })
-              )
-            );
-          }
-          if (!this.config.joins) {
-            this.config.joins = [];
-          }
-          this.config.joins.push({ on, table, joinType, alias: tableName, lateral });
-          if (typeof tableName === "string") {
-            switch (joinType) {
-              case "left": {
-                this.joinsNotNullableMap[tableName] = false;
-                break;
-              }
-              case "right": {
-                this.joinsNotNullableMap = Object.fromEntries(
-                  Object.entries(this.joinsNotNullableMap).map(([key]) => [key, false])
-                );
-                this.joinsNotNullableMap[tableName] = true;
-                break;
-              }
-              case "cross":
-              case "inner": {
-                this.joinsNotNullableMap[tableName] = true;
-                break;
-              }
-              case "full": {
-                this.joinsNotNullableMap = Object.fromEntries(
-                  Object.entries(this.joinsNotNullableMap).map(([key]) => [key, false])
-                );
-                this.joinsNotNullableMap[tableName] = false;
-                break;
-              }
-            }
-          }
-          return this;
-        };
-      }
-      /**
-       * Executes a `left join` operation by adding another table to the current query.
-       *
-       * Calling this method associates each row of the table with the corresponding row from the joined table, if a match is found. If no matching row exists, it sets all columns of the joined table to null.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/joins#left-join}
-       *
-       * @param table the table to join.
-       * @param on the `on` clause.
-       *
-       * @example
-       *
-       * ```ts
-       * // Select all users and their pets
-       * const usersWithPets: { user: User; pets: Pet | null; }[] = await db.select()
-       *   .from(users)
-       *   .leftJoin(pets, eq(users.id, pets.ownerId))
-       *
-       * // Select userId and petId
-       * const usersIdsAndPetIds: { userId: number; petId: number | null; }[] = await db.select({
-       *   userId: users.id,
-       *   petId: pets.id,
-       * })
-       *   .from(users)
-       *   .leftJoin(pets, eq(users.id, pets.ownerId))
-       * ```
-       */
-      leftJoin = this.createJoin("left", false);
-      /**
-       * Executes a `left join lateral` operation by adding subquery to the current query.
-       *
-       * A `lateral` join allows the right-hand expression to refer to columns from the left-hand side.
-       *
-       * Calling this method associates each row of the table with the corresponding row from the joined table, if a match is found. If no matching row exists, it sets all columns of the joined table to null.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/joins#left-join-lateral}
-       *
-       * @param table the subquery to join.
-       * @param on the `on` clause.
-       */
-      leftJoinLateral = this.createJoin("left", true);
-      /**
-       * Executes a `right join` operation by adding another table to the current query.
-       *
-       * Calling this method associates each row of the joined table with the corresponding row from the main table, if a match is found. If no matching row exists, it sets all columns of the main table to null.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/joins#right-join}
-       *
-       * @param table the table to join.
-       * @param on the `on` clause.
-       *
-       * @example
-       *
-       * ```ts
-       * // Select all users and their pets
-       * const usersWithPets: { user: User | null; pets: Pet; }[] = await db.select()
-       *   .from(users)
-       *   .rightJoin(pets, eq(users.id, pets.ownerId))
-       *
-       * // Select userId and petId
-       * const usersIdsAndPetIds: { userId: number | null; petId: number; }[] = await db.select({
-       *   userId: users.id,
-       *   petId: pets.id,
-       * })
-       *   .from(users)
-       *   .rightJoin(pets, eq(users.id, pets.ownerId))
-       * ```
-       */
-      rightJoin = this.createJoin("right", false);
-      /**
-       * Executes an `inner join` operation, creating a new table by combining rows from two tables that have matching values.
-       *
-       * Calling this method retrieves rows that have corresponding entries in both joined tables. Rows without matching entries in either table are excluded, resulting in a table that includes only matching pairs.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/joins#inner-join}
-       *
-       * @param table the table to join.
-       * @param on the `on` clause.
-       *
-       * @example
-       *
-       * ```ts
-       * // Select all users and their pets
-       * const usersWithPets: { user: User; pets: Pet; }[] = await db.select()
-       *   .from(users)
-       *   .innerJoin(pets, eq(users.id, pets.ownerId))
-       *
-       * // Select userId and petId
-       * const usersIdsAndPetIds: { userId: number; petId: number; }[] = await db.select({
-       *   userId: users.id,
-       *   petId: pets.id,
-       * })
-       *   .from(users)
-       *   .innerJoin(pets, eq(users.id, pets.ownerId))
-       * ```
-       */
-      innerJoin = this.createJoin("inner", false);
-      /**
-       * Executes an `inner join lateral` operation, creating a new table by combining rows from two queries that have matching values.
-       *
-       * A `lateral` join allows the right-hand expression to refer to columns from the left-hand side.
-       *
-       * Calling this method retrieves rows that have corresponding entries in both joined tables. Rows without matching entries in either table are excluded, resulting in a table that includes only matching pairs.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/joins#inner-join-lateral}
-       *
-       * @param table the subquery to join.
-       * @param on the `on` clause.
-       */
-      innerJoinLateral = this.createJoin("inner", true);
-      /**
-       * Executes a `full join` operation by combining rows from two tables into a new table.
-       *
-       * Calling this method retrieves all rows from both main and joined tables, merging rows with matching values and filling in `null` for non-matching columns.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/joins#full-join}
-       *
-       * @param table the table to join.
-       * @param on the `on` clause.
-       *
-       * @example
-       *
-       * ```ts
-       * // Select all users and their pets
-       * const usersWithPets: { user: User | null; pets: Pet | null; }[] = await db.select()
-       *   .from(users)
-       *   .fullJoin(pets, eq(users.id, pets.ownerId))
-       *
-       * // Select userId and petId
-       * const usersIdsAndPetIds: { userId: number | null; petId: number | null; }[] = await db.select({
-       *   userId: users.id,
-       *   petId: pets.id,
-       * })
-       *   .from(users)
-       *   .fullJoin(pets, eq(users.id, pets.ownerId))
-       * ```
-       */
-      fullJoin = this.createJoin("full", false);
-      /**
-       * Executes a `cross join` operation by combining rows from two tables into a new table.
-       *
-       * Calling this method retrieves all rows from both main and joined tables, merging all rows from each table.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/joins#cross-join}
-       *
-       * @param table the table to join.
-       *
-       * @example
-       *
-       * ```ts
-       * // Select all users, each user with every pet
-       * const usersWithPets: { user: User; pets: Pet; }[] = await db.select()
-       *   .from(users)
-       *   .crossJoin(pets)
-       *
-       * // Select userId and petId
-       * const usersIdsAndPetIds: { userId: number; petId: number; }[] = await db.select({
-       *   userId: users.id,
-       *   petId: pets.id,
-       * })
-       *   .from(users)
-       *   .crossJoin(pets)
-       * ```
-       */
-      crossJoin = this.createJoin("cross", false);
-      /**
-       * Executes a `cross join lateral` operation by combining rows from two queries into a new table.
-       *
-       * A `lateral` join allows the right-hand expression to refer to columns from the left-hand side.
-       *
-       * Calling this method retrieves all rows from both main and joined queries, merging all rows from each query.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/joins#cross-join-lateral}
-       *
-       * @param table the query to join.
-       */
-      crossJoinLateral = this.createJoin("cross", true);
-      createSetOperator(type, isAll) {
-        return (rightSelection) => {
-          const rightSelect = typeof rightSelection === "function" ? rightSelection(getPgSetOperators()) : rightSelection;
-          if (!haveSameKeys(this.getSelectedFields(), rightSelect.getSelectedFields())) {
-            throw new Error(
-              "Set operator error (union / intersect / except): selected fields are not the same or are in a different order"
-            );
-          }
-          this.config.setOperators.push({ type, isAll, rightSelect });
-          return this;
-        };
-      }
-      /**
-       * Adds `union` set operator to the query.
-       *
-       * Calling this method will combine the result sets of the `select` statements and remove any duplicate rows that appear across them.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/set-operations#union}
-       *
-       * @example
-       *
-       * ```ts
-       * // Select all unique names from customers and users tables
-       * await db.select({ name: users.name })
-       *   .from(users)
-       *   .union(
-       *     db.select({ name: customers.name }).from(customers)
-       *   );
-       * // or
-       * import { union } from 'drizzle-orm/pg-core'
-       *
-       * await union(
-       *   db.select({ name: users.name }).from(users),
-       *   db.select({ name: customers.name }).from(customers)
-       * );
-       * ```
-       */
-      union = this.createSetOperator("union", false);
-      /**
-       * Adds `union all` set operator to the query.
-       *
-       * Calling this method will combine the result-set of the `select` statements and keep all duplicate rows that appear across them.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/set-operations#union-all}
-       *
-       * @example
-       *
-       * ```ts
-       * // Select all transaction ids from both online and in-store sales
-       * await db.select({ transaction: onlineSales.transactionId })
-       *   .from(onlineSales)
-       *   .unionAll(
-       *     db.select({ transaction: inStoreSales.transactionId }).from(inStoreSales)
-       *   );
-       * // or
-       * import { unionAll } from 'drizzle-orm/pg-core'
-       *
-       * await unionAll(
-       *   db.select({ transaction: onlineSales.transactionId }).from(onlineSales),
-       *   db.select({ transaction: inStoreSales.transactionId }).from(inStoreSales)
-       * );
-       * ```
-       */
-      unionAll = this.createSetOperator("union", true);
-      /**
-       * Adds `intersect` set operator to the query.
-       *
-       * Calling this method will retain only the rows that are present in both result sets and eliminate duplicates.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/set-operations#intersect}
-       *
-       * @example
-       *
-       * ```ts
-       * // Select course names that are offered in both departments A and B
-       * await db.select({ courseName: depA.courseName })
-       *   .from(depA)
-       *   .intersect(
-       *     db.select({ courseName: depB.courseName }).from(depB)
-       *   );
-       * // or
-       * import { intersect } from 'drizzle-orm/pg-core'
-       *
-       * await intersect(
-       *   db.select({ courseName: depA.courseName }).from(depA),
-       *   db.select({ courseName: depB.courseName }).from(depB)
-       * );
-       * ```
-       */
-      intersect = this.createSetOperator("intersect", false);
-      /**
-       * Adds `intersect all` set operator to the query.
-       *
-       * Calling this method will retain only the rows that are present in both result sets including all duplicates.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/set-operations#intersect-all}
-       *
-       * @example
-       *
-       * ```ts
-       * // Select all products and quantities that are ordered by both regular and VIP customers
-       * await db.select({
-       *   productId: regularCustomerOrders.productId,
-       *   quantityOrdered: regularCustomerOrders.quantityOrdered
-       * })
-       * .from(regularCustomerOrders)
-       * .intersectAll(
-       *   db.select({
-       *     productId: vipCustomerOrders.productId,
-       *     quantityOrdered: vipCustomerOrders.quantityOrdered
-       *   })
-       *   .from(vipCustomerOrders)
-       * );
-       * // or
-       * import { intersectAll } from 'drizzle-orm/pg-core'
-       *
-       * await intersectAll(
-       *   db.select({
-       *     productId: regularCustomerOrders.productId,
-       *     quantityOrdered: regularCustomerOrders.quantityOrdered
-       *   })
-       *   .from(regularCustomerOrders),
-       *   db.select({
-       *     productId: vipCustomerOrders.productId,
-       *     quantityOrdered: vipCustomerOrders.quantityOrdered
-       *   })
-       *   .from(vipCustomerOrders)
-       * );
-       * ```
-       */
-      intersectAll = this.createSetOperator("intersect", true);
-      /**
-       * Adds `except` set operator to the query.
-       *
-       * Calling this method will retrieve all unique rows from the left query, except for the rows that are present in the result set of the right query.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/set-operations#except}
-       *
-       * @example
-       *
-       * ```ts
-       * // Select all courses offered in department A but not in department B
-       * await db.select({ courseName: depA.courseName })
-       *   .from(depA)
-       *   .except(
-       *     db.select({ courseName: depB.courseName }).from(depB)
-       *   );
-       * // or
-       * import { except } from 'drizzle-orm/pg-core'
-       *
-       * await except(
-       *   db.select({ courseName: depA.courseName }).from(depA),
-       *   db.select({ courseName: depB.courseName }).from(depB)
-       * );
-       * ```
-       */
-      except = this.createSetOperator("except", false);
-      /**
-       * Adds `except all` set operator to the query.
-       *
-       * Calling this method will retrieve all rows from the left query, except for the rows that are present in the result set of the right query.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/set-operations#except-all}
-       *
-       * @example
-       *
-       * ```ts
-       * // Select all products that are ordered by regular customers but not by VIP customers
-       * await db.select({
-       *   productId: regularCustomerOrders.productId,
-       *   quantityOrdered: regularCustomerOrders.quantityOrdered,
-       * })
-       * .from(regularCustomerOrders)
-       * .exceptAll(
-       *   db.select({
-       *     productId: vipCustomerOrders.productId,
-       *     quantityOrdered: vipCustomerOrders.quantityOrdered,
-       *   })
-       *   .from(vipCustomerOrders)
-       * );
-       * // or
-       * import { exceptAll } from 'drizzle-orm/pg-core'
-       *
-       * await exceptAll(
-       *   db.select({
-       *     productId: regularCustomerOrders.productId,
-       *     quantityOrdered: regularCustomerOrders.quantityOrdered
-       *   })
-       *   .from(regularCustomerOrders),
-       *   db.select({
-       *     productId: vipCustomerOrders.productId,
-       *     quantityOrdered: vipCustomerOrders.quantityOrdered
-       *   })
-       *   .from(vipCustomerOrders)
-       * );
-       * ```
-       */
-      exceptAll = this.createSetOperator("except", true);
-      /** @internal */
-      addSetOperators(setOperators) {
-        this.config.setOperators.push(...setOperators);
-        return this;
-      }
-      /**
-       * Adds a `where` clause to the query.
-       *
-       * Calling this method will select only those rows that fulfill a specified condition.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/select#filtering}
-       *
-       * @param where the `where` clause.
-       *
-       * @example
-       * You can use conditional operators and `sql function` to filter the rows to be selected.
-       *
-       * ```ts
-       * // Select all cars with green color
-       * await db.select().from(cars).where(eq(cars.color, 'green'));
-       * // or
-       * await db.select().from(cars).where(sql`${cars.color} = 'green'`)
-       * ```
-       *
-       * You can logically combine conditional operators with `and()` and `or()` operators:
-       *
-       * ```ts
-       * // Select all BMW cars with a green color
-       * await db.select().from(cars).where(and(eq(cars.color, 'green'), eq(cars.brand, 'BMW')));
-       *
-       * // Select all cars with the green or blue color
-       * await db.select().from(cars).where(or(eq(cars.color, 'green'), eq(cars.color, 'blue')));
-       * ```
-       */
-      where(where) {
-        if (typeof where === "function") {
-          where = where(
-            new Proxy(
-              this.config.fields,
-              new SelectionProxyHandler({ sqlAliasedBehavior: "sql", sqlBehavior: "sql" })
-            )
-          );
-        }
-        this.config.where = where;
-        return this;
-      }
-      /**
-       * Adds a `having` clause to the query.
-       *
-       * Calling this method will select only those rows that fulfill a specified condition. It is typically used with aggregate functions to filter the aggregated data based on a specified condition.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/select#aggregations}
-       *
-       * @param having the `having` clause.
-       *
-       * @example
-       *
-       * ```ts
-       * // Select all brands with more than one car
-       * await db.select({
-       * 	brand: cars.brand,
-       * 	count: sql<number>`cast(count(${cars.id}) as int)`,
-       * })
-       *   .from(cars)
-       *   .groupBy(cars.brand)
-       *   .having(({ count }) => gt(count, 1));
-       * ```
-       */
-      having(having) {
-        if (typeof having === "function") {
-          having = having(
-            new Proxy(
-              this.config.fields,
-              new SelectionProxyHandler({ sqlAliasedBehavior: "sql", sqlBehavior: "sql" })
-            )
-          );
-        }
-        this.config.having = having;
-        return this;
-      }
-      groupBy(...columns) {
-        if (typeof columns[0] === "function") {
-          const groupBy = columns[0](
-            new Proxy(
-              this.config.fields,
-              new SelectionProxyHandler({ sqlAliasedBehavior: "alias", sqlBehavior: "sql" })
-            )
-          );
-          this.config.groupBy = Array.isArray(groupBy) ? groupBy : [groupBy];
-        } else {
-          this.config.groupBy = columns;
-        }
-        return this;
-      }
-      orderBy(...columns) {
-        if (typeof columns[0] === "function") {
-          const orderBy = columns[0](
-            new Proxy(
-              this.config.fields,
-              new SelectionProxyHandler({ sqlAliasedBehavior: "alias", sqlBehavior: "sql" })
-            )
-          );
-          const orderByArray = Array.isArray(orderBy) ? orderBy : [orderBy];
-          if (this.config.setOperators.length > 0) {
-            this.config.setOperators.at(-1).orderBy = orderByArray;
-          } else {
-            this.config.orderBy = orderByArray;
-          }
-        } else {
-          const orderByArray = columns;
-          if (this.config.setOperators.length > 0) {
-            this.config.setOperators.at(-1).orderBy = orderByArray;
-          } else {
-            this.config.orderBy = orderByArray;
-          }
-        }
-        return this;
-      }
-      /**
-       * Adds a `limit` clause to the query.
-       *
-       * Calling this method will set the maximum number of rows that will be returned by this query.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/select#limit--offset}
-       *
-       * @param limit the `limit` clause.
-       *
-       * @example
-       *
-       * ```ts
-       * // Get the first 10 people from this query.
-       * await db.select().from(people).limit(10);
-       * ```
-       */
-      limit(limit) {
-        if (this.config.setOperators.length > 0) {
-          this.config.setOperators.at(-1).limit = limit;
-        } else {
-          this.config.limit = limit;
-        }
-        return this;
-      }
-      /**
-       * Adds an `offset` clause to the query.
-       *
-       * Calling this method will skip a number of rows when returning results from this query.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/select#limit--offset}
-       *
-       * @param offset the `offset` clause.
-       *
-       * @example
-       *
-       * ```ts
-       * // Get the 10th-20th people from this query.
-       * await db.select().from(people).offset(10).limit(10);
-       * ```
-       */
-      offset(offset) {
-        if (this.config.setOperators.length > 0) {
-          this.config.setOperators.at(-1).offset = offset;
-        } else {
-          this.config.offset = offset;
-        }
-        return this;
-      }
-      /**
-       * Adds a `for` clause to the query.
-       *
-       * Calling this method will specify a lock strength for this query that controls how strictly it acquires exclusive access to the rows being queried.
-       *
-       * See docs: {@link https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE}
-       *
-       * @param strength the lock strength.
-       * @param config the lock configuration.
-       */
-      for(strength, config2 = {}) {
-        this.config.lockingClause = { strength, config: config2 };
-        return this;
-      }
-      /** @internal */
-      getSQL() {
-        return this.dialect.buildSelectQuery(this.config);
-      }
-      toSQL() {
-        const { typings: _typings, ...rest } = this.dialect.sqlToQuery(this.getSQL());
-        return rest;
-      }
-      as(alias) {
-        const usedTables = [];
-        usedTables.push(...extractUsedTable(this.config.table));
-        if (this.config.joins) {
-          for (const it of this.config.joins) usedTables.push(...extractUsedTable(it.table));
-        }
-        return new Proxy(
-          new Subquery(this.getSQL(), this.config.fields, alias, false, [...new Set(usedTables)]),
-          new SelectionProxyHandler({ alias, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
-        );
-      }
-      /** @internal */
-      getSelectedFields() {
-        return new Proxy(
-          this.config.fields,
-          new SelectionProxyHandler({ alias: this.tableName, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
-        );
-      }
-      $dynamic() {
-        return this;
-      }
-      $withCache(config2) {
-        this.cacheConfig = config2 === void 0 ? { config: {}, enable: true, autoInvalidate: true } : config2 === false ? { enable: false } : { enable: true, autoInvalidate: true, ...config2 };
-        return this;
-      }
-    };
-    PgSelectBase = class extends PgSelectQueryBuilderBase {
-      static [entityKind] = "PgSelect";
-      /** @internal */
-      _prepare(name) {
-        const { session, config: config2, dialect, joinsNotNullableMap, authToken, cacheConfig, usedTables } = this;
-        if (!session) {
-          throw new Error("Cannot execute a query on a query builder. Please use a database instance instead.");
-        }
-        const { fields } = config2;
-        return tracer.startActiveSpan("drizzle.prepareQuery", () => {
-          const fieldsList = orderSelectedFields(fields);
-          const query = session.prepareQuery(dialect.sqlToQuery(this.getSQL()), fieldsList, name, true, void 0, {
-            type: "select",
-            tables: [...usedTables]
-          }, cacheConfig);
-          query.joinsNotNullableMap = joinsNotNullableMap;
-          return query.setToken(authToken);
-        });
-      }
-      /**
-       * Create a prepared statement for this query. This allows
-       * the database to remember this query for the given session
-       * and call it by name, rather than specifying the full query.
-       *
-       * {@link https://www.postgresql.org/docs/current/sql-prepare.html | Postgres prepare documentation}
-       */
-      prepare(name) {
-        return this._prepare(name);
-      }
-      authToken;
-      /** @internal */
-      setToken(token) {
-        this.authToken = token;
-        return this;
-      }
-      execute = (placeholderValues) => {
-        return tracer.startActiveSpan("drizzle.operation", () => {
-          return this._prepare().execute(placeholderValues, this.authToken);
-        });
-      };
-    };
-    applyMixins(PgSelectBase, [QueryPromise]);
-    getPgSetOperators = () => ({
-      union: union2,
-      unionAll,
-      intersect,
-      intersectAll,
-      except,
-      exceptAll
-    });
-    union2 = createSetOperator("union", false);
-    unionAll = createSetOperator("union", true);
-    intersect = createSetOperator("intersect", false);
-    intersectAll = createSetOperator("intersect", true);
-    except = createSetOperator("except", false);
-    exceptAll = createSetOperator("except", true);
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/query-builder.js
-var QueryBuilder;
-var init_query_builder2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/query-builder.js"() {
-    init_entity();
-    init_dialect();
-    init_selection_proxy();
-    init_subquery();
-    init_select2();
-    QueryBuilder = class {
-      static [entityKind] = "PgQueryBuilder";
-      dialect;
-      dialectConfig;
-      constructor(dialect) {
-        this.dialect = is(dialect, PgDialect) ? dialect : void 0;
-        this.dialectConfig = is(dialect, PgDialect) ? void 0 : dialect;
-      }
-      $with = (alias, selection) => {
-        const queryBuilder = this;
-        const as = (qb) => {
-          if (typeof qb === "function") {
-            qb = qb(queryBuilder);
-          }
-          return new Proxy(
-            new WithSubquery(
-              qb.getSQL(),
-              selection ?? ("getSelectedFields" in qb ? qb.getSelectedFields() ?? {} : {}),
-              alias,
-              true
-            ),
-            new SelectionProxyHandler({ alias, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
-          );
-        };
-        return { as };
-      };
-      with(...queries) {
-        const self = this;
-        function select(fields) {
-          return new PgSelectBuilder({
-            fields: fields ?? void 0,
-            session: void 0,
-            dialect: self.getDialect(),
-            withList: queries
-          });
-        }
-        function selectDistinct(fields) {
-          return new PgSelectBuilder({
-            fields: fields ?? void 0,
-            session: void 0,
-            dialect: self.getDialect(),
-            distinct: true
-          });
-        }
-        function selectDistinctOn(on, fields) {
-          return new PgSelectBuilder({
-            fields: fields ?? void 0,
-            session: void 0,
-            dialect: self.getDialect(),
-            distinct: { on }
-          });
-        }
-        return { select, selectDistinct, selectDistinctOn };
-      }
-      select(fields) {
-        return new PgSelectBuilder({
-          fields: fields ?? void 0,
-          session: void 0,
-          dialect: this.getDialect()
-        });
-      }
-      selectDistinct(fields) {
-        return new PgSelectBuilder({
-          fields: fields ?? void 0,
-          session: void 0,
-          dialect: this.getDialect(),
-          distinct: true
-        });
-      }
-      selectDistinctOn(on, fields) {
-        return new PgSelectBuilder({
-          fields: fields ?? void 0,
-          session: void 0,
-          dialect: this.getDialect(),
-          distinct: { on }
-        });
-      }
-      // Lazy load dialect to avoid circular dependency
-      getDialect() {
-        if (!this.dialect) {
-          this.dialect = new PgDialect(this.dialectConfig);
-        }
-        return this.dialect;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/view.js
-function pgViewWithSchema(name, selection, schema) {
-  if (selection) {
-    return new ManualViewBuilder(name, selection, schema);
-  }
-  return new ViewBuilder(name, schema);
-}
-function pgMaterializedViewWithSchema(name, selection, schema) {
-  if (selection) {
-    return new ManualMaterializedViewBuilder(name, selection, schema);
-  }
-  return new MaterializedViewBuilder(name, schema);
-}
-var DefaultViewBuilderCore, ViewBuilder, ManualViewBuilder, MaterializedViewBuilderCore, MaterializedViewBuilder, ManualMaterializedViewBuilder, PgView, PgMaterializedViewConfig, PgMaterializedView;
-var init_view = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/view.js"() {
-    init_entity();
-    init_selection_proxy();
-    init_utils();
-    init_query_builder2();
-    init_table2();
-    init_view_base();
-    init_view_common2();
-    DefaultViewBuilderCore = class {
-      constructor(name, schema) {
-        this.name = name;
-        this.schema = schema;
-      }
-      static [entityKind] = "PgDefaultViewBuilderCore";
-      config = {};
-      with(config2) {
-        this.config.with = config2;
-        return this;
-      }
-    };
-    ViewBuilder = class extends DefaultViewBuilderCore {
-      static [entityKind] = "PgViewBuilder";
-      as(qb) {
-        if (typeof qb === "function") {
-          qb = qb(new QueryBuilder());
-        }
-        const selectionProxy = new SelectionProxyHandler({
-          alias: this.name,
-          sqlBehavior: "error",
-          sqlAliasedBehavior: "alias",
-          replaceOriginalName: true
-        });
-        const aliasedSelection = new Proxy(qb.getSelectedFields(), selectionProxy);
-        return new Proxy(
-          new PgView({
-            pgConfig: this.config,
-            config: {
-              name: this.name,
-              schema: this.schema,
-              selectedFields: aliasedSelection,
-              query: qb.getSQL().inlineParams()
-            }
-          }),
-          selectionProxy
-        );
-      }
-    };
-    ManualViewBuilder = class extends DefaultViewBuilderCore {
-      static [entityKind] = "PgManualViewBuilder";
-      columns;
-      constructor(name, columns, schema) {
-        super(name, schema);
-        this.columns = getTableColumns(pgTable(name, columns));
-      }
-      existing() {
-        return new Proxy(
-          new PgView({
-            pgConfig: void 0,
-            config: {
-              name: this.name,
-              schema: this.schema,
-              selectedFields: this.columns,
-              query: void 0
-            }
-          }),
-          new SelectionProxyHandler({
-            alias: this.name,
-            sqlBehavior: "error",
-            sqlAliasedBehavior: "alias",
-            replaceOriginalName: true
-          })
-        );
-      }
-      as(query) {
-        return new Proxy(
-          new PgView({
-            pgConfig: this.config,
-            config: {
-              name: this.name,
-              schema: this.schema,
-              selectedFields: this.columns,
-              query: query.inlineParams()
-            }
-          }),
-          new SelectionProxyHandler({
-            alias: this.name,
-            sqlBehavior: "error",
-            sqlAliasedBehavior: "alias",
-            replaceOriginalName: true
-          })
-        );
-      }
-    };
-    MaterializedViewBuilderCore = class {
-      constructor(name, schema) {
-        this.name = name;
-        this.schema = schema;
-      }
-      static [entityKind] = "PgMaterializedViewBuilderCore";
-      config = {};
-      using(using) {
-        this.config.using = using;
-        return this;
-      }
-      with(config2) {
-        this.config.with = config2;
-        return this;
-      }
-      tablespace(tablespace) {
-        this.config.tablespace = tablespace;
-        return this;
-      }
-      withNoData() {
-        this.config.withNoData = true;
-        return this;
-      }
-    };
-    MaterializedViewBuilder = class extends MaterializedViewBuilderCore {
-      static [entityKind] = "PgMaterializedViewBuilder";
-      as(qb) {
-        if (typeof qb === "function") {
-          qb = qb(new QueryBuilder());
-        }
-        const selectionProxy = new SelectionProxyHandler({
-          alias: this.name,
-          sqlBehavior: "error",
-          sqlAliasedBehavior: "alias",
-          replaceOriginalName: true
-        });
-        const aliasedSelection = new Proxy(qb.getSelectedFields(), selectionProxy);
-        return new Proxy(
-          new PgMaterializedView({
-            pgConfig: {
-              with: this.config.with,
-              using: this.config.using,
-              tablespace: this.config.tablespace,
-              withNoData: this.config.withNoData
-            },
-            config: {
-              name: this.name,
-              schema: this.schema,
-              selectedFields: aliasedSelection,
-              query: qb.getSQL().inlineParams()
-            }
-          }),
-          selectionProxy
-        );
-      }
-    };
-    ManualMaterializedViewBuilder = class extends MaterializedViewBuilderCore {
-      static [entityKind] = "PgManualMaterializedViewBuilder";
-      columns;
-      constructor(name, columns, schema) {
-        super(name, schema);
-        this.columns = getTableColumns(pgTable(name, columns));
-      }
-      existing() {
-        return new Proxy(
-          new PgMaterializedView({
-            pgConfig: {
-              tablespace: this.config.tablespace,
-              using: this.config.using,
-              with: this.config.with,
-              withNoData: this.config.withNoData
-            },
-            config: {
-              name: this.name,
-              schema: this.schema,
-              selectedFields: this.columns,
-              query: void 0
-            }
-          }),
-          new SelectionProxyHandler({
-            alias: this.name,
-            sqlBehavior: "error",
-            sqlAliasedBehavior: "alias",
-            replaceOriginalName: true
-          })
-        );
-      }
-      as(query) {
-        return new Proxy(
-          new PgMaterializedView({
-            pgConfig: {
-              tablespace: this.config.tablespace,
-              using: this.config.using,
-              with: this.config.with,
-              withNoData: this.config.withNoData
-            },
-            config: {
-              name: this.name,
-              schema: this.schema,
-              selectedFields: this.columns,
-              query: query.inlineParams()
-            }
-          }),
-          new SelectionProxyHandler({
-            alias: this.name,
-            sqlBehavior: "error",
-            sqlAliasedBehavior: "alias",
-            replaceOriginalName: true
-          })
-        );
-      }
-    };
-    PgView = class extends PgViewBase {
-      static [entityKind] = "PgView";
-      [PgViewConfig];
-      constructor({ pgConfig, config: config2 }) {
-        super(config2);
-        if (pgConfig) {
-          this[PgViewConfig] = {
-            with: pgConfig.with
-          };
-        }
-      }
-    };
-    PgMaterializedViewConfig = /* @__PURE__ */ Symbol.for("drizzle:PgMaterializedViewConfig");
-    PgMaterializedView = class extends PgViewBase {
-      static [entityKind] = "PgMaterializedView";
-      [PgMaterializedViewConfig];
-      constructor({ pgConfig, config: config2 }) {
-        super(config2);
-        this[PgMaterializedViewConfig] = {
-          with: pgConfig?.with,
-          using: pgConfig?.using,
-          tablespace: pgConfig?.tablespace,
-          withNoData: pgConfig?.withNoData
-        };
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/utils.js
-function extractUsedTable(table) {
-  if (is(table, PgTable)) {
-    return [table[Schema] ? `${table[Schema]}.${table[Table.Symbol.BaseName]}` : table[Table.Symbol.BaseName]];
-  }
-  if (is(table, Subquery)) {
-    return table._.usedTables ?? [];
-  }
-  if (is(table, SQL)) {
-    return table.usedTables ?? [];
-  }
-  return [];
-}
-var init_utils3 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/utils.js"() {
-    init_entity();
-    init_table2();
-    init_sql();
-    init_subquery();
-    init_table();
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/delete.js
-var PgDeleteBase;
-var init_delete = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/delete.js"() {
-    init_entity();
-    init_query_promise();
-    init_selection_proxy();
-    init_table();
-    init_tracing();
-    init_utils();
-    init_utils3();
-    PgDeleteBase = class extends QueryPromise {
-      constructor(table, session, dialect, withList) {
-        super();
-        this.session = session;
-        this.dialect = dialect;
-        this.config = { table, withList };
-      }
-      static [entityKind] = "PgDelete";
-      config;
-      cacheConfig;
-      /**
-       * Adds a `where` clause to the query.
-       *
-       * Calling this method will delete only those rows that fulfill a specified condition.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/delete}
-       *
-       * @param where the `where` clause.
-       *
-       * @example
-       * You can use conditional operators and `sql function` to filter the rows to be deleted.
-       *
-       * ```ts
-       * // Delete all cars with green color
-       * await db.delete(cars).where(eq(cars.color, 'green'));
-       * // or
-       * await db.delete(cars).where(sql`${cars.color} = 'green'`)
-       * ```
-       *
-       * You can logically combine conditional operators with `and()` and `or()` operators:
-       *
-       * ```ts
-       * // Delete all BMW cars with a green color
-       * await db.delete(cars).where(and(eq(cars.color, 'green'), eq(cars.brand, 'BMW')));
-       *
-       * // Delete all cars with the green or blue color
-       * await db.delete(cars).where(or(eq(cars.color, 'green'), eq(cars.color, 'blue')));
-       * ```
-       */
-      where(where) {
-        this.config.where = where;
-        return this;
-      }
-      returning(fields = this.config.table[Table.Symbol.Columns]) {
-        this.config.returningFields = fields;
-        this.config.returning = orderSelectedFields(fields);
-        return this;
-      }
-      /** @internal */
-      getSQL() {
-        return this.dialect.buildDeleteQuery(this.config);
-      }
-      toSQL() {
-        const { typings: _typings, ...rest } = this.dialect.sqlToQuery(this.getSQL());
-        return rest;
-      }
-      /** @internal */
-      _prepare(name) {
-        return tracer.startActiveSpan("drizzle.prepareQuery", () => {
-          return this.session.prepareQuery(this.dialect.sqlToQuery(this.getSQL()), this.config.returning, name, true, void 0, {
-            type: "delete",
-            tables: extractUsedTable(this.config.table)
-          }, this.cacheConfig);
-        });
-      }
-      prepare(name) {
-        return this._prepare(name);
-      }
-      authToken;
-      /** @internal */
-      setToken(token) {
-        this.authToken = token;
-        return this;
-      }
-      execute = (placeholderValues) => {
-        return tracer.startActiveSpan("drizzle.operation", () => {
-          return this._prepare().execute(placeholderValues, this.authToken);
-        });
-      };
-      /** @internal */
-      getSelectedFields() {
-        return this.config.returningFields ? new Proxy(
-          this.config.returningFields,
-          new SelectionProxyHandler({
-            alias: getTableName(this.config.table),
-            sqlAliasedBehavior: "alias",
-            sqlBehavior: "error"
-          })
-        ) : void 0;
-      }
-      $dynamic() {
-        return this;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/insert.js
-var PgInsertBuilder, PgInsertBase;
-var init_insert = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/insert.js"() {
-    init_entity();
-    init_query_promise();
-    init_selection_proxy();
-    init_sql();
-    init_table();
-    init_tracing();
-    init_utils();
-    init_utils3();
-    init_query_builder2();
-    PgInsertBuilder = class {
-      constructor(table, session, dialect, withList, overridingSystemValue_) {
-        this.table = table;
-        this.session = session;
-        this.dialect = dialect;
-        this.withList = withList;
-        this.overridingSystemValue_ = overridingSystemValue_;
-      }
-      static [entityKind] = "PgInsertBuilder";
-      authToken;
-      /** @internal */
-      setToken(token) {
-        this.authToken = token;
-        return this;
-      }
-      overridingSystemValue() {
-        this.overridingSystemValue_ = true;
-        return this;
-      }
-      values(values) {
-        values = Array.isArray(values) ? values : [values];
-        if (values.length === 0) {
-          throw new Error("values() must be called with at least one value");
-        }
-        const mappedValues = values.map((entry) => {
-          const result = {};
-          const cols = this.table[Table.Symbol.Columns];
-          for (const colKey of Object.keys(entry)) {
-            const colValue = entry[colKey];
-            result[colKey] = is(colValue, SQL) ? colValue : new Param(colValue, cols[colKey]);
-          }
-          return result;
-        });
-        return new PgInsertBase(
-          this.table,
-          mappedValues,
-          this.session,
-          this.dialect,
-          this.withList,
-          false,
-          this.overridingSystemValue_
-        ).setToken(this.authToken);
-      }
-      select(selectQuery) {
-        const select = typeof selectQuery === "function" ? selectQuery(new QueryBuilder()) : selectQuery;
-        if (!is(select, SQL) && !haveSameKeys(this.table[Columns], select._.selectedFields)) {
-          throw new Error(
-            "Insert select error: selected fields are not the same or are in a different order compared to the table definition"
-          );
-        }
-        return new PgInsertBase(this.table, select, this.session, this.dialect, this.withList, true);
-      }
-    };
-    PgInsertBase = class extends QueryPromise {
-      constructor(table, values, session, dialect, withList, select, overridingSystemValue_) {
-        super();
-        this.session = session;
-        this.dialect = dialect;
-        this.config = { table, values, withList, select, overridingSystemValue_ };
-      }
-      static [entityKind] = "PgInsert";
-      config;
-      cacheConfig;
-      returning(fields = this.config.table[Table.Symbol.Columns]) {
-        this.config.returningFields = fields;
-        this.config.returning = orderSelectedFields(fields);
-        return this;
-      }
-      /**
-       * Adds an `on conflict do nothing` clause to the query.
-       *
-       * Calling this method simply avoids inserting a row as its alternative action.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/insert#on-conflict-do-nothing}
-       *
-       * @param config The `target` and `where` clauses.
-       *
-       * @example
-       * ```ts
-       * // Insert one row and cancel the insert if there's a conflict
-       * await db.insert(cars)
-       *   .values({ id: 1, brand: 'BMW' })
-       *   .onConflictDoNothing();
-       *
-       * // Explicitly specify conflict target
-       * await db.insert(cars)
-       *   .values({ id: 1, brand: 'BMW' })
-       *   .onConflictDoNothing({ target: cars.id });
-       * ```
-       */
-      onConflictDoNothing(config2 = {}) {
-        if (config2.target === void 0) {
-          this.config.onConflict = sql`do nothing`;
-        } else {
-          let targetColumn = "";
-          targetColumn = Array.isArray(config2.target) ? config2.target.map((it) => this.dialect.escapeName(this.dialect.casing.getColumnCasing(it))).join(",") : this.dialect.escapeName(this.dialect.casing.getColumnCasing(config2.target));
-          const whereSql = config2.where ? sql` where ${config2.where}` : void 0;
-          this.config.onConflict = sql`(${sql.raw(targetColumn)})${whereSql} do nothing`;
-        }
-        return this;
-      }
-      /**
-       * Adds an `on conflict do update` clause to the query.
-       *
-       * Calling this method will update the existing row that conflicts with the row proposed for insertion as its alternative action.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/insert#upserts-and-conflicts}
-       *
-       * @param config The `target`, `set` and `where` clauses.
-       *
-       * @example
-       * ```ts
-       * // Update the row if there's a conflict
-       * await db.insert(cars)
-       *   .values({ id: 1, brand: 'BMW' })
-       *   .onConflictDoUpdate({
-       *     target: cars.id,
-       *     set: { brand: 'Porsche' }
-       *   });
-       *
-       * // Upsert with 'where' clause
-       * await db.insert(cars)
-       *   .values({ id: 1, brand: 'BMW' })
-       *   .onConflictDoUpdate({
-       *     target: cars.id,
-       *     set: { brand: 'newBMW' },
-       *     targetWhere: sql`${cars.createdAt} > '2023-01-01'::date`,
-       *   });
-       * ```
-       */
-      onConflictDoUpdate(config2) {
-        if (config2.where && (config2.targetWhere || config2.setWhere)) {
-          throw new Error(
-            'You cannot use both "where" and "targetWhere"/"setWhere" at the same time - "where" is deprecated, use "targetWhere" or "setWhere" instead.'
-          );
-        }
-        const whereSql = config2.where ? sql` where ${config2.where}` : void 0;
-        const targetWhereSql = config2.targetWhere ? sql` where ${config2.targetWhere}` : void 0;
-        const setWhereSql = config2.setWhere ? sql` where ${config2.setWhere}` : void 0;
-        const setSql = this.dialect.buildUpdateSet(this.config.table, mapUpdateSet(this.config.table, config2.set));
-        let targetColumn = "";
-        targetColumn = Array.isArray(config2.target) ? config2.target.map((it) => this.dialect.escapeName(this.dialect.casing.getColumnCasing(it))).join(",") : this.dialect.escapeName(this.dialect.casing.getColumnCasing(config2.target));
-        this.config.onConflict = sql`(${sql.raw(targetColumn)})${targetWhereSql} do update set ${setSql}${whereSql}${setWhereSql}`;
-        return this;
-      }
-      /** @internal */
-      getSQL() {
-        return this.dialect.buildInsertQuery(this.config);
-      }
-      toSQL() {
-        const { typings: _typings, ...rest } = this.dialect.sqlToQuery(this.getSQL());
-        return rest;
-      }
-      /** @internal */
-      _prepare(name) {
-        return tracer.startActiveSpan("drizzle.prepareQuery", () => {
-          return this.session.prepareQuery(this.dialect.sqlToQuery(this.getSQL()), this.config.returning, name, true, void 0, {
-            type: "insert",
-            tables: extractUsedTable(this.config.table)
-          }, this.cacheConfig);
-        });
-      }
-      prepare(name) {
-        return this._prepare(name);
-      }
-      authToken;
-      /** @internal */
-      setToken(token) {
-        this.authToken = token;
-        return this;
-      }
-      execute = (placeholderValues) => {
-        return tracer.startActiveSpan("drizzle.operation", () => {
-          return this._prepare().execute(placeholderValues, this.authToken);
-        });
-      };
-      /** @internal */
-      getSelectedFields() {
-        return this.config.returningFields ? new Proxy(
-          this.config.returningFields,
-          new SelectionProxyHandler({
-            alias: getTableName(this.config.table),
-            sqlAliasedBehavior: "alias",
-            sqlBehavior: "error"
-          })
-        ) : void 0;
-      }
-      $dynamic() {
-        return this;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/refresh-materialized-view.js
-var PgRefreshMaterializedView;
-var init_refresh_materialized_view = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/refresh-materialized-view.js"() {
-    init_entity();
-    init_query_promise();
-    init_tracing();
-    PgRefreshMaterializedView = class extends QueryPromise {
-      constructor(view, session, dialect) {
-        super();
-        this.session = session;
-        this.dialect = dialect;
-        this.config = { view };
-      }
-      static [entityKind] = "PgRefreshMaterializedView";
-      config;
-      concurrently() {
-        if (this.config.withNoData !== void 0) {
-          throw new Error("Cannot use concurrently and withNoData together");
-        }
-        this.config.concurrently = true;
-        return this;
-      }
-      withNoData() {
-        if (this.config.concurrently !== void 0) {
-          throw new Error("Cannot use concurrently and withNoData together");
-        }
-        this.config.withNoData = true;
-        return this;
-      }
-      /** @internal */
-      getSQL() {
-        return this.dialect.buildRefreshMaterializedViewQuery(this.config);
-      }
-      toSQL() {
-        const { typings: _typings, ...rest } = this.dialect.sqlToQuery(this.getSQL());
-        return rest;
-      }
-      /** @internal */
-      _prepare(name) {
-        return tracer.startActiveSpan("drizzle.prepareQuery", () => {
-          return this.session.prepareQuery(this.dialect.sqlToQuery(this.getSQL()), void 0, name, true);
-        });
-      }
-      prepare(name) {
-        return this._prepare(name);
-      }
-      authToken;
-      /** @internal */
-      setToken(token) {
-        this.authToken = token;
-        return this;
-      }
-      execute = (placeholderValues) => {
-        return tracer.startActiveSpan("drizzle.operation", () => {
-          return this._prepare().execute(placeholderValues, this.authToken);
-        });
-      };
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/select.types.js
-var init_select_types = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/select.types.js"() {
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/update.js
-var PgUpdateBuilder, PgUpdateBase;
-var init_update = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/update.js"() {
-    init_entity();
-    init_table2();
-    init_query_promise();
-    init_selection_proxy();
-    init_sql();
-    init_subquery();
-    init_table();
-    init_utils();
-    init_view_common();
-    init_utils3();
-    PgUpdateBuilder = class {
-      constructor(table, session, dialect, withList) {
-        this.table = table;
-        this.session = session;
-        this.dialect = dialect;
-        this.withList = withList;
-      }
-      static [entityKind] = "PgUpdateBuilder";
-      authToken;
-      setToken(token) {
-        this.authToken = token;
-        return this;
-      }
-      set(values) {
-        return new PgUpdateBase(
-          this.table,
-          mapUpdateSet(this.table, values),
-          this.session,
-          this.dialect,
-          this.withList
-        ).setToken(this.authToken);
-      }
-    };
-    PgUpdateBase = class extends QueryPromise {
-      constructor(table, set2, session, dialect, withList) {
-        super();
-        this.session = session;
-        this.dialect = dialect;
-        this.config = { set: set2, table, withList, joins: [] };
-        this.tableName = getTableLikeName(table);
-        this.joinsNotNullableMap = typeof this.tableName === "string" ? { [this.tableName]: true } : {};
-      }
-      static [entityKind] = "PgUpdate";
-      config;
-      tableName;
-      joinsNotNullableMap;
-      cacheConfig;
-      from(source) {
-        const src = source;
-        const tableName = getTableLikeName(src);
-        if (typeof tableName === "string") {
-          this.joinsNotNullableMap[tableName] = true;
-        }
-        this.config.from = src;
-        return this;
-      }
-      getTableLikeFields(table) {
-        if (is(table, PgTable)) {
-          return table[Table.Symbol.Columns];
-        } else if (is(table, Subquery)) {
-          return table._.selectedFields;
-        }
-        return table[ViewBaseConfig].selectedFields;
-      }
-      createJoin(joinType) {
-        return (table, on) => {
-          const tableName = getTableLikeName(table);
-          if (typeof tableName === "string" && this.config.joins.some((join) => join.alias === tableName)) {
-            throw new Error(`Alias "${tableName}" is already used in this query`);
-          }
-          if (typeof on === "function") {
-            const from = this.config.from && !is(this.config.from, SQL) ? this.getTableLikeFields(this.config.from) : void 0;
-            on = on(
-              new Proxy(
-                this.config.table[Table.Symbol.Columns],
-                new SelectionProxyHandler({ sqlAliasedBehavior: "sql", sqlBehavior: "sql" })
-              ),
-              from && new Proxy(
-                from,
-                new SelectionProxyHandler({ sqlAliasedBehavior: "sql", sqlBehavior: "sql" })
-              )
-            );
-          }
-          this.config.joins.push({ on, table, joinType, alias: tableName });
-          if (typeof tableName === "string") {
-            switch (joinType) {
-              case "left": {
-                this.joinsNotNullableMap[tableName] = false;
-                break;
-              }
-              case "right": {
-                this.joinsNotNullableMap = Object.fromEntries(
-                  Object.entries(this.joinsNotNullableMap).map(([key]) => [key, false])
-                );
-                this.joinsNotNullableMap[tableName] = true;
-                break;
-              }
-              case "inner": {
-                this.joinsNotNullableMap[tableName] = true;
-                break;
-              }
-              case "full": {
-                this.joinsNotNullableMap = Object.fromEntries(
-                  Object.entries(this.joinsNotNullableMap).map(([key]) => [key, false])
-                );
-                this.joinsNotNullableMap[tableName] = false;
-                break;
-              }
-            }
-          }
-          return this;
-        };
-      }
-      leftJoin = this.createJoin("left");
-      rightJoin = this.createJoin("right");
-      innerJoin = this.createJoin("inner");
-      fullJoin = this.createJoin("full");
-      /**
-       * Adds a 'where' clause to the query.
-       *
-       * Calling this method will update only those rows that fulfill a specified condition.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/update}
-       *
-       * @param where the 'where' clause.
-       *
-       * @example
-       * You can use conditional operators and `sql function` to filter the rows to be updated.
-       *
-       * ```ts
-       * // Update all cars with green color
-       * await db.update(cars).set({ color: 'red' })
-       *   .where(eq(cars.color, 'green'));
-       * // or
-       * await db.update(cars).set({ color: 'red' })
-       *   .where(sql`${cars.color} = 'green'`)
-       * ```
-       *
-       * You can logically combine conditional operators with `and()` and `or()` operators:
-       *
-       * ```ts
-       * // Update all BMW cars with a green color
-       * await db.update(cars).set({ color: 'red' })
-       *   .where(and(eq(cars.color, 'green'), eq(cars.brand, 'BMW')));
-       *
-       * // Update all cars with the green or blue color
-       * await db.update(cars).set({ color: 'red' })
-       *   .where(or(eq(cars.color, 'green'), eq(cars.color, 'blue')));
-       * ```
-       */
-      where(where) {
-        this.config.where = where;
-        return this;
-      }
-      returning(fields) {
-        if (!fields) {
-          fields = Object.assign({}, this.config.table[Table.Symbol.Columns]);
-          if (this.config.from) {
-            const tableName = getTableLikeName(this.config.from);
-            if (typeof tableName === "string" && this.config.from && !is(this.config.from, SQL)) {
-              const fromFields = this.getTableLikeFields(this.config.from);
-              fields[tableName] = fromFields;
-            }
-            for (const join of this.config.joins) {
-              const tableName2 = getTableLikeName(join.table);
-              if (typeof tableName2 === "string" && !is(join.table, SQL)) {
-                const fromFields = this.getTableLikeFields(join.table);
-                fields[tableName2] = fromFields;
-              }
-            }
-          }
-        }
-        this.config.returningFields = fields;
-        this.config.returning = orderSelectedFields(fields);
-        return this;
-      }
-      /** @internal */
-      getSQL() {
-        return this.dialect.buildUpdateQuery(this.config);
-      }
-      toSQL() {
-        const { typings: _typings, ...rest } = this.dialect.sqlToQuery(this.getSQL());
-        return rest;
-      }
-      /** @internal */
-      _prepare(name) {
-        const query = this.session.prepareQuery(this.dialect.sqlToQuery(this.getSQL()), this.config.returning, name, true, void 0, {
-          type: "insert",
-          tables: extractUsedTable(this.config.table)
-        }, this.cacheConfig);
-        query.joinsNotNullableMap = this.joinsNotNullableMap;
-        return query;
-      }
-      prepare(name) {
-        return this._prepare(name);
-      }
-      authToken;
-      /** @internal */
-      setToken(token) {
-        this.authToken = token;
-        return this;
-      }
-      execute = (placeholderValues) => {
-        return this._prepare().execute(placeholderValues, this.authToken);
-      };
-      /** @internal */
-      getSelectedFields() {
-        return this.config.returningFields ? new Proxy(
-          this.config.returningFields,
-          new SelectionProxyHandler({
-            alias: getTableName(this.config.table),
-            sqlAliasedBehavior: "alias",
-            sqlBehavior: "error"
-          })
-        ) : void 0;
-      }
-      $dynamic() {
-        return this;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/index.js
-var init_query_builders = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/index.js"() {
-    init_delete();
-    init_insert();
-    init_query_builder2();
-    init_refresh_materialized_view();
-    init_select2();
-    init_select_types();
-    init_update();
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/count.js
-var PgCountBuilder;
-var init_count = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/count.js"() {
-    init_entity();
-    init_sql();
-    PgCountBuilder = class _PgCountBuilder extends SQL {
-      constructor(params) {
-        super(_PgCountBuilder.buildEmbeddedCount(params.source, params.filters).queryChunks);
-        this.params = params;
-        this.mapWith(Number);
-        this.session = params.session;
-        this.sql = _PgCountBuilder.buildCount(
-          params.source,
-          params.filters
-        );
-      }
-      sql;
-      token;
-      static [entityKind] = "PgCountBuilder";
-      [Symbol.toStringTag] = "PgCountBuilder";
-      session;
-      static buildEmbeddedCount(source, filters) {
-        return sql`(select count(*) from ${source}${sql.raw(" where ").if(filters)}${filters})`;
-      }
-      static buildCount(source, filters) {
-        return sql`select count(*) as count from ${source}${sql.raw(" where ").if(filters)}${filters};`;
-      }
-      /** @intrnal */
-      setToken(token) {
-        this.token = token;
-        return this;
-      }
-      then(onfulfilled, onrejected) {
-        return Promise.resolve(this.session.count(this.sql, this.token)).then(
-          onfulfilled,
-          onrejected
-        );
-      }
-      catch(onRejected) {
-        return this.then(void 0, onRejected);
-      }
-      finally(onFinally) {
-        return this.then(
-          (value) => {
-            onFinally?.();
-            return value;
-          },
-          (reason) => {
-            onFinally?.();
-            throw reason;
-          }
-        );
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/query.js
-var RelationalQueryBuilder, PgRelationalQuery;
-var init_query = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/query.js"() {
-    init_entity();
-    init_query_promise();
-    init_relations();
-    init_tracing();
-    RelationalQueryBuilder = class {
-      constructor(fullSchema, schema, tableNamesMap, table, tableConfig, dialect, session) {
-        this.fullSchema = fullSchema;
-        this.schema = schema;
-        this.tableNamesMap = tableNamesMap;
-        this.table = table;
-        this.tableConfig = tableConfig;
-        this.dialect = dialect;
-        this.session = session;
-      }
-      static [entityKind] = "PgRelationalQueryBuilder";
-      findMany(config2) {
-        return new PgRelationalQuery(
-          this.fullSchema,
-          this.schema,
-          this.tableNamesMap,
-          this.table,
-          this.tableConfig,
-          this.dialect,
-          this.session,
-          config2 ? config2 : {},
-          "many"
-        );
-      }
-      findFirst(config2) {
-        return new PgRelationalQuery(
-          this.fullSchema,
-          this.schema,
-          this.tableNamesMap,
-          this.table,
-          this.tableConfig,
-          this.dialect,
-          this.session,
-          config2 ? { ...config2, limit: 1 } : { limit: 1 },
-          "first"
-        );
-      }
-    };
-    PgRelationalQuery = class extends QueryPromise {
-      constructor(fullSchema, schema, tableNamesMap, table, tableConfig, dialect, session, config2, mode) {
-        super();
-        this.fullSchema = fullSchema;
-        this.schema = schema;
-        this.tableNamesMap = tableNamesMap;
-        this.table = table;
-        this.tableConfig = tableConfig;
-        this.dialect = dialect;
-        this.session = session;
-        this.config = config2;
-        this.mode = mode;
-      }
-      static [entityKind] = "PgRelationalQuery";
-      /** @internal */
-      _prepare(name) {
-        return tracer.startActiveSpan("drizzle.prepareQuery", () => {
-          const { query, builtQuery } = this._toSQL();
-          return this.session.prepareQuery(
-            builtQuery,
-            void 0,
-            name,
-            true,
-            (rawRows, mapColumnValue) => {
-              const rows = rawRows.map(
-                (row) => mapRelationalRow(this.schema, this.tableConfig, row, query.selection, mapColumnValue)
-              );
-              if (this.mode === "first") {
-                return rows[0];
-              }
-              return rows;
-            }
-          );
-        });
-      }
-      prepare(name) {
-        return this._prepare(name);
-      }
-      _getQuery() {
-        return this.dialect.buildRelationalQueryWithoutPK({
-          fullSchema: this.fullSchema,
-          schema: this.schema,
-          tableNamesMap: this.tableNamesMap,
-          table: this.table,
-          tableConfig: this.tableConfig,
-          queryConfig: this.config,
-          tableAlias: this.tableConfig.tsName
-        });
-      }
-      /** @internal */
-      getSQL() {
-        return this._getQuery().sql;
-      }
-      _toSQL() {
-        const query = this._getQuery();
-        const builtQuery = this.dialect.sqlToQuery(query.sql);
-        return { query, builtQuery };
-      }
-      toSQL() {
-        return this._toSQL().builtQuery;
-      }
-      authToken;
-      /** @internal */
-      setToken(token) {
-        this.authToken = token;
-        return this;
-      }
-      execute() {
-        return tracer.startActiveSpan("drizzle.operation", () => {
-          return this._prepare().execute(void 0, this.authToken);
-        });
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/raw.js
-var PgRaw;
-var init_raw = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/query-builders/raw.js"() {
-    init_entity();
-    init_query_promise();
-    PgRaw = class extends QueryPromise {
-      constructor(execute, sql2, query, mapBatchResult) {
-        super();
-        this.execute = execute;
-        this.sql = sql2;
-        this.query = query;
-        this.mapBatchResult = mapBatchResult;
-      }
-      static [entityKind] = "PgRaw";
-      /** @internal */
-      getSQL() {
-        return this.sql;
-      }
-      getQuery() {
-        return this.query;
-      }
-      mapResult(result, isFromBatch) {
-        return isFromBatch ? this.mapBatchResult(result) : result;
-      }
-      _prepare() {
-        return this;
-      }
-      /** @internal */
-      isResponseInArrayMode() {
-        return false;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/db.js
-var PgDatabase;
-var init_db = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/db.js"() {
-    init_entity();
-    init_query_builders();
-    init_selection_proxy();
-    init_sql();
-    init_subquery();
-    init_count();
-    init_query();
-    init_raw();
-    init_refresh_materialized_view();
-    PgDatabase = class {
-      constructor(dialect, session, schema) {
-        this.dialect = dialect;
-        this.session = session;
-        this._ = schema ? {
-          schema: schema.schema,
-          fullSchema: schema.fullSchema,
-          tableNamesMap: schema.tableNamesMap,
-          session
-        } : {
-          schema: void 0,
-          fullSchema: {},
-          tableNamesMap: {},
-          session
-        };
-        this.query = {};
-        if (this._.schema) {
-          for (const [tableName, columns] of Object.entries(this._.schema)) {
-            this.query[tableName] = new RelationalQueryBuilder(
-              schema.fullSchema,
-              this._.schema,
-              this._.tableNamesMap,
-              schema.fullSchema[tableName],
-              columns,
-              dialect,
-              session
-            );
-          }
-        }
-        this.$cache = { invalidate: async (_params) => {
-        } };
-      }
-      static [entityKind] = "PgDatabase";
-      query;
-      /**
-       * Creates a subquery that defines a temporary named result set as a CTE.
-       *
-       * It is useful for breaking down complex queries into simpler parts and for reusing the result set in subsequent parts of the query.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/select#with-clause}
-       *
-       * @param alias The alias for the subquery.
-       *
-       * Failure to provide an alias will result in a DrizzleTypeError, preventing the subquery from being referenced in other queries.
-       *
-       * @example
-       *
-       * ```ts
-       * // Create a subquery with alias 'sq' and use it in the select query
-       * const sq = db.$with('sq').as(db.select().from(users).where(eq(users.id, 42)));
-       *
-       * const result = await db.with(sq).select().from(sq);
-       * ```
-       *
-       * To select arbitrary SQL values as fields in a CTE and reference them in other CTEs or in the main query, you need to add aliases to them:
-       *
-       * ```ts
-       * // Select an arbitrary SQL value as a field in a CTE and reference it in the main query
-       * const sq = db.$with('sq').as(db.select({
-       *   name: sql<string>`upper(${users.name})`.as('name'),
-       * })
-       * .from(users));
-       *
-       * const result = await db.with(sq).select({ name: sq.name }).from(sq);
-       * ```
-       */
-      $with = (alias, selection) => {
-        const self = this;
-        const as = (qb) => {
-          if (typeof qb === "function") {
-            qb = qb(new QueryBuilder(self.dialect));
-          }
-          return new Proxy(
-            new WithSubquery(
-              qb.getSQL(),
-              selection ?? ("getSelectedFields" in qb ? qb.getSelectedFields() ?? {} : {}),
-              alias,
-              true
-            ),
-            new SelectionProxyHandler({ alias, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
-          );
-        };
-        return { as };
-      };
-      $count(source, filters) {
-        return new PgCountBuilder({ source, filters, session: this.session });
-      }
-      $cache;
-      /**
-       * Incorporates a previously defined CTE (using `$with`) into the main query.
-       *
-       * This method allows the main query to reference a temporary named result set.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/select#with-clause}
-       *
-       * @param queries The CTEs to incorporate into the main query.
-       *
-       * @example
-       *
-       * ```ts
-       * // Define a subquery 'sq' as a CTE using $with
-       * const sq = db.$with('sq').as(db.select().from(users).where(eq(users.id, 42)));
-       *
-       * // Incorporate the CTE 'sq' into the main query and select from it
-       * const result = await db.with(sq).select().from(sq);
-       * ```
-       */
-      with(...queries) {
-        const self = this;
-        function select(fields) {
-          return new PgSelectBuilder({
-            fields: fields ?? void 0,
-            session: self.session,
-            dialect: self.dialect,
-            withList: queries
-          });
-        }
-        function selectDistinct(fields) {
-          return new PgSelectBuilder({
-            fields: fields ?? void 0,
-            session: self.session,
-            dialect: self.dialect,
-            withList: queries,
-            distinct: true
-          });
-        }
-        function selectDistinctOn(on, fields) {
-          return new PgSelectBuilder({
-            fields: fields ?? void 0,
-            session: self.session,
-            dialect: self.dialect,
-            withList: queries,
-            distinct: { on }
-          });
-        }
-        function update(table) {
-          return new PgUpdateBuilder(table, self.session, self.dialect, queries);
-        }
-        function insert(table) {
-          return new PgInsertBuilder(table, self.session, self.dialect, queries);
-        }
-        function delete_(table) {
-          return new PgDeleteBase(table, self.session, self.dialect, queries);
-        }
-        return { select, selectDistinct, selectDistinctOn, update, insert, delete: delete_ };
-      }
-      select(fields) {
-        return new PgSelectBuilder({
-          fields: fields ?? void 0,
-          session: this.session,
-          dialect: this.dialect
-        });
-      }
-      selectDistinct(fields) {
-        return new PgSelectBuilder({
-          fields: fields ?? void 0,
-          session: this.session,
-          dialect: this.dialect,
-          distinct: true
-        });
-      }
-      selectDistinctOn(on, fields) {
-        return new PgSelectBuilder({
-          fields: fields ?? void 0,
-          session: this.session,
-          dialect: this.dialect,
-          distinct: { on }
-        });
-      }
-      /**
-       * Creates an update query.
-       *
-       * Calling this method without `.where()` clause will update all rows in a table. The `.where()` clause specifies which rows should be updated.
-       *
-       * Use `.set()` method to specify which values to update.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/update}
-       *
-       * @param table The table to update.
-       *
-       * @example
-       *
-       * ```ts
-       * // Update all rows in the 'cars' table
-       * await db.update(cars).set({ color: 'red' });
-       *
-       * // Update rows with filters and conditions
-       * await db.update(cars).set({ color: 'red' }).where(eq(cars.brand, 'BMW'));
-       *
-       * // Update with returning clause
-       * const updatedCar: Car[] = await db.update(cars)
-       *   .set({ color: 'red' })
-       *   .where(eq(cars.id, 1))
-       *   .returning();
-       * ```
-       */
-      update(table) {
-        return new PgUpdateBuilder(table, this.session, this.dialect);
-      }
-      /**
-       * Creates an insert query.
-       *
-       * Calling this method will create new rows in a table. Use `.values()` method to specify which values to insert.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/insert}
-       *
-       * @param table The table to insert into.
-       *
-       * @example
-       *
-       * ```ts
-       * // Insert one row
-       * await db.insert(cars).values({ brand: 'BMW' });
-       *
-       * // Insert multiple rows
-       * await db.insert(cars).values([{ brand: 'BMW' }, { brand: 'Porsche' }]);
-       *
-       * // Insert with returning clause
-       * const insertedCar: Car[] = await db.insert(cars)
-       *   .values({ brand: 'BMW' })
-       *   .returning();
-       * ```
-       */
-      insert(table) {
-        return new PgInsertBuilder(table, this.session, this.dialect);
-      }
-      /**
-       * Creates a delete query.
-       *
-       * Calling this method without `.where()` clause will delete all rows in a table. The `.where()` clause specifies which rows should be deleted.
-       *
-       * See docs: {@link https://orm.drizzle.team/docs/delete}
-       *
-       * @param table The table to delete from.
-       *
-       * @example
-       *
-       * ```ts
-       * // Delete all rows in the 'cars' table
-       * await db.delete(cars);
-       *
-       * // Delete rows with filters and conditions
-       * await db.delete(cars).where(eq(cars.color, 'green'));
-       *
-       * // Delete with returning clause
-       * const deletedCar: Car[] = await db.delete(cars)
-       *   .where(eq(cars.id, 1))
-       *   .returning();
-       * ```
-       */
-      delete(table) {
-        return new PgDeleteBase(table, this.session, this.dialect);
-      }
-      refreshMaterializedView(view) {
-        return new PgRefreshMaterializedView(view, this.session, this.dialect);
-      }
-      authToken;
-      execute(query) {
-        const sequel = typeof query === "string" ? sql.raw(query) : query.getSQL();
-        const builtQuery = this.dialect.sqlToQuery(sequel);
-        const prepared = this.session.prepareQuery(
-          builtQuery,
-          void 0,
-          void 0,
-          false
-        );
-        return new PgRaw(
-          () => prepared.execute(void 0, this.authToken),
-          sequel,
-          builtQuery,
-          (result) => prepared.mapResult(result, true)
-        );
-      }
-      transaction(transaction, config2) {
-        return this.session.transaction(transaction, config2);
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/cache/core/cache.js
-async function hashQuery(sql2, params) {
-  const dataToHash = `${sql2}-${JSON.stringify(params)}`;
-  const encoder = new TextEncoder();
-  const data = encoder.encode(dataToHash);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  const hashArray = [...new Uint8Array(hashBuffer)];
-  const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-  return hashHex;
-}
-var Cache, NoopCache;
-var init_cache = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/cache/core/cache.js"() {
-    init_entity();
-    Cache = class {
-      static [entityKind] = "Cache";
-    };
-    NoopCache = class extends Cache {
-      strategy() {
-        return "all";
-      }
-      static [entityKind] = "NoopCache";
-      async get(_key2) {
-        return void 0;
-      }
-      async put(_hashedQuery, _response, _tables, _config) {
-      }
-      async onMutate(_params) {
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/alias.js
-var init_alias2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/alias.js"() {
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/roles.js
-var PgRole;
-var init_roles = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/roles.js"() {
-    init_entity();
-    PgRole = class {
-      constructor(name, config2) {
-        this.name = name;
-        if (config2) {
-          this.createDb = config2.createDb;
-          this.createRole = config2.createRole;
-          this.inherit = config2.inherit;
-        }
-      }
-      static [entityKind] = "PgRole";
-      /** @internal */
-      _existing;
-      /** @internal */
-      createDb;
-      /** @internal */
-      createRole;
-      /** @internal */
-      inherit;
-      existing() {
-        this._existing = true;
-        return this;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/sequence.js
-function pgSequenceWithSchema(name, options, schema) {
-  return new PgSequence(name, options, schema);
-}
-var PgSequence;
-var init_sequence = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/sequence.js"() {
-    init_entity();
-    PgSequence = class {
-      constructor(seqName, seqOptions, schema) {
-        this.seqName = seqName;
-        this.seqOptions = seqOptions;
-        this.schema = schema;
-      }
-      static [entityKind] = "PgSequence";
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/schema.js
-var PgSchema;
-var init_schema = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/schema.js"() {
-    init_entity();
-    init_sql();
-    init_enum();
-    init_sequence();
-    init_table2();
-    init_view();
-    PgSchema = class {
-      constructor(schemaName) {
-        this.schemaName = schemaName;
-      }
-      static [entityKind] = "PgSchema";
-      table = (name, columns, extraConfig) => {
-        return pgTableWithSchema(name, columns, extraConfig, this.schemaName);
-      };
-      view = (name, columns) => {
-        return pgViewWithSchema(name, columns, this.schemaName);
-      };
-      materializedView = (name, columns) => {
-        return pgMaterializedViewWithSchema(name, columns, this.schemaName);
-      };
-      enum(enumName, input2) {
-        return Array.isArray(input2) ? pgEnumWithSchema(
-          enumName,
-          [...input2],
-          this.schemaName
-        ) : pgEnumObjectWithSchema(enumName, input2, this.schemaName);
-      }
-      sequence = (name, options) => {
-        return pgSequenceWithSchema(name, options, this.schemaName);
-      };
-      getSQL() {
-        return new SQL([sql.identifier(this.schemaName)]);
-      }
-      shouldOmitSQLParens() {
-        return true;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/session.js
-var PgPreparedQuery, PgSession, PgTransaction;
-var init_session = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/session.js"() {
-    init_cache();
-    init_entity();
-    init_errors3();
-    init_sql2();
-    init_tracing();
-    init_db();
-    PgPreparedQuery = class {
-      constructor(query, cache, queryMetadata, cacheConfig) {
-        this.query = query;
-        this.cache = cache;
-        this.queryMetadata = queryMetadata;
-        this.cacheConfig = cacheConfig;
-        if (cache && cache.strategy() === "all" && cacheConfig === void 0) {
-          this.cacheConfig = { enable: true, autoInvalidate: true };
-        }
-        if (!this.cacheConfig?.enable) {
-          this.cacheConfig = void 0;
-        }
-      }
-      authToken;
-      getQuery() {
-        return this.query;
-      }
-      mapResult(response, _isFromBatch) {
-        return response;
-      }
-      /** @internal */
-      setToken(token) {
-        this.authToken = token;
-        return this;
-      }
-      static [entityKind] = "PgPreparedQuery";
-      /** @internal */
-      joinsNotNullableMap;
-      /** @internal */
-      async queryWithCache(queryString, params, query) {
-        if (this.cache === void 0 || is(this.cache, NoopCache) || this.queryMetadata === void 0) {
-          try {
-            return await query();
-          } catch (e) {
-            throw new DrizzleQueryError(queryString, params, e);
-          }
-        }
-        if (this.cacheConfig && !this.cacheConfig.enable) {
-          try {
-            return await query();
-          } catch (e) {
-            throw new DrizzleQueryError(queryString, params, e);
-          }
-        }
-        if ((this.queryMetadata.type === "insert" || this.queryMetadata.type === "update" || this.queryMetadata.type === "delete") && this.queryMetadata.tables.length > 0) {
-          try {
-            const [res] = await Promise.all([
-              query(),
-              this.cache.onMutate({ tables: this.queryMetadata.tables })
-            ]);
-            return res;
-          } catch (e) {
-            throw new DrizzleQueryError(queryString, params, e);
-          }
-        }
-        if (!this.cacheConfig) {
-          try {
-            return await query();
-          } catch (e) {
-            throw new DrizzleQueryError(queryString, params, e);
-          }
-        }
-        if (this.queryMetadata.type === "select") {
-          const fromCache = await this.cache.get(
-            this.cacheConfig.tag ?? await hashQuery(queryString, params),
-            this.queryMetadata.tables,
-            this.cacheConfig.tag !== void 0,
-            this.cacheConfig.autoInvalidate
-          );
-          if (fromCache === void 0) {
-            let result;
-            try {
-              result = await query();
-            } catch (e) {
-              throw new DrizzleQueryError(queryString, params, e);
-            }
-            await this.cache.put(
-              this.cacheConfig.tag ?? await hashQuery(queryString, params),
-              result,
-              // make sure we send tables that were used in a query only if user wants to invalidate it on each write
-              this.cacheConfig.autoInvalidate ? this.queryMetadata.tables : [],
-              this.cacheConfig.tag !== void 0,
-              this.cacheConfig.config
-            );
-            return result;
-          }
-          return fromCache;
-        }
-        try {
-          return await query();
-        } catch (e) {
-          throw new DrizzleQueryError(queryString, params, e);
-        }
-      }
-    };
-    PgSession = class {
-      constructor(dialect) {
-        this.dialect = dialect;
-      }
-      static [entityKind] = "PgSession";
-      /** @internal */
-      execute(query, token) {
-        return tracer.startActiveSpan("drizzle.operation", () => {
-          const prepared = tracer.startActiveSpan("drizzle.prepareQuery", () => {
-            return this.prepareQuery(
-              this.dialect.sqlToQuery(query),
-              void 0,
-              void 0,
-              false
-            );
-          });
-          return prepared.setToken(token).execute(void 0, token);
-        });
-      }
-      all(query) {
-        return this.prepareQuery(
-          this.dialect.sqlToQuery(query),
-          void 0,
-          void 0,
-          false
-        ).all();
-      }
-      /** @internal */
-      async count(sql2, token) {
-        const res = await this.execute(sql2, token);
-        return Number(
-          res[0]["count"]
-        );
-      }
-    };
-    PgTransaction = class extends PgDatabase {
-      constructor(dialect, session, schema, nestedIndex = 0) {
-        super(dialect, session, schema);
-        this.schema = schema;
-        this.nestedIndex = nestedIndex;
-      }
-      static [entityKind] = "PgTransaction";
-      rollback() {
-        throw new TransactionRollbackError();
-      }
-      /** @internal */
-      getTransactionConfigSQL(config2) {
-        const chunks = [];
-        if (config2.isolationLevel) {
-          chunks.push(`isolation level ${config2.isolationLevel}`);
-        }
-        if (config2.accessMode) {
-          chunks.push(config2.accessMode);
-        }
-        if (typeof config2.deferrable === "boolean") {
-          chunks.push(config2.deferrable ? "deferrable" : "not deferrable");
-        }
-        return sql.raw(chunks.join(" "));
-      }
-      setTransaction(config2) {
-        return this.session.execute(sql`set transaction ${this.getTransactionConfigSQL(config2)}`);
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/subquery.js
-var init_subquery2 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/subquery.js"() {
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/utils/index.js
-var init_utils4 = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/utils/index.js"() {
-    init_array();
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/index.js
-var init_pg_core = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/pg-core/index.js"() {
-    init_alias2();
-    init_checks3();
-    init_columns();
-    init_db();
-    init_dialect();
-    init_foreign_keys();
-    init_indexes();
-    init_policies();
-    init_primary_keys();
-    init_query_builders();
-    init_roles();
-    init_schema();
-    init_sequence();
-    init_session();
-    init_subquery2();
-    init_table2();
-    init_unique_constraint();
-    init_utils3();
-    init_utils4();
-    init_view_common2();
-    init_view();
-  }
-});
-
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/index.js
 var init_classic = __esm({
   "../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/index.js"() {
@@ -66272,33 +58219,7 @@ var init_v4 = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/operations.js
-var init_operations = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/operations.js"() {
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/index.js
-var init_drizzle_orm = __esm({
-  "../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/index.js"() {
-    init_alias();
-    init_column_builder();
-    init_column();
-    init_entity();
-    init_errors3();
-    init_logger();
-    init_operations();
-    init_query_promise();
-    init_relations();
-    init_sql2();
-    init_subquery();
-    init_table();
-    init_utils();
-    init_view_common();
-  }
-});
-
-// ../../node_modules/.pnpm/drizzle-zod@0.8.3_drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0__zod@4.6.7/node_modules/drizzle-zod/index.mjs
+// ../../node_modules/.pnpm/drizzle-zod@0.8.3_drizzle-orm@0.45.4_@types+pg@8.18.0_mysql2@3.24.6_@types+node@25.3.5__pg@8.20.0__zod@4.6.7/node_modules/drizzle-zod/index.mjs
 function isColumnType(column, columnTypes) {
   return columnTypes.includes(column.columnType);
 }
@@ -66360,11 +58281,11 @@ function numberColumnToSchema(column, z2, coerce) {
   let unsigned = column.getSQLType().includes("unsigned");
   let min;
   let max;
-  let integer3 = false;
+  let integer2 = false;
   if (isColumnType(column, ["MySqlTinyInt", "SingleStoreTinyInt"])) {
     min = unsigned ? 0 : CONSTANTS.INT8_MIN;
     max = unsigned ? CONSTANTS.INT8_UNSIGNED_MAX : CONSTANTS.INT8_MAX;
-    integer3 = true;
+    integer2 = true;
   } else if (isColumnType(column, [
     "PgSmallInt",
     "PgSmallSerial",
@@ -66373,7 +58294,7 @@ function numberColumnToSchema(column, z2, coerce) {
   ])) {
     min = unsigned ? 0 : CONSTANTS.INT16_MIN;
     max = unsigned ? CONSTANTS.INT16_UNSIGNED_MAX : CONSTANTS.INT16_MAX;
-    integer3 = true;
+    integer2 = true;
   } else if (isColumnType(column, [
     "PgReal",
     "MySqlFloat",
@@ -66383,7 +58304,7 @@ function numberColumnToSchema(column, z2, coerce) {
   ])) {
     min = unsigned ? 0 : CONSTANTS.INT24_MIN;
     max = unsigned ? CONSTANTS.INT24_UNSIGNED_MAX : CONSTANTS.INT24_MAX;
-    integer3 = isColumnType(column, ["MySqlMediumInt", "SingleStoreMediumInt"]);
+    integer2 = isColumnType(column, ["MySqlMediumInt", "SingleStoreMediumInt"]);
   } else if (isColumnType(column, [
     "PgInteger",
     "PgSerial",
@@ -66392,7 +58313,7 @@ function numberColumnToSchema(column, z2, coerce) {
   ])) {
     min = unsigned ? 0 : CONSTANTS.INT32_MIN;
     max = unsigned ? CONSTANTS.INT32_UNSIGNED_MAX : CONSTANTS.INT32_MAX;
-    integer3 = true;
+    integer2 = true;
   } else if (isColumnType(column, [
     "PgDoublePrecision",
     "MySqlReal",
@@ -66415,16 +58336,16 @@ function numberColumnToSchema(column, z2, coerce) {
     unsigned = unsigned || isColumnType(column, ["MySqlSerial", "SingleStoreSerial"]);
     min = unsigned ? 0 : Number.MIN_SAFE_INTEGER;
     max = Number.MAX_SAFE_INTEGER;
-    integer3 = true;
+    integer2 = true;
   } else if (isColumnType(column, ["MySqlYear", "SingleStoreYear"])) {
     min = 1901;
     max = 2155;
-    integer3 = true;
+    integer2 = true;
   } else {
     min = Number.MIN_SAFE_INTEGER;
     max = Number.MAX_SAFE_INTEGER;
   }
-  let schema = coerce === true || coerce?.number ? integer3 ? z2.coerce.number() : z2.coerce.number().int() : integer3 ? z2.int() : z2.number();
+  let schema = coerce === true || coerce?.number ? integer2 ? z2.coerce.number() : z2.coerce.number().int() : integer2 ? z2.int() : z2.number();
   schema = schema.gte(min).lte(max);
   return schema;
 }
@@ -66474,13 +58395,13 @@ function stringColumnToSchema(column, z2, coerce) {
   return max && fixed ? schema.length(max) : max ? schema.max(max) : schema;
 }
 function getColumns(tableLike) {
-  return isTable(tableLike) ? getTableColumns(tableLike) : getViewSelectedFields(tableLike);
+  return (0, import_drizzle_orm.isTable)(tableLike) ? (0, import_drizzle_orm.getTableColumns)(tableLike) : (0, import_drizzle_orm.getViewSelectedFields)(tableLike);
 }
 function handleColumns(columns, refinements, conditions, factory) {
   const columnSchemas = {};
   for (const [key, selected] of Object.entries(columns)) {
-    if (!is(selected, Column) && !is(selected, SQL) && !is(selected, SQL.Aliased) && typeof selected === "object") {
-      const columns2 = isTable(selected) || isView(selected) ? getColumns(selected) : selected;
+    if (!(0, import_drizzle_orm.is)(selected, import_drizzle_orm.Column) && !(0, import_drizzle_orm.is)(selected, import_drizzle_orm.SQL) && !(0, import_drizzle_orm.is)(selected, import_drizzle_orm.SQL.Aliased) && typeof selected === "object") {
+      const columns2 = (0, import_drizzle_orm.isTable)(selected) || (0, import_drizzle_orm.isView)(selected) ? getColumns(selected) : selected;
       columnSchemas[key] = handleColumns(columns2, refinements[key] ?? {}, conditions, factory);
       continue;
     }
@@ -66489,7 +58410,7 @@ function handleColumns(columns, refinements, conditions, factory) {
       columnSchemas[key] = refinement;
       continue;
     }
-    const column = is(selected, Column) ? selected : void 0;
+    const column = (0, import_drizzle_orm.is)(selected, import_drizzle_orm.Column) ? selected : void 0;
     const schema = column ? columnToSchema(column, factory) : external_exports.any();
     const refined = typeof refinement === "function" ? refinement(schema) : schema;
     if (conditions.never(column)) {
@@ -66508,11 +58429,11 @@ function handleColumns(columns, refinements, conditions, factory) {
   }
   return external_exports.object(columnSchemas);
 }
-var CONSTANTS, literalSchema, jsonSchema, bufferSchema, insertConditions, createInsertSchema;
+var import_drizzle_orm, CONSTANTS, literalSchema, jsonSchema, bufferSchema, insertConditions, createInsertSchema;
 var init_drizzle_zod = __esm({
-  "../../node_modules/.pnpm/drizzle-zod@0.8.3_drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0__zod@4.6.7/node_modules/drizzle-zod/index.mjs"() {
+  "../../node_modules/.pnpm/drizzle-zod@0.8.3_drizzle-orm@0.45.4_@types+pg@8.18.0_mysql2@3.24.6_@types+node@25.3.5__pg@8.20.0__zod@4.6.7/node_modules/drizzle-zod/index.mjs"() {
     init_v4();
-    init_drizzle_orm();
+    import_drizzle_orm = require("drizzle-orm");
     CONSTANTS = {
       INT8_MIN: -128,
       INT8_MAX: 127,
@@ -66553,24 +58474,25 @@ var init_drizzle_zod = __esm({
 });
 
 // ../../lib/db/src/schema/users.ts
-var usersTable, insertUserSchema;
+var import_drizzle_orm2, import_mysql_core, usersTable, insertUserSchema;
 var init_users = __esm({
   "../../lib/db/src/schema/users.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm2 = require("drizzle-orm");
+    import_mysql_core = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
-    usersTable = pgTable("users", {
-      id: serial("id").primaryKey(),
-      email: varchar("email", { length: 255 }).notNull().unique(),
-      passwordHash: text("password_hash").notNull(),
-      name: varchar("name", { length: 255 }).notNull(),
-      phone: varchar("phone", { length: 50 }),
-      country: varchar("country", { length: 2 }),
-      role: varchar("role", { length: 20 }).notNull().default("USER"),
-      status: varchar("status", { length: 20 }).notNull().default("ACTIVE"),
-      webhookUrl: text("webhook_url"),
-      createdAt: timestamp("created_at").defaultNow().notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    usersTable = (0, import_mysql_core.mysqlTable)("users", {
+      id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+      email: (0, import_mysql_core.varchar)("email", { length: 255 }).notNull().unique(),
+      passwordHash: (0, import_mysql_core.text)("password_hash").notNull(),
+      name: (0, import_mysql_core.varchar)("name", { length: 255 }).notNull(),
+      phone: (0, import_mysql_core.varchar)("phone", { length: 50 }),
+      country: (0, import_mysql_core.varchar)("country", { length: 2 }),
+      role: (0, import_mysql_core.varchar)("role", { length: 20 }).notNull().default("USER"),
+      status: (0, import_mysql_core.varchar)("status", { length: 20 }).notNull().default("ACTIVE"),
+      webhookUrl: (0, import_mysql_core.text)("webhook_url"),
+      createdAt: (0, import_mysql_core.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm2.sql`CURRENT_TIMESTAMP(6)`).notNull(),
+      updatedAt: (0, import_mysql_core.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm2.sql`CURRENT_TIMESTAMP(6)`).notNull()
     });
     insertUserSchema = createInsertSchema(usersTable).omit({
       id: true,
@@ -66581,23 +58503,24 @@ var init_users = __esm({
 });
 
 // ../../lib/db/src/schema/wallets.ts
-var walletsTable, insertWalletSchema;
+var import_drizzle_orm3, import_mysql_core2, walletsTable, insertWalletSchema;
 var init_wallets = __esm({
   "../../lib/db/src/schema/wallets.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm3 = require("drizzle-orm");
+    import_mysql_core2 = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
     init_users();
-    walletsTable = pgTable("wallets", {
-      id: serial("id").primaryKey(),
-      userId: integer2("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-      currency: varchar("currency", { length: 10 }).notNull(),
-      balance: numeric("balance", { precision: 18, scale: 2 }).notNull().default("0"),
-      lockedBalance: numeric("locked_balance", { precision: 18, scale: 2 }).notNull().default("0"),
-      country: varchar("country", { length: 10 }).notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    walletsTable = (0, import_mysql_core2.mysqlTable)("wallets", {
+      id: (0, import_mysql_core2.int)("id").autoincrement().primaryKey(),
+      userId: (0, import_mysql_core2.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      currency: (0, import_mysql_core2.varchar)("currency", { length: 10 }).notNull(),
+      balance: (0, import_mysql_core2.decimal)("balance", { precision: 18, scale: 2 }).notNull().default("0"),
+      lockedBalance: (0, import_mysql_core2.decimal)("locked_balance", { precision: 18, scale: 2 }).notNull().default("0"),
+      country: (0, import_mysql_core2.varchar)("country", { length: 10 }).notNull(),
+      updatedAt: (0, import_mysql_core2.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm3.sql`CURRENT_TIMESTAMP(6)`).notNull()
     }, (table) => [
-      uniqueIndex("wallets_user_currency_country_uq").on(table.userId, table.currency, table.country)
+      (0, import_mysql_core2.uniqueIndex)("wallets_user_currency_country_uq").on(table.userId, table.currency, table.country)
     ]);
     insertWalletSchema = createInsertSchema(walletsTable).omit({
       id: true,
@@ -66607,35 +58530,36 @@ var init_wallets = __esm({
 });
 
 // ../../lib/db/src/schema/transactions.ts
-var transactionsTable, insertTransactionSchema;
+var import_drizzle_orm4, import_mysql_core3, transactionsTable, insertTransactionSchema;
 var init_transactions = __esm({
   "../../lib/db/src/schema/transactions.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm4 = require("drizzle-orm");
+    import_mysql_core3 = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
     init_users();
-    transactionsTable = pgTable("transactions", {
-      id: serial("id").primaryKey(),
-      userId: integer2("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-      type: varchar("type", { length: 20 }).notNull(),
+    transactionsTable = (0, import_mysql_core3.mysqlTable)("transactions", {
+      id: (0, import_mysql_core3.int)("id").autoincrement().primaryKey(),
+      userId: (0, import_mysql_core3.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      type: (0, import_mysql_core3.varchar)("type", { length: 20 }).notNull(),
       // DEPOSIT | WITHDRAWAL | TRANSFER
-      status: varchar("status", { length: 20 }).notNull().default("PENDING"),
+      status: (0, import_mysql_core3.varchar)("status", { length: 20 }).notNull().default("PENDING"),
       // PENDING | SUCCESS | FAILED
-      amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),
-      fee: numeric("fee", { precision: 18, scale: 2 }).notNull().default("0"),
-      netAmount: numeric("net_amount", { precision: 18, scale: 2 }).notNull(),
-      currency: varchar("currency", { length: 10 }).notNull(),
-      country: varchar("country", { length: 10 }),
-      operator: varchar("operator", { length: 50 }),
-      phone: varchar("phone", { length: 50 }),
-      reference: varchar("reference", { length: 100 }).notNull().unique(),
-      feeRate: numeric("fee_rate", { precision: 6, scale: 4 }),
-      yookpayMargin: numeric("yookpay_margin", { precision: 18, scale: 4 }).default("0"),
-      metadata: jsonb("metadata"),
-      providerReference: text("provider_reference"),
-      pixTransactionId: varchar("pix_transaction_id", { length: 100 }),
-      createdAt: timestamp("created_at").defaultNow().notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+      amount: (0, import_mysql_core3.decimal)("amount", { precision: 18, scale: 2 }).notNull(),
+      fee: (0, import_mysql_core3.decimal)("fee", { precision: 18, scale: 2 }).notNull().default("0"),
+      netAmount: (0, import_mysql_core3.decimal)("net_amount", { precision: 18, scale: 2 }).notNull(),
+      currency: (0, import_mysql_core3.varchar)("currency", { length: 10 }).notNull(),
+      country: (0, import_mysql_core3.varchar)("country", { length: 10 }),
+      operator: (0, import_mysql_core3.varchar)("operator", { length: 50 }),
+      phone: (0, import_mysql_core3.varchar)("phone", { length: 50 }),
+      reference: (0, import_mysql_core3.varchar)("reference", { length: 100 }).notNull().unique(),
+      feeRate: (0, import_mysql_core3.decimal)("fee_rate", { precision: 6, scale: 4 }),
+      yookpayMargin: (0, import_mysql_core3.decimal)("yookpay_margin", { precision: 18, scale: 4 }).default("0"),
+      metadata: (0, import_mysql_core3.json)("metadata").$type(),
+      providerReference: (0, import_mysql_core3.text)("provider_reference"),
+      pixTransactionId: (0, import_mysql_core3.varchar)("pix_transaction_id", { length: 100 }),
+      createdAt: (0, import_mysql_core3.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm4.sql`CURRENT_TIMESTAMP(6)`).notNull(),
+      updatedAt: (0, import_mysql_core3.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm4.sql`CURRENT_TIMESTAMP(6)`).notNull()
     });
     insertTransactionSchema = createInsertSchema(transactionsTable).omit({
       id: true,
@@ -66646,83 +58570,87 @@ var init_transactions = __esm({
 });
 
 // ../../lib/db/src/schema/api-keys.ts
-var apiKeysTable;
+var import_drizzle_orm5, import_mysql_core4, apiKeysTable;
 var init_api_keys = __esm({
   "../../lib/db/src/schema/api-keys.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm5 = require("drizzle-orm");
+    import_mysql_core4 = require("drizzle-orm/mysql-core");
     init_users();
-    apiKeysTable = pgTable("api_keys", {
-      id: serial("id").primaryKey(),
-      userId: integer2("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-      keyHash: text("key_hash").notNull(),
-      keyPrefix: varchar("key_prefix", { length: 20 }).notNull(),
-      name: varchar("name", { length: 100 }).notNull().default("Cl\xE9 principale"),
-      keyType: varchar("key_type", { length: 10 }).notNull().default("payin"),
-      active: boolean4("active").notNull().default(true),
-      lastUsedAt: timestamp("last_used_at"),
-      createdAt: timestamp("created_at").defaultNow().notNull()
+    apiKeysTable = (0, import_mysql_core4.mysqlTable)("api_keys", {
+      id: (0, import_mysql_core4.int)("id").autoincrement().primaryKey(),
+      userId: (0, import_mysql_core4.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      keyHash: (0, import_mysql_core4.text)("key_hash").notNull(),
+      keyPrefix: (0, import_mysql_core4.varchar)("key_prefix", { length: 20 }).notNull(),
+      name: (0, import_mysql_core4.varchar)("name", { length: 100 }).notNull().default("Cl\xE9 principale"),
+      keyType: (0, import_mysql_core4.varchar)("key_type", { length: 10 }).notNull().default("payin"),
+      active: (0, import_mysql_core4.boolean)("active").notNull().default(true),
+      lastUsedAt: (0, import_mysql_core4.datetime)("last_used_at", { fsp: 6 }),
+      createdAt: (0, import_mysql_core4.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm5.sql`CURRENT_TIMESTAMP(6)`).notNull()
     });
   }
 });
 
 // ../../lib/db/src/schema/kyc-documents.ts
-var kycDocumentsTable;
+var import_drizzle_orm6, import_mysql_core5, kycDocumentsTable;
 var init_kyc_documents = __esm({
   "../../lib/db/src/schema/kyc-documents.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm6 = require("drizzle-orm");
+    import_mysql_core5 = require("drizzle-orm/mysql-core");
     init_users();
-    kycDocumentsTable = pgTable("kyc_documents", {
-      id: serial("id").primaryKey(),
-      userId: integer2("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-      type: varchar("type", { length: 50 }).notNull(),
-      status: varchar("status", { length: 20 }).notNull().default("PENDING"),
-      fileName: varchar("file_name", { length: 255 }),
-      fileData: text("file_data"),
-      notes: text("notes"),
-      createdAt: timestamp("created_at").defaultNow().notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    kycDocumentsTable = (0, import_mysql_core5.mysqlTable)("kyc_documents", {
+      id: (0, import_mysql_core5.int)("id").autoincrement().primaryKey(),
+      userId: (0, import_mysql_core5.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      type: (0, import_mysql_core5.varchar)("type", { length: 50 }).notNull(),
+      status: (0, import_mysql_core5.varchar)("status", { length: 20 }).notNull().default("PENDING"),
+      fileName: (0, import_mysql_core5.varchar)("file_name", { length: 255 }),
+      fileData: (0, import_mysql_core5.longtext)("file_data"),
+      notes: (0, import_mysql_core5.text)("notes"),
+      createdAt: (0, import_mysql_core5.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm6.sql`CURRENT_TIMESTAMP(6)`).notNull(),
+      updatedAt: (0, import_mysql_core5.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm6.sql`CURRENT_TIMESTAMP(6)`).notNull()
     });
   }
 });
 
 // ../../lib/db/src/schema/user-fees.ts
-var userFeesTable;
+var import_drizzle_orm7, import_mysql_core6, userFeesTable;
 var init_user_fees = __esm({
   "../../lib/db/src/schema/user-fees.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm7 = require("drizzle-orm");
+    import_mysql_core6 = require("drizzle-orm/mysql-core");
     init_users();
-    userFeesTable = pgTable("user_fees", {
-      id: serial("id").primaryKey(),
-      userId: integer2("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-      country: varchar("country", { length: 10 }).notNull(),
-      operator: varchar("operator", { length: 20 }).notNull(),
-      transactionType: varchar("transaction_type", { length: 20 }).notNull(),
-      rate: numeric("rate", { precision: 6, scale: 4 }).notNull(),
-      minFee: integer2("min_fee").notNull(),
-      maxFee: integer2("max_fee"),
-      createdAt: timestamp("created_at").defaultNow().notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    userFeesTable = (0, import_mysql_core6.mysqlTable)("user_fees", {
+      id: (0, import_mysql_core6.int)("id").autoincrement().primaryKey(),
+      userId: (0, import_mysql_core6.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      country: (0, import_mysql_core6.varchar)("country", { length: 10 }).notNull(),
+      operator: (0, import_mysql_core6.varchar)("operator", { length: 20 }).notNull(),
+      transactionType: (0, import_mysql_core6.varchar)("transaction_type", { length: 20 }).notNull(),
+      rate: (0, import_mysql_core6.decimal)("rate", { precision: 6, scale: 4 }).notNull(),
+      minFee: (0, import_mysql_core6.int)("min_fee").notNull(),
+      maxFee: (0, import_mysql_core6.int)("max_fee"),
+      createdAt: (0, import_mysql_core6.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm7.sql`CURRENT_TIMESTAMP(6)`).notNull(),
+      updatedAt: (0, import_mysql_core6.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm7.sql`CURRENT_TIMESTAMP(6)`).notNull()
     });
   }
 });
 
 // ../../lib/db/src/schema/conversion-fees.ts
-var conversionFeesTable, insertConversionFeeSchema;
+var import_drizzle_orm8, import_mysql_core7, conversionFeesTable, insertConversionFeeSchema;
 var init_conversion_fees = __esm({
   "../../lib/db/src/schema/conversion-fees.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm8 = require("drizzle-orm");
+    import_mysql_core7 = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
-    conversionFeesTable = pgTable("conversion_fees", {
-      id: serial("id").primaryKey(),
-      pair: varchar("pair", { length: 10 }).notNull().unique(),
-      rate: numeric("rate", { precision: 6, scale: 4 }).notNull().default("0.0190"),
-      minAmount: numeric("min_amount", { precision: 12, scale: 0 }).notNull().default("1000"),
-      createdAt: timestamp("created_at").defaultNow().notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    conversionFeesTable = (0, import_mysql_core7.mysqlTable)("conversion_fees", {
+      id: (0, import_mysql_core7.int)("id").autoincrement().primaryKey(),
+      pair: (0, import_mysql_core7.varchar)("pair", { length: 10 }).notNull().unique(),
+      rate: (0, import_mysql_core7.decimal)("rate", { precision: 6, scale: 4 }).notNull().default("0.0190"),
+      minAmount: (0, import_mysql_core7.decimal)("min_amount", { precision: 12, scale: 0 }).notNull().default("1000"),
+      createdAt: (0, import_mysql_core7.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm8.sql`CURRENT_TIMESTAMP(6)`).notNull(),
+      updatedAt: (0, import_mysql_core7.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm8.sql`CURRENT_TIMESTAMP(6)`).notNull()
     });
     insertConversionFeeSchema = createInsertSchema(conversionFeesTable).omit({
       id: true,
@@ -66733,25 +58661,26 @@ var init_conversion_fees = __esm({
 });
 
 // ../../lib/db/src/schema/pixpay-services.ts
-var pixpayServicesTable, insertPixpayServiceSchema;
+var import_drizzle_orm9, import_mysql_core8, pixpayServicesTable, insertPixpayServiceSchema;
 var init_pixpay_services = __esm({
   "../../lib/db/src/schema/pixpay-services.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm9 = require("drizzle-orm");
+    import_mysql_core8 = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
-    pixpayServicesTable = pgTable("pixpay_services", {
-      id: serial("id").primaryKey(),
-      operator: varchar("operator", { length: 30 }).notNull(),
-      country: varchar("country", { length: 5 }),
-      currency: varchar("currency", { length: 10 }).notNull(),
-      type: varchar("type", { length: 20 }).notNull(),
-      serviceId: integer2("service_id").notNull().default(0),
-      active: boolean4("active").notNull().default(true),
-      notes: text("notes"),
-      createdAt: timestamp("created_at").defaultNow().notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    pixpayServicesTable = (0, import_mysql_core8.mysqlTable)("pixpay_services", {
+      id: (0, import_mysql_core8.int)("id").autoincrement().primaryKey(),
+      operator: (0, import_mysql_core8.varchar)("operator", { length: 30 }).notNull(),
+      country: (0, import_mysql_core8.varchar)("country", { length: 5 }),
+      currency: (0, import_mysql_core8.varchar)("currency", { length: 10 }).notNull(),
+      type: (0, import_mysql_core8.varchar)("type", { length: 20 }).notNull(),
+      serviceId: (0, import_mysql_core8.int)("service_id").notNull().default(0),
+      active: (0, import_mysql_core8.boolean)("active").notNull().default(true),
+      notes: (0, import_mysql_core8.text)("notes"),
+      createdAt: (0, import_mysql_core8.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm9.sql`CURRENT_TIMESTAMP(6)`).notNull(),
+      updatedAt: (0, import_mysql_core8.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm9.sql`CURRENT_TIMESTAMP(6)`).notNull()
     }, (t) => [
-      unique("pixpay_services_uq").on(t.operator, t.country, t.currency, t.type)
+      (0, import_mysql_core8.unique)("pixpay_services_uq").on(t.operator, t.country, t.currency, t.type)
     ]);
     insertPixpayServiceSchema = createInsertSchema(pixpayServicesTable).omit({
       id: true,
@@ -66762,35 +58691,37 @@ var init_pixpay_services = __esm({
 });
 
 // ../../lib/db/src/schema/usdt-rates.ts
-var usdtRatesTable, insertUsdtRateSchema;
+var import_drizzle_orm10, import_mysql_core9, usdtRatesTable, insertUsdtRateSchema;
 var init_usdt_rates = __esm({
   "../../lib/db/src/schema/usdt-rates.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm10 = require("drizzle-orm");
+    import_mysql_core9 = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
-    usdtRatesTable = pgTable("usdt_rates", {
-      pair: varchar("pair", { length: 20 }).primaryKey(),
-      rate: numeric("rate", { precision: 20, scale: 8 }).notNull().default("0"),
-      updatedAt: timestamp("updated_at").defaultNow()
+    usdtRatesTable = (0, import_mysql_core9.mysqlTable)("usdt_rates", {
+      pair: (0, import_mysql_core9.varchar)("pair", { length: 20 }).primaryKey(),
+      rate: (0, import_mysql_core9.decimal)("rate", { precision: 20, scale: 8 }).notNull().default("0"),
+      updatedAt: (0, import_mysql_core9.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm10.sql`CURRENT_TIMESTAMP(6)`)
     });
     insertUsdtRateSchema = createInsertSchema(usdtRatesTable);
   }
 });
 
 // ../../lib/db/src/schema/support-links.ts
-var supportLinksTable, insertSupportLinksSchema;
+var import_drizzle_orm11, import_mysql_core10, supportLinksTable, insertSupportLinksSchema;
 var init_support_links = __esm({
   "../../lib/db/src/schema/support-links.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm11 = require("drizzle-orm");
+    import_mysql_core10 = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
-    supportLinksTable = pgTable("support_links", {
-      id: integer2("id").primaryKey().default(1),
-      whatsappUrl: text("whatsapp_url").notNull().default(""),
-      facebookUrl: text("facebook_url").notNull().default(""),
-      telegramUrl: text("telegram_url").notNull().default(""),
-      phoneUrl: text("phone_url").notNull().default(""),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    supportLinksTable = (0, import_mysql_core10.mysqlTable)("support_links", {
+      id: (0, import_mysql_core10.int)("id").primaryKey().default(1),
+      whatsappUrl: (0, import_mysql_core10.text)("whatsapp_url").notNull().default(""),
+      facebookUrl: (0, import_mysql_core10.text)("facebook_url").notNull().default(""),
+      telegramUrl: (0, import_mysql_core10.text)("telegram_url").notNull().default(""),
+      phoneUrl: (0, import_mysql_core10.text)("phone_url").notNull().default(""),
+      updatedAt: (0, import_mysql_core10.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm11.sql`CURRENT_TIMESTAMP(6)`).notNull()
     });
     insertSupportLinksSchema = createInsertSchema(supportLinksTable).omit({
       updatedAt: true
@@ -66799,32 +58730,33 @@ var init_support_links = __esm({
 });
 
 // ../../lib/db/src/schema/kyc-profiles.ts
-var kycProfilesTable, insertKycProfileSchema;
+var import_drizzle_orm12, import_mysql_core11, kycProfilesTable, insertKycProfileSchema;
 var init_kyc_profiles = __esm({
   "../../lib/db/src/schema/kyc-profiles.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm12 = require("drizzle-orm");
+    import_mysql_core11 = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
     init_users();
-    kycProfilesTable = pgTable("kyc_profiles", {
-      id: serial("id").primaryKey(),
-      userId: integer2("user_id").notNull().unique().references(() => usersTable.id, { onDelete: "cascade" }),
-      fullName: varchar("full_name", { length: 255 }),
-      dateOfBirth: date5("date_of_birth"),
-      docType: varchar("doc_type", { length: 30 }),
-      docNumber: varchar("doc_number", { length: 100 }),
-      kycStatus: varchar("kyc_status", { length: 20 }).notNull().default("NOT_STARTED"),
-      businessDescription: text("business_description"),
-      businessWebsite: varchar("business_website", { length: 500 }),
-      businessCategory: varchar("business_category", { length: 200 }),
-      businessType: varchar("business_type", { length: 50 }),
-      signatureData: text("signature_data"),
-      niuNumber: varchar("niu_number", { length: 100 }),
-      rccmNumber: varchar("rccm_number", { length: 100 }),
-      kybStatus: varchar("kyb_status", { length: 20 }).notNull().default("NOT_STARTED"),
-      adminNotes: text("admin_notes"),
-      createdAt: timestamp("created_at").defaultNow().notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    kycProfilesTable = (0, import_mysql_core11.mysqlTable)("kyc_profiles", {
+      id: (0, import_mysql_core11.int)("id").autoincrement().primaryKey(),
+      userId: (0, import_mysql_core11.int)("user_id").notNull().unique().references(() => usersTable.id, { onDelete: "cascade" }),
+      fullName: (0, import_mysql_core11.varchar)("full_name", { length: 255 }),
+      dateOfBirth: (0, import_mysql_core11.date)("date_of_birth"),
+      docType: (0, import_mysql_core11.varchar)("doc_type", { length: 30 }),
+      docNumber: (0, import_mysql_core11.varchar)("doc_number", { length: 100 }),
+      kycStatus: (0, import_mysql_core11.varchar)("kyc_status", { length: 20 }).notNull().default("NOT_STARTED"),
+      businessDescription: (0, import_mysql_core11.text)("business_description"),
+      businessWebsite: (0, import_mysql_core11.varchar)("business_website", { length: 500 }),
+      businessCategory: (0, import_mysql_core11.varchar)("business_category", { length: 200 }),
+      businessType: (0, import_mysql_core11.varchar)("business_type", { length: 50 }),
+      signatureData: (0, import_mysql_core11.text)("signature_data"),
+      niuNumber: (0, import_mysql_core11.varchar)("niu_number", { length: 100 }),
+      rccmNumber: (0, import_mysql_core11.varchar)("rccm_number", { length: 100 }),
+      kybStatus: (0, import_mysql_core11.varchar)("kyb_status", { length: 20 }).notNull().default("NOT_STARTED"),
+      adminNotes: (0, import_mysql_core11.text)("admin_notes"),
+      createdAt: (0, import_mysql_core11.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm12.sql`CURRENT_TIMESTAMP(6)`).notNull(),
+      updatedAt: (0, import_mysql_core11.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm12.sql`CURRENT_TIMESTAMP(6)`).notNull()
     });
     insertKycProfileSchema = createInsertSchema(kycProfilesTable).omit({
       id: true,
@@ -66835,46 +58767,48 @@ var init_kyc_profiles = __esm({
 });
 
 // ../../lib/db/src/schema/platform-config.ts
-var platformConfigTable, insertPlatformConfigSchema;
+var import_drizzle_orm13, import_mysql_core12, platformConfigTable, insertPlatformConfigSchema;
 var init_platform_config = __esm({
   "../../lib/db/src/schema/platform-config.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm13 = require("drizzle-orm");
+    import_mysql_core12 = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
-    platformConfigTable = pgTable("platform_config", {
-      key: varchar("key", { length: 100 }).primaryKey(),
-      value: text("value").notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    platformConfigTable = (0, import_mysql_core12.mysqlTable)("platform_config", {
+      key: (0, import_mysql_core12.varchar)("key", { length: 100 }).primaryKey(),
+      value: (0, import_mysql_core12.text)("value").notNull(),
+      updatedAt: (0, import_mysql_core12.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm13.sql`CURRENT_TIMESTAMP(6)`).notNull()
     });
     insertPlatformConfigSchema = createInsertSchema(platformConfigTable);
   }
 });
 
 // ../../lib/db/src/schema/crypto-exchanges.ts
-var cryptoExchangesTable, insertCryptoExchangeSchema;
+var import_drizzle_orm14, import_mysql_core13, cryptoExchangesTable, insertCryptoExchangeSchema;
 var init_crypto_exchanges = __esm({
   "../../lib/db/src/schema/crypto-exchanges.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm14 = require("drizzle-orm");
+    import_mysql_core13 = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
     init_users();
     init_transactions();
-    cryptoExchangesTable = pgTable("crypto_exchanges", {
-      id: serial("id").primaryKey(),
-      userId: integer2("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-      fromCurrency: varchar("from_currency", { length: 10 }).notNull(),
-      toCurrency: varchar("to_currency", { length: 10 }).notNull(),
-      fromAmount: numeric("from_amount", { precision: 18, scale: 2 }).notNull(),
-      usdtAmount: numeric("usdt_amount", { precision: 18, scale: 8 }).notNull(),
-      toAmount: numeric("to_amount", { precision: 18, scale: 2 }),
-      exchangeRate: numeric("exchange_rate", { precision: 18, scale: 8 }).notNull(),
-      feeAmount: numeric("fee_amount", { precision: 18, scale: 2 }).notNull().default("0"),
-      status: varchar("status", { length: 30 }).notNull().default("STEP1_DONE"),
-      txStep1Id: integer2("tx_step1_id").references(() => transactionsTable.id),
-      txStep2Id: integer2("tx_step2_id").references(() => transactionsTable.id),
-      adminNotes: text("admin_notes"),
-      createdAt: timestamp("created_at").defaultNow().notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    cryptoExchangesTable = (0, import_mysql_core13.mysqlTable)("crypto_exchanges", {
+      id: (0, import_mysql_core13.int)("id").autoincrement().primaryKey(),
+      userId: (0, import_mysql_core13.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      fromCurrency: (0, import_mysql_core13.varchar)("from_currency", { length: 10 }).notNull(),
+      toCurrency: (0, import_mysql_core13.varchar)("to_currency", { length: 10 }).notNull(),
+      fromAmount: (0, import_mysql_core13.decimal)("from_amount", { precision: 18, scale: 2 }).notNull(),
+      usdtAmount: (0, import_mysql_core13.decimal)("usdt_amount", { precision: 18, scale: 8 }).notNull(),
+      toAmount: (0, import_mysql_core13.decimal)("to_amount", { precision: 18, scale: 2 }),
+      exchangeRate: (0, import_mysql_core13.decimal)("exchange_rate", { precision: 18, scale: 8 }).notNull(),
+      feeAmount: (0, import_mysql_core13.decimal)("fee_amount", { precision: 18, scale: 2 }).notNull().default("0"),
+      status: (0, import_mysql_core13.varchar)("status", { length: 30 }).notNull().default("STEP1_DONE"),
+      txStep1Id: (0, import_mysql_core13.int)("tx_step1_id").references(() => transactionsTable.id),
+      txStep2Id: (0, import_mysql_core13.int)("tx_step2_id").references(() => transactionsTable.id),
+      adminNotes: (0, import_mysql_core13.text)("admin_notes"),
+      createdAt: (0, import_mysql_core13.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm14.sql`CURRENT_TIMESTAMP(6)`).notNull(),
+      updatedAt: (0, import_mysql_core13.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm14.sql`CURRENT_TIMESTAMP(6)`).notNull()
     });
     insertCryptoExchangeSchema = createInsertSchema(cryptoExchangesTable).omit({
       id: true,
@@ -66885,26 +58819,27 @@ var init_crypto_exchanges = __esm({
 });
 
 // ../../lib/db/src/schema/user-operator-fees.ts
-var userOperatorFeesTable, insertUserOperatorFeeSchema;
+var import_drizzle_orm15, import_mysql_core14, userOperatorFeesTable, insertUserOperatorFeeSchema;
 var init_user_operator_fees = __esm({
   "../../lib/db/src/schema/user-operator-fees.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm15 = require("drizzle-orm");
+    import_mysql_core14 = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
     init_users();
-    userOperatorFeesTable = pgTable("user_operator_fees", {
-      id: serial("id").primaryKey(),
-      userId: integer2("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-      country: varchar("country", { length: 2 }).notNull(),
-      operator: varchar("operator", { length: 20 }).notNull(),
-      pixpayDeposit: numeric("pixpay_deposit", { precision: 6, scale: 4 }).notNull(),
-      pixpayWithdrawal: numeric("pixpay_withdrawal", { precision: 6, scale: 4 }).notNull(),
-      marginDeposit: numeric("margin_deposit", { precision: 6, scale: 4 }).notNull().default("0.015"),
-      marginWithdrawal: numeric("margin_withdrawal", { precision: 6, scale: 4 }).notNull().default("0.015"),
-      createdAt: timestamp("created_at").defaultNow().notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    userOperatorFeesTable = (0, import_mysql_core14.mysqlTable)("user_operator_fees", {
+      id: (0, import_mysql_core14.int)("id").autoincrement().primaryKey(),
+      userId: (0, import_mysql_core14.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      country: (0, import_mysql_core14.varchar)("country", { length: 2 }).notNull(),
+      operator: (0, import_mysql_core14.varchar)("operator", { length: 20 }).notNull(),
+      pixpayDeposit: (0, import_mysql_core14.decimal)("pixpay_deposit", { precision: 6, scale: 4 }).notNull(),
+      pixpayWithdrawal: (0, import_mysql_core14.decimal)("pixpay_withdrawal", { precision: 6, scale: 4 }).notNull(),
+      marginDeposit: (0, import_mysql_core14.decimal)("margin_deposit", { precision: 6, scale: 4 }).notNull().default("0.015"),
+      marginWithdrawal: (0, import_mysql_core14.decimal)("margin_withdrawal", { precision: 6, scale: 4 }).notNull().default("0.015"),
+      createdAt: (0, import_mysql_core14.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm15.sql`CURRENT_TIMESTAMP(6)`).notNull(),
+      updatedAt: (0, import_mysql_core14.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm15.sql`CURRENT_TIMESTAMP(6)`).notNull()
     }, (t) => [
-      unique("user_operator_fees_uq").on(t.userId, t.country, t.operator)
+      (0, import_mysql_core14.unique)("user_operator_fees_uq").on(t.userId, t.country, t.operator)
     ]);
     insertUserOperatorFeeSchema = createInsertSchema(userOperatorFeesTable).omit({
       id: true,
@@ -66915,28 +58850,29 @@ var init_user_operator_fees = __esm({
 });
 
 // ../../lib/db/src/schema/payment-links.ts
-var paymentLinksTable, insertPaymentLinkSchema;
+var import_drizzle_orm16, import_mysql_core15, paymentLinksTable, insertPaymentLinkSchema;
 var init_payment_links = __esm({
   "../../lib/db/src/schema/payment-links.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm16 = require("drizzle-orm");
+    import_mysql_core15 = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
     init_users();
-    paymentLinksTable = pgTable("payment_links", {
-      id: serial("id").primaryKey(),
-      userId: integer2("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-      token: varchar("token", { length: 32 }).notNull().unique(),
-      title: varchar("title", { length: 200 }).notNull(),
-      description: text("description"),
-      photoData: text("photo_data"),
-      priceType: varchar("price_type", { length: 10 }).notNull().default("FREE"),
-      priceAmount: numeric("price_amount", { precision: 12, scale: 2 }),
-      currency: varchar("currency", { length: 10 }),
-      countries: text("countries").notNull().default(""),
-      isActive: boolean4("is_active").notNull().default(true),
-      clickCount: integer2("click_count").notNull().default(0),
-      createdAt: timestamp("created_at").defaultNow().notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    paymentLinksTable = (0, import_mysql_core15.mysqlTable)("payment_links", {
+      id: (0, import_mysql_core15.int)("id").autoincrement().primaryKey(),
+      userId: (0, import_mysql_core15.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      token: (0, import_mysql_core15.varchar)("token", { length: 32 }).notNull().unique(),
+      title: (0, import_mysql_core15.varchar)("title", { length: 200 }).notNull(),
+      description: (0, import_mysql_core15.text)("description"),
+      photoData: (0, import_mysql_core15.text)("photo_data"),
+      priceType: (0, import_mysql_core15.varchar)("price_type", { length: 10 }).notNull().default("FREE"),
+      priceAmount: (0, import_mysql_core15.decimal)("price_amount", { precision: 12, scale: 2 }),
+      currency: (0, import_mysql_core15.varchar)("currency", { length: 10 }),
+      countries: (0, import_mysql_core15.text)("countries").notNull().default(""),
+      isActive: (0, import_mysql_core15.boolean)("is_active").notNull().default(true),
+      clickCount: (0, import_mysql_core15.int)("click_count").notNull().default(0),
+      createdAt: (0, import_mysql_core15.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm16.sql`CURRENT_TIMESTAMP(6)`).notNull(),
+      updatedAt: (0, import_mysql_core15.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm16.sql`CURRENT_TIMESTAMP(6)`).notNull()
     });
     insertPaymentLinkSchema = createInsertSchema(paymentLinksTable).omit({
       id: true,
@@ -66947,23 +58883,24 @@ var init_payment_links = __esm({
 });
 
 // ../../lib/db/src/schema/notifications.ts
-var notificationsTable, insertNotificationSchema;
+var import_drizzle_orm17, import_mysql_core16, notificationsTable, insertNotificationSchema;
 var init_notifications = __esm({
   "../../lib/db/src/schema/notifications.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm17 = require("drizzle-orm");
+    import_mysql_core16 = require("drizzle-orm/mysql-core");
     init_drizzle_zod();
     init_users();
     init_transactions();
-    notificationsTable = pgTable("notifications", {
-      id: serial("id").primaryKey(),
-      userId: integer2("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-      type: varchar("type", { length: 30 }).notNull().default("SYSTEM"),
-      title: varchar("title", { length: 200 }).notNull(),
-      body: text("body").notNull().default(""),
-      transactionId: integer2("transaction_id").references(() => transactionsTable.id, { onDelete: "set null" }),
-      readAt: timestamp("read_at"),
-      createdAt: timestamp("created_at").defaultNow().notNull()
+    notificationsTable = (0, import_mysql_core16.mysqlTable)("notifications", {
+      id: (0, import_mysql_core16.int)("id").autoincrement().primaryKey(),
+      userId: (0, import_mysql_core16.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+      type: (0, import_mysql_core16.varchar)("type", { length: 30 }).notNull().default("SYSTEM"),
+      title: (0, import_mysql_core16.varchar)("title", { length: 200 }).notNull(),
+      body: (0, import_mysql_core16.text)("body").notNull().default(""),
+      transactionId: (0, import_mysql_core16.int)("transaction_id").references(() => transactionsTable.id, { onDelete: "set null" }),
+      readAt: (0, import_mysql_core16.datetime)("read_at", { fsp: 6 }),
+      createdAt: (0, import_mysql_core16.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm17.sql`CURRENT_TIMESTAMP(6)`).notNull()
     });
     insertNotificationSchema = createInsertSchema(notificationsTable).omit({
       id: true,
@@ -66973,127 +58910,133 @@ var init_notifications = __esm({
 });
 
 // ../../lib/db/src/schema/pawapay-services.ts
-var pawapayServicesTable;
+var import_drizzle_orm18, import_mysql_core17, pawapayServicesTable;
 var init_pawapay_services = __esm({
   "../../lib/db/src/schema/pawapay-services.ts"() {
     "use strict";
-    init_pg_core();
-    pawapayServicesTable = pgTable("pawapay_services", {
-      id: serial("id").primaryKey(),
-      operator: varchar("operator", { length: 30 }).notNull(),
-      country: varchar("country", { length: 5 }).notNull(),
-      currency: varchar("currency", { length: 10 }).notNull(),
-      type: varchar("type", { length: 20 }).notNull(),
-      providerCode: varchar("provider_code", { length: 80 }).notNull(),
-      active: boolean4("active").notNull().default(true),
-      notes: text("notes"),
-      createdAt: timestamp("created_at").defaultNow().notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
-    }, (table) => [uniqueIndex("pawapay_services_uq").on(table.operator, table.country, table.currency, table.type)]);
+    import_drizzle_orm18 = require("drizzle-orm");
+    import_mysql_core17 = require("drizzle-orm/mysql-core");
+    pawapayServicesTable = (0, import_mysql_core17.mysqlTable)("pawapay_services", {
+      id: (0, import_mysql_core17.int)("id").autoincrement().primaryKey(),
+      operator: (0, import_mysql_core17.varchar)("operator", { length: 30 }).notNull(),
+      country: (0, import_mysql_core17.varchar)("country", { length: 5 }).notNull(),
+      currency: (0, import_mysql_core17.varchar)("currency", { length: 10 }).notNull(),
+      type: (0, import_mysql_core17.varchar)("type", { length: 20 }).notNull(),
+      providerCode: (0, import_mysql_core17.varchar)("provider_code", { length: 80 }).notNull(),
+      active: (0, import_mysql_core17.boolean)("active").notNull().default(true),
+      notes: (0, import_mysql_core17.text)("notes"),
+      createdAt: (0, import_mysql_core17.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm18.sql`CURRENT_TIMESTAMP(6)`).notNull(),
+      updatedAt: (0, import_mysql_core17.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm18.sql`CURRENT_TIMESTAMP(6)`).notNull()
+    }, (table) => [(0, import_mysql_core17.uniqueIndex)("pawapay_services_uq").on(table.operator, table.country, table.currency, table.type)]);
   }
 });
 
 // ../../lib/db/src/schema/maviance-services.ts
-var mavianceServicesTable;
+var import_drizzle_orm19, import_mysql_core18, mavianceServicesTable;
 var init_maviance_services = __esm({
   "../../lib/db/src/schema/maviance-services.ts"() {
     "use strict";
-    init_pg_core();
-    mavianceServicesTable = pgTable("maviance_services", {
-      id: serial("id").primaryKey(),
-      operator: varchar("operator", { length: 30 }).notNull(),
-      country: varchar("country", { length: 5 }),
-      currency: varchar("currency", { length: 10 }).notNull(),
-      type: varchar("type", { length: 20 }).notNull(),
-      serviceId: integer2("service_id").notNull().default(0),
-      active: boolean4("active").notNull().default(true),
-      notes: text("notes"),
-      createdAt: timestamp("created_at").defaultNow().notNull(),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    import_drizzle_orm19 = require("drizzle-orm");
+    import_mysql_core18 = require("drizzle-orm/mysql-core");
+    mavianceServicesTable = (0, import_mysql_core18.mysqlTable)("maviance_services", {
+      id: (0, import_mysql_core18.int)("id").autoincrement().primaryKey(),
+      operator: (0, import_mysql_core18.varchar)("operator", { length: 30 }).notNull(),
+      country: (0, import_mysql_core18.varchar)("country", { length: 5 }),
+      currency: (0, import_mysql_core18.varchar)("currency", { length: 10 }).notNull(),
+      type: (0, import_mysql_core18.varchar)("type", { length: 20 }).notNull(),
+      serviceId: (0, import_mysql_core18.int)("service_id").notNull().default(0),
+      active: (0, import_mysql_core18.boolean)("active").notNull().default(true),
+      notes: (0, import_mysql_core18.text)("notes"),
+      createdAt: (0, import_mysql_core18.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm19.sql`CURRENT_TIMESTAMP(6)`).notNull(),
+      updatedAt: (0, import_mysql_core18.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm19.sql`CURRENT_TIMESTAMP(6)`).notNull()
     }, (table) => [
-      uniqueIndex("maviance_services_uq").on(table.operator, table.country, table.currency, table.type)
+      (0, import_mysql_core18.uniqueIndex)("maviance_services_uq").on(table.operator, table.country, table.currency, table.type)
     ]);
   }
 });
 
 // ../../lib/db/src/schema/payment-provider-config.ts
-var paymentProviderConfigTable;
+var import_drizzle_orm20, import_mysql_core19, paymentProviderConfigTable;
 var init_payment_provider_config = __esm({
   "../../lib/db/src/schema/payment-provider-config.ts"() {
     "use strict";
-    init_pg_core();
-    paymentProviderConfigTable = pgTable("payment_provider_config", {
-      id: serial("id").primaryKey(),
-      country: varchar("country", { length: 5 }).notNull(),
-      operator: varchar("operator", { length: 30 }).notNull(),
-      type: varchar("type", { length: 20 }).notNull(),
-      provider: varchar("provider", { length: 20 }).notNull().default("PIXPAY"),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    import_drizzle_orm20 = require("drizzle-orm");
+    import_mysql_core19 = require("drizzle-orm/mysql-core");
+    paymentProviderConfigTable = (0, import_mysql_core19.mysqlTable)("payment_provider_config", {
+      id: (0, import_mysql_core19.int)("id").autoincrement().primaryKey(),
+      country: (0, import_mysql_core19.varchar)("country", { length: 5 }).notNull(),
+      operator: (0, import_mysql_core19.varchar)("operator", { length: 30 }).notNull(),
+      type: (0, import_mysql_core19.varchar)("type", { length: 20 }).notNull(),
+      provider: (0, import_mysql_core19.varchar)("provider", { length: 20 }).notNull().default("PIXPAY"),
+      updatedAt: (0, import_mysql_core19.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm20.sql`CURRENT_TIMESTAMP(6)`).notNull()
     }, (table) => [
-      uniqueIndex("provider_config_uq").on(table.country, table.operator, table.type)
+      (0, import_mysql_core19.uniqueIndex)("provider_config_uq").on(table.country, table.operator, table.type)
     ]);
   }
 });
 
 // ../../lib/db/src/schema/global-operator-fees.ts
-var globalOperatorFeesTable;
+var import_drizzle_orm21, import_mysql_core20, globalOperatorFeesTable;
 var init_global_operator_fees = __esm({
   "../../lib/db/src/schema/global-operator-fees.ts"() {
     "use strict";
-    init_pg_core();
-    globalOperatorFeesTable = pgTable("global_operator_fees", {
-      id: serial("id").primaryKey(),
-      country: varchar("country", { length: 5 }).notNull(),
-      operator: varchar("operator", { length: 30 }).notNull(),
-      providerFee: numeric("provider_fee", { precision: 6, scale: 4 }).notNull(),
-      yookMargin: numeric("yook_margin", { precision: 6, scale: 4 }).notNull(),
-      providerFeeDeposit: numeric("provider_fee_deposit", { precision: 6, scale: 4 }),
-      providerFeeWithdrawal: numeric("provider_fee_withdrawal", { precision: 6, scale: 4 }),
-      yookMarginDeposit: numeric("yook_margin_deposit", { precision: 6, scale: 4 }),
-      yookMarginWithdrawal: numeric("yook_margin_withdrawal", { precision: 6, scale: 4 }),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    import_drizzle_orm21 = require("drizzle-orm");
+    import_mysql_core20 = require("drizzle-orm/mysql-core");
+    globalOperatorFeesTable = (0, import_mysql_core20.mysqlTable)("global_operator_fees", {
+      id: (0, import_mysql_core20.int)("id").autoincrement().primaryKey(),
+      country: (0, import_mysql_core20.varchar)("country", { length: 5 }).notNull(),
+      operator: (0, import_mysql_core20.varchar)("operator", { length: 30 }).notNull(),
+      providerFee: (0, import_mysql_core20.decimal)("provider_fee", { precision: 6, scale: 4 }).notNull(),
+      yookMargin: (0, import_mysql_core20.decimal)("yook_margin", { precision: 6, scale: 4 }).notNull(),
+      providerFeeDeposit: (0, import_mysql_core20.decimal)("provider_fee_deposit", { precision: 6, scale: 4 }),
+      providerFeeWithdrawal: (0, import_mysql_core20.decimal)("provider_fee_withdrawal", { precision: 6, scale: 4 }),
+      yookMarginDeposit: (0, import_mysql_core20.decimal)("yook_margin_deposit", { precision: 6, scale: 4 }),
+      yookMarginWithdrawal: (0, import_mysql_core20.decimal)("yook_margin_withdrawal", { precision: 6, scale: 4 }),
+      updatedAt: (0, import_mysql_core20.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm21.sql`CURRENT_TIMESTAMP(6)`).notNull()
     }, (table) => [
-      uniqueIndex("global_operator_fees_uq").on(table.country, table.operator)
+      (0, import_mysql_core20.uniqueIndex)("global_operator_fees_uq").on(table.country, table.operator)
     ]);
   }
 });
 
 // ../../lib/db/src/schema/global-operator-status.ts
-var globalOperatorStatusTable;
+var import_drizzle_orm22, import_mysql_core21, globalOperatorStatusTable;
 var init_global_operator_status = __esm({
   "../../lib/db/src/schema/global-operator-status.ts"() {
     "use strict";
-    init_pg_core();
-    globalOperatorStatusTable = pgTable("global_operator_status", {
-      id: serial("id").primaryKey(),
-      country: varchar("country", { length: 5 }).notNull(),
-      operator: varchar("operator", { length: 30 }).notNull(),
-      active: boolean4("active").notNull().default(true),
-      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    import_drizzle_orm22 = require("drizzle-orm");
+    import_mysql_core21 = require("drizzle-orm/mysql-core");
+    globalOperatorStatusTable = (0, import_mysql_core21.mysqlTable)("global_operator_status", {
+      id: (0, import_mysql_core21.int)("id").autoincrement().primaryKey(),
+      country: (0, import_mysql_core21.varchar)("country", { length: 5 }).notNull(),
+      operator: (0, import_mysql_core21.varchar)("operator", { length: 30 }).notNull(),
+      active: (0, import_mysql_core21.boolean)("active").notNull().default(true),
+      updatedAt: (0, import_mysql_core21.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm22.sql`CURRENT_TIMESTAMP(6)`).notNull()
     }, (table) => [
-      uniqueIndex("global_operator_status_uq").on(table.country, table.operator)
+      (0, import_mysql_core21.uniqueIndex)("global_operator_status_uq").on(table.country, table.operator)
     ]);
   }
 });
 
 // ../../lib/db/src/schema/wallet-ledger.ts
-var walletLedgerTable;
+var import_drizzle_orm23, import_mysql_core22, walletLedgerTable;
 var init_wallet_ledger = __esm({
   "../../lib/db/src/schema/wallet-ledger.ts"() {
     "use strict";
-    init_pg_core();
+    import_drizzle_orm23 = require("drizzle-orm");
+    import_mysql_core22 = require("drizzle-orm/mysql-core");
     init_transactions();
     init_wallets();
-    walletLedgerTable = pgTable("wallet_ledger", {
-      id: bigserial("id", { mode: "number" }).primaryKey(),
-      transactionId: integer2("transaction_id").notNull().references(() => transactionsTable.id),
-      walletId: integer2("wallet_id").notNull().references(() => walletsTable.id),
-      movementType: varchar("movement_type", { length: 20 }).notNull(),
-      amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),
-      createdAt: timestamp("created_at").defaultNow().notNull()
+    walletLedgerTable = (0, import_mysql_core22.mysqlTable)("wallet_ledger", {
+      id: (0, import_mysql_core22.bigint)("id", { mode: "number" }).autoincrement().primaryKey(),
+      transactionId: (0, import_mysql_core22.int)("transaction_id").notNull().references(() => transactionsTable.id),
+      walletId: (0, import_mysql_core22.int)("wallet_id").notNull().references(() => walletsTable.id),
+      movementType: (0, import_mysql_core22.varchar)("movement_type", { length: 20 }).notNull(),
+      amount: (0, import_mysql_core22.decimal)("amount", { precision: 18, scale: 2 }).notNull(),
+      createdAt: (0, import_mysql_core22.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm23.sql`CURRENT_TIMESTAMP(6)`).notNull()
     }, (table) => [
-      uniqueIndex("wallet_ledger_tx_movement_uq").on(table.transactionId, table.movementType),
-      index("wallet_ledger_wallet_idx").on(table.walletId)
+      (0, import_mysql_core22.uniqueIndex)("wallet_ledger_tx_movement_uq").on(table.transactionId, table.movementType),
+      (0, import_mysql_core22.index)("wallet_ledger_wallet_idx").on(table.walletId)
     ]);
   }
 });
@@ -67137,7 +59080,7 @@ __export(schema_exports, {
   walletLedgerTable: () => walletLedgerTable,
   walletsTable: () => walletsTable
 });
-var init_schema2 = __esm({
+var init_schema = __esm({
   "../../lib/db/src/schema/index.ts"() {
     "use strict";
     init_users();
@@ -67332,13 +59275,13 @@ var require_ipv4 = __commonJS({
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc2 = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc2 || ("get" in desc2 ? !m.__esModule : desc2.writable || desc2.configurable)) {
-        desc2 = { enumerable: true, get: function() {
+      var desc4 = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc4 || ("get" in desc4 ? !m.__esModule : desc4.writable || desc4.configurable)) {
+        desc4 = { enumerable: true, get: function() {
           return m[k];
         } };
       }
-      Object.defineProperty(o, k2, desc2);
+      Object.defineProperty(o, k2, desc4);
     }) : (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
       o[k2] = m[k];
@@ -67519,11 +59462,11 @@ var require_ipv4 = __commonJS({
        * @param {integer} integer - a number to convert
        * @returns {Address4}
        */
-      static fromInteger(integer3) {
-        if (!Number.isInteger(integer3) || integer3 < 0 || integer3 > 4294967295) {
+      static fromInteger(integer2) {
+        if (!Number.isInteger(integer2) || integer2 < 0 || integer2 > 4294967295) {
           throw new address_error_1.AddressError("IPv4 integer must be in the range 0 to 2**32 - 1");
         }
-        return _Address4.fromHex(integer3.toString(16).padStart(8, "0"));
+        return _Address4.fromHex(integer2.toString(16).padStart(8, "0"));
       }
       /**
        * Return an address from in-addr.arpa form: the four octets reversed, with
@@ -67888,8 +59831,8 @@ var require_ipv4 = __commonJS({
     ];
     var BENCHMARKING_V4 = new Address4("198.18.0.0/15");
     var RESERVED_V4 = new Address4("240.0.0.0/4");
-    var SPECIAL_PURPOSE_V4 = constants.SPECIAL_PURPOSE.map(([cidr2, , reachable]) => ({
-      subnet: new Address4(cidr2),
+    var SPECIAL_PURPOSE_V4 = constants.SPECIAL_PURPOSE.map(([cidr, , reachable]) => ({
+      subnet: new Address4(cidr),
       reachable
     }));
   }
@@ -68030,13 +59973,13 @@ var require_regular_expressions = __commonJS({
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc2 = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc2 || ("get" in desc2 ? !m.__esModule : desc2.writable || desc2.configurable)) {
-        desc2 = { enumerable: true, get: function() {
+      var desc4 = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc4 || ("get" in desc4 ? !m.__esModule : desc4.writable || desc4.configurable)) {
+        desc4 = { enumerable: true, get: function() {
           return m[k];
         } };
       }
-      Object.defineProperty(o, k2, desc2);
+      Object.defineProperty(o, k2, desc4);
     }) : (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
       o[k2] = m[k];
@@ -68122,13 +60065,13 @@ var require_ipv6 = __commonJS({
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc2 = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc2 || ("get" in desc2 ? !m.__esModule : desc2.writable || desc2.configurable)) {
-        desc2 = { enumerable: true, get: function() {
+      var desc4 = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc4 || ("get" in desc4 ? !m.__esModule : desc4.writable || desc4.configurable)) {
+        desc4 = { enumerable: true, get: function() {
           return m[k];
         } };
       }
-      Object.defineProperty(o, k2, desc2);
+      Object.defineProperty(o, k2, desc4);
     }) : (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
       o[k2] = m[k];
@@ -69439,8 +61382,8 @@ var require_ipv6 = __commonJS({
     var DOCUMENTATION_SUBNETS = [new Address62("2001:db8::/32"), new Address62("3fff::/20")];
     var BENCHMARKING_SUBNET = new Address62("2001:2::/48");
     var GLOBAL_UNICAST_SUBNET = new Address62("2000::/3");
-    var SPECIAL_PURPOSE_V6 = constants6.SPECIAL_PURPOSE.map(([cidr2, , reachable]) => ({
-      subnet: new Address62(cidr2),
+    var SPECIAL_PURPOSE_V6 = constants6.SPECIAL_PURPOSE.map(([cidr, , reachable]) => ({
+      subnet: new Address62(cidr),
       reachable
     }));
     var IPV4_MAPPED_SUBNET = new Address62("::ffff:0:0/96");
@@ -69455,13 +61398,13 @@ var require_ip_address = __commonJS({
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc2 = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc2 || ("get" in desc2 ? !m.__esModule : desc2.writable || desc2.configurable)) {
-        desc2 = { enumerable: true, get: function() {
+      var desc4 = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc4 || ("get" in desc4 ? !m.__esModule : desc4.writable || desc4.configurable)) {
+        desc4 = { enumerable: true, get: function() {
           return m[k];
         } };
       }
-      Object.defineProperty(o, k2, desc2);
+      Object.defineProperty(o, k2, desc4);
     }) : (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
       o[k2] = m[k];
@@ -69818,6 +61761,11 @@ var GetVolumeChartResponse = array(GetVolumeChartResponseItem);
 // src/lib/maintenance.ts
 var import_jsonwebtoken = __toESM(require_jsonwebtoken(), 1);
 
+// ../../lib/db/src/index.ts
+var import_node_postgres = require("drizzle-orm/node-postgres");
+var import_mysql2 = require("drizzle-orm/mysql2");
+var import_drizzle_orm24 = require("drizzle-orm");
+
 // ../../node_modules/.pnpm/pg@8.20.0/node_modules/pg/esm/index.mjs
 var import_lib = __toESM(require_lib5(), 1);
 var Client = import_lib.default.Client;
@@ -69833,363 +61781,499 @@ var TypeOverrides = import_lib.default.TypeOverrides;
 var defaults = import_lib.default.defaults;
 var esm_default = import_lib.default;
 
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/node-postgres/driver.js
-init_entity();
-init_logger();
-init_db();
-init_dialect();
-init_relations();
-init_utils();
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/node-postgres/session.js
-init_entity();
-init_logger();
-init_pg_core();
-init_session();
-init_sql();
-init_tracing();
-init_utils();
-var { Pool: Pool2, types: types2 } = esm_default;
-var NodePgPreparedQuery = class extends PgPreparedQuery {
-  constructor(client, queryString, params, logger2, cache, queryMetadata, cacheConfig, fields, name, _isResponseInArrayMode, customResultMapper) {
-    super({ sql: queryString, params }, cache, queryMetadata, cacheConfig);
-    this.client = client;
-    this.queryString = queryString;
-    this.params = params;
-    this.logger = logger2;
-    this.fields = fields;
-    this._isResponseInArrayMode = _isResponseInArrayMode;
-    this.customResultMapper = customResultMapper;
-    this.rawQueryConfig = {
-      name,
-      text: queryString,
-      types: {
-        // @ts-ignore
-        getTypeParser: (typeId, format) => {
-          if (typeId === types2.builtins.TIMESTAMPTZ) {
-            return (val) => val;
-          }
-          if (typeId === types2.builtins.TIMESTAMP) {
-            return (val) => val;
-          }
-          if (typeId === types2.builtins.DATE) {
-            return (val) => val;
-          }
-          if (typeId === types2.builtins.INTERVAL) {
-            return (val) => val;
-          }
-          if (typeId === 1231) {
-            return (val) => val;
-          }
-          if (typeId === 1115) {
-            return (val) => val;
-          }
-          if (typeId === 1185) {
-            return (val) => val;
-          }
-          if (typeId === 1187) {
-            return (val) => val;
-          }
-          if (typeId === 1182) {
-            return (val) => val;
-          }
-          return types2.getTypeParser(typeId, format);
-        }
-      }
-    };
-    this.queryConfig = {
-      name,
-      text: queryString,
-      rowMode: "array",
-      types: {
-        // @ts-ignore
-        getTypeParser: (typeId, format) => {
-          if (typeId === types2.builtins.TIMESTAMPTZ) {
-            return (val) => val;
-          }
-          if (typeId === types2.builtins.TIMESTAMP) {
-            return (val) => val;
-          }
-          if (typeId === types2.builtins.DATE) {
-            return (val) => val;
-          }
-          if (typeId === types2.builtins.INTERVAL) {
-            return (val) => val;
-          }
-          if (typeId === 1231) {
-            return (val) => val;
-          }
-          if (typeId === 1115) {
-            return (val) => val;
-          }
-          if (typeId === 1185) {
-            return (val) => val;
-          }
-          if (typeId === 1187) {
-            return (val) => val;
-          }
-          if (typeId === 1182) {
-            return (val) => val;
-          }
-          return types2.getTypeParser(typeId, format);
-        }
-      }
-    };
-  }
-  static [entityKind] = "NodePgPreparedQuery";
-  rawQueryConfig;
-  queryConfig;
-  async execute(placeholderValues = {}) {
-    return tracer.startActiveSpan("drizzle.execute", async () => {
-      const params = fillPlaceholders(this.params, placeholderValues);
-      this.logger.logQuery(this.rawQueryConfig.text, params);
-      const { fields, rawQueryConfig: rawQuery, client, queryConfig: query, joinsNotNullableMap, customResultMapper } = this;
-      if (!fields && !customResultMapper) {
-        return tracer.startActiveSpan("drizzle.driver.execute", async (span) => {
-          span?.setAttributes({
-            "drizzle.query.name": rawQuery.name,
-            "drizzle.query.text": rawQuery.text,
-            "drizzle.query.params": JSON.stringify(params)
-          });
-          return this.queryWithCache(rawQuery.text, params, async () => {
-            return await client.query(rawQuery, params);
-          });
-        });
-      }
-      const result = await tracer.startActiveSpan("drizzle.driver.execute", (span) => {
-        span?.setAttributes({
-          "drizzle.query.name": query.name,
-          "drizzle.query.text": query.text,
-          "drizzle.query.params": JSON.stringify(params)
-        });
-        return this.queryWithCache(query.text, params, async () => {
-          return await client.query(query, params);
-        });
-      });
-      return tracer.startActiveSpan("drizzle.mapResponse", () => {
-        return customResultMapper ? customResultMapper(result.rows) : result.rows.map((row) => mapResultRow(fields, row, joinsNotNullableMap));
-      });
-    });
-  }
-  all(placeholderValues = {}) {
-    return tracer.startActiveSpan("drizzle.execute", () => {
-      const params = fillPlaceholders(this.params, placeholderValues);
-      this.logger.logQuery(this.rawQueryConfig.text, params);
-      return tracer.startActiveSpan("drizzle.driver.execute", (span) => {
-        span?.setAttributes({
-          "drizzle.query.name": this.rawQueryConfig.name,
-          "drizzle.query.text": this.rawQueryConfig.text,
-          "drizzle.query.params": JSON.stringify(params)
-        });
-        return this.queryWithCache(this.rawQueryConfig.text, params, async () => {
-          return this.client.query(this.rawQueryConfig, params);
-        }).then((result) => result.rows);
-      });
-    });
-  }
-  /** @internal */
-  isResponseInArrayMode() {
-    return this._isResponseInArrayMode;
-  }
-};
-var NodePgSession = class _NodePgSession extends PgSession {
-  constructor(client, dialect, schema, options = {}) {
-    super(dialect);
-    this.client = client;
-    this.schema = schema;
-    this.options = options;
-    this.logger = options.logger ?? new NoopLogger();
-    this.cache = options.cache ?? new NoopCache();
-  }
-  static [entityKind] = "NodePgSession";
-  logger;
-  cache;
-  prepareQuery(query, fields, name, isResponseInArrayMode, customResultMapper, queryMetadata, cacheConfig) {
-    return new NodePgPreparedQuery(
-      this.client,
-      query.sql,
-      query.params,
-      this.logger,
-      this.cache,
-      queryMetadata,
-      cacheConfig,
-      fields,
-      name,
-      isResponseInArrayMode,
-      customResultMapper
-    );
-  }
-  async transaction(transaction, config2) {
-    const isPool = this.client instanceof Pool2 || Object.getPrototypeOf(this.client).constructor.name.includes("Pool");
-    const session = isPool ? new _NodePgSession(await this.client.connect(), this.dialect, this.schema, this.options) : this;
-    const tx = new NodePgTransaction(this.dialect, session, this.schema);
-    await tx.execute(sql`begin${config2 ? sql` ${tx.getTransactionConfigSQL(config2)}` : void 0}`);
-    try {
-      const result = await transaction(tx);
-      await tx.execute(sql`commit`);
-      return result;
-    } catch (error62) {
-      await tx.execute(sql`rollback`);
-      throw error62;
-    } finally {
-      if (isPool) session.client.release();
-    }
-  }
-  async count(sql2) {
-    const res = await this.execute(sql2);
-    return Number(
-      res["rows"][0]["count"]
-    );
-  }
-};
-var NodePgTransaction = class _NodePgTransaction extends PgTransaction {
-  static [entityKind] = "NodePgTransaction";
-  async transaction(transaction) {
-    const savepointName = `sp${this.nestedIndex + 1}`;
-    const tx = new _NodePgTransaction(
-      this.dialect,
-      this.session,
-      this.schema,
-      this.nestedIndex + 1
-    );
-    await tx.execute(sql.raw(`savepoint ${savepointName}`));
-    try {
-      const result = await transaction(tx);
-      await tx.execute(sql.raw(`release savepoint ${savepointName}`));
-      return result;
-    } catch (err) {
-      await tx.execute(sql.raw(`rollback to savepoint ${savepointName}`));
-      throw err;
-    }
-  }
-};
-
-// ../../node_modules/.pnpm/drizzle-orm@0.45.4_@types+pg@8.18.0_pg@8.20.0/node_modules/drizzle-orm/node-postgres/driver.js
-var NodePgDriver = class {
-  constructor(client, dialect, options = {}) {
-    this.client = client;
-    this.dialect = dialect;
-    this.options = options;
-  }
-  static [entityKind] = "NodePgDriver";
-  createSession(schema) {
-    return new NodePgSession(this.client, this.dialect, schema, {
-      logger: this.options.logger,
-      cache: this.options.cache
-    });
-  }
-};
-var NodePgDatabase = class extends PgDatabase {
-  static [entityKind] = "NodePgDatabase";
-};
-function construct(client, config2 = {}) {
-  const dialect = new PgDialect({ casing: config2.casing });
-  let logger2;
-  if (config2.logger === true) {
-    logger2 = new DefaultLogger();
-  } else if (config2.logger !== false) {
-    logger2 = config2.logger;
-  }
-  let schema;
-  if (config2.schema) {
-    const tablesConfig = extractTablesRelationalConfig(
-      config2.schema,
-      createTableRelationsHelpers
-    );
-    schema = {
-      fullSchema: config2.schema,
-      schema: tablesConfig.tables,
-      tableNamesMap: tablesConfig.tableNamesMap
-    };
-  }
-  const driver = new NodePgDriver(client, dialect, { logger: logger2, cache: config2.cache });
-  const session = driver.createSession(schema);
-  const db2 = new NodePgDatabase(dialect, session, schema);
-  db2.$client = client;
-  db2.$cache = config2.cache;
-  if (db2.$cache) {
-    db2.$cache["invalidate"] = config2.cache?.onMutate;
-  }
-  return db2;
-}
-function drizzle(...params) {
-  if (typeof params[0] === "string") {
-    const instance = new esm_default.Pool({
-      connectionString: params[0]
-    });
-    return construct(instance, params[1]);
-  }
-  if (isConfig(params[0])) {
-    const { connection, client, ...drizzleConfig } = params[0];
-    if (client) return construct(client, drizzleConfig);
-    const instance = typeof connection === "string" ? new esm_default.Pool({
-      connectionString: connection
-    }) : new esm_default.Pool(connection);
-    return construct(instance, drizzleConfig);
-  }
-  return construct(params[0], params[1]);
-}
-((drizzle2) => {
-  function mock(config2) {
-    return construct({}, config2);
-  }
-  drizzle2.mock = mock;
-})(drizzle || (drizzle = {}));
-
 // ../../lib/db/src/index.ts
-init_schema2();
-init_schema2();
-var poolInstance = null;
+var import_promise = __toESM(require("mysql2/promise"), 1);
+init_schema();
+init_schema();
+var postgresPool = null;
+var mysqlPool = null;
 var dbInstance = null;
-function getPool() {
-  if (!poolInstance) {
+function isMysqlDatabase() {
+  return process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql";
+}
+function getPostgresPool() {
+  if (!postgresPool) {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) {
       throw new Error("DATABASE_URL is not configured for the Replit PostgreSQL database.");
     }
-    poolInstance = new esm_default.Pool({
+    postgresPool = new esm_default.Pool({
       connectionString,
       ssl: { rejectUnauthorized: false }
     });
   }
-  return poolInstance;
+  return postgresPool;
+}
+function getMysqlPool() {
+  if (!mysqlPool) {
+    const connectionString = process.env.HOSTINGER_MYSQL_DATABASE_URL;
+    if (!connectionString) {
+      throw new Error("HOSTINGER_MYSQL_DATABASE_URL is required when YOOKPAY_DATABASE_DRIVER=mysql.");
+    }
+    mysqlPool = import_promise.default.createPool(connectionString);
+  }
+  return mysqlPool;
 }
 function getDb() {
   if (!dbInstance) {
-    dbInstance = drizzle(getPool(), { schema: schema_exports });
+    dbInstance = isMysqlDatabase() ? (0, import_mysql2.drizzle)(getMysqlPool(), { schema: schema_exports, mode: "default" }) : (0, import_node_postgres.drizzle)(getPostgresPool(), { schema: schema_exports });
   }
   return dbInstance;
 }
+function normalizeMysqlResult(result) {
+  if (Array.isArray(result)) {
+    return {
+      rows: result,
+      insertId: 0,
+      affectedRows: result.length,
+      rowCount: result.length
+    };
+  }
+  const affectedRows2 = Number(result?.affectedRows ?? 0);
+  return {
+    rows: [],
+    insertId: Number(result?.insertId ?? 0),
+    affectedRows: affectedRows2,
+    rowCount: affectedRows2
+  };
+}
+function rewritePostgresSqlForMysql(text14) {
+  let sql32 = text14;
+  let returningColumn = null;
+  sql32 = sql32.replace(
+    /\s+RETURNING\s+([A-Za-z_][A-Za-z0-9_]*)\s*;?\s*$/i,
+    (_match, column) => {
+      returningColumn = column;
+      return "";
+    }
+  );
+  sql32 = sql32.replace(
+    /COALESCE\(([\w.]+),\s*'\{\}'::jsonb\)\s*\|\|\s*(\$\d+|\?)::jsonb/gi,
+    "JSON_MERGE_PATCH(COALESCE($1, JSON_OBJECT()), CAST($2 AS JSON))"
+  );
+  sql32 = sql32.replace(
+    /jsonb_set\(\s*COALESCE\(([\w.]+),\s*'\{\}'::jsonb\)\s*,\s*'\{([^}]+)\}'\s*,\s*to_jsonb\((\$\d+|\?)::bigint\)\s*,\s*true\s*\)/gi,
+    "JSON_SET(COALESCE($1, JSON_OBJECT()), '$.$2', CAST($3 AS UNSIGNED))"
+  );
+  sql32 = sql32.replace(
+    /([\w.]+)\s*->>\s*'([^']+)'/g,
+    "JSON_UNQUOTE(JSON_EXTRACT($1, '$.$2'))"
+  );
+  sql32 = sql32.replace(
+    /([\w.]+)\s*=\s*ANY\((\$\d+|\?)::(?:int|integer)\[\]\)/gi,
+    "$1 IN ($2)"
+  );
+  sql32 = sql32.replace(
+    /\((JSON_UNQUOTE\(JSON_EXTRACT\([\s\S]*?\)\))\)::bigint/gi,
+    "CAST($1 AS SIGNED)"
+  );
+  sql32 = sql32.replace(/::(?:jsonb|json|bigint|integer|int|text|numeric)\b/gi, "");
+  sql32 = sql32.replace(/\bAS\s+INTEGER\b/gi, "AS SIGNED");
+  sql32 = sql32.replace(/INTERVAL\s+'(\d+)\s+hours?'/gi, "INTERVAL $1 HOUR");
+  sql32 = sql32.replace(/\bON\s+CONFLICT(?:\s*\([^)]*\))?\s+DO\s+NOTHING\b/gi, "");
+  sql32 = sql32.replace(
+    /\bON\s+CONFLICT(?:\s*\([^)]*\))?\s+DO\s+UPDATE\s+SET\b/gi,
+    "ON DUPLICATE KEY UPDATE"
+  );
+  sql32 = sql32.replace(/\bEXCLUDED\.([A-Za-z_][A-Za-z0-9_]*)/gi, "VALUES($1)");
+  sql32 = sql32.replace(
+    /\bINSERT\s+INTO\b/i,
+    (match) => /\bON\s+CONFLICT\b/i.test(text14) && /\bDO\s+NOTHING\b/i.test(text14) ? match.replace(/\bINSERT\b/i, "INSERT IGNORE") : match
+  );
+  sql32 = sql32.replace(/"([A-Za-z_][A-Za-z0-9_]*)"/g, "`$1`");
+  return { sql: sql32, returningColumn };
+}
+function bindPostgresPlaceholders(text14, params) {
+  let sql32 = "";
+  const values = [];
+  let quote = null;
+  for (let index2 = 0; index2 < text14.length; index2 += 1) {
+    const character = text14[index2];
+    if (quote) {
+      sql32 += character;
+      if (character === quote) {
+        if (text14[index2 + 1] === quote) {
+          sql32 += text14[index2 + 1];
+          index2 += 1;
+        } else {
+          quote = null;
+        }
+      } else if (character === "\\" && index2 + 1 < text14.length) {
+        sql32 += text14[index2 + 1];
+        index2 += 1;
+      }
+      continue;
+    }
+    if (character === "'" || character === '"' || character === "`") {
+      quote = character;
+      sql32 += character;
+      continue;
+    }
+    if (character === "$" && /\d/.test(text14[index2 + 1] ?? "")) {
+      let end = index2 + 1;
+      while (/\d/.test(text14[end] ?? "")) end += 1;
+      const parameterIndex = Number(text14.slice(index2 + 1, end)) - 1;
+      if (parameterIndex < 0 || parameterIndex >= params.length) {
+        throw new Error(`SQL references missing parameter $${parameterIndex + 1}.`);
+      }
+      sql32 += "?";
+      values.push(params[parameterIndex]);
+      index2 = end - 1;
+      continue;
+    }
+    sql32 += character;
+  }
+  return { sql: sql32, params: values };
+}
+function makeMysqlSqlFragment(text14, params) {
+  const parts = [];
+  let quote = null;
+  let fragmentStart = 0;
+  let parameterIndex = 0;
+  for (let index2 = 0; index2 < text14.length; index2 += 1) {
+    const character = text14[index2];
+    if (quote) {
+      if (character === quote) {
+        if (text14[index2 + 1] === quote) {
+          index2 += 1;
+        } else {
+          quote = null;
+        }
+      } else if (character === "\\" && index2 + 1 < text14.length) {
+        index2 += 1;
+      }
+      continue;
+    }
+    if (character === "'" || character === '"' || character === "`") {
+      quote = character;
+      continue;
+    }
+    if (character === "?") {
+      if (parameterIndex >= params.length) {
+        throw new Error("MySQL SQL references more placeholders than supplied values.");
+      }
+      parts.push(import_drizzle_orm24.sql.raw(text14.slice(fragmentStart, index2)));
+      parts.push(import_drizzle_orm24.sql`${import_drizzle_orm24.sql.param(params[parameterIndex])}`);
+      parameterIndex += 1;
+      fragmentStart = index2 + 1;
+    }
+  }
+  if (parameterIndex !== params.length) {
+    throw new Error("MySQL SQL received unused parameter values.");
+  }
+  parts.push(import_drizzle_orm24.sql.raw(text14.slice(fragmentStart)));
+  return import_drizzle_orm24.sql.join(parts);
+}
+async function executeStatement(executor, query, args = []) {
+  if (!isMysqlDatabase() || !query || typeof query.toQuery !== "function") {
+    const result2 = await executor.execute(query, ...args);
+    return isMysqlDatabase() ? normalizeMysqlResult(result2) : result2;
+  }
+  const dialect = getDb().dialect;
+  const compiled = dialect.sqlToQuery(query);
+  const rewritten = rewritePostgresSqlForMysql(compiled.sql);
+  const fragment = makeMysqlSqlFragment(rewritten.sql, compiled.params);
+  const rawResult = await executor.execute(fragment);
+  const result = normalizeMysqlResult(rawResult);
+  if (rewritten.returningColumn && result.insertId > 0) {
+    result.rows = [{ [rewritten.returningColumn]: result.insertId }];
+    result.rowCount = 1;
+  }
+  return result;
+}
+async function queryMysql(connection, text14, params = []) {
+  const rewritten = rewritePostgresSqlForMysql(text14);
+  const bound = bindPostgresPlaceholders(rewritten.sql, params);
+  const [rawResult] = await connection.query(bound.sql, bound.params);
+  const result = normalizeMysqlResult(rawResult);
+  if (rewritten.returningColumn && result.insertId > 0) {
+    result.rows = [{ [rewritten.returningColumn]: result.insertId }];
+    result.rowCount = 1;
+  }
+  return result;
+}
+function wrapMysqlConnection(connection) {
+  return {
+    query: (text14, params = []) => queryMysql(connection, text14, params),
+    release: () => connection.release()
+  };
+}
 var pool = new Proxy({}, {
   get(_target, property) {
-    const value = getPool()[property];
-    return typeof value === "function" ? value.bind(getPool()) : value;
+    if (property === "query") {
+      return (text14, params = []) => isMysqlDatabase() ? queryMysql(getMysqlPool(), text14, params) : getPostgresPool().query(text14, params);
+    }
+    if (property === "connect") {
+      return async () => isMysqlDatabase() ? wrapMysqlConnection(await getMysqlPool().getConnection()) : getPostgresPool().connect();
+    }
+    const activePool = isMysqlDatabase() ? getMysqlPool() : getPostgresPool();
+    const value = activePool[property];
+    return typeof value === "function" ? value.bind(activePool) : value;
   }
 });
 var db = new Proxy({}, {
   get(_target, property) {
+    if (property === "execute") {
+      return (query, ...args) => executeStatement(getDb(), query, args);
+    }
+    if (property === "transaction") {
+      return (callback, ...args) => getDb().transaction(
+        (tx) => callback(wrapExecutor(tx)),
+        ...args
+      );
+    }
     const value = getDb()[property];
     return typeof value === "function" ? value.bind(getDb()) : value;
   }
 });
-async function pgQuery(text2, params = []) {
-  const result = await getPool().query(text2, params);
+function wrapExecutor(executor) {
+  return new Proxy(executor, {
+    get(target, property) {
+      if (property === "execute") {
+        return (query, ...args) => executeStatement(target, query, args);
+      }
+      const value = target[property];
+      return typeof value === "function" ? value.bind(target) : value;
+    }
+  });
+}
+async function pgQuery(text14, params = []) {
+  if (isMysqlDatabase()) {
+    return queryMysql(getMysqlPool(), text14, params);
+  }
+  const result = await getPostgresPool().query(text14, params);
   const firstRow = result.rows[0];
   return {
     rows: result.rows,
     insertId: Number(firstRow?.id ?? 0),
-    affectedRows: result.rowCount ?? 0
+    affectedRows: result.rowCount ?? 0,
+    rowCount: result.rowCount ?? 0
   };
+}
+async function insertAndSelect(executor, table, values) {
+  let row;
+  if (isMysqlDatabase()) {
+    const [inserted] = await executor.insert(table).values(values).$returningId();
+    if (inserted?.id == null) {
+      throw new Error("MySQL insert completed without returning an auto-increment ID.");
+    }
+    [row] = await executor.select().from(table).where((0, import_drizzle_orm24.eq)(table.id, inserted.id)).limit(1);
+  } else {
+    [row] = await executor.insert(table).values(values).returning();
+  }
+  if (!row) {
+    throw new Error("Insert succeeded without returning the inserted row.");
+  }
+  return row;
+}
+async function insertIfAbsent(executor, table, values, conflictTarget) {
+  if (isMysqlDatabase()) {
+    const result = await executor.insert(table).values(values).ignore();
+    const metadata = Array.isArray(result) ? result[0] : result;
+    return Number(metadata?.affectedRows ?? 0) > 0;
+  }
+  const rows = await executor.insert(table).values(values).onConflictDoNothing({ target: conflictTarget }).returning();
+  return rows.length > 0;
+}
+var hostingerMigrationOrder = [
+  "users",
+  "wallets",
+  "transactions",
+  "api_keys",
+  "conversion_fees",
+  "crypto_exchanges",
+  "global_operator_fees",
+  "global_operator_status",
+  "kyc_documents",
+  "kyc_profiles",
+  "maviance_services",
+  "notifications",
+  "pawapay_services",
+  "payment_links",
+  "payment_provider_config",
+  "pixpay_services",
+  "platform_config",
+  "support_links",
+  "usdt_rates",
+  "user_fees",
+  "user_operator_fees",
+  "wallet_ledger"
+];
+var hostingerMigrationDeleteOrder = [...hostingerMigrationOrder].reverse();
+async function copyPostgresToHostinger(mode) {
+  if (process.env.REPLIT_DEPLOYMENT !== "1") {
+    throw Object.assign(new Error("Migration is only available in the published production app."), {
+      code: "PRODUCTION_DEPLOYMENT_REQUIRED"
+    });
+  }
+  if (isMysqlDatabase()) {
+    throw Object.assign(new Error("The active source database is already MySQL."), {
+      code: "SOURCE_IS_NOT_POSTGRES"
+    });
+  }
+  const targetUrl = process.env.HOSTINGER_MYSQL_DATABASE_URL;
+  if (!targetUrl) {
+    throw Object.assign(new Error("Hostinger MySQL connection is not configured."), {
+      code: "HOSTINGER_CONNECTION_MISSING"
+    });
+  }
+  const expectedTables = [...hostingerMigrationOrder].sort();
+  const target = await import_promise.default.createConnection(targetUrl);
+  let source = null;
+  let targetTransactionOpen = false;
+  let sourceTransactionOpen = false;
+  try {
+    const [tableRows] = await target.query(
+      "SELECT TABLE_NAME, ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND TABLE_TYPE = 'BASE TABLE'"
+    );
+    const tableMetadata = tableRows;
+    const actualTables = tableMetadata.map(({ TABLE_NAME }) => TABLE_NAME.toLowerCase()).sort();
+    if (actualTables.length !== expectedTables.length || actualTables.some((table, index2) => table !== expectedTables[index2])) {
+      throw Object.assign(new Error("Hostinger schema inventory does not match the migration schema."), {
+        code: "TARGET_SCHEMA_MISMATCH"
+      });
+    }
+    if (tableMetadata.some(({ ENGINE }) => ENGINE?.toLowerCase() !== "innodb")) {
+      throw Object.assign(new Error("Hostinger tables must use a transactional storage engine."), {
+        code: "TARGET_ENGINE_NOT_TRANSACTIONAL"
+      });
+    }
+    const [kycColumnRows] = await target.query(
+      "SELECT DATA_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'kyc_documents' AND column_name = 'file_data'"
+    );
+    if (String(kycColumnRows[0]?.DATA_TYPE ?? "").toLowerCase() !== "longtext") {
+      throw Object.assign(new Error("Hostinger KYC document storage must use LONGTEXT."), {
+        code: "TARGET_KYC_COLUMN_UNSAFE"
+      });
+    }
+    const targetCounts = {};
+    for (const table of hostingerMigrationOrder) {
+      const [countRows] = await target.query(
+        `SELECT COUNT(*) AS row_count FROM \`${table}\``
+      );
+      targetCounts[table] = Number(countRows[0]?.row_count ?? 0);
+    }
+    const targetTotalRows = Object.values(targetCounts).reduce((sum2, count4) => sum2 + count4, 0);
+    if (mode === "initial" && targetTotalRows > 0) {
+      throw Object.assign(new Error("Hostinger target is not empty; refusing to merge production data."), {
+        code: "TARGET_NOT_EMPTY"
+      });
+    }
+    if (mode === "replace" && targetTotalRows === 0) {
+      throw Object.assign(new Error("Hostinger has no initial copy to replace."), {
+        code: "TARGET_EMPTY"
+      });
+    }
+    source = await getPostgresPool().connect();
+    await source.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    sourceTransactionOpen = true;
+    if (mode === "replace") {
+      const maintenanceResult = await source.query(
+        'SELECT value FROM public.platform_config WHERE "key" = $1 LIMIT 1',
+        ["maintenance_mode"]
+      );
+      if (maintenanceResult.rows[0]?.value !== "true") {
+        throw Object.assign(new Error("Enable maintenance mode before the final Hostinger synchronization."), {
+          code: "MAINTENANCE_REQUIRED"
+        });
+      }
+      const pendingResult = await source.query(
+        "SELECT COUNT(*)::bigint AS pending_count FROM public.transactions WHERE status = 'PENDING'"
+      );
+      if (Number(pendingResult.rows[0]?.pending_count ?? 0) > 0) {
+        throw Object.assign(new Error("Pending transactions must be resolved before the final synchronization."), {
+          code: "PENDING_TRANSACTIONS"
+        });
+      }
+    }
+    await target.beginTransaction();
+    targetTransactionOpen = true;
+    if (mode === "replace") {
+      for (const table of hostingerMigrationDeleteOrder) {
+        await target.query(`DELETE FROM \`${table}\``);
+      }
+    }
+    const exactSourceTypes = {
+      getTypeParser(oid, format) {
+        if ([20, 1082, 1114, 1184, 1700, 114, 3802].includes(oid)) {
+          return (value) => value;
+        }
+        return esm_default.types.getTypeParser(oid, format);
+      }
+    };
+    const tableCounts = {};
+    for (const table of hostingerMigrationOrder) {
+      const sourceResult = await source.query({
+        text: `SELECT * FROM public."${table}"`,
+        types: exactSourceTypes
+      });
+      const rows = sourceResult.rows;
+      tableCounts[table] = rows.length;
+      for (const row of rows) {
+        const columns = Object.keys(row);
+        if (!columns.length || columns.some((column) => !/^[a-z_][a-z0-9_]*$/i.test(column))) {
+          throw Object.assign(new Error("Unexpected source column name."), {
+            code: "SOURCE_COLUMN_INVALID"
+          });
+        }
+        const columnSql = columns.map((column) => `\`${column}\``).join(", ");
+        const valuesSql = columns.map(() => "?").join(", ");
+        await target.execute(
+          `INSERT INTO \`${table}\` (${columnSql}) VALUES (${valuesSql})`,
+          columns.map((column) => row[column])
+        );
+      }
+      const [countRows] = await target.query(
+        `SELECT COUNT(*) AS row_count FROM \`${table}\``
+      );
+      if (Number(countRows[0]?.row_count ?? 0) !== rows.length) {
+        throw Object.assign(new Error("Migrated row count does not match the source."), {
+          code: "ROW_COUNT_MISMATCH"
+        });
+      }
+    }
+    await source.query("COMMIT");
+    sourceTransactionOpen = false;
+    await target.commit();
+    targetTransactionOpen = false;
+    return {
+      totalRows: Object.values(tableCounts).reduce((sum2, countRows) => sum2 + countRows, 0),
+      tableCounts
+    };
+  } catch (error62) {
+    if (targetTransactionOpen) {
+      try {
+        await target.rollback();
+      } catch {
+      }
+    }
+    if (sourceTransactionOpen && source) {
+      try {
+        await source.query("ROLLBACK");
+      } catch {
+      }
+    }
+    throw error62;
+  } finally {
+    source?.release();
+    await target.end();
+  }
+}
+async function migratePostgresToHostinger() {
+  return copyPostgresToHostinger("initial");
+}
+async function refreshPostgresToHostinger() {
+  return copyPostgresToHostinger("replace");
 }
 
 // src/lib/maintenance.ts
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm25 = require("drizzle-orm");
 var MAINTENANCE_CONFIG_KEY = "maintenance_mode";
 var JWT_SECRET = process.env.JWT_SECRET || process.env.SESSION_SECRET || "yookpay-secret-key";
 var MAINTENANCE_MESSAGE = "YookPay est temporairement en maintenance. R\xE9essayez plus tard.";
 async function isMaintenanceEnabled() {
-  const [setting] = await db.select({ value: platformConfigTable.value }).from(platformConfigTable).where(eq(platformConfigTable.key, MAINTENANCE_CONFIG_KEY)).limit(1);
+  const [setting] = await db.select({ value: platformConfigTable.value }).from(platformConfigTable).where((0, import_drizzle_orm25.eq)(platformConfigTable.key, MAINTENANCE_CONFIG_KEY)).limit(1);
   return setting?.value === "true";
 }
 function isMaintenanceExemptPath(path3) {
@@ -70211,7 +62295,7 @@ async function maintenanceMiddleware(req, res, next) {
       try {
         const payload = import_jsonwebtoken.default.verify(token, JWT_SECRET);
         if (Number.isInteger(payload.userId)) {
-          const [user] = await db.select({ role: usersTable.role }).from(usersTable).where(eq(usersTable.id, payload.userId)).limit(1);
+          const [user] = await db.select({ role: usersTable.role }).from(usersTable).where((0, import_drizzle_orm25.eq)(usersTable.id, payload.userId)).limit(1);
           if (user?.role === "ADMIN") {
             next();
             return;
@@ -71983,13 +64067,13 @@ var bcryptjs_default = {
 
 // src/routes/auth.ts
 var import_node_crypto2 = require("node:crypto");
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm27 = require("drizzle-orm");
 
 // src/middlewares/authMiddleware.ts
 var import_jsonwebtoken2 = __toESM(require_jsonwebtoken(), 1);
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm26 = require("drizzle-orm");
 var JWT_SECRET2 = process.env.JWT_SECRET || process.env.SESSION_SECRET || "yookpay-secret-key";
 async function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -72006,7 +64090,7 @@ async function authMiddleware(req, res, next) {
     return;
   }
   try {
-    const [user] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+    const [user] = await db.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm26.eq)(usersTable.id, req.userId)).limit(1);
     if (!user) {
       res.status(401).json({ error: "Unauthorized", message: "Ce compte n\u2019existe plus." });
       return;
@@ -72485,9 +64569,9 @@ var validations = {
    *
    * @returns {void}
    */
-  headersDraftVersion(version3) {
-    if (typeof version3 !== "string" || // @ts-expect-error This is fine. If version is not in the array, it will just return false.
-    !SUPPORTED_DRAFT_VERSIONS.includes(version3)) {
+  headersDraftVersion(version2) {
+    if (typeof version2 !== "string" || // @ts-expect-error This is fine. If version is not in the array, it will just return false.
+    !SUPPORTED_DRAFT_VERSIONS.includes(version2)) {
       const versionString = SUPPORTED_DRAFT_VERSIONS.join(", ");
       throw new ValidationError(
         "ERR_ERL_HEADERS_UNSUPPORTED_DRAFT_VERSION",
@@ -73133,14 +65217,18 @@ router2.post("/register", authRateLimit, async (req, res) => {
       });
       return;
     }
-    const existing = await db.select().from(usersTable).where(eq(usersTable.email, email3)).limit(1);
+    const existing = await db.select().from(usersTable).where((0, import_drizzle_orm27.eq)(usersTable.email, email3)).limit(1);
     if (existing.length > 0) {
       res.status(400).json({ error: "Conflict", message: "Email already registered" });
       return;
     }
     const passwordHash = await bcryptjs_default.hash(password, 10);
     const user = await db.transaction(async (tx) => {
-      const [createdUser] = await tx.insert(usersTable).values({ email: email3, passwordHash, name, phone, country }).returning();
+      const createdUser = await insertAndSelect(
+        tx,
+        usersTable,
+        { email: email3, passwordHash, name, phone, country }
+      );
       await tx.insert(walletsTable).values([
         { userId: createdUser.id, currency: "XAF", balance: "0", country: "CM" },
         { userId: createdUser.id, currency: "XAF", balance: "0", country: "CG" },
@@ -73191,24 +65279,30 @@ router2.post("/bootstrap-admin", authRateLimit, authMiddleware, async (req, res)
     return;
   }
   try {
-    const [currentUser] = await db.select({ id: usersTable.id, email: usersTable.email, role: usersTable.role, status: usersTable.status }).from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+    const [currentUser] = await db.select({ id: usersTable.id, email: usersTable.email, role: usersTable.role, status: usersTable.status }).from(usersTable).where((0, import_drizzle_orm27.eq)(usersTable.id, req.userId)).limit(1);
     if (!currentUser || currentUser.email.trim().toLowerCase() !== bootstrapEmail || currentUser.status !== "ACTIVE") {
       res.status(403).json({ error: "Forbidden", message: "Ce compte n'est pas autoris\xE9 \xE0 effectuer cette r\xE9cup\xE9ration." });
       return;
     }
     const result = await db.transaction(async (tx) => {
-      const [usedMarker] = await tx.select({ key: platformConfigTable.key }).from(platformConfigTable).where(eq(platformConfigTable.key, adminBootstrapMarker)).limit(1);
+      const [usedMarker] = await tx.select({ key: platformConfigTable.key }).from(platformConfigTable).where((0, import_drizzle_orm27.eq)(platformConfigTable.key, adminBootstrapMarker)).limit(1);
       if (usedMarker) return "used";
-      const [existingAdmin] = await tx.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.role, "ADMIN")).limit(1);
+      const [existingAdmin] = await tx.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm27.eq)(usersTable.role, "ADMIN")).limit(1);
       if (existingAdmin) return "admin_exists";
-      const [promoted] = await tx.update(usersTable).set({ role: "ADMIN", updatedAt: /* @__PURE__ */ new Date() }).where(and(
-        eq(usersTable.id, currentUser.id),
-        eq(usersTable.role, "USER"),
-        sql`lower(${usersTable.email}) = ${bootstrapEmail}`
-      )).returning({ id: usersTable.id });
+      await tx.update(usersTable).set({ role: "ADMIN", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm27.and)(
+        (0, import_drizzle_orm27.eq)(usersTable.id, currentUser.id),
+        (0, import_drizzle_orm27.eq)(usersTable.role, "USER"),
+        import_drizzle_orm27.sql`lower(${usersTable.email}) = ${bootstrapEmail}`
+      ));
+      const [promoted] = await tx.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm27.and)((0, import_drizzle_orm27.eq)(usersTable.id, currentUser.id), (0, import_drizzle_orm27.eq)(usersTable.role, "ADMIN"))).limit(1);
       if (!promoted) return "not_eligible";
-      const [marker] = await tx.insert(platformConfigTable).values({ key: adminBootstrapMarker, value: String(currentUser.id), updatedAt: /* @__PURE__ */ new Date() }).onConflictDoNothing().returning({ key: platformConfigTable.key });
-      if (!marker) throw new Error("Admin bootstrap was already consumed");
+      const markerInserted = await insertIfAbsent(
+        tx,
+        platformConfigTable,
+        { key: adminBootstrapMarker, value: String(currentUser.id), updatedAt: /* @__PURE__ */ new Date() },
+        platformConfigTable.key
+      );
+      if (!markerInserted) throw new Error("Admin bootstrap was already consumed");
       return "success";
     });
     if (result !== "success") {
@@ -73233,7 +65327,7 @@ router2.post("/login", authRateLimit, async (req, res) => {
   }
   const { email: email3, password } = parse3.data;
   try {
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email3)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm27.eq)(usersTable.email, email3)).limit(1);
     if (!user) {
       res.status(401).json({ error: "Unauthorized", message: "Invalid email or password" });
       return;
@@ -73278,7 +65372,7 @@ router2.post("/login", authRateLimit, async (req, res) => {
 });
 router2.get("/me", authMiddleware, async (req, res) => {
   try {
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm27.eq)(usersTable.id, req.userId)).limit(1);
     if (!user) {
       res.status(404).json({ error: "NotFound", message: "User not found" });
       return;
@@ -73315,7 +65409,7 @@ router2.put("/password", authMiddleware, async (req, res) => {
   }
   const { currentPassword, newPassword } = parse3.data;
   try {
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm27.eq)(usersTable.id, req.userId)).limit(1);
     if (!user) {
       res.status(404).json({ error: "NotFound", message: "Utilisateur introuvable" });
       return;
@@ -73326,7 +65420,7 @@ router2.put("/password", authMiddleware, async (req, res) => {
       return;
     }
     const newHash = await bcryptjs_default.hash(newPassword, 10);
-    await db.update(usersTable).set({ passwordHash: newHash }).where(eq(usersTable.id, req.userId));
+    await db.update(usersTable).set({ passwordHash: newHash }).where((0, import_drizzle_orm27.eq)(usersTable.id, req.userId));
     req.log.info({ userId: req.userId }, "Password changed");
     res.json({ success: true, message: "Mot de passe mis \xE0 jour avec succ\xE8s" });
   } catch (err) {
@@ -73345,7 +65439,7 @@ router2.patch("/profile", authMiddleware, async (req, res) => {
   }
   const { webhookUrl } = parse3.data;
   try {
-    await db.update(usersTable).set({ webhookUrl: webhookUrl === "" ? null : webhookUrl ?? null, updatedAt: /* @__PURE__ */ new Date() }).where(eq(usersTable.id, req.userId));
+    await db.update(usersTable).set({ webhookUrl: webhookUrl === "" ? null : webhookUrl ?? null, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm27.eq)(usersTable.id, req.userId));
     res.json({ success: true, message: "Profil mis \xE0 jour." });
   } catch (err) {
     req.log.error({ err }, "Profile update error");
@@ -73363,7 +65457,7 @@ router2.delete("/account", authMiddleware, async (req, res) => {
   }
   const { password } = parse3.data;
   try {
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm27.eq)(usersTable.id, req.userId)).limit(1);
     if (!user) {
       res.status(404).json({ error: "NotFound", message: "Utilisateur introuvable" });
       return;
@@ -73373,7 +65467,7 @@ router2.delete("/account", authMiddleware, async (req, res) => {
       res.status(401).json({ error: "Unauthorized", message: "Mot de passe incorrect" });
       return;
     }
-    await db.delete(usersTable).where(eq(usersTable.id, req.userId));
+    await db.delete(usersTable).where((0, import_drizzle_orm27.eq)(usersTable.id, req.userId));
     req.log.info({ userId: req.userId }, "Account deleted");
     res.json({ success: true, message: "Compte supprim\xE9 avec succ\xE8s" });
   } catch (err) {
@@ -73385,12 +65479,12 @@ var auth_default = router2;
 
 // src/routes/wallets.ts
 var import_express3 = __toESM(require_express2(), 1);
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm28 = require("drizzle-orm");
 var router3 = (0, import_express3.Router)();
 router3.get("/", authMiddleware, async (req, res) => {
   try {
-    const wallets = await db.select().from(walletsTable).where(eq(walletsTable.userId, req.userId));
+    const wallets = await db.select().from(walletsTable).where((0, import_drizzle_orm28.eq)(walletsTable.userId, req.userId));
     res.json(
       wallets.map((w) => ({
         id: w.id,
@@ -73418,9 +65512,9 @@ function affectedRows(result) {
 }
 
 // src/routes/transactions.ts
-init_schema2();
-init_drizzle_orm();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm34 = require("drizzle-orm");
+var import_drizzle_orm35 = require("drizzle-orm");
 
 // src/lib/izichangepay.ts
 var import_node_crypto3 = require("node:crypto");
@@ -73501,11 +65595,11 @@ async function requestIziPay(path3, options = {}) {
       ...options.body ? { body: JSON.stringify(options.body) } : {},
       signal: controller.signal
     });
-    const text2 = await response.text();
+    const text14 = await response.text();
     let payload = null;
-    if (text2) {
+    if (text14) {
       try {
-        payload = JSON.parse(text2);
+        payload = JSON.parse(text14);
       } catch {
         payload = null;
       }
@@ -73741,13 +65835,13 @@ async function reconcileIziPayTransaction(tx) {
 }
 
 // src/lib/izipaySettlement.ts
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm32 = require("drizzle-orm");
 
 // src/lib/webhookDispatch.ts
 var import_crypto2 = __toESM(require("crypto"), 1);
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm29 = require("drizzle-orm");
 
 // src/lib/logger.ts
 var import_pino = __toESM(require_pino(), 1);
@@ -73773,7 +65867,7 @@ function dispatchWebhook(userId, payload, notificationUrl) {
     try {
       let url2 = notificationUrl ?? null;
       if (!url2) {
-        const [user] = await db.select({ webhookUrl: usersTable.webhookUrl }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+        const [user] = await db.select({ webhookUrl: usersTable.webhookUrl }).from(usersTable).where((0, import_drizzle_orm29.eq)(usersTable.id, userId)).limit(1);
         url2 = user?.webhookUrl ?? null;
       }
       if (!url2) return;
@@ -73826,9 +65920,9 @@ function getNotificationUrl(metadata) {
 }
 
 // src/lib/wallets.ts
-init_schema2();
-init_drizzle_orm();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm30 = require("drizzle-orm");
+var import_drizzle_orm31 = require("drizzle-orm");
 function walletCountry(currency, country) {
   return currency.toUpperCase() === "USDT" ? "ZZ" : (country ?? "").toUpperCase();
 }
@@ -73836,15 +65930,15 @@ async function getOrCreateWallet(userId, currency, country) {
   const normalizedCurrency = currency.toUpperCase();
   const normalizedCountry = walletCountry(normalizedCurrency, country);
   if (!normalizedCountry) throw new Error("A country is required for a fiat wallet");
-  await db.execute(sql`
+  await db.execute(import_drizzle_orm31.sql`
     INSERT INTO wallets (user_id, currency, country, balance, locked_balance)
     VALUES (${userId}, ${normalizedCurrency}, ${normalizedCountry}, 0, 0)
     ON CONFLICT (user_id, currency, country) DO NOTHING
   `);
-  const [wallet] = await db.select().from(walletsTable).where(and(
-    eq(walletsTable.userId, userId),
-    eq(walletsTable.currency, normalizedCurrency),
-    eq(walletsTable.country, normalizedCountry)
+  const [wallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm30.and)(
+    (0, import_drizzle_orm30.eq)(walletsTable.userId, userId),
+    (0, import_drizzle_orm30.eq)(walletsTable.currency, normalizedCurrency),
+    (0, import_drizzle_orm30.eq)(walletsTable.country, normalizedCountry)
   )).limit(1);
   if (!wallet) throw new Error("Unable to create country wallet");
   return wallet;
@@ -73855,13 +65949,13 @@ function metadataRecord2(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 async function finalizeIziPayTransaction(transactionId, status, metadataPatch, depositAmounts) {
-  const [before] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).limit(1);
+  const [before] = await db.select().from(transactionsTable).where((0, import_drizzle_orm32.eq)(transactionsTable.id, transactionId)).limit(1);
   if (!before || before.status !== "PENDING") return false;
   if (status === "SUCCESS" && (before.type === "DEPOSIT" || before.type === "CARD_DEPOSIT") || status === "FAILED" && before.type === "WITHDRAWAL") {
     await getOrCreateWallet(before.userId, before.currency, before.country);
   }
   const settled = await db.transaction(async (txdb) => {
-    const [tx] = await txdb.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).for("update").limit(1);
+    const [tx] = await txdb.select().from(transactionsTable).where((0, import_drizzle_orm32.eq)(transactionsTable.id, transactionId)).for("update").limit(1);
     if (!tx || tx.status !== "PENDING") return null;
     const now = /* @__PURE__ */ new Date();
     const metadata = {
@@ -73870,28 +65964,28 @@ async function finalizeIziPayTransaction(transactionId, status, metadataPatch, d
       settledAt: now.toISOString()
     };
     if (status === "SUCCESS" && (tx.type === "DEPOSIT" || tx.type === "CARD_DEPOSIT")) {
-      const [wallet] = await txdb.select().from(walletsTable).where(and(
-        eq(walletsTable.userId, tx.userId),
-        eq(walletsTable.currency, tx.currency),
-        eq(walletsTable.country, tx.currency === "USDT" ? "ZZ" : tx.country ?? "")
+      const [wallet] = await txdb.select().from(walletsTable).where((0, import_drizzle_orm32.and)(
+        (0, import_drizzle_orm32.eq)(walletsTable.userId, tx.userId),
+        (0, import_drizzle_orm32.eq)(walletsTable.currency, tx.currency),
+        (0, import_drizzle_orm32.eq)(walletsTable.country, tx.currency === "USDT" ? "ZZ" : tx.country ?? "")
       )).for("update").limit(1);
       if (!wallet) throw new Error("Wallet not found while finalizing IziChange deposit");
       const credit = Number(depositAmounts?.netAmount ?? tx.netAmount);
       await txdb.update(walletsTable).set({
         balance: (Number(wallet.balance) + credit).toFixed(2),
         updatedAt: now
-      }).where(eq(walletsTable.id, wallet.id));
+      }).where((0, import_drizzle_orm32.eq)(walletsTable.id, wallet.id));
     } else if (status === "FAILED" && tx.type === "WITHDRAWAL") {
-      const [wallet] = await txdb.select().from(walletsTable).where(and(
-        eq(walletsTable.userId, tx.userId),
-        eq(walletsTable.currency, tx.currency),
-        eq(walletsTable.country, tx.currency === "USDT" ? "ZZ" : tx.country ?? "")
+      const [wallet] = await txdb.select().from(walletsTable).where((0, import_drizzle_orm32.and)(
+        (0, import_drizzle_orm32.eq)(walletsTable.userId, tx.userId),
+        (0, import_drizzle_orm32.eq)(walletsTable.currency, tx.currency),
+        (0, import_drizzle_orm32.eq)(walletsTable.country, tx.currency === "USDT" ? "ZZ" : tx.country ?? "")
       )).for("update").limit(1);
       if (!wallet) throw new Error("Wallet not found while refunding IziChange withdrawal");
       await txdb.update(walletsTable).set({
         balance: (Number(wallet.balance) + Number(tx.amount)).toFixed(2),
         updatedAt: now
-      }).where(eq(walletsTable.id, wallet.id));
+      }).where((0, import_drizzle_orm32.eq)(walletsTable.id, wallet.id));
     }
     await txdb.update(transactionsTable).set({
       status,
@@ -73902,7 +65996,7 @@ async function finalizeIziPayTransaction(transactionId, status, metadataPatch, d
         netAmount: depositAmounts.netAmount
       } : {},
       updatedAt: now
-    }).where(eq(transactionsTable.id, transactionId));
+    }).where((0, import_drizzle_orm32.eq)(transactionsTable.id, transactionId));
     return {
       ...tx,
       status,
@@ -73920,14 +66014,14 @@ async function finalizeIziPayTransaction(transactionId, status, metadataPatch, d
   return true;
 }
 async function updatePendingIziPayMetadata(transactionId, metadataPatch) {
-  const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).limit(1);
+  const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm32.eq)(transactionsTable.id, transactionId)).limit(1);
   if (!tx || tx.status !== "PENDING") return;
   await db.update(transactionsTable).set({
     metadata: { ...metadataRecord2(tx.metadata), ...metadataPatch },
     updatedAt: /* @__PURE__ */ new Date()
-  }).where(and(
-    eq(transactionsTable.id, transactionId),
-    eq(transactionsTable.status, "PENDING")
+  }).where((0, import_drizzle_orm32.and)(
+    (0, import_drizzle_orm32.eq)(transactionsTable.id, transactionId),
+    (0, import_drizzle_orm32.eq)(transactionsTable.status, "PENDING")
   ));
 }
 
@@ -73978,7 +66072,7 @@ async function getMinExchangeAmount(currency) {
 }
 
 // src/lib/adminRates.ts
-init_drizzle_orm();
+var import_drizzle_orm33 = require("drizzle-orm");
 var USDT_PAIRS = [
   "USDT_XAF",
   "XAF_USDT",
@@ -73994,7 +66088,7 @@ var USDT_PAIRS = [
 ];
 var DEFAULT_EXCHANGE_FEE = 0.02;
 async function getAllUsdtRates() {
-  const result = await db.execute(sql`SELECT pair, rate FROM usdt_rates ORDER BY pair`);
+  const result = await db.execute(import_drizzle_orm33.sql`SELECT pair, rate FROM usdt_rates ORDER BY pair`);
   const rates = {};
   for (const row of result.rows) {
     rates[row.pair] = parseFloat(row.rate ?? "0");
@@ -74002,13 +66096,13 @@ async function getAllUsdtRates() {
   return rates;
 }
 async function getAdminRate(pair) {
-  const result = await db.execute(sql`SELECT rate FROM usdt_rates WHERE pair = ${pair} LIMIT 1`);
+  const result = await db.execute(import_drizzle_orm33.sql`SELECT rate FROM usdt_rates WHERE pair = ${pair} LIMIT 1`);
   if (!result.rows.length) return null;
   const r = parseFloat(result.rows[0].rate ?? "0");
   return r > 0 ? r : null;
 }
 async function setUsdtRate(pair, rate) {
-  await db.execute(sql`
+  await db.execute(import_drizzle_orm33.sql`
     INSERT INTO usdt_rates (pair, rate, updated_at)
     VALUES (${pair}, ${rate}, NOW())
     ON CONFLICT (pair) DO UPDATE SET rate = EXCLUDED.rate, updated_at = NOW()
@@ -74212,9 +66306,9 @@ function calculateFeeWithRate(amount2, country, operator, type, overrideRate) {
 }
 var DEFAULT_MARGIN = 0.025;
 function generateReference() {
-  const timestamp2 = Date.now().toString(36).toUpperCase();
+  const timestamp = Date.now().toString(36).toUpperCase();
   const random = Math.random().toString(36).substring(2, 8).toUpperCase();
-  return `YPY-${timestamp2}-${random}`;
+  return `YPY-${timestamp}-${random}`;
 }
 
 // src/lib/marginCache.ts
@@ -74438,11 +66532,11 @@ function buildHeaders(method, endpoint, body) {
   const url2 = new URL(`${getMavianceBaseUrl()}${endpoint}`);
   const query = {};
   for (const [key, value] of url2.searchParams.entries()) query[key] = value;
-  const timestamp2 = Date.now();
+  const timestamp = Date.now();
   const nonce = Date.now();
   const authParams = {
     s3pAuth_nonce: nonce,
-    s3pAuth_timestamp: timestamp2,
+    s3pAuth_timestamp: timestamp,
     s3pAuth_signature_method: "HMAC-SHA1",
     s3pAuth_token: publicKey
   };
@@ -74454,7 +66548,7 @@ function buildHeaders(method, endpoint, body) {
   const separator = ", ";
   return {
     "Content-Type": "application/json",
-    Authorization: `s3pAuth s3pAuth_timestamp="${timestamp2}"${separator}s3pAuth_signature="${encodedSignature}"${separator}s3pAuth_nonce="${nonce}"${separator}s3pAuth_signature_method="HMAC-SHA1"${separator}s3pAuth_token="${publicKey}"`
+    Authorization: `s3pAuth s3pAuth_timestamp="${timestamp}"${separator}s3pAuth_signature="${encodedSignature}"${separator}s3pAuth_nonce="${nonce}"${separator}s3pAuth_signature_method="HMAC-SHA1"${separator}s3pAuth_token="${publicKey}"`
   };
 }
 async function s3pRequest(method, endpoint, body) {
@@ -74469,16 +66563,16 @@ async function s3pRequest(method, endpoint, body) {
     body: method === "POST" ? bodyStr : void 0,
     signal: AbortSignal.timeout(3e4)
   });
-  const text2 = await res.text();
+  const text14 = await res.text();
   let json3;
   try {
-    json3 = JSON.parse(text2);
+    json3 = JSON.parse(text14);
   } catch {
-    logger.error({ status: res.status, body: text2.slice(0, 500) }, "Maviance non-JSON response");
-    throw new Error(`Maviance r\xE9ponse non-JSON (HTTP ${res.status}): ${text2.slice(0, 200)}`);
+    logger.error({ status: res.status, body: text14.slice(0, 500) }, "Maviance non-JSON response");
+    throw new Error(`Maviance r\xE9ponse non-JSON (HTTP ${res.status}): ${text14.slice(0, 200)}`);
   }
   logger.info(
-    { status: res.status, endpoint, preview: text2.slice(0, 400) },
+    { status: res.status, endpoint, preview: text14.slice(0, 400) },
     "Maviance S3P response"
   );
   if (!res.ok) {
@@ -74770,12 +66864,12 @@ async function getAccessToken() {
     body: "grant_type=client_credentials",
     signal: AbortSignal.timeout(3e4)
   });
-  const text2 = await res.text();
+  const text14 = await res.text();
   if (!res.ok) {
-    logger.error({ status: res.status, body: text2.slice(0, 300) }, "e-nkap token error");
+    logger.error({ status: res.status, body: text14.slice(0, 300) }, "e-nkap token error");
     throw new EnkapApiError(`e-nkap authentification \xE9chou\xE9e (HTTP ${res.status})`, res.status);
   }
-  const json3 = JSON.parse(text2);
+  const json3 = JSON.parse(text14);
   cachedToken = {
     token: json3.access_token,
     expiresAt: Date.now() + (json3.expires_in ?? 3600) * 1e3
@@ -74795,22 +66889,22 @@ async function enkapRequest(method, path3, body) {
     body: body ? JSON.stringify(body) : void 0,
     signal: AbortSignal.timeout(3e4)
   });
-  const text2 = await res.text();
-  logger.info({ method, path: path3, status: res.status, preview: text2.slice(0, 300) }, "e-nkap response");
+  const text14 = await res.text();
+  logger.info({ method, path: path3, status: res.status, preview: text14.slice(0, 300) }, "e-nkap response");
   if (!res.ok) {
     let msg = `Erreur e-nkap HTTP ${res.status}`;
     try {
-      const j = JSON.parse(text2);
+      const j = JSON.parse(text14);
       msg = j.message ?? j.description ?? j.error_description ?? msg;
     } catch {
     }
     throw new EnkapApiError(msg, res.status);
   }
-  if (!text2) return {};
+  if (!text14) return {};
   try {
-    return JSON.parse(text2);
+    return JSON.parse(text14);
   } catch {
-    throw new EnkapApiError(`e-nkap r\xE9ponse non-JSON: ${text2.slice(0, 200)}`, res.status);
+    throw new EnkapApiError(`e-nkap r\xE9ponse non-JSON: ${text14.slice(0, 200)}`, res.status);
   }
 }
 function isEnkapSuccess(status) {
@@ -74864,7 +66958,7 @@ async function getOrderStatusByReference(reference) {
 }
 
 // src/routes/transactions.ts
-init_schema2();
+init_schema();
 var import_crypto6 = require("crypto");
 
 // src/lib/walletSettlement.ts
@@ -75147,8 +67241,8 @@ function verifyAccountPeWebhookSignature(input2) {
   if (!rawBody?.length || !secret?.trim()) return false;
   if (typeof timestampHeader !== "string" || !/^\d{1,12}$/.test(timestampHeader)) return false;
   if (typeof signatureHeader !== "string" || !/^[a-f0-9]{64}$/i.test(signatureHeader)) return false;
-  const timestamp2 = Number(timestampHeader);
-  if (!Number.isFinite(timestamp2) || Math.abs((input2.nowMs ?? Date.now()) / 1e3 - timestamp2) > 300) return false;
+  const timestamp = Number(timestampHeader);
+  if (!Number.isFinite(timestamp) || Math.abs((input2.nowMs ?? Date.now()) / 1e3 - timestamp) > 300) return false;
   const expected = (0, import_crypto5.createHmac)("sha256", secret.trim()).update(`${timestampHeader}.${rawBody.toString("utf8")}`).digest();
   const received = Buffer.from(signatureHeader, "hex");
   return received.length === expected.length && (0, import_crypto5.timingSafeEqual)(expected, received);
@@ -75550,7 +67644,7 @@ async function getUserOperatorFeeRate(userId, country, operator, type) {
   }
 }
 async function getUserFeeRate(userId, country, operator, type) {
-  const overrides = await db.select().from(userFeesTable).where(eq(userFeesTable.userId, userId));
+  const overrides = await db.select().from(userFeesTable).where((0, import_drizzle_orm34.eq)(userFeesTable.userId, userId));
   let specific;
   let global2;
   for (const o of overrides) {
@@ -75592,14 +67686,14 @@ router4.get("/", authMiddleware, async (req, res) => {
   const currencyFilter = req.query.currency;
   const countryFilter = req.query.country;
   try {
-    const conditions = [eq(transactionsTable.userId, req.userId)];
-    if (statusFilter) conditions.push(eq(transactionsTable.status, statusFilter));
-    if (currencyFilter) conditions.push(eq(transactionsTable.currency, currencyFilter));
-    if (countryFilter) conditions.push(eq(transactionsTable.country, countryFilter));
-    const where = and(...conditions);
+    const conditions = [(0, import_drizzle_orm34.eq)(transactionsTable.userId, req.userId)];
+    if (statusFilter) conditions.push((0, import_drizzle_orm34.eq)(transactionsTable.status, statusFilter));
+    if (currencyFilter) conditions.push((0, import_drizzle_orm34.eq)(transactionsTable.currency, currencyFilter));
+    if (countryFilter) conditions.push((0, import_drizzle_orm34.eq)(transactionsTable.country, countryFilter));
+    const where = (0, import_drizzle_orm34.and)(...conditions);
     const [rows, [{ total }]] = await Promise.all([
-      db.select().from(transactionsTable).where(where).orderBy(desc(transactionsTable.createdAt)).limit(limit).offset(offset),
-      db.select({ total: count() }).from(transactionsTable).where(where)
+      db.select().from(transactionsTable).where(where).orderBy((0, import_drizzle_orm34.desc)(transactionsTable.createdAt)).limit(limit).offset(offset),
+      db.select({ total: (0, import_drizzle_orm34.count)() }).from(transactionsTable).where(where)
     ]);
     res.json({
       transactions: rows.map(formatTx),
@@ -75651,7 +67745,7 @@ router4.get("/:id", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where(and(eq(transactionsTable.id, id), eq(transactionsTable.userId, req.userId))).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, id), (0, import_drizzle_orm34.eq)(transactionsTable.userId, req.userId))).limit(1);
     if (!tx) {
       res.status(404).json({ error: "NotFound", message: "Transaction not found" });
       return;
@@ -75674,7 +67768,7 @@ router4.get("/:id", authMiddleware, async (req, res) => {
           } else {
             await updatePendingIziPayMetadata(tx.id, reconciliation.metadataPatch);
           }
-          const [updated] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+          const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id)).limit(1);
           if (updated) {
             res.json(formatTx(updated));
             return;
@@ -75725,7 +67819,7 @@ router4.get("/:id", authMiddleware, async (req, res) => {
               accountPePayoutStatusSyncedAt: (/* @__PURE__ */ new Date()).toISOString()
             };
             if (!newStatus) {
-              await db.update(transactionsTable).set({ metadata: { ...meta3, ...syncMeta }, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+              await db.update(transactionsTable).set({ metadata: { ...meta3, ...syncMeta }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
             }
           }
         } else {
@@ -75745,14 +67839,14 @@ router4.get("/:id", authMiddleware, async (req, res) => {
             const settled = await settleProviderTransaction(tx.id, newStatus);
             if (txProv === "ACCOUNTPE" && settled) {
               const metadata = { ...meta3, ...syncMeta };
-              await db.update(transactionsTable).set({ metadata, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, newStatus)));
+              await db.update(transactionsTable).set({ metadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, newStatus)));
               dispatchWebhook(
                 tx.userId,
                 buildTxPayload({ ...tx, status: newStatus, updatedAt: /* @__PURE__ */ new Date() }),
                 getNotificationUrl(metadata)
               );
             }
-            const [updated2] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, id)).limit(1);
+            const [updated2] = await db.select().from(transactionsTable).where((0, import_drizzle_orm34.eq)(transactionsTable.id, id)).limit(1);
             if (updated2) {
               res.json(formatTx(updated2));
               return;
@@ -75762,24 +67856,24 @@ router4.get("/:id", authMiddleware, async (req, res) => {
             status: newStatus,
             metadata: { ...meta3, ...syncMeta },
             updatedAt: /* @__PURE__ */ new Date()
-          }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+          }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
           const rowClaimed = affectedRows(syncResult) > 0;
           if (rowClaimed && newStatus === "SUCCESS" && (tx.type === "DEPOSIT" || tx.type === "CARD_DEPOSIT")) {
             const wallet = await getOrCreateWallet(tx.userId, tx.currency, tx.country);
             if (wallet) {
               const credit = parseFloat(tx.netAmount);
-              await db.update(walletsTable).set({ balance: (parseFloat(wallet.balance) + credit).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where(eq(walletsTable.id, wallet.id));
+              await db.update(walletsTable).set({ balance: (parseFloat(wallet.balance) + credit).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.eq)(walletsTable.id, wallet.id));
               req.log.info({ txId: tx.id, credit, currency: tx.currency }, "Auto-sync DEPOSIT credited wallet");
             }
           } else if (rowClaimed && newStatus === "FAILED" && tx.type === "WITHDRAWAL") {
             const wallet = await getOrCreateWallet(tx.userId, tx.currency, tx.country);
             if (wallet) {
               const refund = parseFloat(tx.netAmount) + parseFloat(tx.fee);
-              await db.update(walletsTable).set({ balance: (parseFloat(wallet.balance) + refund).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where(eq(walletsTable.id, wallet.id));
+              await db.update(walletsTable).set({ balance: (parseFloat(wallet.balance) + refund).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.eq)(walletsTable.id, wallet.id));
               req.log.info({ txId: tx.id, refund, currency: tx.currency }, "Auto-sync WITHDRAWAL FAILED refunded wallet");
             }
           }
-          const [updated] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, id)).limit(1);
+          const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm34.eq)(transactionsTable.id, id)).limit(1);
           if (updated) {
             res.json(formatTx(updated));
             return;
@@ -75822,7 +67916,7 @@ router4.post("/fee-preview", authMiddleware, async (req, res) => {
 async function getPixPayServiceId(operator, currency, type, country) {
   try {
     const result = await db.execute(
-      sql`SELECT service_id FROM pixpay_services
+      import_drizzle_orm35.sql`SELECT service_id FROM pixpay_services
           WHERE operator = ${operator.toUpperCase()}
             AND currency = ${currency.toUpperCase()}
             AND type = ${type}
@@ -75842,7 +67936,7 @@ async function getPixPayServiceId(operator, currency, type, country) {
 async function getPlatformConfig(key) {
   try {
     const result = await db.execute(
-      sql`SELECT value FROM platform_config WHERE key = ${key} LIMIT 1`
+      import_drizzle_orm35.sql`SELECT value FROM platform_config WHERE key = ${key} LIMIT 1`
     );
     if (result.rows.length > 0) return String(result.rows[0].value);
   } catch {
@@ -75852,7 +67946,7 @@ async function getPlatformConfig(key) {
 async function getMavianceServiceId(operator, currency, type, country) {
   try {
     const result = await db.execute(
-      sql`SELECT service_id FROM maviance_services
+      import_drizzle_orm35.sql`SELECT service_id FROM maviance_services
           WHERE operator = ${operator.toUpperCase()}
             AND currency = ${currency.toUpperCase()}
             AND type = ${type}
@@ -75871,7 +67965,7 @@ async function getMavianceServiceId(operator, currency, type, country) {
 }
 async function getPawaPayProviderCode(operator, currency, type, country) {
   try {
-    const result = await db.execute(sql`SELECT provider_code FROM pawapay_services
+    const result = await db.execute(import_drizzle_orm35.sql`SELECT provider_code FROM pawapay_services
       WHERE operator=${operator.toUpperCase()} AND currency=${currency.toUpperCase()} AND type=${type}
       AND country=${country.toUpperCase()} AND active=true LIMIT 1`);
     return result.rows[0] ? String(result.rows[0].provider_code) : null;
@@ -75882,7 +67976,7 @@ async function getPawaPayProviderCode(operator, currency, type, country) {
 async function getProviderForRoute(country, operator, type) {
   try {
     const result = await db.execute(
-      sql`SELECT provider FROM payment_provider_config
+      import_drizzle_orm35.sql`SELECT provider FROM payment_provider_config
           WHERE country = ${country.toUpperCase()}
             AND operator = ${operator.toUpperCase()}
             AND type = ${type}
@@ -75984,7 +68078,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     const feeAmt = feeBreakdown.feeAmount;
     const providerAmount = feeBearer === "SENDER" ? amount2 + feeAmt : amount2;
     const walletNetAmount = feeBearer === "SENDER" ? amount2 : Math.max(amount2 - feeAmt, 0);
-    const txDepInsert = await db.insert(transactionsTable).values({
+    const tx = await insertAndSelect(db, transactionsTable, {
       userId: req.userId,
       type: "DEPOSIT",
       status: "PENDING",
@@ -75999,8 +68093,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
       feeRate: feeBreakdown.feeRate.toString(),
       yookpayMargin: yookpayMarginAmount.toString(),
       metadata: { initiatedAt: (/* @__PURE__ */ new Date()).toISOString(), feeBearer, flow, providerAmount, provider }
-    }).returning();
-    const [tx] = txDepInsert;
+    });
     req.log.info(
       { txId: tx.id, reference, userId: req.userId, amount: amount2, providerAmount, walletNetAmount, currency, operator, country, flow, feeBearer, provider },
       `Deposit transaction created \u2014 calling ${provider}`
@@ -76010,7 +68103,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
         if (!accountPeMethod) {
           throw new AccountPeError("AccountPe ne propose pas cet op\xE9rateur dans ce pays.", 503, "SERVICE_NOT_AVAILABLE");
         }
-        const [account] = await db.select({ name: usersTable.name, email: usersTable.email }).from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+        const [account] = await db.select({ name: usersTable.name, email: usersTable.email }).from(usersTable).where((0, import_drizzle_orm34.eq)(usersTable.id, req.userId)).limit(1);
         if (!account?.name) {
           throw new AccountPeError("Le profil du compte ne contient pas de nom complet.", 400, "CUSTOMER_NAME_REQUIRED");
         }
@@ -76036,7 +68129,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
             accountPeCheckoutUrl: result.payment_link ?? null
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
         res.status(201).json({
           transaction: formatTx(tx),
           feeBreakdown,
@@ -76061,7 +68154,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
             accountPeErrorCode
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id));
         req.log.error(
           { err, txId: tx.id, reference, accountPeStatus, accountPeErrorCode },
           "AccountPe deposit request failed"
@@ -76075,12 +68168,12 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     }
     if (provider === "PAWAPAY") {
       const pawaId = (0, import_crypto6.randomUUID)();
-      await db.update(transactionsTable).set({ providerReference: pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() }, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+      await db.update(transactionsTable).set({ providerReference: pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
       try {
         const result = await initiateDeposit2({ amount: providerAmount, currency, phone: normalizePawaPayPhone(phone, country), provider: String(serviceId), depositId: pawaId });
         const state = pawaResultStatus(result);
         const final = state.status.toUpperCase() === "REJECTED" ? "FAILED" : pawaFinalStatus(state.status);
-        await db.update(transactionsTable).set({ providerReference: state.depositId ?? pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode }, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        await db.update(transactionsTable).set({ providerReference: state.depositId ?? pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
         if (final) await settleProviderTransaction(tx.id, final);
         if (final === "FAILED") {
           res.status(422).json({ error: "ProviderFailed", message: state.failureReason?.failureMessage ?? "D\xE9p\xF4t refus\xE9" });
@@ -76089,7 +68182,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
         res.status(201).json({ transaction: formatTx(tx), feeBreakdown, feeBearer, provider: "PAWAPAY", pending: true, message: "Validez le paiement Mobile Money sur votre t\xE9l\xE9phone." });
         return;
       } catch (err) {
-        await db.update(transactionsTable).set({ metadata: { ...tx.metadata, pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" }, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        await db.update(transactionsTable).set({ metadata: { ...tx.metadata, pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
         res.status(202).json({ transaction: formatTx(tx), provider: "PAWAPAY", pending: true, message: "Demande en cours de r\xE9conciliation." });
         return;
       }
@@ -76118,7 +68211,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
             providerError: mavErr instanceof Error ? mavErr.message : String(mavErr)
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id));
         req.log.error({ err: mavErr, txId: tx.id }, "Maviance deposit call failed");
         const msg = mavErr instanceof Error ? mavErr.message : "D\xE9p\xF4t Maviance \xE9chou\xE9";
         res.status(502).json({ error: "ProviderError", message: msg });
@@ -76144,7 +68237,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
           mavQuoteFees: mavResult.quote.fees
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id));
       if (isImmediatelyFailed) {
         req.log.warn({ txId: tx.id, payToken: mavResult.payToken, status: mavResult.collect.status }, "Maviance deposit immediately FAILED");
         res.status(422).json({
@@ -76199,7 +68292,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
         smsLink: pixResult.smsLink
       },
       updatedAt: /* @__PURE__ */ new Date()
-    }).where(eq(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id));
     if (isPixFailed) {
       req.log.warn(
         { txId: tx.id, pixId: pixResult.pixTransactionId, pixState: pixResult.state, pixMessage: pixResult.message, serviceId, currency, operator, country },
@@ -76336,8 +68429,8 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
       }
     }
     const newBalance = parseFloat(wallet.balance) - walletDebit;
-    if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE") await db.update(walletsTable).set({ balance: Math.max(newBalance, 0).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where(eq(walletsTable.id, wallet.id));
-    const txWdInsert = await db.insert(transactionsTable).values({
+    if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE") await db.update(walletsTable).set({ balance: Math.max(newBalance, 0).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.eq)(walletsTable.id, wallet.id));
+    const tx = await insertAndSelect(db, transactionsTable, {
       userId: req.userId,
       type: "WITHDRAWAL",
       status: "PENDING",
@@ -76352,13 +68445,12 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
       feeRate: feeBreakdown.feeRate.toString(),
       yookpayMargin: yookpayMarginAmount.toString(),
       metadata: { initiatedAt: (/* @__PURE__ */ new Date()).toISOString(), feeBearer, flow, walletDebit, providerAmount: pixPayAmount, provider }
-    }).returning();
-    const [tx] = txWdInsert;
+    });
     if (provider === "PAWAPAY" || provider === "ACCOUNTPE") {
       try {
         await reserveWithdrawal(tx.id, wallet.id, walletDebit);
       } catch {
-        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
         res.status(400).json({ error: "InsufficientFunds", message: "Solde insuffisant ou modifi\xE9 simultan\xE9ment." });
         return;
       }
@@ -76369,12 +68461,12 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
     );
     if (provider === "PAWAPAY") {
       const pawaId = (0, import_crypto6.randomUUID)();
-      await db.update(transactionsTable).set({ providerReference: pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() }, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+      await db.update(transactionsTable).set({ providerReference: pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
       try {
         const result = await initiatePayout({ amount: pixPayAmount, currency, phone: normalizePawaPayPhone(phone, country), provider: String(serviceId), payoutId: pawaId });
         const state = pawaResultStatus(result);
         const final = state.status.toUpperCase() === "REJECTED" ? "FAILED" : pawaFinalStatus(state.status);
-        await db.update(transactionsTable).set({ providerReference: state.payoutId ?? pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode }, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        await db.update(transactionsTable).set({ providerReference: state.payoutId ?? pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
         if (final) await settleProviderTransaction(tx.id, final);
         if (final === "FAILED") {
           res.status(422).json({ error: "ProviderFailed", message: state.failureReason?.failureMessage ?? "Retrait refus\xE9" });
@@ -76383,7 +68475,7 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
         res.status(201).json({ transaction: formatTx(tx), feeBreakdown, feeBearer, provider: "PAWAPAY", pending: true, message: "Retrait en cours." });
         return;
       } catch (err) {
-        await db.update(transactionsTable).set({ metadata: { ...tx.metadata, pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" }, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        await db.update(transactionsTable).set({ metadata: { ...tx.metadata, pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
         res.status(202).json({ transaction: formatTx(tx), provider: "PAWAPAY", pending: true, message: "Retrait en cours de r\xE9conciliation." });
         return;
       }
@@ -76394,7 +68486,7 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
         provider: "ACCOUNTPE",
         accountPePayoutType: "TRANSFER"
       };
-      await db.update(transactionsTable).set({ providerReference: reference, metadata: initialMetadata, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+      await db.update(transactionsTable).set({ providerReference: reference, metadata: initialMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
       try {
         const result = await createAccountPePayout({
           country_code: country,
@@ -76410,7 +68502,7 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
         const providerStatus = String(result.data?.status ?? "PENDING").toUpperCase();
         const providerReference = String(result.data?.id ?? result.data?.transaction_id ?? reference);
         const metadata = { ...initialMetadata, accountPePayoutStatus: providerStatus };
-        await db.update(transactionsTable).set({ providerReference, metadata, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        await db.update(transactionsTable).set({ providerReference, metadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
         const finalStatus = accountPePayoutFinalStatus(result);
         if (finalStatus) {
           await settleProviderTransaction(tx.id, finalStatus);
@@ -76419,7 +68511,7 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
             return;
           }
         }
-        const [finalTx] = finalStatus ? await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1) : [];
+        const [finalTx] = finalStatus ? await db.select().from(transactionsTable).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id)).limit(1) : [];
         res.status(201).json({
           transaction: formatTx(finalTx ?? tx),
           feeBreakdown,
@@ -76434,7 +68526,7 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
         const errorMessage = accountPeErr instanceof Error ? accountPeErr.message : "Erreur AccountPe";
         if (isDefinitiveRejection) {
           const metadata = { ...initialMetadata, accountPePayoutError: errorMessage };
-          await db.update(transactionsTable).set({ metadata, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+          await db.update(transactionsTable).set({ metadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
           await settleProviderTransaction(tx.id, "FAILED");
           req.log.warn({ txId: tx.id, reference, status: accountPeErr.status }, "AccountPe rejected Mobile Money payout; wallet reservation released");
           res.status(422).json({ error: "ProviderFailed", message: errorMessage });
@@ -76443,7 +68535,7 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
         await db.update(transactionsTable).set({
           metadata: { ...initialMetadata, accountPePayoutTransportError: errorMessage },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
         req.log.warn({ err: accountPeErr, txId: tx.id, reference }, "AccountPe payout outcome is uncertain; keeping wallet reservation");
         res.status(202).json({
           transaction: formatTx(tx),
@@ -76472,9 +68564,9 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
           await db.update(walletsTable).set({
             balance: (parseFloat(cw.balance) + walletDebit).toFixed(2),
             updatedAt: /* @__PURE__ */ new Date()
-          }).where(eq(walletsTable.id, cw.id));
+          }).where((0, import_drizzle_orm34.eq)(walletsTable.id, cw.id));
         }
-        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where(eq(transactionsTable.id, tx.id));
+        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id));
         req.log.error({ err: mavErr, txId: tx.id }, "Maviance withdrawal call failed \u2014 wallet refunded");
         const msg = mavErr instanceof Error ? mavErr.message : "Retrait Maviance \xE9chou\xE9";
         res.status(500).json({ error: "ProviderError", message: msg });
@@ -76501,14 +68593,14 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
           mavQuoteFees: mavResult.quote.fees
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id));
       if (isImmediatelyFailed) {
         const cw = await getOrCreateWallet(req.userId, currency, country);
         if (cw) {
           await db.update(walletsTable).set({
             balance: (parseFloat(cw.balance) + walletDebit).toFixed(2),
             updatedAt: /* @__PURE__ */ new Date()
-          }).where(eq(walletsTable.id, cw.id));
+          }).where((0, import_drizzle_orm34.eq)(walletsTable.id, cw.id));
         }
         req.log.warn({ txId: tx.id, payToken: mavResult.payToken, status: mavResult.collect.status }, "Maviance withdrawal immediately FAILED \u2014 wallet refunded");
         res.status(422).json({
@@ -76562,14 +68654,14 @@ router4.post("/withdraw", authMiddleware, transactionRateLimit, async (req, res)
         smsLink: pixResult.smsLink
       },
       updatedAt: /* @__PURE__ */ new Date()
-    }).where(eq(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id));
     if (isPixFailed) {
       const currentWallet = await getOrCreateWallet(req.userId, currency, country);
       if (currentWallet) {
         await db.update(walletsTable).set({
           balance: (parseFloat(currentWallet.balance) + walletDebit).toFixed(2),
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq(walletsTable.id, currentWallet.id));
+        }).where((0, import_drizzle_orm34.eq)(walletsTable.id, currentWallet.id));
       }
       req.log.warn(
         { txId: tx.id, pixId: pixResult.pixTransactionId, pixState: pixResult.state },
@@ -76625,7 +68717,7 @@ router4.post("/card-deposit", authMiddleware, transactionRateLimit, async (req, 
     const ipnBase = getMavianceIpnUrl("/api/ipn/enkap");
     const successUrl = redirectUrl ?? (process.env["APP_URL"] ? `${process.env["APP_URL"]}/dashboard?ref=${reference}` : `http://localhost:5000/dashboard?ref=${reference}`);
     const failUrl = cancelUrl ?? successUrl;
-    const txCardInsert = await db.insert(transactionsTable).values({
+    const tx = await insertAndSelect(db, transactionsTable, {
       userId: req.userId,
       type: "DEPOSIT",
       status: "PENDING",
@@ -76647,10 +68739,9 @@ router4.post("/card-deposit", authMiddleware, transactionRateLimit, async (req, 
         failUrl,
         ipnBase
       }
-    }).returning();
-    const [tx] = txCardInsert;
+    });
     req.log.info({ txId: tx.id, reference, amount: amount2, currency, country }, "Card deposit created \u2014 calling Maviance e-nkap");
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm34.eq)(usersTable.id, req.userId)).limit(1);
     let order;
     try {
       order = await placeOrder({
@@ -76672,7 +68763,7 @@ router4.post("/card-deposit", authMiddleware, transactionRateLimit, async (req, 
           providerError: err instanceof Error ? err.message : String(err)
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id));
       throw err;
     }
     await db.update(transactionsTable).set({
@@ -76687,7 +68778,7 @@ router4.post("/card-deposit", authMiddleware, transactionRateLimit, async (req, 
         failUrl
       },
       updatedAt: /* @__PURE__ */ new Date()
-    }).where(eq(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id));
     req.log.info({ txId: tx.id, orderTxId: order.orderTransactionId, redirectUrl: order.redirectUrl }, "Maviance e-nkap card deposit initiated");
     res.status(201).json({
       transaction: formatTx(tx),
@@ -76725,7 +68816,7 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
   let platformRate = 0.019;
   try {
     const pairs = [fromCurrency, toCurrency].sort().join(":");
-    const res2 = await db.execute(sql`SELECT rate FROM conversion_fees WHERE pair = ${pairs} LIMIT 1`);
+    const res2 = await db.execute(import_drizzle_orm35.sql`SELECT rate FROM conversion_fees WHERE pair = ${pairs} LIMIT 1`);
     if (res2.rows.length > 0) {
       platformRate = parseFloat(String(res2.rows[0].rate));
     }
@@ -76735,17 +68826,17 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
   const fee = Math.round(amount2 * globalTransferRate);
   const netAmount = amount2 - fee;
   try {
-    const [fromWallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, req.userId), eq(walletsTable.currency, fromCurrency))).limit(1);
+    const [fromWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(walletsTable.userId, req.userId), (0, import_drizzle_orm34.eq)(walletsTable.currency, fromCurrency))).limit(1);
     if (!fromWallet || parseFloat(fromWallet.balance) < amount2) {
       res.status(400).json({ error: "InsufficientFunds", message: "Insufficient wallet balance" });
       return;
     }
-    const [toWallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, req.userId), eq(walletsTable.currency, toCurrency))).limit(1);
+    const [toWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(walletsTable.userId, req.userId), (0, import_drizzle_orm34.eq)(walletsTable.currency, toCurrency))).limit(1);
     if (!toWallet) {
       res.status(404).json({ error: "NotFound", message: "Target wallet not found" });
       return;
     }
-    const txTrfInsert = await db.insert(transactionsTable).values({
+    const tx = await insertAndSelect(db, transactionsTable, {
       userId: req.userId,
       type: "TRANSFER",
       status: "PENDING",
@@ -76757,18 +68848,17 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
       reference,
       feeRate: globalTransferRate.toString(),
       metadata: { fromCurrency, toCurrency, initiatedAt: (/* @__PURE__ */ new Date()).toISOString() }
-    }).returning();
-    const [tx] = txTrfInsert;
+    });
     await db.update(walletsTable).set({
       balance: (parseFloat(fromWallet.balance) - amount2).toString(),
       updatedAt: /* @__PURE__ */ new Date()
-    }).where(eq(walletsTable.id, fromWallet.id));
+    }).where((0, import_drizzle_orm34.eq)(walletsTable.id, fromWallet.id));
     await db.update(walletsTable).set({
       balance: (parseFloat(toWallet.balance) + netAmount).toString(),
       updatedAt: /* @__PURE__ */ new Date()
-    }).where(eq(walletsTable.id, toWallet.id));
-    await db.update(transactionsTable).set({ status: "SUCCESS", updatedAt: /* @__PURE__ */ new Date() }).where(eq(transactionsTable.id, tx.id));
-    const [updatedTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+    }).where((0, import_drizzle_orm34.eq)(walletsTable.id, toWallet.id));
+    await db.update(transactionsTable).set({ status: "SUCCESS", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id));
+    const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id)).limit(1);
     req.log.info(
       { txId: tx.id, reference, userId: req.userId, amount: amount2, fromCurrency, toCurrency, fee, netAmount },
       "Transfer SUCCESS"
@@ -76829,7 +68919,7 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
   const depositNet = Number((amountUsdt - depositFee).toFixed(2));
   const reference = generateReference();
   try {
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm34.eq)(usersTable.id, req.userId)).limit(1);
     if (!user?.email) {
       res.status(400).json({ error: "CustomerProfileRequired", message: "Un courriel est requis pour cr\xE9er le paiement." });
       return;
@@ -76841,7 +68931,7 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
     }
     const firstName = nameParts[0];
     const lastName = nameParts.slice(1).join(" ") || firstName;
-    const txUsdtDepInsert = await db.insert(transactionsTable).values({
+    const tx = await insertAndSelect(db, transactionsTable, {
       userId: req.userId,
       type: "DEPOSIT",
       status: "PENDING",
@@ -76861,8 +68951,7 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
         requestedAssetCode: requestedCoin,
         initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
       }
-    }).returning();
-    const [tx] = txUsdtDepInsert;
+    });
     try {
       const result = await createIziDirectCharge({
         requestedCoin,
@@ -76897,8 +68986,8 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
           expiresAt: result.expiresAt ?? null,
           initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
         }
-      }).where(eq(transactionsTable.id, tx.id));
-      const [updatedTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+      }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id));
+      const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id)).limit(1);
       res.status(201).json({
         transaction: formatTx(updatedTx ?? tx),
         payAddress: result.depositAddress,
@@ -76926,7 +69015,7 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
             initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
         res.status(400).json({
           error: "IziChangePayError",
           message: providerError.message,
@@ -76995,10 +69084,10 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
   const fee = Number((amountUsdt * feeRate).toFixed(2));
   const netAmount = Number((amountUsdt - fee).toFixed(2));
   try {
-    const [usdtWallet] = await db.select().from(walletsTable).where(and(
-      eq(walletsTable.userId, req.userId),
-      eq(walletsTable.currency, "USDT"),
-      eq(walletsTable.country, "ZZ")
+    const [usdtWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm34.and)(
+      (0, import_drizzle_orm34.eq)(walletsTable.userId, req.userId),
+      (0, import_drizzle_orm34.eq)(walletsTable.currency, "USDT"),
+      (0, import_drizzle_orm34.eq)(walletsTable.country, "ZZ")
     )).limit(1);
     const lockedUsdtBal = parseFloat(usdtWallet?.lockedBalance ?? "0");
     const available = usdtWallet ? parseFloat(usdtWallet.balance) - lockedUsdtBal : 0;
@@ -77011,8 +69100,8 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
     await db.update(walletsTable).set({
       balance: (parseFloat(usdtWallet.balance) - amountUsdt).toFixed(2),
       updatedAt: /* @__PURE__ */ new Date()
-    }).where(eq(walletsTable.id, usdtWallet.id));
-    const txUsdtWdInsert = await db.insert(transactionsTable).values({
+    }).where((0, import_drizzle_orm34.eq)(walletsTable.id, usdtWallet.id));
+    const tx = await insertAndSelect(db, transactionsTable, {
       userId: req.userId,
       type: "WITHDRAWAL",
       status: "PENDING",
@@ -77033,8 +69122,7 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
         idempotencyKey: reference,
         initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
       }
-    }).returning();
-    const [tx] = txUsdtWdInsert;
+    });
     try {
       const assetCode = requestedAssetCode;
       const result = await createIziPayout({
@@ -77058,8 +69146,8 @@ router4.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (re
           initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(transactionsTable.id, tx.id));
-      const [updatedTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+      }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id));
+      const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id)).limit(1);
       res.status(201).json({
         transaction: formatTx(updatedTx ?? tx),
         address,
@@ -77126,10 +69214,10 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
       res.status(400).json({ error: "MinimumAmount", message: `Montant minimum : ${minAmount.toLocaleString("fr")} ${fromCurrency} (\xE9quivalent \xE0 16 000 XAF)` });
       return;
     }
-    const [fromWallet] = await db.select().from(walletsTable).where(and(
-      eq(walletsTable.userId, req.userId),
-      eq(walletsTable.currency, fromCurrency),
-      eq(walletsTable.country, fromCountry)
+    const [fromWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm34.and)(
+      (0, import_drizzle_orm34.eq)(walletsTable.userId, req.userId),
+      (0, import_drizzle_orm34.eq)(walletsTable.currency, fromCurrency),
+      (0, import_drizzle_orm34.eq)(walletsTable.country, fromCountry)
     )).limit(1);
     if (!fromWallet) {
       res.status(404).json({ error: "WalletNotFound", message: `Portefeuille ${fromCountry}.${fromCurrency} introuvable` });
@@ -77139,10 +69227,10 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
       res.status(400).json({ error: "InsufficientFunds", message: `Solde ${fromCountry}.${fromCurrency} insuffisant` });
       return;
     }
-    const [usdtWallet] = await db.select().from(walletsTable).where(and(
-      eq(walletsTable.userId, req.userId),
-      eq(walletsTable.currency, "USDT"),
-      eq(walletsTable.country, "ZZ")
+    const [usdtWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm34.and)(
+      (0, import_drizzle_orm34.eq)(walletsTable.userId, req.userId),
+      (0, import_drizzle_orm34.eq)(walletsTable.currency, "USDT"),
+      (0, import_drizzle_orm34.eq)(walletsTable.country, "ZZ")
     )).limit(1);
     if (!usdtWallet) {
       res.status(404).json({ error: "NotFound", message: "Wallet USDT introuvable" });
@@ -77168,7 +69256,7 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
       settlementDelayMs,
       requestedAt: requestedAt.toISOString()
     };
-    const txEx1Insert = await db.insert(transactionsTable).values({
+    const txEx1 = await insertAndSelect(db, transactionsTable, {
       userId: req.userId,
       type: "TRANSFER",
       status: "PENDING",
@@ -77181,25 +69269,25 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
       reference,
       feeRate: feeRate.toString(),
       metadata: exchangeMetadata
-    }).returning();
-    const transactionId = txEx1Insert[0].id;
+    });
+    const transactionId = txEx1.id;
     await new Promise((resolve) => setTimeout(resolve, settlementDelayMs));
     const settlement = await db.transaction(async (txdb) => {
-      const [pendingTx] = await txdb.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).for("update").limit(1);
+      const [pendingTx] = await txdb.select().from(transactionsTable).where((0, import_drizzle_orm34.eq)(transactionsTable.id, transactionId)).for("update").limit(1);
       if (!pendingTx || pendingTx.status !== "PENDING") {
         return { completed: false, reason: "Cette demande d\u2019\xE9change a d\xE9j\xE0 \xE9t\xE9 trait\xE9e." };
       }
-      const [sourceWallet] = await txdb.select().from(walletsTable).where(and(
-        eq(walletsTable.id, fromWallet.id),
-        eq(walletsTable.userId, req.userId),
-        eq(walletsTable.currency, fromCurrency),
-        eq(walletsTable.country, fromCountry)
+      const [sourceWallet] = await txdb.select().from(walletsTable).where((0, import_drizzle_orm34.and)(
+        (0, import_drizzle_orm34.eq)(walletsTable.id, fromWallet.id),
+        (0, import_drizzle_orm34.eq)(walletsTable.userId, req.userId),
+        (0, import_drizzle_orm34.eq)(walletsTable.currency, fromCurrency),
+        (0, import_drizzle_orm34.eq)(walletsTable.country, fromCountry)
       )).for("update").limit(1);
-      const [targetWallet] = await txdb.select().from(walletsTable).where(and(
-        eq(walletsTable.id, usdtWallet.id),
-        eq(walletsTable.userId, req.userId),
-        eq(walletsTable.currency, "USDT"),
-        eq(walletsTable.country, "ZZ")
+      const [targetWallet] = await txdb.select().from(walletsTable).where((0, import_drizzle_orm34.and)(
+        (0, import_drizzle_orm34.eq)(walletsTable.id, usdtWallet.id),
+        (0, import_drizzle_orm34.eq)(walletsTable.userId, req.userId),
+        (0, import_drizzle_orm34.eq)(walletsTable.currency, "USDT"),
+        (0, import_drizzle_orm34.eq)(walletsTable.country, "ZZ")
       )).for("update").limit(1);
       if (!sourceWallet || !targetWallet) {
         throw new Error("Wallet missing while settling fiat-to-USDT exchange");
@@ -77215,25 +69303,25 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
           status: "FAILED",
           metadata: metadata2,
           updatedAt: failedAt
-        }).where(eq(transactionsTable.id, transactionId));
+        }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, transactionId));
         return { completed: false, reason: "Solde insuffisant au moment de la conversion." };
       }
       const settledAt = /* @__PURE__ */ new Date();
       await txdb.update(walletsTable).set({
         balance: (parseFloat(sourceWallet.balance) - amount2).toFixed(2),
         updatedAt: settledAt
-      }).where(eq(walletsTable.id, sourceWallet.id));
+      }).where((0, import_drizzle_orm34.eq)(walletsTable.id, sourceWallet.id));
       await txdb.update(walletsTable).set({
         balance: (parseFloat(targetWallet.balance) + usdtAmount).toFixed(8),
         updatedAt: settledAt
-      }).where(eq(walletsTable.id, targetWallet.id));
+      }).where((0, import_drizzle_orm34.eq)(walletsTable.id, targetWallet.id));
       const metadata = { ...exchangeMetadata, completedAt: settledAt.toISOString() };
       await txdb.update(transactionsTable).set({
         status: "SUCCESS",
         metadata,
         updatedAt: settledAt
-      }).where(eq(transactionsTable.id, transactionId));
-      await txdb.execute(sql`
+      }).where((0, import_drizzle_orm34.eq)(transactionsTable.id, transactionId));
+      await txdb.execute(import_drizzle_orm35.sql`
         INSERT INTO crypto_exchanges (user_id, from_currency, to_currency, from_amount, usdt_amount, exchange_rate, fee_amount, status, tx_step1_id)
         VALUES (${req.userId}, ${fromCurrency}, 'USDT', ${amount2}, ${usdtAmount}, ${rate}, ${fee}, 'STEP1_DONE', ${transactionId})
       `);
@@ -77246,7 +69334,7 @@ router4.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req
       });
       return;
     }
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm34.eq)(transactionsTable.id, transactionId)).limit(1);
     if (!tx) throw new Error("Settled exchange transaction could not be reloaded");
     res.status(201).json({
       transaction: formatTx(tx),
@@ -77275,16 +69363,16 @@ router4.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req
   }
   const { amountUsdt, toCurrency, toCountry } = parse3.data;
   try {
-    const [targetWallet] = await db.select().from(walletsTable).where(and(
-      eq(walletsTable.userId, req.userId),
-      eq(walletsTable.currency, toCurrency),
-      eq(walletsTable.country, toCountry)
+    const [targetWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm34.and)(
+      (0, import_drizzle_orm34.eq)(walletsTable.userId, req.userId),
+      (0, import_drizzle_orm34.eq)(walletsTable.currency, toCurrency),
+      (0, import_drizzle_orm34.eq)(walletsTable.country, toCountry)
     )).limit(1);
     if (!targetWallet) {
       res.status(404).json({ error: "WalletNotFound", message: `Portefeuille ${toCountry}.${toCurrency} introuvable` });
       return;
     }
-    const [usdtWallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, req.userId), eq(walletsTable.currency, "USDT"))).limit(1);
+    const [usdtWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(walletsTable.userId, req.userId), (0, import_drizzle_orm34.eq)(walletsTable.currency, "USDT"))).limit(1);
     const lockedBal = parseFloat(usdtWallet?.locked_balance ?? "0");
     const totalBal = usdtWallet ? parseFloat(usdtWallet.balance) : 0;
     const available = totalBal - lockedBal;
@@ -77299,11 +69387,11 @@ router4.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req
     const estimatedFiat = await convertWithAdminRate(netUsdt, "USDT", toCurrency);
     const rate = await getEffectiveRate("USDT", toCurrency);
     const reference = generateReference();
-    await db.execute(sql`
+    await db.execute(import_drizzle_orm35.sql`
       UPDATE wallets SET locked_balance = locked_balance + ${amountUsdt}, updated_at = NOW()
       WHERE user_id = ${req.userId} AND currency = 'USDT'
     `);
-    const txEx2Insert = await db.insert(transactionsTable).values({
+    const tx = await insertAndSelect(db, transactionsTable, {
       userId: req.userId,
       type: "TRANSFER",
       status: "PENDING",
@@ -77326,9 +69414,8 @@ router4.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req
         rate,
         pendingSince: (/* @__PURE__ */ new Date()).toISOString()
       }
-    }).returning();
-    const [tx] = txEx2Insert;
-    await db.execute(sql`
+    });
+    await db.execute(import_drizzle_orm35.sql`
       INSERT INTO crypto_exchanges (user_id, from_currency, to_currency, from_amount, usdt_amount, to_amount, exchange_rate, fee_amount, status, tx_step2_id)
       VALUES (${req.userId}, 'USDT', ${toCurrency}, ${amountUsdt}, ${amountUsdt}, ${estimatedFiat}, ${rate}, ${fee}, 'PENDING_ADMIN', ${tx.id})
     `);
@@ -77360,7 +69447,7 @@ router4.post("/webhook", async (req, res) => {
   }
   const { reference, status, providerReference, metadata } = parse3.data;
   try {
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.reference, reference)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm34.eq)(transactionsTable.reference, reference)).limit(1);
     if (!tx) {
       res.status(404).json({ error: "NotFound", message: "Transaction not found" });
       return;
@@ -77374,7 +69461,7 @@ router4.post("/webhook", async (req, res) => {
       providerReference: providerReference ?? tx.providerReference,
       metadata: { ...tx.metadata, webhookAt: (/* @__PURE__ */ new Date()).toISOString(), ...metadata ?? {} },
       updatedAt: /* @__PURE__ */ new Date()
-    }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+    }).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm34.eq)(transactionsTable.status, "PENDING")));
     if (affectedRows(webhookResult) === 0) {
       req.log.warn({ reference, txId: tx.id }, "Webhook: transaction already processed by another actor \u2014 skipping wallet");
       res.json({ success: true, message: "Transaction already processed" });
@@ -77386,7 +69473,7 @@ router4.post("/webhook", async (req, res) => {
         await db.update(walletsTable).set({
           balance: (parseFloat(wallet.balance) + parseFloat(tx.netAmount)).toString(),
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq(walletsTable.id, wallet.id));
+        }).where((0, import_drizzle_orm34.eq)(walletsTable.id, wallet.id));
       }
     }
     req.log.info({ reference, status, txId: tx.id }, "Webhook processed");
@@ -77403,13 +69490,13 @@ router4.post("/:id/notify", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where(and(eq(transactionsTable.id, txId), eq(transactionsTable.userId, req.userId))).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm34.and)((0, import_drizzle_orm34.eq)(transactionsTable.id, txId), (0, import_drizzle_orm34.eq)(transactionsTable.userId, req.userId))).limit(1);
     if (!tx) {
       res.status(404).json({ error: "NotFound", message: "Transaction introuvable." });
       return;
     }
-    const { usersTable: usersTable2 } = await Promise.resolve().then(() => (init_schema2(), schema_exports));
-    const [user] = await db.select({ webhookUrl: usersTable2.webhookUrl }).from(usersTable2).where(eq(usersTable2.id, req.userId)).limit(1);
+    const { usersTable: usersTable2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
+    const [user] = await db.select({ webhookUrl: usersTable2.webhookUrl }).from(usersTable2).where((0, import_drizzle_orm34.eq)(usersTable2.id, req.userId)).limit(1);
     const webhookUrl = user?.webhookUrl;
     if (!webhookUrl) {
       res.status(400).json({ error: "NoWebhookUrl", message: "Aucune URL webhook configur\xE9e. Ajoutez-en une dans les param\xE8tres de votre compte." });
@@ -77474,8 +69561,8 @@ var transactions_default = router4;
 
 // src/routes/dashboard.ts
 var import_express5 = __toESM(require_express2(), 1);
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm36 = require("drizzle-orm");
 var router5 = (0, import_express5.Router)();
 router5.get("/summary", authMiddleware, async (req, res) => {
   const userId = req.userId;
@@ -77484,21 +69571,21 @@ router5.get("/summary", authMiddleware, async (req, res) => {
     const toParam = req.query.to;
     const fromDate = fromParam ? new Date(fromParam) : null;
     const toDate = toParam ? new Date(toParam) : null;
-    const dateFilter = and(
-      eq(transactionsTable.userId, userId),
-      fromDate ? gte(transactionsTable.createdAt, fromDate) : void 0,
-      toDate ? lte(transactionsTable.createdAt, toDate) : void 0
+    const dateFilter = (0, import_drizzle_orm36.and)(
+      (0, import_drizzle_orm36.eq)(transactionsTable.userId, userId),
+      fromDate ? (0, import_drizzle_orm36.gte)(transactionsTable.createdAt, fromDate) : void 0,
+      toDate ? (0, import_drizzle_orm36.lte)(transactionsTable.createdAt, toDate) : void 0
     );
     const [wallets, statsRows, recentTxs] = await Promise.all([
-      db.select().from(walletsTable).where(eq(walletsTable.userId, userId)),
+      db.select().from(walletsTable).where((0, import_drizzle_orm36.eq)(walletsTable.userId, userId)),
       db.select({
         type: transactionsTable.type,
         status: transactionsTable.status,
-        totalAmount: sum(transactionsTable.amount),
-        totalFees: sum(transactionsTable.fee),
-        txCount: count()
+        totalAmount: (0, import_drizzle_orm36.sum)(transactionsTable.amount),
+        totalFees: (0, import_drizzle_orm36.sum)(transactionsTable.fee),
+        txCount: (0, import_drizzle_orm36.count)()
       }).from(transactionsTable).where(dateFilter).groupBy(transactionsTable.type, transactionsTable.status),
-      db.select().from(transactionsTable).where(dateFilter).orderBy(desc(transactionsTable.createdAt)).limit(200)
+      db.select().from(transactionsTable).where(dateFilter).orderBy((0, import_drizzle_orm36.desc)(transactionsTable.createdAt)).limit(200)
     ]);
     let totalDeposited = 0;
     let totalWithdrawn = 0;
@@ -77557,7 +69644,7 @@ router5.get("/summary", authMiddleware, async (req, res) => {
 router5.get("/recent-activity", authMiddleware, async (req, res) => {
   const userId = req.userId;
   try {
-    const txs = await db.select().from(transactionsTable).where(eq(transactionsTable.userId, userId)).orderBy(desc(transactionsTable.createdAt)).limit(10);
+    const txs = await db.select().from(transactionsTable).where((0, import_drizzle_orm36.eq)(transactionsTable.userId, userId)).orderBy((0, import_drizzle_orm36.desc)(transactionsTable.createdAt)).limit(10);
     res.json(
       txs.map((t) => ({
         id: t.id,
@@ -77589,16 +69676,16 @@ router5.get("/volume-chart", authMiddleware, async (req, res) => {
     const sevenDaysAgo = /* @__PURE__ */ new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     const rows = await db.select({
-      date: sql`DATE(${transactionsTable.createdAt})`.as("date"),
+      date: import_drizzle_orm36.sql`DATE(${transactionsTable.createdAt})`.as("date"),
       type: transactionsTable.type,
-      total: sum(transactionsTable.amount)
+      total: (0, import_drizzle_orm36.sum)(transactionsTable.amount)
     }).from(transactionsTable).where(
-      and(
-        eq(transactionsTable.userId, userId),
-        eq(transactionsTable.status, "SUCCESS"),
-        gte(transactionsTable.createdAt, sevenDaysAgo)
+      (0, import_drizzle_orm36.and)(
+        (0, import_drizzle_orm36.eq)(transactionsTable.userId, userId),
+        (0, import_drizzle_orm36.eq)(transactionsTable.status, "SUCCESS"),
+        (0, import_drizzle_orm36.gte)(transactionsTable.createdAt, sevenDaysAgo)
       )
-    ).groupBy(sql`DATE(${transactionsTable.createdAt})`, transactionsTable.type).orderBy(sql`DATE(${transactionsTable.createdAt})`);
+    ).groupBy(import_drizzle_orm36.sql`DATE(${transactionsTable.createdAt})`, transactionsTable.type).orderBy(import_drizzle_orm36.sql`DATE(${transactionsTable.createdAt})`);
     const dateMap = {};
     for (let i = 6; i >= 0; i--) {
       const d = /* @__PURE__ */ new Date();
@@ -77625,7 +69712,7 @@ var dashboard_default = router5;
 
 // src/routes/services.ts
 var import_express6 = __toESM(require_express2(), 1);
-init_drizzle_orm();
+var import_drizzle_orm37 = require("drizzle-orm");
 var router6 = (0, import_express6.Router)();
 router6.get("/accountpe/nigeria-banks", authMiddleware, async (_req, res) => {
   if (!isAccountPePayoutConfigured()) {
@@ -77644,7 +69731,7 @@ router6.get("/accountpe/nigeria-banks", authMiddleware, async (_req, res) => {
 });
 router6.get("/maviance", async (_req, res) => {
   try {
-    const result = await db.execute(sql`
+    const result = await db.execute(import_drizzle_orm37.sql`
       SELECT country, currency, operator, type, service_id, active, notes
       FROM maviance_services
       WHERE active = true
@@ -77738,7 +69825,7 @@ router6.post("/maviance/quote", async (req, res) => {
 });
 router6.get("/fees", authMiddleware, async (req, res) => {
   try {
-    const overrideRows = await db.execute(sql`
+    const overrideRows = await db.execute(import_drizzle_orm37.sql`
       SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal
       FROM user_operator_fees
       WHERE user_id = ${req.userId}
@@ -77827,13 +69914,13 @@ router6.get("/available-operators", async (_req, res) => {
   try {
     const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes] = await Promise.all([
       db.execute(
-        sql`SELECT operator, country, type FROM pixpay_services WHERE active = true`
+        import_drizzle_orm37.sql`SELECT operator, country, type FROM pixpay_services WHERE active = true`
       ),
       db.execute(
-        sql`SELECT operator, country, type FROM maviance_services WHERE active = true`
+        import_drizzle_orm37.sql`SELECT operator, country, type FROM maviance_services WHERE active = true`
       ).catch(() => ({ rows: [] })),
       db.execute(
-        sql`SELECT operator, country, type FROM pawapay_services WHERE active = true`
+        import_drizzle_orm37.sql`SELECT operator, country, type FROM pawapay_services WHERE active = true`
       ).catch(() => ({ rows: [] })),
       pgQuery(
         "SELECT country, operator, active FROM global_operator_status"
@@ -77890,7 +69977,7 @@ router6.get("/available-operators", async (_req, res) => {
 router6.get("/card-available", async (_req, res) => {
   try {
     const result = await db.execute(
-      sql`SELECT DISTINCT country, currency FROM maviance_services WHERE type = 'CARD' AND active = true`
+      import_drizzle_orm37.sql`SELECT DISTINCT country, currency FROM maviance_services WHERE type = 'CARD' AND active = true`
     ).catch(() => ({ rows: [] }));
     res.json({ available: result.rows });
   } catch {
@@ -77901,8 +69988,8 @@ var services_default = router6;
 
 // src/routes/apikeys.ts
 var import_express7 = __toESM(require_express2(), 1);
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm38 = require("drizzle-orm");
 var import_crypto7 = require("crypto");
 var router7 = (0, import_express7.Router)();
 var KEY_TYPE_SCHEMA = external_exports.enum(["payin", "payout"]);
@@ -77926,7 +70013,7 @@ function formatKey(k) {
 }
 router7.get("/", authMiddleware, async (req, res) => {
   try {
-    const keys = await db.select().from(apiKeysTable).where(and(eq(apiKeysTable.userId, req.userId), eq(apiKeysTable.active, true)));
+    const keys = await db.select().from(apiKeysTable).where((0, import_drizzle_orm38.and)((0, import_drizzle_orm38.eq)(apiKeysTable.userId, req.userId), (0, import_drizzle_orm38.eq)(apiKeysTable.active, true)));
     res.json({ keys: keys.map(formatKey) });
   } catch (err) {
     req.log.error({ err }, "List API keys error");
@@ -77947,10 +70034,10 @@ router7.post("/", authMiddleware, async (req, res) => {
   const name = parse3.data.name ?? (type === "payin" ? "Cl\xE9 Payin" : "Cl\xE9 Payout");
   try {
     const existing = await db.select({ id: apiKeysTable.id }).from(apiKeysTable).where(
-      and(
-        eq(apiKeysTable.userId, req.userId),
-        eq(apiKeysTable.active, true),
-        eq(apiKeysTable.keyType, type)
+      (0, import_drizzle_orm38.and)(
+        (0, import_drizzle_orm38.eq)(apiKeysTable.userId, req.userId),
+        (0, import_drizzle_orm38.eq)(apiKeysTable.active, true),
+        (0, import_drizzle_orm38.eq)(apiKeysTable.keyType, type)
       )
     );
     if (existing.length >= 1) {
@@ -77961,8 +70048,11 @@ router7.post("/", authMiddleware, async (req, res) => {
       return;
     }
     const { raw, hash: hash3, prefix } = generateKey(type);
-    const keyInsert = await db.insert(apiKeysTable).values({ userId: req.userId, keyHash: hash3, keyPrefix: prefix, name, keyType: type }).returning();
-    const [key] = keyInsert;
+    const key = await insertAndSelect(
+      db,
+      apiKeysTable,
+      { userId: req.userId, keyHash: hash3, keyPrefix: prefix, name, keyType: type }
+    );
     req.log.info({ userId: req.userId, keyId: key.id, type }, "API key created");
     res.status(201).json({
       id: key.id,
@@ -77985,7 +70075,7 @@ router7.get("/:id", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    const [key] = await db.select().from(apiKeysTable).where(and(eq(apiKeysTable.id, id), eq(apiKeysTable.userId, req.userId))).limit(1);
+    const [key] = await db.select().from(apiKeysTable).where((0, import_drizzle_orm38.and)((0, import_drizzle_orm38.eq)(apiKeysTable.id, id), (0, import_drizzle_orm38.eq)(apiKeysTable.userId, req.userId))).limit(1);
     if (!key) {
       res.status(404).json({ error: "NotFound", message: "Cl\xE9 introuvable" });
       return;
@@ -78003,16 +70093,19 @@ router7.post("/:id/regenerate", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    const [key] = await db.select().from(apiKeysTable).where(and(eq(apiKeysTable.id, id), eq(apiKeysTable.userId, req.userId))).limit(1);
+    const [key] = await db.select().from(apiKeysTable).where((0, import_drizzle_orm38.and)((0, import_drizzle_orm38.eq)(apiKeysTable.id, id), (0, import_drizzle_orm38.eq)(apiKeysTable.userId, req.userId))).limit(1);
     if (!key || !key.active) {
       res.status(404).json({ error: "NotFound", message: "Cl\xE9 introuvable ou d\xE9j\xE0 r\xE9voqu\xE9e" });
       return;
     }
-    await db.update(apiKeysTable).set({ active: false }).where(eq(apiKeysTable.id, id));
+    await db.update(apiKeysTable).set({ active: false }).where((0, import_drizzle_orm38.eq)(apiKeysTable.id, id));
     const type = key.keyType ?? "payin";
     const { raw, hash: hash3, prefix } = generateKey(type);
-    const newKeyInsert = await db.insert(apiKeysTable).values({ userId: req.userId, keyHash: hash3, keyPrefix: prefix, name: key.name, keyType: type }).returning();
-    const [newKey] = newKeyInsert;
+    const newKey = await insertAndSelect(
+      db,
+      apiKeysTable,
+      { userId: req.userId, keyHash: hash3, keyPrefix: prefix, name: key.name, keyType: type }
+    );
     req.log.info({ userId: req.userId, oldKeyId: id, newKeyId: newKey.id }, "API key regenerated");
     res.status(201).json({
       id: newKey.id,
@@ -78035,12 +70128,12 @@ router7.delete("/:id", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    const [key] = await db.select().from(apiKeysTable).where(and(eq(apiKeysTable.id, id), eq(apiKeysTable.userId, req.userId))).limit(1);
+    const [key] = await db.select().from(apiKeysTable).where((0, import_drizzle_orm38.and)((0, import_drizzle_orm38.eq)(apiKeysTable.id, id), (0, import_drizzle_orm38.eq)(apiKeysTable.userId, req.userId))).limit(1);
     if (!key) {
       res.status(404).json({ error: "NotFound", message: "Cl\xE9 introuvable" });
       return;
     }
-    await db.update(apiKeysTable).set({ active: false }).where(eq(apiKeysTable.id, id));
+    await db.update(apiKeysTable).set({ active: false }).where((0, import_drizzle_orm38.eq)(apiKeysTable.id, id));
     req.log.info({ userId: req.userId, keyId: id }, "API key revoked");
     res.json({ success: true, message: "Cl\xE9 r\xE9voqu\xE9e avec succ\xE8s" });
   } catch (err) {
@@ -78052,8 +70145,8 @@ var apikeys_default = router7;
 
 // src/routes/kyc.ts
 var import_express8 = __toESM(require_express2(), 1);
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm39 = require("drizzle-orm");
 var router8 = (0, import_express8.Router)();
 var KYC_DOC_TYPES = ["ID_FRONT", "ID_BACK"];
 var KYB_DOC_TYPES = ["KYB_STATUTS", "KYB_RCCM", "KYB_NIU", "KYB_PLAN_LOC", "KYB_CONTRACT", "KYB_DECLARATION"];
@@ -78090,7 +70183,7 @@ router8.get("/", authMiddleware, async (req, res) => {
       notes: kycDocumentsTable.notes,
       createdAt: kycDocumentsTable.createdAt,
       updatedAt: kycDocumentsTable.updatedAt
-    }).from(kycDocumentsTable).where(eq(kycDocumentsTable.userId, req.userId));
+    }).from(kycDocumentsTable).where((0, import_drizzle_orm39.eq)(kycDocumentsTable.userId, req.userId));
     res.json({ profile, documents: docs });
   } catch (err) {
     req.log.error({ err }, "Get KYC error");
@@ -78127,9 +70220,9 @@ router8.post("/identity", authMiddleware, async (req, res) => {
     `, [req.userId, fullName, dateOfBirth, docType, docNumber]);
     for (const [docTypeKey, file2] of [["ID_FRONT", frontFile], ["ID_BACK", backFile], ["SELFIE", selfieFile]]) {
       if (!file2) continue;
-      const existing = await db.select({ id: kycDocumentsTable.id }).from(kycDocumentsTable).where(and(eq(kycDocumentsTable.userId, req.userId), eq(kycDocumentsTable.type, docTypeKey))).limit(1);
+      const existing = await db.select({ id: kycDocumentsTable.id }).from(kycDocumentsTable).where((0, import_drizzle_orm39.and)((0, import_drizzle_orm39.eq)(kycDocumentsTable.userId, req.userId), (0, import_drizzle_orm39.eq)(kycDocumentsTable.type, docTypeKey))).limit(1);
       if (existing.length > 0) {
-        await db.update(kycDocumentsTable).set({ fileName: file2.name, fileData: file2.data, status: "PENDING", updatedAt: /* @__PURE__ */ new Date() }).where(eq(kycDocumentsTable.id, existing[0].id));
+        await db.update(kycDocumentsTable).set({ fileName: file2.name, fileData: file2.data, status: "PENDING", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm39.eq)(kycDocumentsTable.id, existing[0].id));
       } else {
         await db.insert(kycDocumentsTable).values({ userId: req.userId, type: docTypeKey, fileName: file2.name, fileData: file2.data, status: "PENDING" });
       }
@@ -78166,9 +70259,9 @@ router8.post("/kyb/document", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    const existing = await db.select({ id: kycDocumentsTable.id }).from(kycDocumentsTable).where(and(eq(kycDocumentsTable.userId, req.userId), eq(kycDocumentsTable.type, docType))).limit(1);
+    const existing = await db.select({ id: kycDocumentsTable.id }).from(kycDocumentsTable).where((0, import_drizzle_orm39.and)((0, import_drizzle_orm39.eq)(kycDocumentsTable.userId, req.userId), (0, import_drizzle_orm39.eq)(kycDocumentsTable.type, docType))).limit(1);
     if (existing.length > 0) {
-      await db.update(kycDocumentsTable).set({ fileName: name, fileData: data, status: "PENDING", updatedAt: /* @__PURE__ */ new Date() }).where(eq(kycDocumentsTable.id, existing[0].id));
+      await db.update(kycDocumentsTable).set({ fileName: name, fileData: data, status: "PENDING", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm39.eq)(kycDocumentsTable.id, existing[0].id));
     } else {
       await db.insert(kycDocumentsTable).values({ userId: req.userId, type: docType, fileName: name, fileData: data, status: "PENDING" });
     }
@@ -78203,7 +70296,7 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
     signatureData
   } = parse3.data;
   try {
-    const uploadedDocs = await db.select({ type: kycDocumentsTable.type }).from(kycDocumentsTable).where(eq(kycDocumentsTable.userId, req.userId));
+    const uploadedDocs = await db.select({ type: kycDocumentsTable.type }).from(kycDocumentsTable).where((0, import_drizzle_orm39.eq)(kycDocumentsTable.userId, req.userId));
     const uploadedTypes = new Set(uploadedDocs.map((doc) => doc.type));
     const missingDocs = KYB_DOC_TYPES.filter((docType) => !uploadedTypes.has(docType));
     if (missingDocs.length > 0) {
@@ -78241,7 +70334,7 @@ router8.delete("/:id", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    const [doc] = await db.select().from(kycDocumentsTable).where(and(eq(kycDocumentsTable.id, id), eq(kycDocumentsTable.userId, req.userId))).limit(1);
+    const [doc] = await db.select().from(kycDocumentsTable).where((0, import_drizzle_orm39.and)((0, import_drizzle_orm39.eq)(kycDocumentsTable.id, id), (0, import_drizzle_orm39.eq)(kycDocumentsTable.userId, req.userId))).limit(1);
     if (!doc) {
       res.status(404).json({ error: "NotFound", message: "Document introuvable" });
       return;
@@ -78250,7 +70343,7 @@ router8.delete("/:id", authMiddleware, async (req, res) => {
       res.status(400).json({ error: "Forbidden", message: "Impossible de supprimer un document v\xE9rifi\xE9" });
       return;
     }
-    await db.delete(kycDocumentsTable).where(eq(kycDocumentsTable.id, id));
+    await db.delete(kycDocumentsTable).where((0, import_drizzle_orm39.eq)(kycDocumentsTable.id, id));
     res.json({ success: true, message: "Document supprim\xE9" });
   } catch (err) {
     req.log.error({ err }, "KYC delete error");
@@ -78261,19 +70354,19 @@ var kyc_default = router8;
 
 // src/routes/admin.ts
 var import_express10 = __toESM(require_express2(), 1);
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm42 = require("drizzle-orm");
 
 // src/middlewares/adminMiddleware.ts
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm40 = require("drizzle-orm");
 async function adminMiddleware(req, res, next) {
   if (!req.userId) {
     res.status(401).json({ error: "Unauthorized", message: "Authentication required" });
     return;
   }
   try {
-    const [user] = await db.select({ role: usersTable.role }).from(usersTable).where(eq(usersTable.id, req.userId)).limit(1);
+    const [user] = await db.select({ role: usersTable.role }).from(usersTable).where((0, import_drizzle_orm40.eq)(usersTable.id, req.userId)).limit(1);
     if (!user || user.role !== "ADMIN") {
       res.status(403).json({ error: "Forbidden", message: "Acc\xE8s r\xE9serv\xE9 aux administrateurs" });
       return;
@@ -78286,8 +70379,8 @@ async function adminMiddleware(req, res, next) {
 
 // src/routes/admin-user-deletion.ts
 var import_express9 = __toESM(require_express2(), 1);
-init_drizzle_orm();
-init_schema2();
+var import_drizzle_orm41 = require("drizzle-orm");
+init_schema();
 var router9 = (0, import_express9.Router)();
 var DeletionError = class extends Error {
   constructor(status, message) {
@@ -78313,7 +70406,7 @@ router9.delete("/users/:id", async (req, res) => {
         id: usersTable.id,
         email: usersTable.email,
         role: usersTable.role
-      }).from(usersTable).where(eq(usersTable.id, id.data)).for("update");
+      }).from(usersTable).where((0, import_drizzle_orm41.eq)(usersTable.id, id.data)).for("update");
       if (!user) throw new DeletionError(404, "Utilisateur introuvable.");
       if (user.role !== "USER") {
         throw new DeletionError(403, "Les comptes administrateur ne peuvent pas \xEAtre supprim\xE9s ici.");
@@ -78321,30 +70414,29 @@ router9.delete("/users/:id", async (req, res) => {
       if (body.data.confirmEmail.toLowerCase() !== user.email.trim().toLowerCase()) {
         throw new DeletionError(400, "L\u2019adresse e-mail ne correspond pas au compte \xE0 supprimer.");
       }
-      const [pending] = await tx.select({ id: transactionsTable.id }).from(transactionsTable).where(and(
-        eq(transactionsTable.userId, user.id),
-        eq(transactionsTable.status, "PENDING")
+      const [pending] = await tx.select({ id: transactionsTable.id }).from(transactionsTable).where((0, import_drizzle_orm41.and)(
+        (0, import_drizzle_orm41.eq)(transactionsTable.userId, user.id),
+        (0, import_drizzle_orm41.eq)(transactionsTable.status, "PENDING")
       )).limit(1).for("update");
       if (pending) {
         throw new DeletionError(409, "Ce compte a une transaction en cours. Attendez sa r\xE9solution avant de le supprimer.");
       }
-      await tx.delete(apiKeysTable).where(eq(apiKeysTable.userId, user.id));
-      await tx.delete(notificationsTable).where(eq(notificationsTable.userId, user.id));
-      await tx.delete(kycDocumentsTable).where(eq(kycDocumentsTable.userId, user.id));
-      await tx.delete(kycProfilesTable).where(eq(kycProfilesTable.userId, user.id));
-      await tx.delete(userFeesTable).where(eq(userFeesTable.userId, user.id));
-      await tx.delete(userOperatorFeesTable).where(eq(userOperatorFeesTable.userId, user.id));
-      await tx.execute(sql`
-        DELETE ledger FROM wallet_ledger ledger
-        LEFT JOIN wallets wallet ON wallet.id = ledger.wallet_id
-        LEFT JOIN transactions transaction_record ON transaction_record.id = ledger.transaction_id
-        WHERE wallet.user_id = ${user.id} OR transaction_record.user_id = ${user.id}
+      await tx.delete(apiKeysTable).where((0, import_drizzle_orm41.eq)(apiKeysTable.userId, user.id));
+      await tx.delete(notificationsTable).where((0, import_drizzle_orm41.eq)(notificationsTable.userId, user.id));
+      await tx.delete(kycDocumentsTable).where((0, import_drizzle_orm41.eq)(kycDocumentsTable.userId, user.id));
+      await tx.delete(kycProfilesTable).where((0, import_drizzle_orm41.eq)(kycProfilesTable.userId, user.id));
+      await tx.delete(userFeesTable).where((0, import_drizzle_orm41.eq)(userFeesTable.userId, user.id));
+      await tx.delete(userOperatorFeesTable).where((0, import_drizzle_orm41.eq)(userOperatorFeesTable.userId, user.id));
+      await tx.execute(import_drizzle_orm41.sql`
+        DELETE FROM wallet_ledger
+        WHERE wallet_id IN (SELECT id FROM wallets WHERE user_id = ${user.id})
+           OR transaction_id IN (SELECT id FROM transactions WHERE user_id = ${user.id})
       `);
-      await tx.delete(cryptoExchangesTable).where(eq(cryptoExchangesTable.userId, user.id));
-      await tx.delete(paymentLinksTable).where(eq(paymentLinksTable.userId, user.id));
-      await tx.delete(transactionsTable).where(eq(transactionsTable.userId, user.id));
-      await tx.delete(walletsTable).where(eq(walletsTable.userId, user.id));
-      await tx.delete(usersTable).where(eq(usersTable.id, user.id));
+      await tx.delete(cryptoExchangesTable).where((0, import_drizzle_orm41.eq)(cryptoExchangesTable.userId, user.id));
+      await tx.delete(paymentLinksTable).where((0, import_drizzle_orm41.eq)(paymentLinksTable.userId, user.id));
+      await tx.delete(transactionsTable).where((0, import_drizzle_orm41.eq)(transactionsTable.userId, user.id));
+      await tx.delete(walletsTable).where((0, import_drizzle_orm41.eq)(walletsTable.userId, user.id));
+      await tx.delete(usersTable).where((0, import_drizzle_orm41.eq)(usersTable.id, user.id));
     });
     req.log.info({ adminId: req.userId, targetUserId: id.data }, "User account permanently deleted");
     res.json({ success: true, message: "Le compte et ses donn\xE9es associ\xE9es ont \xE9t\xE9 supprim\xE9s d\xE9finitivement." });
@@ -78364,9 +70456,82 @@ var router10 = (0, import_express10.Router)();
 router10.use(authMiddleware);
 router10.use(adminMiddleware);
 router10.use(admin_user_deletion_default);
+router10.post("/database/hostinger/migrate", async (req, res) => {
+  if (process.env.REPLIT_DEPLOYMENT !== "1") {
+    res.status(404).json({ error: "NotFound", message: "Migration disponible uniquement sur l\u2019application publi\xE9e." });
+    return;
+  }
+  if (req.body?.confirmation !== "COPY_PRODUCTION_TO_HOSTINGER") {
+    res.status(400).json({ error: "ConfirmationRequired", message: "Confirmation de migration manquante." });
+    return;
+  }
+  try {
+    const report = await migratePostgresToHostinger();
+    req.log.info(
+      { adminId: req.userId, totalRows: report.totalRows, tables: Object.keys(report.tableCounts).length },
+      "Production PostgreSQL data copied to Hostinger MySQL"
+    );
+    res.json({ migrated: true, ...report });
+  } catch (error62) {
+    const code = error62 && typeof error62 === "object" && "code" in error62 ? String(error62.code) : "MIGRATION_FAILED";
+    req.log.error({ adminId: req.userId, code }, "Production database migration failed");
+    const status = code === "TARGET_NOT_EMPTY" ? 409 : code === "PRODUCTION_DEPLOYMENT_REQUIRED" ? 404 : 500;
+    res.status(status).json({
+      migrated: false,
+      error: code,
+      message: code === "TARGET_NOT_EMPTY" ? "La base Hostinger n\u2019est pas vide ; aucune donn\xE9e n\u2019a \xE9t\xE9 modifi\xE9e." : "La copie des donn\xE9es a \xE9chou\xE9 et la transaction a \xE9t\xE9 annul\xE9e."
+    });
+  }
+});
+router10.post("/database/hostinger/refresh", async (req, res) => {
+  if (process.env.REPLIT_DEPLOYMENT !== "1") {
+    res.status(404).json({ error: "NotFound", message: "Synchronisation disponible uniquement sur l\u2019application publi\xE9e." });
+    return;
+  }
+  if (req.body?.confirmation !== "REPLACE_HOSTINGER_FROM_PRODUCTION") {
+    res.status(400).json({ error: "ConfirmationRequired", message: "Confirmation du remplacement manquante." });
+    return;
+  }
+  try {
+    const report = await refreshPostgresToHostinger();
+    req.log.info(
+      { adminId: req.userId, totalRows: report.totalRows, tables: Object.keys(report.tableCounts).length },
+      "Production PostgreSQL data refreshed in Hostinger MySQL"
+    );
+    res.json({ refreshed: true, ...report });
+  } catch (error62) {
+    const code = error62 && typeof error62 === "object" && "code" in error62 ? String(error62.code) : "REFRESH_FAILED";
+    req.log.error({ adminId: req.userId, code }, "Production-to-Hostinger synchronization failed");
+    const conflictCodes = /* @__PURE__ */ new Set([
+      "TARGET_EMPTY",
+      "TARGET_SCHEMA_MISMATCH",
+      "TARGET_ENGINE_NOT_TRANSACTIONAL",
+      "TARGET_KYC_COLUMN_UNSAFE",
+      "MAINTENANCE_REQUIRED",
+      "PENDING_TRANSACTIONS",
+      "SOURCE_IS_NOT_POSTGRES"
+    ]);
+    const status = code === "PRODUCTION_DEPLOYMENT_REQUIRED" ? 404 : conflictCodes.has(code) ? 409 : 500;
+    const messages = {
+      TARGET_EMPTY: "La base Hostinger est vide. Effectuez d\u2019abord la copie initiale.",
+      TARGET_SCHEMA_MISMATCH: "Le sch\xE9ma Hostinger ne correspond pas aux 22 tables attendues ; aucune donn\xE9e n\u2019a \xE9t\xE9 modifi\xE9e.",
+      TARGET_ENGINE_NOT_TRANSACTIONAL: "Les tables Hostinger doivent utiliser InnoDB pour garantir l\u2019annulation en cas d\u2019\xE9chec.",
+      TARGET_KYC_COLUMN_UNSAFE: "Le champ des documents KYC doit \xEAtre en LONGTEXT avant la synchronisation.",
+      MAINTENANCE_REQUIRED: "Activez le mode maintenance avant la synchronisation finale.",
+      PENDING_TRANSACTIONS: "Terminez les transactions en attente avant la synchronisation finale.",
+      SOURCE_IS_NOT_POSTGRES: "La source active n\u2019est plus PostgreSQL ; cette action n\u2019est plus disponible.",
+      TARGET_NOT_EMPTY: "La copie Hostinger n\u2019a pas pu \xEAtre remplac\xE9e."
+    };
+    res.status(status).json({
+      refreshed: false,
+      error: code,
+      message: messages[code] ?? "La synchronisation a \xE9chou\xE9 et la transaction a \xE9t\xE9 annul\xE9e."
+    });
+  }
+});
 router10.get("/maintenance", async (_req, res) => {
   try {
-    const [setting] = await db.select({ value: platformConfigTable.value }).from(platformConfigTable).where(eq(platformConfigTable.key, "maintenance_mode")).limit(1);
+    const [setting] = await db.select({ value: platformConfigTable.value }).from(platformConfigTable).where((0, import_drizzle_orm42.eq)(platformConfigTable.key, "maintenance_mode")).limit(1);
     res.json({ enabled: setting?.value === "true" });
   } catch {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger le mode maintenance." });
@@ -78379,14 +70544,12 @@ router10.put("/maintenance", async (req, res) => {
     return;
   }
   try {
-    await db.insert(platformConfigTable).values({
-      key: "maintenance_mode",
-      value: String(parse3.data.enabled),
-      updatedAt: /* @__PURE__ */ new Date()
-    }).onConflictDoUpdate({
-      target: platformConfigTable.key,
-      set: { value: String(parse3.data.enabled), updatedAt: /* @__PURE__ */ new Date() }
-    });
+    await db.execute(import_drizzle_orm42.sql`
+      INSERT INTO platform_config ("key", value, updated_at)
+      VALUES ('maintenance_mode', ${String(parse3.data.enabled)}, NOW())
+      ON CONFLICT ("key") DO UPDATE
+      SET value = EXCLUDED.value, updated_at = NOW()
+    `);
     req.log.info({ adminId: req.userId, enabled: parse3.data.enabled }, "Maintenance mode updated");
     res.json({ enabled: parse3.data.enabled });
   } catch (error62) {
@@ -78443,20 +70606,20 @@ router10.get("/stats", async (req, res) => {
       walletBalances,
       pendingByCurrency
     ] = await Promise.all([
-      db.select({ totalUsers: sql`count(*)` }).from(usersTable),
-      db.select({ pendingKyc: sql`count(*)` }).from(kycDocumentsTable).where(eq(kycDocumentsTable.status, "PENDING")),
-      db.select({ totalTx: sql`count(*)` }).from(transactionsTable),
-      db.select({ customFees: sql`count(distinct user_id)` }).from(userFeesTable),
+      db.select({ totalUsers: import_drizzle_orm42.sql`count(*)` }).from(usersTable),
+      db.select({ pendingKyc: import_drizzle_orm42.sql`count(*)` }).from(kycDocumentsTable).where((0, import_drizzle_orm42.eq)(kycDocumentsTable.status, "PENDING")),
+      db.select({ totalTx: import_drizzle_orm42.sql`count(*)` }).from(transactionsTable),
+      db.select({ customFees: import_drizzle_orm42.sql`count(distinct user_id)` }).from(userFeesTable),
       db.select({
-        totalVolume: sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
-        totalMargin: sql`coalesce(sum(CAST(yookpay_margin AS DECIMAL(30,10))), 0)`,
-        totalFees: sql`coalesce(sum(CAST(fee AS DECIMAL(30,10))), 0)`,
-        depositMargin: sql`coalesce(sum(CASE WHEN type='DEPOSIT'    THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
-        withdrawalMargin: sql`coalesce(sum(CASE WHEN type='WITHDRAWAL' THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
-        successTx: sql`count(*)`
-      }).from(transactionsTable).where(eq(transactionsTable.status, "SUCCESS")),
-      db.select({ verifiedUsers: sql`count(distinct user_id)` }).from(kycDocumentsTable).where(eq(kycDocumentsTable.status, "VERIFIED")),
-      db.execute(sql`
+        totalVolume: import_drizzle_orm42.sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
+        totalMargin: import_drizzle_orm42.sql`coalesce(sum(CAST(yookpay_margin AS DECIMAL(30,10))), 0)`,
+        totalFees: import_drizzle_orm42.sql`coalesce(sum(CAST(fee AS DECIMAL(30,10))), 0)`,
+        depositMargin: import_drizzle_orm42.sql`coalesce(sum(CASE WHEN type='DEPOSIT'    THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
+        withdrawalMargin: import_drizzle_orm42.sql`coalesce(sum(CASE WHEN type='WITHDRAWAL' THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
+        successTx: import_drizzle_orm42.sql`count(*)`
+      }).from(transactionsTable).where((0, import_drizzle_orm42.eq)(transactionsTable.status, "SUCCESS")),
+      db.select({ verifiedUsers: import_drizzle_orm42.sql`count(distinct user_id)` }).from(kycDocumentsTable).where((0, import_drizzle_orm42.eq)(kycDocumentsTable.status, "VERIFIED")),
+      db.execute(import_drizzle_orm42.sql`
         SELECT
           SUM(CASE WHEN kyc_status = 'PENDING' THEN 1 ELSE 0 END)                    AS pending_kyc,
           SUM(CASE WHEN kyb_status = 'PENDING' THEN 1 ELSE 0 END)                    AS pending_kyb,
@@ -78466,22 +70629,22 @@ router10.get("/stats", async (req, res) => {
       `),
       db.select({
         currency: transactionsTable.currency,
-        volume: sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
-        margin: sql`coalesce(sum(CAST(yookpay_margin AS DECIMAL(30,10))), 0)`,
-        fees: sql`coalesce(sum(CAST(fee AS DECIMAL(30,10))), 0)`,
-        depositMargin: sql`coalesce(sum(CASE WHEN type='DEPOSIT'    THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
-        withdrawalMargin: sql`coalesce(sum(CASE WHEN type='WITHDRAWAL' THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
-        count: sql`count(*)`
-      }).from(transactionsTable).where(eq(transactionsTable.status, "SUCCESS")).groupBy(transactionsTable.currency),
+        volume: import_drizzle_orm42.sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
+        margin: import_drizzle_orm42.sql`coalesce(sum(CAST(yookpay_margin AS DECIMAL(30,10))), 0)`,
+        fees: import_drizzle_orm42.sql`coalesce(sum(CAST(fee AS DECIMAL(30,10))), 0)`,
+        depositMargin: import_drizzle_orm42.sql`coalesce(sum(CASE WHEN type='DEPOSIT'    THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
+        withdrawalMargin: import_drizzle_orm42.sql`coalesce(sum(CASE WHEN type='WITHDRAWAL' THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
+        count: import_drizzle_orm42.sql`count(*)`
+      }).from(transactionsTable).where((0, import_drizzle_orm42.eq)(transactionsTable.status, "SUCCESS")).groupBy(transactionsTable.currency),
       db.select({
         currency: walletsTable.currency,
         balance: walletsTable.balance
       }).from(walletsTable),
       db.select({
         currency: transactionsTable.currency,
-        amount: sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
-        count: count()
-      }).from(transactionsTable).where(eq(transactionsTable.status, "PENDING")).groupBy(transactionsTable.currency)
+        amount: import_drizzle_orm42.sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
+        count: (0, import_drizzle_orm42.count)()
+      }).from(transactionsTable).where((0, import_drizzle_orm42.eq)(transactionsTable.status, "PENDING")).groupBy(transactionsTable.currency)
     ]);
     const kp = kycProfileStats.rows[0] ?? { pending_kyc: 0, pending_kyb: 0, verified_kyc: 0, verified_kyb: 0 };
     const xafCurrencies = [
@@ -78546,9 +70709,9 @@ router10.get("/users", async (req, res) => {
       phone: usersTable.phone,
       country: usersTable.country,
       role: usersTable.role,
-      status: sql`coalesce(users.status, 'ACTIVE')`,
+      status: import_drizzle_orm42.sql`coalesce(users.status, 'ACTIVE')`,
       createdAt: usersTable.createdAt
-    }).from(usersTable).orderBy(desc(usersTable.createdAt));
+    }).from(usersTable).orderBy((0, import_drizzle_orm42.desc)(usersTable.createdAt));
     const wallets = await db.select().from(walletsTable);
     const walletMap = {};
     for (const w of wallets) {
@@ -78557,13 +70720,13 @@ router10.get("/users", async (req, res) => {
     }
     const currenciesWithBalance = [...new Set(wallets.filter((w) => Number(w.balance) !== 0).map((w) => w.currency.toUpperCase()))];
     const conversionRateToXaf = await getXafConversionRates(currenciesWithBalance);
-    const kycCounts = await db.select({ userId: kycDocumentsTable.userId, status: kycDocumentsTable.status, count: sql`count(*)` }).from(kycDocumentsTable).groupBy(kycDocumentsTable.userId, kycDocumentsTable.status);
+    const kycCounts = await db.select({ userId: kycDocumentsTable.userId, status: kycDocumentsTable.status, count: import_drizzle_orm42.sql`count(*)` }).from(kycDocumentsTable).groupBy(kycDocumentsTable.userId, kycDocumentsTable.status);
     const kycMap = {};
     for (const k of kycCounts) {
       if (!kycMap[k.userId]) kycMap[k.userId] = {};
       kycMap[k.userId][k.status] = k.count;
     }
-    const globalFees = await db.select().from(userFeesTable).where(and(eq(userFeesTable.country, GLOBAL_COUNTRY2), eq(userFeesTable.operator, GLOBAL_OPERATOR2)));
+    const globalFees = await db.select().from(userFeesTable).where((0, import_drizzle_orm42.and)((0, import_drizzle_orm42.eq)(userFeesTable.country, GLOBAL_COUNTRY2), (0, import_drizzle_orm42.eq)(userFeesTable.operator, GLOBAL_OPERATOR2)));
     const feeMap = {};
     for (const f of globalFees) {
       if (!feeMap[f.userId]) feeMap[f.userId] = {};
@@ -78617,15 +70780,15 @@ router10.get("/users/:id", async (req, res) => {
     return;
   }
   try {
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm42.eq)(usersTable.id, userId)).limit(1);
     if (!user) {
       res.status(404).json({ error: "NotFound", message: "Utilisateur introuvable" });
       return;
     }
-    const wallets = await db.select().from(walletsTable).where(eq(walletsTable.userId, userId));
-    const fees = await db.select().from(userFeesTable).where(eq(userFeesTable.userId, userId));
-    const kycDocs = await db.select({ id: kycDocumentsTable.id, type: kycDocumentsTable.type, status: kycDocumentsTable.status, fileName: kycDocumentsTable.fileName, notes: kycDocumentsTable.notes, createdAt: kycDocumentsTable.createdAt, updatedAt: kycDocumentsTable.updatedAt }).from(kycDocumentsTable).where(eq(kycDocumentsTable.userId, userId));
-    const recentTx = await db.select().from(transactionsTable).where(eq(transactionsTable.userId, userId)).orderBy(desc(transactionsTable.createdAt)).limit(10);
+    const wallets = await db.select().from(walletsTable).where((0, import_drizzle_orm42.eq)(walletsTable.userId, userId));
+    const fees = await db.select().from(userFeesTable).where((0, import_drizzle_orm42.eq)(userFeesTable.userId, userId));
+    const kycDocs = await db.select({ id: kycDocumentsTable.id, type: kycDocumentsTable.type, status: kycDocumentsTable.status, fileName: kycDocumentsTable.fileName, notes: kycDocumentsTable.notes, createdAt: kycDocumentsTable.createdAt, updatedAt: kycDocumentsTable.updatedAt }).from(kycDocumentsTable).where((0, import_drizzle_orm42.eq)(kycDocumentsTable.userId, userId));
+    const recentTx = await db.select().from(transactionsTable).where((0, import_drizzle_orm42.eq)(transactionsTable.userId, userId)).orderBy((0, import_drizzle_orm42.desc)(transactionsTable.createdAt)).limit(10);
     const globalFees = fees.filter((f) => f.country === GLOBAL_COUNTRY2 && f.operator === GLOBAL_OPERATOR2);
     const specificFees = fees.filter((f) => !(f.country === GLOBAL_COUNTRY2 && f.operator === GLOBAL_OPERATOR2));
     const globalRateMap = {};
@@ -78677,7 +70840,7 @@ router10.get("/users/:id", async (req, res) => {
       };
     }
     const kycProfile = await db.execute(
-      sql`SELECT kyc_status, kyb_status FROM kyc_profiles WHERE user_id = ${userId} LIMIT 1`
+      import_drizzle_orm42.sql`SELECT kyc_status, kyb_status FROM kyc_profiles WHERE user_id = ${userId} LIMIT 1`
     );
     const kycRow = kycProfile.rows[0];
     res.json({
@@ -78714,14 +70877,14 @@ router10.put("/users/:id/global-fees", async (req, res) => {
   const { transactionType, rate } = parse3.data;
   const rateDecimal = rate / 100;
   try {
-    const existing = await db.select({ id: userFeesTable.id }).from(userFeesTable).where(and(
-      eq(userFeesTable.userId, userId),
-      eq(userFeesTable.country, GLOBAL_COUNTRY2),
-      eq(userFeesTable.operator, GLOBAL_OPERATOR2),
-      eq(userFeesTable.transactionType, transactionType)
+    const existing = await db.select({ id: userFeesTable.id }).from(userFeesTable).where((0, import_drizzle_orm42.and)(
+      (0, import_drizzle_orm42.eq)(userFeesTable.userId, userId),
+      (0, import_drizzle_orm42.eq)(userFeesTable.country, GLOBAL_COUNTRY2),
+      (0, import_drizzle_orm42.eq)(userFeesTable.operator, GLOBAL_OPERATOR2),
+      (0, import_drizzle_orm42.eq)(userFeesTable.transactionType, transactionType)
     )).limit(1);
     if (existing.length > 0) {
-      await db.update(userFeesTable).set({ rate: String(rateDecimal), updatedAt: /* @__PURE__ */ new Date() }).where(eq(userFeesTable.id, existing[0].id));
+      await db.update(userFeesTable).set({ rate: String(rateDecimal), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm42.eq)(userFeesTable.id, existing[0].id));
     } else {
       await db.insert(userFeesTable).values({
         userId,
@@ -78748,11 +70911,11 @@ router10.delete("/users/:id/global-fees/:type", async (req, res) => {
     return;
   }
   try {
-    await db.delete(userFeesTable).where(and(
-      eq(userFeesTable.userId, userId),
-      eq(userFeesTable.country, GLOBAL_COUNTRY2),
-      eq(userFeesTable.operator, GLOBAL_OPERATOR2),
-      eq(userFeesTable.transactionType, type)
+    await db.delete(userFeesTable).where((0, import_drizzle_orm42.and)(
+      (0, import_drizzle_orm42.eq)(userFeesTable.userId, userId),
+      (0, import_drizzle_orm42.eq)(userFeesTable.country, GLOBAL_COUNTRY2),
+      (0, import_drizzle_orm42.eq)(userFeesTable.operator, GLOBAL_OPERATOR2),
+      (0, import_drizzle_orm42.eq)(userFeesTable.transactionType, type)
     ));
     req.log.info({ adminId: req.userId, userId, type }, "Global fee reset to default");
     res.json({ success: true, message: "Taux r\xE9initialis\xE9 au d\xE9faut" });
@@ -78782,14 +70945,14 @@ router10.put("/users/:id/fees", async (req, res) => {
   }
   const { country, operator, transactionType, rate, minFee, maxFee } = parse3.data;
   try {
-    const existing = await db.select({ id: userFeesTable.id }).from(userFeesTable).where(and(
-      eq(userFeesTable.userId, userId),
-      eq(userFeesTable.country, country),
-      eq(userFeesTable.operator, operator),
-      eq(userFeesTable.transactionType, transactionType)
+    const existing = await db.select({ id: userFeesTable.id }).from(userFeesTable).where((0, import_drizzle_orm42.and)(
+      (0, import_drizzle_orm42.eq)(userFeesTable.userId, userId),
+      (0, import_drizzle_orm42.eq)(userFeesTable.country, country),
+      (0, import_drizzle_orm42.eq)(userFeesTable.operator, operator),
+      (0, import_drizzle_orm42.eq)(userFeesTable.transactionType, transactionType)
     )).limit(1);
     if (existing.length > 0) {
-      await db.update(userFeesTable).set({ rate: String(rate), minFee, maxFee, updatedAt: /* @__PURE__ */ new Date() }).where(eq(userFeesTable.id, existing[0].id));
+      await db.update(userFeesTable).set({ rate: String(rate), minFee, maxFee, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm42.eq)(userFeesTable.id, existing[0].id));
     } else {
       await db.insert(userFeesTable).values({ userId, country, operator, transactionType, rate: String(rate), minFee, maxFee });
     }
@@ -78808,7 +70971,7 @@ router10.delete("/users/:id/fees/:feeId", async (req, res) => {
     return;
   }
   try {
-    await db.delete(userFeesTable).where(and(eq(userFeesTable.id, feeId), eq(userFeesTable.userId, userId)));
+    await db.delete(userFeesTable).where((0, import_drizzle_orm42.and)((0, import_drizzle_orm42.eq)(userFeesTable.id, feeId), (0, import_drizzle_orm42.eq)(userFeesTable.userId, userId)));
     req.log.info({ adminId: req.userId, feeId }, "Custom fee removed");
     res.json({ success: true });
   } catch (err) {
@@ -78950,12 +71113,12 @@ router10.patch("/kyc/:docId", async (req, res) => {
     return;
   }
   try {
-    const [doc] = await db.select().from(kycDocumentsTable).where(eq(kycDocumentsTable.id, docId)).limit(1);
+    const [doc] = await db.select().from(kycDocumentsTable).where((0, import_drizzle_orm42.eq)(kycDocumentsTable.id, docId)).limit(1);
     if (!doc) {
       res.status(404).json({ error: "NotFound", message: "Document introuvable" });
       return;
     }
-    await db.update(kycDocumentsTable).set({ status: parse3.data.status, notes: parse3.data.notes ?? null, updatedAt: /* @__PURE__ */ new Date() }).where(eq(kycDocumentsTable.id, docId));
+    await db.update(kycDocumentsTable).set({ status: parse3.data.status, notes: parse3.data.notes ?? null, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm42.eq)(kycDocumentsTable.id, docId));
     req.log.info({ adminId: req.userId, docId, status: parse3.data.status, userId: doc.userId }, "KYC status updated");
     res.json({ success: true, message: `Document ${parse3.data.status === "VERIFIED" ? "v\xE9rifi\xE9" : parse3.data.status === "REJECTED" ? "rejet\xE9" : "remis en attente"}` });
   } catch (err) {
@@ -79115,7 +71278,7 @@ router10.patch("/users/:id/role", async (req, res) => {
     return;
   }
   try {
-    await db.update(usersTable).set({ role: parse3.data.role }).where(eq(usersTable.id, userId));
+    await db.update(usersTable).set({ role: parse3.data.role }).where((0, import_drizzle_orm42.eq)(usersTable.id, userId));
     req.log.info({ adminId: req.userId, targetUserId: userId, role: parse3.data.role }, "User role updated");
     res.json({ success: true, message: `R\xF4le mis \xE0 jour : ${parse3.data.role}` });
   } catch (err) {
@@ -79125,7 +71288,7 @@ router10.patch("/users/:id/role", async (req, res) => {
 });
 router10.get("/conversion", async (req, res) => {
   try {
-    const rows = await db.execute(sql`SELECT * FROM conversion_fees ORDER BY pair`);
+    const rows = await db.execute(import_drizzle_orm42.sql`SELECT * FROM conversion_fees ORDER BY pair`);
     res.json({ conversions: rows.rows });
   } catch (err) {
     req.log.error({ err }, "Admin get conversion error");
@@ -79150,7 +71313,7 @@ router10.put("/conversion/:pair", async (req, res) => {
   }
   const { rate, minAmount } = parse3.data;
   try {
-    await db.execute(sql`
+    await db.execute(import_drizzle_orm42.sql`
       UPDATE conversion_fees
       SET rate = ${(rate / 100).toFixed(4)}, min_amount = ${minAmount}, updated_at = NOW()
       WHERE pair = ${pair}
@@ -79179,12 +71342,12 @@ router10.patch("/users/:id/ban", async (req, res) => {
     return;
   }
   try {
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm42.eq)(usersTable.id, userId)).limit(1);
     if (!user) {
       res.status(404).json({ error: "NotFound", message: "Utilisateur introuvable" });
       return;
     }
-    await db.update(usersTable).set({ status: parse3.data.status }).where(eq(usersTable.id, userId));
+    await db.update(usersTable).set({ status: parse3.data.status }).where((0, import_drizzle_orm42.eq)(usersTable.id, userId));
     req.log.info({ adminId: req.userId, targetUserId: userId, status: parse3.data.status }, "User ban status updated");
     res.json({
       success: true,
@@ -79203,12 +71366,12 @@ router10.post("/transactions/:id/refund-crypto", async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where(and(eq(transactionsTable.id, txId), eq(transactionsTable.status, "PENDING"), eq(transactionsTable.currency, "USDT"))).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm42.and)((0, import_drizzle_orm42.eq)(transactionsTable.id, txId), (0, import_drizzle_orm42.eq)(transactionsTable.status, "PENDING"), (0, import_drizzle_orm42.eq)(transactionsTable.currency, "USDT"))).limit(1);
     if (!tx) {
       res.status(404).json({ error: "NotFound", message: "Transaction PENDING USDT introuvable" });
       return;
     }
-    const [wallet] = await db.select().from(walletsTable).where(and(eq(walletsTable.userId, tx.userId), eq(walletsTable.currency, "USDT"))).limit(1);
+    const [wallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm42.and)((0, import_drizzle_orm42.eq)(walletsTable.userId, tx.userId), (0, import_drizzle_orm42.eq)(walletsTable.currency, "USDT"))).limit(1);
     if (!wallet) {
       res.status(404).json({ error: "NotFound", message: "Portefeuille USDT introuvable" });
       return;
@@ -79217,12 +71380,12 @@ router10.post("/transactions/:id/refund-crypto", async (req, res) => {
     await db.update(walletsTable).set({
       balance: (parseFloat(wallet.balance) + refundAmount).toFixed(8),
       updatedAt: /* @__PURE__ */ new Date()
-    }).where(eq(walletsTable.id, wallet.id));
+    }).where((0, import_drizzle_orm42.eq)(walletsTable.id, wallet.id));
     await db.update(transactionsTable).set({
       status: "FAILED",
       metadata: { ...tx.metadata ?? {}, refundedAt: (/* @__PURE__ */ new Date()).toISOString(), refundedBy: "admin", reason: "Retrait rembours\xE9 manuellement" },
       updatedAt: /* @__PURE__ */ new Date()
-    }).where(eq(transactionsTable.id, txId));
+    }).where((0, import_drizzle_orm42.eq)(transactionsTable.id, txId));
     req.log.info({ adminId: req.userId, txId, refundAmount }, "Crypto withdrawal refunded by admin");
     res.json({ success: true, refundAmount, message: `${refundAmount} USDT rembours\xE9s sur le portefeuille de l'utilisateur` });
   } catch (err) {
@@ -79259,10 +71422,10 @@ router10.put("/users/:id/wallets/:currency", async (req, res) => {
   const maxBalanceCents = 999999999999999999n;
   try {
     const { oldBalance, newBalance, updatedWalletId } = await db.transaction(async (tx) => {
-      const matchingWallets = await tx.select().from(walletsTable).where(and(
-        eq(walletsTable.userId, userId),
-        eq(walletsTable.currency, currency),
-        parse3.data.walletId ? eq(walletsTable.id, parse3.data.walletId) : void 0
+      const matchingWallets = await tx.select().from(walletsTable).where((0, import_drizzle_orm42.and)(
+        (0, import_drizzle_orm42.eq)(walletsTable.userId, userId),
+        (0, import_drizzle_orm42.eq)(walletsTable.currency, currency),
+        parse3.data.walletId ? (0, import_drizzle_orm42.eq)(walletsTable.id, parse3.data.walletId) : void 0
       )).limit(2).for("update");
       if (matchingWallets.length > 1) {
         throw Object.assign(new Error("Pr\xE9cisez le portefeuille \xE0 modifier."), { status: 409 });
@@ -79281,7 +71444,7 @@ router10.put("/users/:id/wallets/:currency", async (req, res) => {
         throw Object.assign(new Error("Le solde final d\xE9passe le montant maximal autoris\xE9."), { status: 400 });
       }
       const newBalance2 = formatCents(nextCents);
-      await tx.update(walletsTable).set({ balance: newBalance2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(walletsTable.id, wallet.id));
+      await tx.update(walletsTable).set({ balance: newBalance2, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm42.eq)(walletsTable.id, wallet.id));
       return { oldBalance: wallet.balance, newBalance: newBalance2, updatedWalletId: wallet.id };
     });
     req.log.info(
@@ -79312,7 +71475,7 @@ router10.put("/users/:id/wallets/:currency", async (req, res) => {
 });
 router10.get("/maviance/services", async (_req, res) => {
   try {
-    const result = await db.execute(sql`
+    const result = await db.execute(import_drizzle_orm42.sql`
       SELECT id, operator, country, currency, type, service_id, active, notes, updated_at
       FROM maviance_services
       ORDER BY currency, country, operator, type
@@ -79339,7 +71502,7 @@ router10.put("/maviance/services", async (req, res) => {
   }
   const { operator, country, currency, type, serviceId, active, notes } = parse3.data;
   try {
-    await db.execute(sql`
+    await db.execute(import_drizzle_orm42.sql`
       INSERT INTO maviance_services (operator, country, currency, type, service_id, active, notes, updated_at)
       VALUES (${operator}, ${country ?? null}, ${currency}, ${type}, ${serviceId}, ${active}, ${notes ?? null}, NOW())
       ON CONFLICT (operator, country, currency, type) DO UPDATE SET
@@ -79455,7 +71618,7 @@ router10.post("/maviance/sync-services", async (req, res) => {
           continue;
         }
         const notes = `payItemId=${item.payItemId} amountType=${item.amountType}`;
-        await db.execute(sql`
+        await db.execute(import_drizzle_orm42.sql`
           INSERT INTO maviance_services (operator, country, currency, type, service_id, active, notes, updated_at)
           VALUES (${info.operator}, ${info.country}, ${info.currency}, ${ourType}, ${serviceIdNum}, true, ${notes}, NOW())
           ON CONFLICT (operator, country, currency, type) DO UPDATE SET
@@ -79546,7 +71709,7 @@ function pawaPayOperationEntries(value) {
 }
 router10.get("/pawapay/status", async (_req, res) => {
   try {
-    const result = await db.execute(sql`
+    const result = await db.execute(import_drizzle_orm42.sql`
       SELECT
         COUNT(CASE WHEN active = true THEN 1 END) AS active_services,
         COUNT(DISTINCT CASE WHEN active = true THEN country END) AS active_countries,
@@ -79578,7 +71741,7 @@ router10.get("/pawapay/status", async (_req, res) => {
 });
 router10.get("/pawapay/services", async (_req, res) => {
   try {
-    const result = await db.execute(sql`SELECT id, operator, country, currency, type, provider_code, active, notes, updated_at FROM pawapay_services ORDER BY country, operator, type`);
+    const result = await db.execute(import_drizzle_orm42.sql`SELECT id, operator, country, currency, type, provider_code, active, notes, updated_at FROM pawapay_services ORDER BY country, operator, type`);
     res.json({ services: result.rows });
   } catch {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger les services pawaPay" });
@@ -79627,9 +71790,9 @@ router10.post("/pawapay/sync-services", async (req, res) => {
     if (discovered.length === 0) {
       throw new Error("La configuration pawaPay ne contient aucun service op\xE9rationnel compatible");
     }
-    await db.execute(sql`UPDATE pawapay_services SET active=false, updated_at=NOW()`);
+    await db.execute(import_drizzle_orm42.sql`UPDATE pawapay_services SET active=false, updated_at=NOW()`);
     for (const service of discovered) {
-      await db.execute(sql`
+      await db.execute(import_drizzle_orm42.sql`
         INSERT INTO pawapay_services (operator,country,currency,type,provider_code,active,notes)
         VALUES (${service.operator},${service.country},${service.currency},${service.type},${service.providerCode},true,${service.notes})
         ON CONFLICT (operator, country, currency, type) DO UPDATE SET
@@ -79646,7 +71809,7 @@ router10.get("/pawapay/wallet-balance", async (_req, res) => {
   try {
     const raw = await getWalletBalances();
     const rows = Array.isArray(raw) ? raw : raw.walletBalances ?? raw.balances ?? [];
-    const services = await db.execute(sql`SELECT DISTINCT country, provider_code FROM pawapay_services WHERE active=true`);
+    const services = await db.execute(import_drizzle_orm42.sql`SELECT DISTINCT country, provider_code FROM pawapay_services WHERE active=true`);
     const balances = rows.map((row) => {
       const country = PAWAPAY_ALPHA2[String(row.country ?? row.countryCode ?? "").toUpperCase()] ?? row.country;
       return {
@@ -79694,14 +71857,14 @@ router10.post("/accountpe/sync-catalog", async (req, res) => {
     await db.transaction(async (tx) => {
       for (const route of supportedRoutes) {
         for (const type of ["DEPOSIT", "WITHDRAWAL"]) {
-          await tx.execute(sql`
+          await tx.execute(import_drizzle_orm42.sql`
             INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
             VALUES (${route.country}, ${route.operator}, ${type}, 'ACCOUNTPE', NOW())
             ON CONFLICT (country, operator, type)
             DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
           `);
         }
-        await tx.execute(sql`
+        await tx.execute(import_drizzle_orm42.sql`
           INSERT INTO global_operator_status (country, operator, active)
           VALUES (${route.country}, ${route.operator}, TRUE)
           ON CONFLICT (country, operator)
@@ -79761,14 +71924,14 @@ router10.post("/accountpe/activate-verified-catalog", async (req, res) => {
     await db.transaction(async (tx) => {
       for (const { country, operator } of verifiedRoutes) {
         for (const type of ["DEPOSIT", "WITHDRAWAL"]) {
-          await tx.execute(sql`
+          await tx.execute(import_drizzle_orm42.sql`
             INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
             VALUES (${country}, ${operator}, ${type}, 'ACCOUNTPE', NOW())
             ON CONFLICT (country, operator, type)
             DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
           `);
         }
-        await tx.execute(sql`
+        await tx.execute(import_drizzle_orm42.sql`
           INSERT INTO global_operator_status (country, operator, active, updated_at)
           VALUES (${country}, ${operator}, TRUE, NOW())
           ON CONFLICT (country, operator)
@@ -79937,7 +72100,7 @@ router10.put("/operator-fees", async (req, res) => {
     const initialWithdrawalMargin = transactionType === "WITHDRAWAL" ? yookMargin : String(defaultMargin);
     await db.transaction(async (tx) => {
       if (transactionType === "DEPOSIT") {
-        await tx.execute(sql`
+        await tx.execute(import_drizzle_orm42.sql`
           INSERT INTO global_operator_fees (
             country, operator, provider_fee, yook_margin,
             provider_fee_deposit, provider_fee_withdrawal,
@@ -79954,7 +72117,7 @@ router10.put("/operator-fees", async (req, res) => {
             updated_at = NOW()
         `);
       } else {
-        await tx.execute(sql`
+        await tx.execute(import_drizzle_orm42.sql`
           INSERT INTO global_operator_fees (
             country, operator, provider_fee, yook_margin,
             provider_fee_deposit, provider_fee_withdrawal,
@@ -79971,7 +72134,7 @@ router10.put("/operator-fees", async (req, res) => {
             updated_at = NOW()
         `);
       }
-      await tx.execute(sql`
+      await tx.execute(import_drizzle_orm42.sql`
         INSERT INTO payment_provider_config (country, operator, type, provider)
         VALUES (${normalizedCountry}, ${normalizedOperator}, ${transactionType}, ${provider})
         ON CONFLICT (country, operator, type) DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
@@ -80027,7 +72190,7 @@ router10.put("/operator-status", async (req, res) => {
 });
 router10.get("/provider-config", async (_req, res) => {
   try {
-    const result = await db.execute(sql`
+    const result = await db.execute(import_drizzle_orm42.sql`
       SELECT id, country, operator, type, provider, updated_at
       FROM payment_provider_config
       ORDER BY country, operator, type
@@ -80071,7 +72234,7 @@ router10.put("/provider-config", async (req, res) => {
         return;
       }
     }
-    await db.execute(sql`
+    await db.execute(import_drizzle_orm42.sql`
       INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
       VALUES (${country}, ${operator}, ${type}, ${provider}, NOW())
       ON CONFLICT (country, operator, type) DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
@@ -80096,7 +72259,7 @@ router10.delete("/provider-config", async (req, res) => {
   }
   const { country, operator, type } = parse3.data;
   try {
-    await db.execute(sql`
+    await db.execute(import_drizzle_orm42.sql`
       DELETE FROM payment_provider_config
       WHERE country = ${country} AND operator = ${operator} AND type = ${type}
     `);
@@ -80115,8 +72278,8 @@ router10.get("/provider-debug", async (_req, res) => {
     }
   };
   const [configResult, mavianceResult] = await Promise.all([
-    safe(() => db.execute(sql`SELECT * FROM payment_provider_config ORDER BY country, operator, type`).then((r) => r.rows)),
-    safe(() => db.execute(sql`SELECT * FROM maviance_services ORDER BY country, operator, type`).then((r) => r.rows))
+    safe(() => db.execute(import_drizzle_orm42.sql`SELECT * FROM payment_provider_config ORDER BY country, operator, type`).then((r) => r.rows)),
+    safe(() => db.execute(import_drizzle_orm42.sql`SELECT * FROM maviance_services ORDER BY country, operator, type`).then((r) => r.rows))
   ]);
   res.json({
     env: {
@@ -80132,7 +72295,7 @@ router10.get("/provider-debug", async (_req, res) => {
 });
 router10.get("/pixpay/services", async (_req, res) => {
   try {
-    const result = await db.execute(sql`
+    const result = await db.execute(import_drizzle_orm42.sql`
       SELECT id, operator, country, currency, type, service_id, active, notes, updated_at
       FROM pixpay_services
       ORDER BY currency, country, operator, type
@@ -80159,7 +72322,7 @@ router10.put("/pixpay/services", async (req, res) => {
   }
   const { operator, country, currency, type, serviceId, active, notes } = parse3.data;
   try {
-    await db.execute(sql`
+    await db.execute(import_drizzle_orm42.sql`
       INSERT INTO pixpay_services (operator, country, currency, type, service_id, active, notes, updated_at)
       VALUES (${operator}, ${country ?? null}, ${currency}, ${type}, ${serviceId}, ${active}, ${notes ?? null}, NOW())
       ON CONFLICT (operator, country, currency, type) DO UPDATE SET
@@ -80174,7 +72337,7 @@ router10.put("/pixpay/services", async (req, res) => {
 });
 router10.get("/pixpay/config", async (_req, res) => {
   try {
-    const result = await db.execute(sql`SELECT "key", value, updated_at FROM platform_config ORDER BY "key"`);
+    const result = await db.execute(import_drizzle_orm42.sql`SELECT "key", value, updated_at FROM platform_config ORDER BY "key"`);
     res.json({ config: result.rows });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la configuration" });
@@ -80192,7 +72355,7 @@ router10.put("/pixpay/config", async (req, res) => {
   }
   const { key, value } = parse3.data;
   try {
-    await db.execute(sql`
+    await db.execute(import_drizzle_orm42.sql`
       INSERT INTO platform_config ("key", value, updated_at)
       VALUES (${key}, ${value}, NOW())
       ON CONFLICT ("key") DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
@@ -80207,7 +72370,7 @@ router10.put("/pixpay/config", async (req, res) => {
 router10.get("/margin", async (_req, res) => {
   try {
     const result = await db.execute(
-      sql`SELECT value FROM platform_config WHERE "key" = 'default_margin' LIMIT 1`
+      import_drizzle_orm42.sql`SELECT value FROM platform_config WHERE "key" = 'default_margin' LIMIT 1`
     );
     const value = result.rows.length ? parseFloat(result.rows[0].value) : 0.025;
     res.json({ margin: isNaN(value) ? 0.025 : value });
@@ -80224,7 +72387,7 @@ router10.put("/margin", async (req, res) => {
   }
   const { margin } = parse3.data;
   try {
-    await db.execute(sql`
+    await db.execute(import_drizzle_orm42.sql`
       INSERT INTO platform_config ("key", value, updated_at)
       VALUES ('default_margin', ${margin.toString()}, NOW())
       ON CONFLICT ("key") DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
@@ -80374,7 +72537,7 @@ router10.patch("/transactions/:id/status", async (req, res) => {
   }
   const { status: newStatus, notes } = parse3.data;
   try {
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, id)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm42.eq)(transactionsTable.id, id)).limit(1);
     if (!tx) {
       res.status(404).json({ error: "NotFound", message: "Transaction introuvable" });
       return;
@@ -80400,7 +72563,7 @@ router10.patch("/transactions/:id/status", async (req, res) => {
       status: newStatus,
       metadata: { ...meta3, ...adminNotes },
       updatedAt: /* @__PURE__ */ new Date()
-    }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, oldStatus)));
+    }).where((0, import_drizzle_orm42.and)((0, import_drizzle_orm42.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm42.eq)(transactionsTable.status, oldStatus)));
     if (affectedRows(updateResult) === 0) {
       res.status(409).json({ error: "Conflict", message: "Le statut a d\xE9j\xE0 \xE9t\xE9 modifi\xE9 par un autre acteur. Veuillez recharger la page." });
       return;
@@ -80422,7 +72585,7 @@ router10.patch("/transactions/:id/status", async (req, res) => {
       }
       if (delta !== 0) {
         const newBalance = Math.max(0, parseFloat(wallet.balance) + delta);
-        await db.update(walletsTable).set({ balance: newBalance.toString(), updatedAt: /* @__PURE__ */ new Date() }).where(eq(walletsTable.id, wallet.id));
+        await db.update(walletsTable).set({ balance: newBalance.toString(), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm42.eq)(walletsTable.id, wallet.id));
       }
     }
     const typeLabel = tx.type === "DEPOSIT" ? "D\xE9p\xF4t" : "Retrait";
@@ -80448,7 +72611,7 @@ router10.patch("/transactions/:id/status", async (req, res) => {
 });
 router10.get("/exchanges", async (req, res) => {
   try {
-    const result = await db.execute(sql`
+    const result = await db.execute(import_drizzle_orm42.sql`
       SELECT ce.*, u.email AS user_email, u.name AS user_name, t.country AS target_country
       FROM crypto_exchanges ce
       JOIN users u ON u.id = ce.user_id
@@ -80485,7 +72648,7 @@ router10.patch("/exchanges/:id/approve", async (req, res) => {
   const id = parseInt(String(req.params.id), 10);
   const { notes, finalAmount } = req.body;
   try {
-    const result = await db.execute(sql`
+    const result = await db.execute(import_drizzle_orm42.sql`
       SELECT ce.*, t.net_amount, t.currency, t.phone, t.user_id, t.metadata, t.country AS target_country
       FROM crypto_exchanges ce
       LEFT JOIN transactions t ON t.id = ce.tx_step2_id
@@ -80502,10 +72665,10 @@ router10.patch("/exchanges/:id/approve", async (req, res) => {
     const confirmedAmount = finalAmount ?? parseFloat((netUsdt * currentRate).toFixed(2));
     const legacyCountryByCurrency = { XAF: "CM", XOF: "SN", CDF: "CD" };
     const targetCountry = ex.target_country ?? legacyCountryByCurrency[ex.to_currency] ?? null;
-    const [fiatWallet] = targetCountry ? await db.select().from(walletsTable).where(and(
-      eq(walletsTable.userId, ex.user_id),
-      eq(walletsTable.currency, ex.to_currency),
-      eq(walletsTable.country, targetCountry)
+    const [fiatWallet] = targetCountry ? await db.select().from(walletsTable).where((0, import_drizzle_orm42.and)(
+      (0, import_drizzle_orm42.eq)(walletsTable.userId, ex.user_id),
+      (0, import_drizzle_orm42.eq)(walletsTable.currency, ex.to_currency),
+      (0, import_drizzle_orm42.eq)(walletsTable.country, targetCountry)
     )).limit(1) : [];
     if (!fiatWallet) {
       res.status(409).json({ error: "WalletNotFound", message: `Portefeuille de destination ${targetCountry ?? ex.to_currency} introuvable; les fonds USDT restent verrouill\xE9s.` });
@@ -80514,15 +72677,15 @@ router10.patch("/exchanges/:id/approve", async (req, res) => {
     await db.update(walletsTable).set({
       balance: (parseFloat(fiatWallet.balance) + confirmedAmount).toFixed(2),
       updatedAt: /* @__PURE__ */ new Date()
-    }).where(eq(walletsTable.id, fiatWallet.id));
-    await db.execute(sql`
+    }).where((0, import_drizzle_orm42.eq)(walletsTable.id, fiatWallet.id));
+    await db.execute(import_drizzle_orm42.sql`
       UPDATE wallets SET
         balance = balance - ${ex.usdt_amount},
         locked_balance = GREATEST(0, locked_balance - ${ex.usdt_amount}),
         updated_at = NOW()
       WHERE user_id = ${ex.user_id} AND currency = 'USDT'
     `);
-    await db.execute(sql`
+    await db.execute(import_drizzle_orm42.sql`
       UPDATE crypto_exchanges
       SET status = 'COMPLETED', to_amount = ${confirmedAmount}, admin_notes = ${notes ?? null}, updated_at = NOW()
       WHERE id = ${id}
@@ -80538,7 +72701,7 @@ router10.patch("/exchanges/:id/approve", async (req, res) => {
           finalAmount: confirmedAmount
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(transactionsTable.id, ex.tx_step2_id));
+      }).where((0, import_drizzle_orm42.eq)(transactionsTable.id, ex.tx_step2_id));
     }
     res.json({ success: true, message: `\xC9change approuv\xE9 \u2014 ${confirmedAmount} ${targetCountry}.${ex.to_currency} cr\xE9dit\xE9s.` });
   } catch (err) {
@@ -80550,7 +72713,7 @@ router10.patch("/exchanges/:id/reject", async (req, res) => {
   const id = parseInt(String(req.params.id), 10);
   const { notes } = req.body;
   try {
-    const result = await db.execute(sql`
+    const result = await db.execute(import_drizzle_orm42.sql`
       SELECT ce.*, t.user_id
       FROM crypto_exchanges ce
       LEFT JOIN transactions t ON t.id = ce.tx_step2_id
@@ -80562,13 +72725,13 @@ router10.patch("/exchanges/:id/reject", async (req, res) => {
       return;
     }
     const ex = result.rows[0];
-    await db.execute(sql`
+    await db.execute(import_drizzle_orm42.sql`
       UPDATE wallets SET
         locked_balance = GREATEST(0, locked_balance - ${ex.usdt_amount}),
         updated_at = NOW()
       WHERE user_id = ${ex.user_id} AND currency = 'USDT'
     `);
-    await db.execute(sql`
+    await db.execute(import_drizzle_orm42.sql`
       UPDATE crypto_exchanges
       SET status = 'REJECTED', admin_notes = ${notes ?? null}, updated_at = NOW()
       WHERE id = ${id}
@@ -80581,7 +72744,7 @@ router10.patch("/exchanges/:id/reject", async (req, res) => {
           adminNotes: notes
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(transactionsTable.id, ex.tx_step2_id));
+      }).where((0, import_drizzle_orm42.eq)(transactionsTable.id, ex.tx_step2_id));
     }
     res.json({ success: true, message: "Demande d'\xE9change rejet\xE9e \u2014 USDT d\xE9verrouill\xE9." });
   } catch (err) {
@@ -80660,7 +72823,7 @@ router10.get("/users/:id/usdt-fees", async (req, res) => {
   }
   try {
     const rows = await db.select().from(userFeesTable).where(
-      and(eq(userFeesTable.userId, userId), eq(userFeesTable.country, USDT_COUNTRY))
+      (0, import_drizzle_orm42.and)((0, import_drizzle_orm42.eq)(userFeesTable.userId, userId), (0, import_drizzle_orm42.eq)(userFeesTable.country, USDT_COUNTRY))
     );
     const deposit = rows.find((r) => r.operator === USDT_OP_DEPOSIT && r.transactionType === "DEPOSIT");
     const withdraw = rows.find((r) => r.operator === USDT_OP_WITHDRAW && r.transactionType === "WITHDRAWAL");
@@ -80693,22 +72856,22 @@ router10.put("/users/:id/usdt-fees", async (req, res) => {
   async function upsertUsdtFee(operator, txType, rate) {
     if (rate === void 0) return;
     if (rate === null) {
-      await db.delete(userFeesTable).where(and(
-        eq(userFeesTable.userId, userId),
-        eq(userFeesTable.country, USDT_COUNTRY),
-        eq(userFeesTable.operator, operator),
-        eq(userFeesTable.transactionType, txType)
+      await db.delete(userFeesTable).where((0, import_drizzle_orm42.and)(
+        (0, import_drizzle_orm42.eq)(userFeesTable.userId, userId),
+        (0, import_drizzle_orm42.eq)(userFeesTable.country, USDT_COUNTRY),
+        (0, import_drizzle_orm42.eq)(userFeesTable.operator, operator),
+        (0, import_drizzle_orm42.eq)(userFeesTable.transactionType, txType)
       ));
       return;
     }
-    const existing = await db.select({ id: userFeesTable.id }).from(userFeesTable).where(and(
-      eq(userFeesTable.userId, userId),
-      eq(userFeesTable.country, USDT_COUNTRY),
-      eq(userFeesTable.operator, operator),
-      eq(userFeesTable.transactionType, txType)
+    const existing = await db.select({ id: userFeesTable.id }).from(userFeesTable).where((0, import_drizzle_orm42.and)(
+      (0, import_drizzle_orm42.eq)(userFeesTable.userId, userId),
+      (0, import_drizzle_orm42.eq)(userFeesTable.country, USDT_COUNTRY),
+      (0, import_drizzle_orm42.eq)(userFeesTable.operator, operator),
+      (0, import_drizzle_orm42.eq)(userFeesTable.transactionType, txType)
     )).limit(1);
     if (existing.length > 0) {
-      await db.update(userFeesTable).set({ rate: String(rate), updatedAt: /* @__PURE__ */ new Date() }).where(eq(userFeesTable.id, existing[0].id));
+      await db.update(userFeesTable).set({ rate: String(rate), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm42.eq)(userFeesTable.id, existing[0].id));
     } else {
       await db.insert(userFeesTable).values({ userId, country: USDT_COUNTRY, operator, transactionType: txType, rate: String(rate), minFee: 0, maxFee: null });
     }
@@ -80804,8 +72967,8 @@ var admin_default = router10;
 
 // src/routes/ipn.ts
 var import_express11 = __toESM(require_express2(), 1);
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm43 = require("drizzle-orm");
 
 // src/lib/notify.ts
 async function createNotification(userId, type, title, body, transactionId) {
@@ -80829,7 +72992,7 @@ router11.post("/pawapay", async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.providerReference, providerReference)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm43.eq)(transactionsTable.providerReference, providerReference)).limit(1);
     if (!tx) {
       res.status(200).json({ ok: false, reason: "not_found" });
       return;
@@ -80896,7 +73059,7 @@ router11.post("/accountpe", async (req, res) => {
       return;
     }
     try {
-      const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.reference, reference2)).limit(1);
+      const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm43.eq)(transactionsTable.reference, reference2)).limit(1);
       if (!tx) {
         res.status(200).json({ ok: false, reason: "payout_transaction_not_found" });
         return;
@@ -80933,7 +73096,7 @@ router11.post("/accountpe", async (req, res) => {
         providerReference: attributes2.id == null ? tx.providerReference : String(attributes2.id),
         metadata: updatedMetadata,
         updatedAt
-      }).where(eq(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm43.eq)(transactionsTable.id, tx.id));
       dispatchWebhook(
         tx.userId,
         buildTxPayload({ ...tx, status: finalStatus2, updatedAt }),
@@ -80983,7 +73146,7 @@ router11.post("/accountpe", async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.reference, reference)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm43.eq)(transactionsTable.reference, reference)).limit(1);
     if (!tx) {
       res.status(200).json({ ok: false, reason: "transaction_not_found" });
       return;
@@ -81014,7 +73177,7 @@ router11.post("/accountpe", async (req, res) => {
       providerReference: attributes.id == null ? tx.providerReference : String(attributes.id),
       metadata: { ...metadata, accountPeStatus: statusCode, accountPeWebhookReceivedAt: updatedAt.toISOString() },
       updatedAt
-    }).where(eq(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm43.eq)(transactionsTable.id, tx.id));
     dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: finalStatus, updatedAt }), getNotificationUrl(tx.metadata));
     const isPaymentLink = Boolean(metadata.paymentLinkId);
     const linkTitle = typeof metadata.paymentLinkTitle === "string" ? metadata.paymentLinkTitle : "";
@@ -81057,7 +73220,7 @@ router11.post("/pixpay", async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.reference, reference)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm43.eq)(transactionsTable.reference, reference)).limit(1);
     if (!tx) {
       req.log?.warn({ reference }, "PixPay IPN: transaction not found");
       res.status(200).json({ ok: false, reason: "not_found" });
@@ -81080,7 +73243,7 @@ router11.post("/pixpay", async (req, res) => {
         ipnReceivedAt: (/* @__PURE__ */ new Date()).toISOString()
       },
       updatedAt
-    }).where(eq(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm43.eq)(transactionsTable.id, tx.id));
     dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: newStatus, updatedAt }), getNotificationUrl(tx.metadata));
     await handleWalletAndNotify(tx, newStatus, isSuccess, isFailed, req.log);
     res.status(200).json({ ok: true, processed: newStatus });
@@ -81109,7 +73272,7 @@ router11.post("/maviance", async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.reference, reference)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm43.eq)(transactionsTable.reference, reference)).limit(1);
     if (!tx) {
       req.log?.warn({ reference }, "Maviance IPN: transaction not found");
       res.status(200).json({ ok: false, reason: "not_found" });
@@ -81132,7 +73295,7 @@ router11.post("/maviance", async (req, res) => {
         ipnReceivedAt: (/* @__PURE__ */ new Date()).toISOString()
       },
       updatedAt
-    }).where(eq(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm43.eq)(transactionsTable.id, tx.id));
     dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: newStatus, updatedAt }), getNotificationUrl(tx.metadata));
     await handleWalletAndNotify(tx, newStatus, isSuccess, isFailed, req.log);
     res.status(200).json({ ok: true, processed: newStatus });
@@ -81171,7 +73334,7 @@ async function handleEnkapNotification(req, res, reference, rawStatusIn, payToke
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.reference, reference)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm43.eq)(transactionsTable.reference, reference)).limit(1);
     if (!tx) {
       req.log?.warn({ reference }, "E-nkap IPN: transaction not found");
       res.status(200).json({ ok: false, reason: "not_found" });
@@ -81192,8 +73355,8 @@ async function handleEnkapNotification(req, res, reference, rawStatusIn, payToke
         ipnReceivedAt: (/* @__PURE__ */ new Date()).toISOString()
       },
       updatedAt
-    }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING"))).returning({ id: transactionsTable.id });
-    const claimed = updRes.length > 0;
+    }).where((0, import_drizzle_orm43.and)((0, import_drizzle_orm43.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm43.eq)(transactionsTable.status, "PENDING")));
+    const claimed = Number(updRes.affectedRows ?? updRes.rowCount ?? 0) > 0;
     if (!claimed) {
       res.status(200).json({ ok: true, note: "already_processed" });
       return;
@@ -81226,7 +73389,7 @@ async function handleWalletAndNotify(tx, newStatus, isSuccess, isFailed, log) {
       if (wallet) {
         const creditAmount = parseFloat(tx.netAmount);
         const newBalance = parseFloat(wallet.balance) + creditAmount;
-        await db.update(walletsTable).set({ balance: newBalance.toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where(eq(walletsTable.id, wallet.id));
+        await db.update(walletsTable).set({ balance: newBalance.toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm43.eq)(walletsTable.id, wallet.id));
         log?.info({ txId: tx.id, creditAmount, currency: tx.currency }, "IPN DEPOSIT SUCCESS - wallet credited");
       }
       const isYookLink = !!meta3?.paymentLinkId;
@@ -81254,7 +73417,7 @@ async function handleWalletAndNotify(tx, newStatus, isSuccess, isFailed, log) {
       if (wallet) {
         const refundAmount = parseFloat(tx.netAmount) + parseFloat(tx.fee);
         const newBalance = parseFloat(wallet.balance) + refundAmount;
-        await db.update(walletsTable).set({ balance: newBalance.toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where(eq(walletsTable.id, wallet.id));
+        await db.update(walletsTable).set({ balance: newBalance.toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm43.eq)(walletsTable.id, wallet.id));
         log?.info({ txId: tx.id, refundAmount, currency: tx.currency }, "IPN WITHDRAWAL FAILED - wallet refunded");
       }
       await createNotification(
@@ -81279,8 +73442,8 @@ var ipn_default = router11;
 
 // src/routes/izipay-webhook.ts
 var import_express12 = __toESM(require_express2(), 1);
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm44 = require("drizzle-orm");
 var router12 = (0, import_express12.Router)();
 router12.post("/webhook", async (req, res) => {
   let event;
@@ -81312,8 +73475,8 @@ router12.post("/webhook", async (req, res) => {
     data.merchantReference
   ].find((value) => typeof value === "string" && value.length > 0);
   const lookups = [
-    ...providerId ? [eq(transactionsTable.providerReference, providerId)] : [],
-    ...merchantReference ? [eq(transactionsTable.reference, merchantReference)] : []
+    ...providerId ? [(0, import_drizzle_orm44.eq)(transactionsTable.providerReference, providerId)] : [],
+    ...merchantReference ? [(0, import_drizzle_orm44.eq)(transactionsTable.reference, merchantReference)] : []
   ];
   if (!lookups.length) {
     req.log?.warn({ event: event.event }, "IziChangePay webhook has no transaction reference");
@@ -81321,7 +73484,7 @@ router12.post("/webhook", async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where(lookups.length === 1 ? lookups[0] : or(...lookups)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where(lookups.length === 1 ? lookups[0] : (0, import_drizzle_orm44.or)(...lookups)).limit(1);
     if (!tx) {
       req.log?.warn({ event: event.event, providerId, merchantReference }, "IziChangePay transaction not found yet");
       res.status(503).json({ error: "TransactionNotReady" });
@@ -81357,8 +73520,8 @@ var izipay_webhook_default = router12;
 
 // src/routes/payment-links.ts
 var import_express13 = __toESM(require_express2(), 1);
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm45 = require("drizzle-orm");
 var import_crypto8 = __toESM(require("crypto"), 1);
 var router13 = (0, import_express13.Router)();
 var DIAL_CODES2 = {
@@ -82155,7 +74318,7 @@ router13.get("/public/tx/:txId", async (req, res) => {
     let failureReason = typeof meta3.pixMessage === "string" ? meta3.pixMessage : typeof meta3.providerError === "string" ? meta3.providerError : typeof meta3.mavMessage === "string" ? meta3.mavMessage : typeof meta3.mavErrorCode === "string" ? meta3.mavErrorCode : typeof meta3.expireReason === "string" ? meta3.expireReason : null;
     if (status === "PENDING" && meta3.provider === "IZICHANGE") {
       try {
-        const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, row.id)).limit(1);
+        const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm45.eq)(transactionsTable.id, row.id)).limit(1);
         if (tx) {
           const reconciliation = await reconcileIziPayTransaction(tx);
           if (reconciliation.finalStatus) {
@@ -82168,7 +74331,7 @@ router13.get("/public/tx/:txId", async (req, res) => {
           } else {
             await updatePendingIziPayMetadata(tx.id, reconciliation.metadataPatch);
           }
-          const [fresh] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, row.id)).limit(1);
+          const [fresh] = await db.select().from(transactionsTable).where((0, import_drizzle_orm45.eq)(transactionsTable.id, row.id)).limit(1);
           if (fresh) {
             status = fresh.status;
             const freshMeta = fresh.metadata ?? {};
@@ -82562,8 +74725,8 @@ var support_default = router15;
 
 // src/routes/merchant.ts
 var import_express16 = __toESM(require_express2(), 1);
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm46 = require("drizzle-orm");
 var import_crypto9 = require("crypto");
 var router16 = (0, import_express16.Router)();
 async function getConfiguredProvider(country, operator, type) {
@@ -82617,11 +74780,11 @@ async function getMerchantFeeBreakdown(userId, country, operator, type) {
     }
   } catch {
   }
-  const [legacyFee] = await db.select().from(userFeesTable).where(and(
-    eq(userFeesTable.userId, userId),
-    eq(userFeesTable.country, country.toUpperCase()),
-    eq(userFeesTable.operator, operator.toUpperCase()),
-    eq(userFeesTable.transactionType, type)
+  const [legacyFee] = await db.select().from(userFeesTable).where((0, import_drizzle_orm46.and)(
+    (0, import_drizzle_orm46.eq)(userFeesTable.userId, userId),
+    (0, import_drizzle_orm46.eq)(userFeesTable.country, country.toUpperCase()),
+    (0, import_drizzle_orm46.eq)(userFeesTable.operator, operator.toUpperCase()),
+    (0, import_drizzle_orm46.eq)(userFeesTable.transactionType, type)
   )).limit(1);
   if (legacyFee?.rate != null) {
     const total = Number(legacyFee.rate);
@@ -82631,16 +74794,16 @@ async function getMerchantFeeBreakdown(userId, country, operator, type) {
 }
 async function resolveMerchantFromKey(rawKey) {
   const hash3 = (0, import_crypto9.createHash)("sha256").update(rawKey).digest("hex");
-  const [key] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where(and(eq(apiKeysTable.keyHash, hash3), eq(apiKeysTable.active, true))).limit(1);
+  const [key] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(apiKeysTable.keyHash, hash3), (0, import_drizzle_orm46.eq)(apiKeysTable.active, true))).limit(1);
   if (!key || key.keyType !== "payin") return null;
-  await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where(eq(apiKeysTable.id, key.id));
+  await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.eq)(apiKeysTable.id, key.id));
   return { userId: key.userId, keyId: key.id };
 }
 async function resolveMerchantFromAnyKey(rawKey) {
   const hash3 = (0, import_crypto9.createHash)("sha256").update(rawKey).digest("hex");
-  const [key] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where(and(eq(apiKeysTable.keyHash, hash3), eq(apiKeysTable.active, true))).limit(1);
+  const [key] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(apiKeysTable.keyHash, hash3), (0, import_drizzle_orm46.eq)(apiKeysTable.active, true))).limit(1);
   if (!key) return null;
-  await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where(eq(apiKeysTable.id, key.id));
+  await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.eq)(apiKeysTable.id, key.id));
   return { userId: key.userId, keyId: key.id, keyType: key.keyType };
 }
 var payinSchema = external_exports.object({
@@ -82714,7 +74877,7 @@ router16.post("/v1/payin", async (req, res) => {
       flow,
       providerAmount: amount2
     };
-    const txInsert1 = await db.insert(transactionsTable).values({
+    const tx = await insertAndSelect(db, transactionsTable, {
       userId: merchant.userId,
       type: "DEPOSIT",
       amount: String(amount2),
@@ -82729,8 +74892,7 @@ router16.post("/v1/payin", async (req, res) => {
       status: "PENDING",
       yookpayMargin: String(Math.round(amount2 * (feeConfig?.margin ?? 0))),
       metadata: transactionMetadata
-    }).returning();
-    const [tx] = txInsert1;
+    });
     logger.info({ merchantUserId: merchant.userId, ref: reference, amount: amount2, flow, provider }, "Merchant payin initiated");
     const resp = {
       success: true,
@@ -82772,7 +74934,7 @@ router16.post("/v1/payin", async (req, res) => {
             accountPeCheckoutUrl: result.payment_link ?? null
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
         res.status(201).json({
           ...resp,
           providerReference: providerReference == null ? void 0 : String(providerReference),
@@ -82787,7 +74949,7 @@ router16.post("/v1/payin", async (req, res) => {
           status: "FAILED",
           metadata: { ...transactionMetadata, accountPeError: message },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
         logger.error({ error: error62, reference, transactionId: tx.id }, "AccountPe merchant payin failed");
         res.status(error62 instanceof AccountPeError && error62.status === 503 ? 503 : 502).json({
           error: "ProviderError",
@@ -82812,7 +74974,7 @@ router16.post("/v1/payin", async (req, res) => {
           status: "FAILED",
           metadata: { ...transactionMetadata, providerError: error62 instanceof Error ? error62.message : String(error62) },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
         throw error62;
       }
       const failed = isMavianceFailed(result.collect.status);
@@ -82830,7 +74992,7 @@ router16.post("/v1/payin", async (req, res) => {
           mavQuoteFees: result.quote.fees
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
       if (failed) {
         res.status(422).json({ error: "ProviderFailed", message: result.collect.message ?? "D\xE9p\xF4t refus\xE9 par l\u2019op\xE9rateur." });
         return;
@@ -82844,7 +75006,7 @@ router16.post("/v1/payin", async (req, res) => {
         providerReference: depositId,
         metadata: { ...transactionMetadata, pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
       try {
         const result = await initiateDeposit2({
           amount: amount2,
@@ -82859,7 +75021,7 @@ router16.post("/v1/payin", async (req, res) => {
           providerReference: state.depositId ?? depositId,
           metadata: { ...transactionMetadata, pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
         if (finalStatus) await settleProviderTransaction(tx.id, finalStatus);
         if (finalStatus === "FAILED") {
           res.status(422).json({ error: "ProviderFailed", message: state.failureReason?.failureMessage ?? "D\xE9p\xF4t refus\xE9." });
@@ -82871,7 +75033,7 @@ router16.post("/v1/payin", async (req, res) => {
         await db.update(transactionsTable).set({
           metadata: { ...transactionMetadata, pawaTransportError: error62 instanceof Error ? error62.message : String(error62) },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
         res.status(202).json({ ...resp, pending: true, message: "Demande en cours de r\xE9conciliation." });
         return;
       }
@@ -82888,7 +75050,7 @@ router16.post("/v1/payin", async (req, res) => {
       providerReference: String(pixResult.pixTransactionId ?? ""),
       metadata: { ...transactionMetadata, ...pixResult.smsLink ? { smsLink: pixResult.smsLink } : {} },
       updatedAt: /* @__PURE__ */ new Date()
-    }).where(eq(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
     resp["providerReference"] = pixResult.pixTransactionId;
     if (pixResult.smsLink) resp["smsLink"] = pixResult.smsLink;
     res.status(201).json(resp);
@@ -82917,12 +75079,12 @@ router16.post("/v1/payout", async (req, res) => {
     return;
   }
   const hash3 = (0, import_crypto9.createHash)("sha256").update(rawKey).digest("hex");
-  const [keyRow] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where(and(eq(apiKeysTable.keyHash, hash3), eq(apiKeysTable.active, true))).limit(1);
+  const [keyRow] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(apiKeysTable.keyHash, hash3), (0, import_drizzle_orm46.eq)(apiKeysTable.active, true))).limit(1);
   if (!keyRow || keyRow.keyType !== "payout") {
     res.status(401).json({ error: "Unauthorized", message: "Cl\xE9 API invalide, r\xE9voqu\xE9e ou de type incorrect (payout requis)." });
     return;
   }
-  await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where(eq(apiKeysTable.id, keyRow.id));
+  await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.eq)(apiKeysTable.id, keyRow.id));
   const merchantUserId = keyRow.userId;
   const parse3 = payoutSchema.safeParse(req.body);
   if (!parse3.success) {
@@ -83003,9 +75165,9 @@ router16.post("/v1/payout", async (req, res) => {
       feeBearer
     };
     if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE") {
-      await db.update(walletsTable).set({ balance: Math.max(balance - walletDebit, 0).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where(eq(walletsTable.id, wallet.id));
+      await db.update(walletsTable).set({ balance: Math.max(balance - walletDebit, 0).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.eq)(walletsTable.id, wallet.id));
     }
-    const txInsert2 = await db.insert(transactionsTable).values({
+    const tx = await insertAndSelect(db, transactionsTable, {
       userId: merchantUserId,
       type: "WITHDRAWAL",
       status: "PENDING",
@@ -83020,13 +75182,12 @@ router16.post("/v1/payout", async (req, res) => {
       reference,
       yookpayMargin: String(Math.round(amount2 * (feeConfig?.margin ?? 0))),
       metadata: transactionMetadata
-    }).returning();
-    const [tx] = txInsert2;
+    });
     if (provider === "PAWAPAY" || provider === "ACCOUNTPE") {
       try {
         await reserveWithdrawal(tx.id, wallet.id, walletDebit);
       } catch {
-        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where(eq(transactionsTable.id, tx.id));
+        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
         res.status(400).json({ error: "InsufficientFunds", message: "Solde insuffisant ou modifi\xE9 simultan\xE9ment." });
         return;
       }
@@ -83050,7 +75211,7 @@ router16.post("/v1/payout", async (req, res) => {
         providerReference: payoutId,
         metadata: { ...transactionMetadata, pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
       try {
         const result = await initiatePayout({
           amount: phoneAmount,
@@ -83065,7 +75226,7 @@ router16.post("/v1/payout", async (req, res) => {
           providerReference: state.payoutId ?? payoutId,
           metadata: { ...transactionMetadata, pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
         if (finalStatus) await settleProviderTransaction(tx.id, finalStatus);
         if (finalStatus === "FAILED") {
           res.status(422).json({ error: "ProviderFailed", message: state.failureReason?.failureMessage ?? "Retrait refus\xE9." });
@@ -83079,7 +75240,7 @@ router16.post("/v1/payout", async (req, res) => {
         await db.update(transactionsTable).set({
           metadata: { ...transactionMetadata, pawaTransportError: error62 instanceof Error ? error62.message : String(error62) },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
         response["pending"] = true;
         response["message"] = "Retrait en cours de r\xE9conciliation.";
         res.status(202).json(response);
@@ -83095,7 +75256,7 @@ router16.post("/v1/payout", async (req, res) => {
         providerReference: reference,
         metadata: accountPeMetadata,
         updatedAt: /* @__PURE__ */ new Date()
-      }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+      }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
       try {
         const result = await createAccountPePayout({
           country_code: country,
@@ -83114,7 +75275,7 @@ router16.post("/v1/payout", async (req, res) => {
           providerReference,
           metadata: { ...accountPeMetadata, accountPePayoutStatus: providerStatus },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
         const finalStatus = accountPePayoutFinalStatus(result);
         if (finalStatus) await settleProviderTransaction(tx.id, finalStatus);
         if (finalStatus === "FAILED") {
@@ -83133,7 +75294,7 @@ router16.post("/v1/payout", async (req, res) => {
           await db.update(transactionsTable).set({
             metadata: { ...accountPeMetadata, accountPePayoutError: errorMessage },
             updatedAt: /* @__PURE__ */ new Date()
-          }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+          }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
           await settleProviderTransaction(tx.id, "FAILED");
           res.status(422).json({ error: "ProviderFailed", message: errorMessage });
           return;
@@ -83141,7 +75302,7 @@ router16.post("/v1/payout", async (req, res) => {
         await db.update(transactionsTable).set({
           metadata: { ...accountPeMetadata, accountPePayoutTransportError: errorMessage },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
         response["pending"] = true;
         response["message"] = "Retrait en cours de v\xE9rification; le solde reste r\xE9serv\xE9 jusqu\u2019\xE0 confirmation.";
         res.status(202).json(response);
@@ -83177,7 +75338,7 @@ router16.post("/v1/payout", async (req, res) => {
           mavQuoteFees: result.quote.fees
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
       if (failed) {
         await settleProviderTransaction(tx.id, "FAILED");
         res.status(422).json({ error: "ProviderFailed", message: "Le retrait a \xE9t\xE9 refus\xE9; le solde a \xE9t\xE9 rembours\xE9." });
@@ -83197,7 +75358,7 @@ router16.post("/v1/payout", async (req, res) => {
       });
       await db.update(transactionsTable).set({
         providerReference: String(pixResult.pixTransactionId ?? "")
-      }).where(eq(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
       response["providerReference"] = pixResult.pixTransactionId;
       res.status(201).json(response);
     } catch (error62) {
@@ -83245,9 +75406,9 @@ router16.get("/v1/transaction/:reference", async (req, res) => {
       createdAt: transactionsTable.createdAt,
       updatedAt: transactionsTable.updatedAt
     }).from(transactionsTable).where(
-      and(
-        eq(transactionsTable.reference, reference),
-        eq(transactionsTable.userId, merchant.userId)
+      (0, import_drizzle_orm46.and)(
+        (0, import_drizzle_orm46.eq)(transactionsTable.reference, reference),
+        (0, import_drizzle_orm46.eq)(transactionsTable.userId, merchant.userId)
       )
     ).limit(1);
     if (!tx) {
@@ -83362,8 +75523,8 @@ app.get(/^(?!\/api).*/, (_req, res) => {
 var app_default = app;
 
 // src/lib/expiryWorker.ts
-init_schema2();
-init_drizzle_orm();
+init_schema();
+var import_drizzle_orm47 = require("drizzle-orm");
 var EXPIRY_MINUTES = 8;
 var WORKER_INTERVAL_MS = 3e4;
 async function reconcileAccountPePayout(tx) {
@@ -83384,9 +75545,9 @@ async function reconcileAccountPePayout(tx) {
       await db.update(transactionsTable).set({
         metadata: syncedMetadata,
         updatedAt: syncedAt
-      }).where(and(
-        eq(transactionsTable.id, tx.id),
-        eq(transactionsTable.status, "PENDING")
+      }).where((0, import_drizzle_orm47.and)(
+        (0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id),
+        (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")
       ));
       logger.info({ txId: tx.id, providerStatus }, "Expiry worker: AccountPe payout is still non-final");
       return;
@@ -83397,7 +75558,7 @@ async function reconcileAccountPePayout(tx) {
     await db.update(transactionsTable).set({
       metadata: syncedMetadata,
       updatedAt: settledAt
-    }).where(eq(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
     dispatchWebhook(
       tx.userId,
       buildTxPayload({ ...tx, status: verifiedStatus, updatedAt: settledAt }),
@@ -83425,10 +75586,10 @@ async function reconcileAccountPePayout(tx) {
 async function expireStaleTransactions() {
   try {
     const abandonedExchangeCutoff = new Date(Date.now() - 2 * 60 * 1e3);
-    const pendingExchanges = await db.select().from(transactionsTable).where(and(
-      eq(transactionsTable.status, "PENDING"),
-      eq(transactionsTable.operator, "EXCHANGE"),
-      lt(transactionsTable.createdAt, abandonedExchangeCutoff)
+    const pendingExchanges = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.and)(
+      (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING"),
+      (0, import_drizzle_orm47.eq)(transactionsTable.operator, "EXCHANGE"),
+      (0, import_drizzle_orm47.lt)(transactionsTable.createdAt, abandonedExchangeCutoff)
     ));
     for (const tx of pendingExchanges) {
       const metadata = tx.metadata ?? {};
@@ -83442,17 +75603,17 @@ async function expireStaleTransactions() {
           failureReason: "Demande interrompue avant la conversion."
         },
         updatedAt: failedAt
-      }).where(and(
-        eq(transactionsTable.id, tx.id),
-        eq(transactionsTable.status, "PENDING")
+      }).where((0, import_drizzle_orm47.and)(
+        (0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id),
+        (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")
       ));
       logger.warn({ txId: tx.id }, "Expiry worker: abandoned fiat-to-USDT exchange failed safely");
     }
     const accountPePayoutCutoff = new Date(Date.now() - 6e4);
-    const pendingWithdrawals = await db.select().from(transactionsTable).where(and(
-      eq(transactionsTable.status, "PENDING"),
-      eq(transactionsTable.type, "WITHDRAWAL"),
-      lt(transactionsTable.createdAt, accountPePayoutCutoff)
+    const pendingWithdrawals = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.and)(
+      (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING"),
+      (0, import_drizzle_orm47.eq)(transactionsTable.type, "WITHDRAWAL"),
+      (0, import_drizzle_orm47.lt)(transactionsTable.createdAt, accountPePayoutCutoff)
     ));
     for (const tx of pendingWithdrawals) {
       const metadata = tx.metadata ?? {};
@@ -83461,12 +75622,12 @@ async function expireStaleTransactions() {
     }
     const cutoff = new Date(Date.now() - EXPIRY_MINUTES * 60 * 1e3);
     const stale = await db.select().from(transactionsTable).where(
-      and(
-        eq(transactionsTable.status, "PENDING"),
-        lt(transactionsTable.createdAt, cutoff),
-        or(
-          isNull(transactionsTable.operator),
-          ne(transactionsTable.operator, "EXCHANGE")
+      (0, import_drizzle_orm47.and)(
+        (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING"),
+        (0, import_drizzle_orm47.lt)(transactionsTable.createdAt, cutoff),
+        (0, import_drizzle_orm47.or)(
+          (0, import_drizzle_orm47.isNull)(transactionsTable.operator),
+          (0, import_drizzle_orm47.ne)(transactionsTable.operator, "EXCHANGE")
         )
       )
     );
@@ -83519,7 +75680,7 @@ async function expireStaleTransactions() {
             expireReason: `Aucune confirmation apr\xE8s ${EXPIRY_MINUTES} minutes`
           },
           updatedAt: expiredAt
-        }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         const settled = await settleProviderTransaction(tx.id, "FAILED");
         if (settled) {
           dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: "FAILED", updatedAt: expiredAt }), getNotificationUrl(tx.metadata));
@@ -83558,8 +75719,8 @@ function loadDotEnv() {
   if (!import_node_fs.default.existsSync(envPath)) return;
   try {
     const lines = import_node_fs.default.readFileSync(envPath, "utf8").split(/\r?\n/);
-    for (const line2 of lines) {
-      const trimmed = line2.trim();
+    for (const line of lines) {
+      const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith("#")) continue;
       const separator = trimmed.indexOf("=");
       if (separator <= 0) continue;
@@ -83599,7 +75760,22 @@ async function startServer() {
     await pool.query("SELECT 1");
     logger.info("Database connection check passed \u2713");
   } catch (err) {
-    logger.error({ err }, "Database connection check FAILED \u2014 check the Replit PostgreSQL database");
+    const dbError = err && typeof err === "object" ? err : {};
+    const databaseDriver = process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql" ? "mysql" : "postgresql";
+    const errorName = typeof dbError.name === "string" && /^[A-Za-z][A-Za-z0-9]{0,40}$/.test(dbError.name) ? dbError.name : "UnknownError";
+    const errorCode = typeof dbError.code === "string" && /^[A-Za-z0-9_:-]{1,64}$/.test(dbError.code) ? dbError.code : "unknown";
+    const errorNumber = typeof dbError.errno === "number" && Number.isFinite(dbError.errno) ? String(dbError.errno) : "unknown";
+    const mysqlUrl = process.env.HOSTINGER_MYSQL_DATABASE_URL ? "present" : "missing";
+    logger.error(
+      {
+        databaseDriver,
+        mysqlUrlConfigured: mysqlUrl === "present",
+        errorName,
+        errorCode,
+        errorNumber
+      },
+      `Database connection check FAILED \u2014 driver=${databaseDriver} code=${errorCode} errno=${errorNumber} mysql_url=${mysqlUrl}`
+    );
   }
   const server = app_default.listen(port, () => {
     logger.info({ port }, "Server listening");

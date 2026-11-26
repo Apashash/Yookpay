@@ -22,6 +22,7 @@ import {
   IconTile,
 } from "@/components/product-icons";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { getSurfaceUrl } from "@/lib/domains";
 
 interface SupportLinks {
   whatsapp_url: string;
@@ -119,6 +120,19 @@ const STATS = [
 ];
 
 export default function Landing() {
+  const userLoginUrl = getSurfaceUrl(
+    "user",
+    "/login",
+    window.location.hostname,
+    window.location.origin,
+  );
+  const userRegisterUrl = getSurfaceUrl(
+    "user",
+    "/register",
+    window.location.hostname,
+    window.location.origin,
+  );
+
   const { data: supportLinks } = useQuery<SupportLinks>({
     queryKey: ["support-links"],
     queryFn: () => customFetch<SupportLinks>("/api/support-links"),
@@ -147,15 +161,15 @@ export default function Landing() {
           </nav>
           <div className="flex items-center gap-1 sm:gap-3">
             <ThemeToggle />
-            <Link href="/login">
+            <a href={userLoginUrl}>
               <Button variant="ghost" size="sm" className="px-2 sm:px-3">Connexion</Button>
-            </Link>
-            <Link href="/register">
+            </a>
+            <a href={userRegisterUrl}>
               <Button size="sm" className="font-semibold px-2.5 sm:px-3">
                 <span className="sm:hidden">Inscription</span>
                 <span className="hidden sm:inline">Créer un compte</span>
               </Button>
-            </Link>
+            </a>
           </div>
         </div>
       </header>
@@ -187,18 +201,18 @@ export default function Landing() {
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/register">
+            <a href={userRegisterUrl}>
               <Button size="lg" className="font-semibold text-base px-8 h-12 gap-2">
                 Ouvrir un compte gratuit
                 <ArrowRight className="w-4 h-4" />
               </Button>
-            </Link>
-            <Link href="/login">
+            </a>
+            <a href={userLoginUrl}>
               <Button size="lg" variant="outline" className="h-12 px-8 text-base gap-2">
                 Se connecter
                 <ChevronRight className="w-4 h-4" />
               </Button>
-            </Link>
+            </a>
           </div>
         </div>
 
@@ -289,12 +303,12 @@ export default function Landing() {
           <p className="text-background/70 text-lg mb-8 max-w-xl mx-auto">
             L’inscription est gratuite. Utilisez votre compte pour envoyer et recevoir de l’argent via YookPay.
           </p>
-          <Link href="/register">
+          <a href={userRegisterUrl}>
             <Button size="lg" className="font-semibold text-base px-10 h-12 gap-2">
               Créer mon compte gratuitement
               <ArrowRight className="w-4 h-4" />
             </Button>
-          </Link>
+          </a>
         </div>
       </section>
 
@@ -333,8 +347,8 @@ export default function Landing() {
           </p>
           <div className="flex gap-6 text-sm text-muted-foreground">
             <Link href="/docs"     className="hover:text-foreground transition-colors">Documentation API</Link>
-            <Link href="/login"    className="hover:text-foreground transition-colors">Connexion</Link>
-            <Link href="/register" className="hover:text-foreground transition-colors">Inscription</Link>
+            <a href={userLoginUrl} className="hover:text-foreground transition-colors">Connexion</a>
+            <a href={userRegisterUrl} className="hover:text-foreground transition-colors">Inscription</a>
           </div>
         </div>
       </footer>

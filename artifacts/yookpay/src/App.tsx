@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ThemeProvider } from "@/components/theme-provider";
+import { getAppSurface, getDomainRedirect, getSurfaceUrl } from "@/lib/domains";
 
 import Login from "@/pages/login";
 import Register from "@/pages/register";
@@ -111,12 +112,75 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
     }
 
     if (data && !data.enabled && location === "/maintenance") {
-      setLocation(role === "ADMIN" ? "/admin" : user ? "/dashboard" : "/login");
+      const surface = getAppSurface(window.location.hostname);
+      setLocation(
+        surface === "public"
+          ? "/"
+          : role === "ADMIN"
+            ? "/admin"
+            : user
+              ? "/dashboard"
+              : "/login",
+      );
     }
   }, [data, user, role, location, setLocation]);
 
   if (data?.enabled && role !== "ADMIN" && location !== "/login") {
     return <Maintenance />;
+  }
+
+  return <>{children}</>;
+}
+
+function DomainRedirect({
+  target,
+  path,
+}: {
+  target: "public" | "user" | "admin";
+  path: string;
+}) {
+  useEffect(() => {
+    const destination = getSurfaceUrl(
+      target,
+      `${path}${window.location.search}${window.location.hash}`,
+      window.location.hostname,
+      window.location.origin,
+    );
+    window.location.replace(destination);
+  }, [target, path]);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground">
+      Redirection vers l’espace demandé…
+    </div>
+  );
+}
+
+function HostDomainPolicy({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+  const { user, isLoading } = useAuth();
+  const surface = getAppSurface(window.location.hostname);
+  const pathname = window.location.pathname;
+  const redirect = getDomainRedirect(surface, pathname);
+
+  if (redirect) {
+    return <DomainRedirect target={redirect.target} path={redirect.path} />;
+  }
+
+  if (location === "/" && surface !== "public" && surface !== "development") {
+    if (isLoading) {
+      return <div className="min-h-screen bg-background flex items-center justify-center">Loading...</div>;
+    }
+
+    const role = (user as (typeof user & { role?: string }) | null)?.role;
+    if (surface === "user" && role === "ADMIN") {
+      return <DomainRedirect target="admin" path="/login" />;
+    }
+    if (surface === "admin" && user && role !== "ADMIN") {
+      return <DomainRedirect target="user" path="/login" />;
+    }
+
+    return <Redirect to={surface === "admin" ? (user ? "/admin" : "/login") : (user ? "/dashboard" : "/login")} />;
   }
 
   return <>{children}</>;
@@ -180,7 +244,9 @@ function App() {
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <AuthProvider>
               <MaintenanceGate>
-                <Router />
+                <HostDomainPolicy>
+                  <Router />
+                </HostDomainPolicy>
               </MaintenanceGate>
             </AuthProvider>
           </WouterRouter>

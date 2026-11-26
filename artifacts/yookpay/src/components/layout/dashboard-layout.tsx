@@ -33,6 +33,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { SupportFloat } from "@/components/support-float";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { recordLogoTap, type LogoTapState } from "@/lib/logo-taps";
+import { getSurfaceUrl } from "@/lib/domains";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -200,10 +201,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           {isAdminPanel && (
             <div className="pt-4 mt-4 border-t border-border">
               <Button asChild variant="outline" className="w-full justify-start">
-                <Link href="/dashboard">
+                <a href={getSurfaceUrl("user", "/dashboard", window.location.hostname, window.location.origin)}>
                   <LayoutDashboard className="h-4 w-4 mr-2" />
                   Espace utilisateur
-                </Link>
+                </a>
               </Button>
             </div>
           )}

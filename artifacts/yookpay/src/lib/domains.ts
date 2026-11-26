@@ -1,0 +1,78 @@
+export const YOOKPAY_DOMAINS = {
+  public: "yookpay.com",
+  user: "backoffice-ashtech.yookpay.com",
+  admin: "ashtech-backadmin.yookpay.com",
+} as const;
+
+export type PortalSurface = keyof typeof YOOKPAY_DOMAINS;
+export type AppSurface = PortalSurface | "development";
+
+const USER_ROUTE = /^\/(?:dashboard|wallets|deposit|withdraw|transfer|transactions|settings|services|api-keys|kyc|yooklink)(?:\/|$)/;
+const ADMIN_ROUTE = /^\/admin(?:\/|$)/;
+const PUBLIC_ROUTE = /^\/(?:docs|health|pay)(?:\/|$)/;
+
+export function getAppSurface(hostname: string): AppSurface {
+  const normalizedHost = hostname.toLowerCase().replace(/\.$/, "");
+
+  if (
+    normalizedHost === YOOKPAY_DOMAINS.public ||
+    normalizedHost === `www.${YOOKPAY_DOMAINS.public}`
+  ) {
+    return "public";
+  }
+
+  if (normalizedHost === YOOKPAY_DOMAINS.user) return "user";
+  if (normalizedHost === YOOKPAY_DOMAINS.admin) return "admin";
+  return "development";
+}
+
+export function getDomainRedirect(
+  surface: AppSurface,
+  pathname: string,
+): { target: PortalSurface; path: string } | null {
+  if (surface === "development") return null;
+
+  if (surface === "public") {
+    if (pathname === "/login" || pathname === "/register" || USER_ROUTE.test(pathname)) {
+      return { target: "user", path: pathname };
+    }
+    if (ADMIN_ROUTE.test(pathname) || pathname === "/admin-recovery") {
+      return { target: "admin", path: pathname };
+    }
+    return null;
+  }
+
+  if (surface === "user") {
+    if (ADMIN_ROUTE.test(pathname) || pathname === "/admin-recovery") {
+      return { target: "admin", path: pathname };
+    }
+    if (PUBLIC_ROUTE.test(pathname)) {
+      return { target: "public", path: pathname };
+    }
+    return null;
+  }
+
+  if (pathname === "/register" || USER_ROUTE.test(pathname)) {
+    return { target: "user", path: pathname };
+  }
+  if (PUBLIC_ROUTE.test(pathname)) {
+    return { target: "public", path: pathname };
+  }
+
+  return null;
+}
+
+export function getSurfaceUrl(
+  target: PortalSurface,
+  path: string,
+  currentHostname: string,
+  currentOrigin: string,
+): string {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const origin =
+    getAppSurface(currentHostname) === "development"
+      ? currentOrigin
+      : `https://${YOOKPAY_DOMAINS[target]}`;
+
+  return `${origin}${normalizedPath}`;
+}
