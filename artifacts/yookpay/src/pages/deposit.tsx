@@ -9,6 +9,7 @@ import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
+import { apiUrl } from "@/lib/api-url";
 import { getOperatorFlow } from "@/lib/operator-flow";
 import { Badge } from "@/components/ui/badge";
 import { CountryPicker } from "@/components/country-picker";
@@ -350,7 +351,7 @@ export default function Deposit() {
     providers?: Record<string, string[]>;
   }> | null>(null);
   useEffect(() => {
-    fetch("/api/services/available-operators")
+    fetch(apiUrl("/api/services/available-operators"))
       .then((r) => r.json())
       .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[]; providers?: Record<string, string[]> }> }) => setActiveOps(d.available))
       .catch(() => {});

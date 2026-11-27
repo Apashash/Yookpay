@@ -8,6 +8,6 @@
 - [Account deletion](account-deletion.md) — the user chose permanent erasure, not archival, for administrator-initiated account deletion.
 - [IziChangePay reconciliation](izichange-payments.md) — accept delayed signed retries only with current-resource checks; payouts settle on confirmed, and irregular amounts need special handling.
 - [AccountPe live service coverage](accountpe-availability.md) — activate only methods returned by the live country catalog and preserve per-account fee overrides.
-- [YookPay API domain](yookpay-api-domain.md) — the user chose `api.yookpay.com`; keep the existing portal domains and their CDN settings unchanged.
+- [YookPay API domain](yookpay-api-domain.md) — API-only on `api.yookpay.com`; landing, backoffice, and admin stay on their separate portal domains.
 - [YookPay legal positioning](yookpay-legal-positioning.md) — ASHTECH SARL operates the Cameroon-registered technology platform; payment execution belongs to third-party providers.
 - [API client typecheck output](api-client-typecheck.md) — missing declarations can persist despite build metadata; forced builds expose an import-extension configuration error.

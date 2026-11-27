@@ -4,9 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Activity, ArrowLeft, CheckCircle2, Server, TriangleAlert } from "lucide-react";
 import { Link } from "wouter";
 import { ThemeControls } from "@/components/theme-toggle";
+import { apiUrl } from "@/lib/api-url";
 
 async function fetchHealth() {
-  const res = await fetch("/healthz");
+  const res = await fetch(apiUrl("/healthz"));
   if (!res.ok) {
     throw new Error(`Health check failed: ${res.status}`);
   }

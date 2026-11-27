@@ -54,6 +54,26 @@ app.get("/healthz", (_req, res) => {
 
 app.use("/api", router);
 
+// The API hostname is reserved for API traffic; never serve the portal SPA there.
+app.use((req, res, next) => {
+  const hostname = req.hostname.toLowerCase().replace(/\.$/, "");
+  if (hostname !== "api.yookpay.com") return next();
+
+  if (req.path === "/" && (req.method === "GET" || req.method === "HEAD")) {
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json({
+      service: "YookPay API",
+      status: "ok",
+      healthcheck: "/healthz",
+    });
+  }
+
+  return res.status(404).json({
+    error: "Not Found",
+    message: "This hostname serves API routes only.",
+  });
+});
+
 function resolveFrontendDist(): string {
   if (process.env.FRONTEND_DIST_PATH) {
     return path.resolve(process.env.FRONTEND_DIST_PATH);

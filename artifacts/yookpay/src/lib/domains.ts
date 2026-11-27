@@ -4,6 +4,8 @@ export const YOOKPAY_DOMAINS = {
   admin: "ashtech-backadmin.yookpay.com",
 } as const;
 
+export const YOOKPAY_API_ORIGIN = "https://api.yookpay.com";
+
 export type PortalSurface = keyof typeof YOOKPAY_DOMAINS;
 export type AppSurface = PortalSurface | "development";
 

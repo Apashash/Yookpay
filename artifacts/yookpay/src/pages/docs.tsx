@@ -11,6 +11,7 @@ import {
   Smartphone, Link2, Bell, ExternalLink, RefreshCw, Search,
 } from "lucide-react";
 import { ThemeControls } from "@/components/theme-toggle";
+import { YOOKPAY_API_ORIGIN } from "@/lib/domains";
 
 /* ═══════════════════════════════════════════════════════════
    PRIMITIVES
@@ -214,7 +215,7 @@ function Divider({ label, icon: Icon, color }: { label: string; icon: React.Comp
    CODE SAMPLES
 ═══════════════════════════════════════════════════════════ */
 
-const BASE = "https://yookpay.com";
+const BASE = YOOKPAY_API_ORIGIN;
 
 const PAYIN_BODY = `{
   "country":  "CM",

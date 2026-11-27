@@ -54,6 +54,10 @@ export default defineConfig({
         target: `http://localhost:${process.env.BACKEND_PORT || "8080"}`,
         changeOrigin: true,
       },
+      "/healthz": {
+        target: `http://localhost:${process.env.BACKEND_PORT || "8080"}`,
+        changeOrigin: true,
+      },
     },
   },
   preview: {

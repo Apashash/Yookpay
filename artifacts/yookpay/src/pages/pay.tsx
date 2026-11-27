@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRoute } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import { apiUrl } from "@/lib/api-url";
 import {
   COUNTRIES,
   CARD_PAYMENT_COUNTRIES,
@@ -131,7 +132,7 @@ export default function Pay() {
     providers?: Record<string, string[]>;
   }> | null>(null);
   useEffect(() => {
-    fetch("/api/services/available-operators")
+    fetch(apiUrl("/api/services/available-operators"))
       .then((r) => r.json())
       .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[]; providers?: Record<string, string[]> }> }) => setActiveOps(d.available))
       .catch(() => {});
@@ -139,7 +140,7 @@ export default function Pay() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/transactions/crypto-min-amount")
+    fetch(apiUrl("/api/transactions/crypto-min-amount"))
       .then((response) => {
         if (!response.ok) throw new Error("Unable to load crypto networks");
         return response.json() as Promise<{ networks: Array<{ assetCode: string; label: string }> }>;
@@ -194,7 +195,7 @@ export default function Pay() {
     }
     setCardLoading(true);
     try {
-      const res = await fetch(`/api/payment-links/public/${token}/pay-card`, {
+      const res = await fetch(apiUrl(`/api/payment-links/public/${token}/pay-card`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -224,7 +225,7 @@ export default function Pay() {
   // ── Load link ──
   useEffect(() => {
     if (!token) return;
-    fetch(`/api/payment-links/public/${token}`)
+    fetch(apiUrl(`/api/payment-links/public/${token}`))
       .then(async (r) => {
         if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.message ?? "Lien introuvable"); }
         return r.json();
@@ -268,7 +269,7 @@ export default function Pay() {
 
     const poll = setInterval(async () => {
       try {
-        const r = await fetch(`/api/payment-links/public/tx/${mobileResult.txId}?token=${encodeURIComponent(token)}`);
+        const r = await fetch(apiUrl(`/api/payment-links/public/tx/${mobileResult.txId}?token=${encodeURIComponent(token)}`));
         const d = await r.json() as { status: string; failureReason?: string | null };
         if (d.status === "SUCCESS") { setPollStatus("SUCCESS"); clearInterval(poll); clearInterval(timer); }
         else if (d.status === "FAILED") {
@@ -290,7 +291,7 @@ export default function Pay() {
     if (!cryptoResult) return;
     const poll = setInterval(async () => {
       try {
-        const r = await fetch(`/api/payment-links/public/tx/${cryptoResult.txId}?token=${encodeURIComponent(token)}`);
+        const r = await fetch(apiUrl(`/api/payment-links/public/tx/${cryptoResult.txId}?token=${encodeURIComponent(token)}`));
         const d = await r.json() as { status: string };
         if (d.status === "SUCCESS") { setCryptoPoll("success"); clearInterval(poll); }
         else if (d.status === "FAILED") { setCryptoPoll("failed"); clearInterval(poll); }
@@ -319,7 +320,7 @@ export default function Pay() {
     setSubmitting(true);
     try {
       const otpToSend = requiresOtp ? omOtp || undefined : undefined;
-      const r = await fetch(`/api/payment-links/public/${token}/pay`, {
+      const r = await fetch(apiUrl(`/api/payment-links/public/${token}/pay`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -384,7 +385,7 @@ export default function Pay() {
     }
     setCryptoLoading(true);
     try {
-      const r = await fetch(`/api/payment-links/public/${token}/pay-crypto`, {
+      const r = await fetch(apiUrl(`/api/payment-links/public/${token}/pay-crypto`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
