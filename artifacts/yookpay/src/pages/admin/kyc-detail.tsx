@@ -10,12 +10,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import {
-  AlertCircle, ArrowLeft, Building2, CheckCircle2, Clock, Download, ExternalLink,
-  Eye, FileText, Loader2, PenLine, User, XCircle,
+  AlertCircle, ArrowLeft, Building2, CheckCircle2, Clock, ExternalLink,
+  Loader2, PenLine, User, XCircle,
 } from "lucide-react";
-import {
-  Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
+import { KycDocumentActions } from "@/components/admin/kyc-document-actions";
 
 interface KycDoc {
   id: number;
@@ -102,112 +100,6 @@ function StatusBadge({ status }: { status: string }) {
       <Icon className="h-3 w-3" />
       {config.label}
     </Badge>
-  );
-}
-
-function ViewFileButton({ docId, fileName }: { docId: number; fileName: string | null }) {
-  const [loading, setLoading] = useState(false);
-  const [preview, setPreview] = useState<{
-    src: string;
-    fileName: string;
-    kind: "image" | "pdf" | "download";
-  } | null>(null);
-  const { toast } = useToast();
-
-  const open = async () => {
-    setLoading(true);
-    try {
-      const result = await customFetch<{ fileData: string | null; fileName: string | null }>(
-        `/api/admin/kyc/doc/${docId}/file`,
-      );
-      if (!result.fileData) {
-        toast({ title: "Document indisponible", variant: "destructive" });
-        return;
-      }
-      const resolvedFileName = result.fileName ?? fileName ?? "Document KYC";
-      const mimeType = result.fileData.match(/^data:([^;,]+)/i)?.[1]?.toLowerCase() ?? "";
-      const kind = mimeType.startsWith("image/")
-        ? "image"
-        : mimeType === "application/pdf" || /\.pdf$/i.test(resolvedFileName)
-          ? "pdf"
-          : "download";
-      setPreview({ src: result.fileData, fileName: resolvedFileName, kind });
-    } catch {
-      toast({
-        title: "Impossible d’ouvrir le document",
-        description: "Réessayez dans quelques instants.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-auto w-full min-w-0 max-w-full justify-start gap-1.5 whitespace-normal text-left text-xs sm:w-auto"
-        onClick={open}
-        disabled={loading}
-        title={fileName ?? undefined}
-        data-testid={`button-view-document-${docId}`}
-      >
-        <Eye className="h-3.5 w-3.5 shrink-0" />
-        <span className="min-w-0 break-all text-left" data-testid={`text-document-filename-${docId}`}>
-          {loading ? "Chargement…" : (fileName ?? "Voir")}
-        </span>
-      </Button>
-      <Dialog open={Boolean(preview)} onOpenChange={(open) => { if (!open) setPreview(null); }}>
-        <DialogContent className="w-[calc(100%-1rem)] max-h-[90dvh] max-w-6xl gap-3 overflow-y-auto p-3 sm:p-5">
-          <DialogHeader className="pr-8 text-left">
-            <DialogTitle className="break-all text-sm">
-              {preview?.fileName ?? "Aperçu du document"}
-            </DialogTitle>
-          </DialogHeader>
-          {preview?.kind === "image" && (
-            <div className="flex max-h-[76dvh] min-h-0 items-center justify-center overflow-auto rounded-lg bg-muted/40 p-2">
-              <img
-                src={preview.src}
-                alt={preview.fileName}
-                className="max-h-[72dvh] max-w-full object-contain"
-                data-testid={`img-document-preview-${docId}`}
-              />
-            </div>
-          )}
-          {preview?.kind === "pdf" && (
-            <iframe
-              src={preview.src}
-              title={preview.fileName}
-              className="h-[72dvh] w-full rounded-lg border bg-white"
-              data-testid={`iframe-document-preview-${docId}`}
-            />
-          )}
-          {preview?.kind === "download" && (
-            <div className="flex flex-col items-center gap-3 rounded-lg border bg-muted/30 p-6 text-center">
-              <FileText className="h-8 w-8 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">
-                L’aperçu n’est pas disponible pour ce format.
-              </p>
-              <Button asChild variant="outline" className="max-w-full gap-2">
-                <a href={preview.src} download={preview.fileName} className="min-w-0">
-                  <Download className="h-4 w-4 shrink-0" />
-                  <span className="break-all">{preview.fileName}</span>
-                </a>
-              </Button>
-            </div>
-          )}
-          <div className="flex justify-end">
-            <DialogClose asChild>
-              <Button variant="outline" className="w-full sm:w-auto">
-                Retour à la fiche
-              </Button>
-            </DialogClose>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
   );
 }
 
@@ -377,7 +269,7 @@ export default function AdminKycDetail() {
                 <span className="min-w-0 break-words text-sm font-medium">{DOC_LABELS[doc.type] ?? doc.type}</span>
                 <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
                   <StatusBadge status={doc.status} />
-                  <ViewFileButton docId={doc.id} fileName={doc.fileName} />
+                  <KycDocumentActions docId={doc.id} fileName={doc.fileName} />
                 </div>
               </div>
             ))}
@@ -432,7 +324,7 @@ export default function AdminKycDetail() {
                 <span className="min-w-0 break-words text-sm font-medium">{DOC_LABELS[doc.type] ?? doc.type}</span>
                 <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
                   <StatusBadge status={doc.status} />
-                  <ViewFileButton docId={doc.id} fileName={doc.fileName} />
+                  <KycDocumentActions docId={doc.id} fileName={doc.fileName} />
                 </div>
               </div>
             ))}

@@ -28,6 +28,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { DeleteUserDialog } from "@/components/admin/delete-user-dialog";
 import { WalletBalanceEditor } from "@/components/admin/wallet-balance-editor";
+import { KycDocumentActions } from "@/components/admin/kyc-document-actions";
 import { OperatorLogo } from "@/components/operator-logo";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import {
@@ -882,6 +883,9 @@ export default function AdminUserDetail() {
                       {doc.fileName && <span className="ml-2 break-all font-mono text-xs text-muted-foreground">{doc.fileName}</span>}
                     </div>
                     <span className="col-start-2 text-xs text-muted-foreground sm:col-start-auto">{fmtDate(doc.createdAt)}</span>
+                    <div className="col-start-2 min-w-0 sm:col-span-2">
+                      <KycDocumentActions docId={doc.id} fileName={doc.fileName} />
+                    </div>
                   </div>
                 );
               })}
