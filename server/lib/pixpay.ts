@@ -1,10 +1,12 @@
 import { logger } from "./logger";
 
 const PROD_BASE = "https://proxy-coreapi.pixelinnov.net/api_v1/transaction";
-const SANDBOX_BASE = "https://standbox-api.pixelinnov.net/api_v1/transaction";
 
 function getBaseUrl(): string {
-  return process.env["PIXPAY_ENV"] === "production" ? PROD_BASE : SANDBOX_BASE;
+  if (process.env["PIXPAY_ENV"] !== "production") {
+    throw new Error('PixPay désactivé : PIXPAY_ENV doit valoir "production".');
+  }
+  return PROD_BASE;
 }
 
 export type OperatorFlow = "STANDARD" | "OTP" | "WAVE" | "QMONEY";
@@ -195,10 +197,7 @@ export async function getPixPayTransactionStatus(
 }
 
 export async function confirmQmoney(pixTransactionId: string, otp: string): Promise<void> {
-  const confirmUrl =
-    process.env["PIXPAY_ENV"] === "production"
-      ? "https://proxy-coreapi.pixelinnov.net/api_v1/confirm/cashout/qmoney"
-      : "https://standbox-api.pixelinnov.net/api_v1/confirm/cashout/qmoney";
+  const confirmUrl = getBaseUrl().replace("/transaction", "/confirm/cashout/qmoney");
 
   const res = await fetch(confirmUrl, {
     method: "POST",

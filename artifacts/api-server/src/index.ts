@@ -42,7 +42,7 @@ function loadDotEnv(): void {
 
 async function startServer(): Promise<void> {
   // Diagnostic — log which provider keys are detected at startup
-  const pixpayEnv = process.env["PIXPAY_ENV"] ?? "NON DÉFINI → sandbox utilisé par défaut ⚠️";
+  const pixpayEnv = process.env["PIXPAY_ENV"] ?? "NON DÉFINI → appels PixPay bloqués ⚠️";
   logger.info(`[ENV CHECK] PIXPAY_ENV = ${pixpayEnv}`);
   const pixpayKeys = ["PIXPAY_API_KEY_XAF", "PIXPAY_API_KEY_XOF", "PIXPAY_API_KEY_CDF", "PIXPAY_API_KEY"];
   for (const k of pixpayKeys) {

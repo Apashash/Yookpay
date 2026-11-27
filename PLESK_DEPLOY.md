@@ -44,6 +44,7 @@ startup.js
 | `SUPABASE_DATABASE_URL`  | URL PostgreSQL Supabase (Transaction Pooler, port 6543) |
 | `SESSION_SECRET`         | Clé JWT longue et aléatoire                     |
 | `APP_URL`                | URL publique (ex: `https://yookpay.com`)        |
+| `PIXPAY_ENV`             | `production` — requis pour autoriser les appels PixPay |
 | `PIXPAY_API_KEY_XAF`     | Clé PixPay — Cameroun / Gabon / Congo           |
 | `PIXPAY_API_KEY_XOF`     | Clé PixPay — Sénégal / CI / Bénin / BF / Mali… |
 | `PIXPAY_API_KEY_CDF`     | Clé PixPay — RDC                                |

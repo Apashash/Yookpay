@@ -2,10 +2,12 @@ import { logger } from "./logger";
 import { getPixPayDocumentedRoute } from "./pixpay-catalog";
 
 const PROD_BASE = "https://proxy-coreapi.pixelinnov.net/api_v1/transaction";
-const SANDBOX_BASE = "https://standbox-api.pixelinnov.net/api_v1/transaction";
 
 function getBaseUrl(): string {
-  return process.env["PIXPAY_ENV"] === "production" ? PROD_BASE : SANDBOX_BASE;
+  if (process.env["PIXPAY_ENV"] !== "production") {
+    throw new Error('PixPay désactivé : PIXPAY_ENV doit valoir "production".');
+  }
+  return PROD_BASE;
 }
 
 export type OperatorFlow = "STANDARD" | "OTP" | "WAVE" | "QMONEY" | "REDIRECT" | "TWO_STEP";
@@ -81,7 +83,7 @@ export async function callPixPayAirtime(params: PixPayCallParams): Promise<PixPa
   if (params.redirectUrl) body["redirect_url"] = params.redirectUrl;
   if (params.redirectErrorUrl) body["redirect_error_url"] = params.redirectErrorUrl;
 
-  const pixpayEnv = process.env["PIXPAY_ENV"] ?? "sandbox (défaut)";
+  const pixpayEnv = process.env["PIXPAY_ENV"] ?? "non défini (PixPay désactivé)";
   const baseUrl = getBaseUrl();
   const apiKeyHint = apiKey.length > 8 ? `${apiKey.slice(0, 4)}...${apiKey.slice(-4)}` : "***";
   logger.info(
@@ -206,10 +208,7 @@ export async function getPixPayTransactionStatus(
 }
 
 export async function confirmQmoney(pixTransactionId: string, otp: string): Promise<void> {
-  const confirmUrl =
-    process.env["PIXPAY_ENV"] === "production"
-      ? "https://proxy-coreapi.pixelinnov.net/api_v1/confirm/cashout/qmoney"
-      : "https://standbox-api.pixelinnov.net/api_v1/confirm/cashout/qmoney";
+  const confirmUrl = getBaseUrl().replace("/transaction", "/confirm/cashout/qmoney");
 
   const res = await fetch(confirmUrl, {
     method: "POST",

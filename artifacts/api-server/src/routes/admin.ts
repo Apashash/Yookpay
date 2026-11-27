@@ -2434,7 +2434,7 @@ router.get("/pixpay/services", async (_req, res) => {
     res.json({
       services: result.rows,
       documentedCatalog: PIXPAY_DOCUMENTED_CATALOG,
-      environment: process.env["PIXPAY_ENV"] === "production" ? "production" : "sandbox",
+      environment: process.env["PIXPAY_ENV"] === "production" ? "production" : "disabled",
     });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger les services PixPay" });
@@ -3199,7 +3199,7 @@ router.get("/env-check", (req: AuthRequest, res) => {
   res.json({
     timestamp: new Date().toISOString(),
     nodeEnv: process.env.NODE_ENV ?? "non défini",
-    pixpayEnv: process.env.PIXPAY_ENV ?? "sandbox (défaut)",
+    pixpayEnv: process.env.PIXPAY_ENV ?? "non défini (PixPay désactivé)",
     mavianceEnv: process.env.MAVIANCE_ENV ?? "staging (défaut)",
     izipayEnv: izipayMode,
     providers: {

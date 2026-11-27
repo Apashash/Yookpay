@@ -66718,9 +66718,11 @@ function isPixPayDocumentedRouteImplemented(country, operator, type) {
 
 // src/lib/pixpay.ts
 var PROD_BASE = "https://proxy-coreapi.pixelinnov.net/api_v1/transaction";
-var SANDBOX_BASE = "https://standbox-api.pixelinnov.net/api_v1/transaction";
 function getBaseUrl2() {
-  return process.env["PIXPAY_ENV"] === "production" ? PROD_BASE : SANDBOX_BASE;
+  if (process.env["PIXPAY_ENV"] !== "production") {
+    throw new Error('PixPay d\xE9sactiv\xE9 : PIXPAY_ENV doit valoir "production".');
+  }
+  return PROD_BASE;
 }
 function getOperatorFlow(operator, country) {
   const op = operator.toUpperCase();
@@ -66762,7 +66764,7 @@ async function callPixPayAirtime(params) {
   if (params.businessNameId) body["business_name_id"] = params.businessNameId;
   if (params.redirectUrl) body["redirect_url"] = params.redirectUrl;
   if (params.redirectErrorUrl) body["redirect_error_url"] = params.redirectErrorUrl;
-  const pixpayEnv = process.env["PIXPAY_ENV"] ?? "sandbox (d\xE9faut)";
+  const pixpayEnv = process.env["PIXPAY_ENV"] ?? "non d\xE9fini (PixPay d\xE9sactiv\xE9)";
   const baseUrl2 = getBaseUrl2();
   const apiKeyHint = apiKey2.length > 8 ? `${apiKey2.slice(0, 4)}...${apiKey2.slice(-4)}` : "***";
   logger.info(
@@ -66842,7 +66844,7 @@ async function getPixPayTransactionStatus(pixTransactionId, currency) {
   }
 }
 async function confirmQmoney(pixTransactionId, otp) {
-  const confirmUrl = process.env["PIXPAY_ENV"] === "production" ? "https://proxy-coreapi.pixelinnov.net/api_v1/confirm/cashout/qmoney" : "https://standbox-api.pixelinnov.net/api_v1/confirm/cashout/qmoney";
+  const confirmUrl = getBaseUrl2().replace("/transaction", "/confirm/cashout/qmoney");
   const res = await fetch(confirmUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -73940,7 +73942,7 @@ router10.get("/pixpay/services", async (_req, res) => {
     res.json({
       services: result.rows,
       documentedCatalog: PIXPAY_DOCUMENTED_CATALOG,
-      environment: process.env["PIXPAY_ENV"] === "production" ? "production" : "sandbox"
+      environment: process.env["PIXPAY_ENV"] === "production" ? "production" : "disabled"
     });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger les services PixPay" });
@@ -74606,7 +74608,7 @@ router10.get("/env-check", (req, res) => {
   res.json({
     timestamp: (/* @__PURE__ */ new Date()).toISOString(),
     nodeEnv: process.env.NODE_ENV ?? "non d\xE9fini",
-    pixpayEnv: process.env.PIXPAY_ENV ?? "sandbox (d\xE9faut)",
+    pixpayEnv: process.env.PIXPAY_ENV ?? "non d\xE9fini (PixPay d\xE9sactiv\xE9)",
     mavianceEnv: process.env.MAVIANCE_ENV ?? "staging (d\xE9faut)",
     izipayEnv: izipayMode,
     providers: {
@@ -77771,7 +77773,7 @@ function loadDotEnv() {
   }
 }
 async function startServer() {
-  const pixpayEnv = process.env["PIXPAY_ENV"] ?? "NON D\xC9FINI \u2192 sandbox utilis\xE9 par d\xE9faut \u26A0\uFE0F";
+  const pixpayEnv = process.env["PIXPAY_ENV"] ?? "NON D\xC9FINI \u2192 appels PixPay bloqu\xE9s \u26A0\uFE0F";
   logger.info(`[ENV CHECK] PIXPAY_ENV = ${pixpayEnv}`);
   const pixpayKeys = ["PIXPAY_API_KEY_XAF", "PIXPAY_API_KEY_XOF", "PIXPAY_API_KEY_CDF", "PIXPAY_API_KEY"];
   for (const k of pixpayKeys) {
