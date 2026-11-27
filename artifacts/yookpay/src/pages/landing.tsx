@@ -20,6 +20,7 @@ import {
 } from "@/components/product-icons";
 import { getCountry } from "@/lib/countries";
 import { getSurfaceUrl } from "@/lib/domains";
+import heroPaymentMap from "@assets/IMG_2548_1795753813761.jpeg";
 import "./landing.css";
 
 interface SupportLinks {
@@ -353,6 +354,14 @@ export default function Landing() {
             <h1 className="yp-headline">
               {t("landing.hero.headline")} <em>{t("landing.hero.headlineAccent")}</em>
             </h1>
+            <figure className="yp-hero-map">
+              <img
+                src={heroPaymentMap}
+                alt={t("landing.hero.mapAlt")}
+                data-testid="img-hero-payment-map"
+                decoding="async"
+              />
+            </figure>
             <p className="yp-hero-copy">{t("landing.hero.copy")}</p>
             <div className="yp-hero-buttons">
               <a className="yp-cta" href={userRegisterUrl}>
