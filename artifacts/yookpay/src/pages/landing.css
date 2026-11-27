@@ -80,7 +80,7 @@ html:not(.dark) .yp-ref {
   align-items: center;
   gap: clamp(18px, 3vw, 42px);
   color: var(--muted);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 500;
 }
 
@@ -94,7 +94,7 @@ html:not(.dark) .yp-ref {
   align-items: center;
   gap: 10px;
   flex: none;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
 }
 
@@ -170,7 +170,8 @@ html:not(.dark) .yp-ref {
   border-radius: 999px;
   background: var(--lime);
   color: hsl(0 0% 9%) !important;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 600;
   transition: transform 0.2s ease, filter 0.2s ease;
 }
 
@@ -244,7 +245,7 @@ html:not(.dark) .yp-ref {
 .yp-hero-copy {
   color: var(--muted);
   max-width: 555px;
-  font-size: 19px;
+  font-size: 20px;
   line-height: 1.7;
   margin: 0 0 28px;
 }
@@ -269,7 +270,7 @@ html:not(.dark) .yp-ref {
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--ink);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   transition: background 0.2s ease, border-color 0.2s ease;
 }
@@ -282,7 +283,7 @@ html:not(.dark) .yp-ref {
 .yp-hero-note {
   margin-top: 19px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .yp-art {
@@ -537,7 +538,7 @@ html:not(.dark) .yp-ref {
 .yp-stat small {
   display: block;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
   margin-top: 4px;
 }
 
@@ -562,7 +563,7 @@ html:not(.dark) .yp-ref {
   color: var(--lime-ink);
   text-transform: uppercase;
   letter-spacing: 0.13em;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   margin-bottom: 14px;
 }
@@ -578,7 +579,7 @@ html:not(.dark) .yp-ref {
 
 .yp-intro {
   color: var(--muted);
-  font-size: 19px;
+  font-size: 20px;
   line-height: 1.7;
   margin: 14px 0 0;
   max-width: 610px;
@@ -758,14 +759,14 @@ html:not(.dark) .yp-ref {
 
 .yp-feature h3 {
   margin: 0 0 8px;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.3px;
 }
 
 .yp-feature p {
   color: var(--muted);
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1.65;
   margin: 0;
 }
@@ -796,28 +797,6 @@ html:not(.dark) .yp-ref {
 
 .yp-country-set--duplicate {
   display: none;
-}
-
-.yp-country-toggle {
-  display: none;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  margin-top: 14px;
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.yp-country-toggle svg {
-  width: 14px;
-  height: 14px;
 }
 
 .yp-country {
@@ -852,7 +831,7 @@ html:not(.dark) .yp-ref {
 }
 
 .yp-country-name {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -863,7 +842,7 @@ html:not(.dark) .yp-ref {
 
 .yp-currency {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   margin-top: 3px;
   letter-spacing: 0.06em;
 }
@@ -888,28 +867,6 @@ html:not(.dark) .yp-ref {
 .yp-operator-track,
 .yp-operator-slide {
   display: contents;
-}
-
-.yp-operator-toggle {
-  display: none;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  margin-top: 14px;
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.yp-operator-toggle svg {
-  width: 14px;
-  height: 14px;
 }
 
 .yp-operator-grid {
@@ -989,13 +946,13 @@ html:not(.dark) .yp-ref {
 
 .yp-operator-current-name {
   color: #17243a;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.35;
 }
 
 .yp-operator--current .yp-operator-region-label {
   color: #64748b;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.35;
 }
 
@@ -1049,7 +1006,7 @@ html:not(.dark) .yp-ref {
   color: var(--paper);
   opacity: 0.72;
   margin: 13px 0 0;
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1.65;
 }
 
@@ -1406,7 +1363,7 @@ html:not(.dark) .yp-ref {
 
   .yp-actions > .yp-cta {
     padding: 11px 9px;
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .yp-hero {
@@ -1419,17 +1376,18 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-hero-copy {
-    font-size: 18px;
+    font-size: 19px;
     line-height: 1.65;
     margin-bottom: 22px;
   }
 
   .yp-hero-buttons {
+    flex-direction: column;
     align-items: stretch;
   }
 
   .yp-hero-buttons > a {
-    flex: 1;
+    flex: none;
   }
 
   .yp-hero-buttons .yp-cta,
@@ -1438,7 +1396,7 @@ html:not(.dark) .yp-ref {
     justify-content: center;
     padding-left: 12px;
     padding-right: 12px;
-    font-size: 15px;
+    font-size: 18px;
   }
 
   .yp-art {
@@ -1499,7 +1457,7 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-stat small {
-    font-size: 13px;
+    font-size: 15px;
   }
 
   .yp-section {
@@ -1511,12 +1469,12 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-title {
-    font-size: 28px;
+    font-size: 30px;
     letter-spacing: -0.6px;
   }
 
   .yp-intro {
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .yp-feature-layout {
@@ -1541,11 +1499,11 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-feature h3 {
-    font-size: 20px;
+    font-size: 22px;
   }
 
   .yp-feature p {
-    font-size: 18px;
+    font-size: 19px;
     line-height: 1.6;
   }
 
@@ -1562,11 +1520,10 @@ html:not(.dark) .yp-ref {
   .yp-country-track {
     display: flex;
     width: max-content;
-    animation: yp-country-flow-right 48s linear infinite;
+    animation: yp-country-flow-right 24s linear infinite;
     will-change: transform;
   }
 
-  .yp-country-track--paused,
   .yp-country-grid:focus-within .yp-country-track {
     animation-play-state: paused;
   }
@@ -1582,10 +1539,6 @@ html:not(.dark) .yp-ref {
   .yp-country {
     flex: 0 0 calc((100vw - 52px) / 2);
     min-width: 0;
-  }
-
-  .yp-country-toggle {
-    display: inline-flex;
   }
 
   @media (hover: hover) {
@@ -1607,7 +1560,7 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-country-name {
-    font-size: 15px;
+    font-size: 17px;
   }
 
   .yp-operators {
@@ -1645,10 +1598,6 @@ html:not(.dark) .yp-ref {
     gap: 14px;
     scroll-snap-align: start;
     scroll-snap-stop: always;
-  }
-
-  .yp-operator-toggle {
-    display: inline-flex;
   }
 
   .yp-operator-grid:focus-visible {
@@ -1760,13 +1709,8 @@ html:not(.dark) .yp-ref {
     padding-right: 0;
   }
 
-  .yp-country-set--duplicate,
-  .yp-country-toggle {
+  .yp-country-set--duplicate {
     display: none !important;
-  }
-
-  .yp-operator-toggle {
-    display: none;
   }
 }
 

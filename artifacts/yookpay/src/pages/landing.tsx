@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
-import { ArrowRight, Check, Menu, Pause, Phone, Play, X } from "lucide-react";
+import { ArrowRight, Check, Menu, Phone, X } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { SupportFloat } from "@/components/support-float";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -125,8 +125,6 @@ export default function Landing() {
   const operatorCarouselRef = useRef<HTMLDivElement>(null);
   const operatorInteractionRef = useRef(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [countryCarouselPaused, setCountryCarouselPaused] = useState(false);
-  const [operatorCarouselPaused, setOperatorCarouselPaused] = useState(false);
 
   useEffect(() => {
     const page = pageRef.current;
@@ -190,7 +188,7 @@ export default function Landing() {
 
   useEffect(() => {
     const carousel = operatorCarouselRef.current;
-    if (!carousel || operatorCarouselPaused) return;
+    if (!carousel) return;
 
     const advance = () => {
       if (
@@ -215,9 +213,9 @@ export default function Landing() {
       });
     };
 
-    const interval = window.setInterval(advance, 5000);
+    const interval = window.setInterval(advance, 2500);
     return () => window.clearInterval(interval);
-  }, [operatorCarouselPaused]);
+  }, []);
 
   const userLoginUrl = getSurfaceUrl(
     "user",
@@ -452,19 +450,9 @@ export default function Landing() {
             <div className="yp-eyebrow">Présent dans la région</div>
             <h2 className="yp-title">Quelques pays du catalogue</h2>
             <p className="yp-intro">19 pays sont répertoriés. Voici quelques exemples et leurs devises locales.</p>
-            <button
-              type="button"
-              className="yp-country-toggle"
-              aria-label={countryCarouselPaused ? "Reprendre le défilement des pays" : "Mettre le défilement des pays en pause"}
-              aria-pressed={countryCarouselPaused}
-              onClick={() => setCountryCarouselPaused((paused) => !paused)}
-            >
-              {countryCarouselPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
-              <span>{countryCarouselPaused ? "Reprendre" : "Pause"}</span>
-            </button>
           </div>
           <div className="yp-country-grid" role="region" aria-label="Pays du catalogue" tabIndex={0}>
-            <div className={`yp-country-track${countryCarouselPaused ? " yp-country-track--paused" : ""}`}>
+            <div className="yp-country-track">
               {[false, true].map((duplicate) => (
                 <div
                   className={`yp-country-set${duplicate ? " yp-country-set--duplicate" : ""}`}
@@ -499,16 +487,6 @@ export default function Landing() {
               <div className="yp-eyebrow">À travers les réseaux</div>
                 <h2 className="yp-title">Réseaux de paiement en Afrique</h2>
                 <p className="yp-intro">Les logos présentent un panorama régional. Leur disponibilité sur YookPay dépend du pays et du catalogue actif.</p>
-                <button
-                  type="button"
-                  className="yp-operator-toggle"
-                  aria-label={operatorCarouselPaused ? "Reprendre le défilement des opérateurs" : "Mettre le défilement des opérateurs en pause"}
-                  aria-pressed={operatorCarouselPaused}
-                  onClick={() => setOperatorCarouselPaused((paused) => !paused)}
-                >
-                  {operatorCarouselPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
-                  <span>{operatorCarouselPaused ? "Reprendre" : "Pause"}</span>
-                </button>
             </div>
           </div>
           <div
