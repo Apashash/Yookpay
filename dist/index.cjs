@@ -66747,6 +66747,9 @@ function getIpnUrl() {
   const base = process.env["PIXPAY_IPN_BASE_URL"] || (process.env["REPLIT_DOMAINS"] ? `https://${process.env["REPLIT_DOMAINS"].split(",")[0]}` : "http://localhost:8080");
   return `${base}/api/ipn/pixpay`;
 }
+function preservePixPayPhone(phone) {
+  return phone;
+}
 async function callPixPayAirtime(params) {
   const apiKey2 = getApiKey2(params.currency);
   const ipnUrl = getIpnUrl();
@@ -66977,7 +66980,7 @@ function getMavianceIpnUrl(path3) {
   return `${base}${path3}`;
 }
 function normalizeMaviancePhone(phone, country) {
-  const DIAL_CODES3 = {
+  const DIAL_CODES = {
     CM: "237",
     CI: "225",
     SN: "221",
@@ -66992,7 +66995,7 @@ function normalizeMaviancePhone(phone, country) {
     CF: "236",
     TD: "235"
   };
-  const dialCode = DIAL_CODES3[country.toUpperCase()] ?? "";
+  const dialCode = DIAL_CODES[country.toUpperCase()] ?? "";
   const digits = phone.replace(/\D/g, "");
   if (!dialCode) return digits;
   if (digits.startsWith(dialCode)) return digits;
@@ -67000,7 +67003,7 @@ function normalizeMaviancePhone(phone, country) {
 }
 function normalizeMavianceServiceNumber(phone, country) {
   const international = normalizeMaviancePhone(phone, country);
-  const DIAL_CODES3 = {
+  const DIAL_CODES = {
     BJ: "229",
     BF: "226",
     CM: "237",
@@ -67016,7 +67019,7 @@ function normalizeMavianceServiceNumber(phone, country) {
     TG: "228",
     TD: "235"
   };
-  const dialCode = DIAL_CODES3[country.toUpperCase()] ?? "";
+  const dialCode = DIAL_CODES[country.toUpperCase()] ?? "";
   const local = dialCode && international.startsWith(dialCode) ? international.slice(dialCode.length) : international;
   return local.replace(/^0+/, "");
 }
@@ -68700,38 +68703,6 @@ async function markPaydunyaTransactionFailed(tx, failureCode) {
 
 // src/routes/transactions.ts
 var EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"];
-var DIAL_CODES = {
-  BJ: "229",
-  BF: "226",
-  CM: "237",
-  CD: "243",
-  CG: "242",
-  CI: "225",
-  GA: "241",
-  GM: "220",
-  GN: "224",
-  ML: "223",
-  GH: "233",
-  KE: "254",
-  MZ: "258",
-  NE: "227",
-  SL: "232",
-  SN: "221",
-  TG: "228",
-  TZ: "255",
-  UG: "256",
-  ZM: "260"
-};
-function normalizePhone(phone, country) {
-  const dialDigits = DIAL_CODES[country.toUpperCase()] ?? "";
-  const digits = phone.replace(/\D/g, "");
-  if (dialDigits && digits.startsWith(dialDigits)) {
-    const local = digits.slice(dialDigits.length);
-    return local.startsWith("0") ? local : "0" + local;
-  }
-  if (digits.startsWith("0")) return digits;
-  return "0" + digits;
-}
 var OPERATOR_LABELS = {
   MTN: "MTN Mobile Money",
   ORANGE: "Orange Money",
@@ -69485,7 +69456,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
       currency,
       serviceId,
       amount: providerAmount,
-      phone: normalizePhone(phone, country),
+      phone: preservePixPayPhone(phone),
       customData: reference,
       omOtp
     };
@@ -69976,7 +69947,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
       currency,
       serviceId,
       amount: pixPayAmount,
-      phone: normalizePhone(phone, country),
+      phone: preservePixPayPhone(phone),
       customData: reference
     };
     if (flow === "WAVE") {
@@ -75261,38 +75232,6 @@ init_schema();
 var import_drizzle_orm47 = require("drizzle-orm");
 var import_crypto8 = __toESM(require("crypto"), 1);
 var router13 = (0, import_express13.Router)();
-var DIAL_CODES2 = {
-  BJ: "229",
-  BF: "226",
-  CM: "237",
-  CD: "243",
-  CG: "242",
-  CI: "225",
-  GA: "241",
-  GM: "220",
-  GN: "224",
-  ML: "223",
-  GH: "233",
-  KE: "254",
-  MZ: "258",
-  NE: "227",
-  SL: "232",
-  SN: "221",
-  TG: "228",
-  TZ: "255",
-  UG: "256",
-  ZM: "260"
-};
-function normalizePhone2(phone, country) {
-  const dialDigits = DIAL_CODES2[country.toUpperCase()] ?? "";
-  const digits = phone.replace(/\D/g, "");
-  if (dialDigits && digits.startsWith(dialDigits)) {
-    const local = digits.slice(dialDigits.length);
-    return local.startsWith("0") ? local : "0" + local;
-  }
-  if (digits.startsWith("0")) return digits;
-  return "0" + digits;
-}
 async function getPixPayServiceId2(operator, currency, type, country) {
   if (!isPixPayDocumentedRouteImplemented(country, operator, type)) return null;
   if (country.toUpperCase() === "GM" && operator.toUpperCase() === "QMONEY" && type === "DEPOSIT") return null;
@@ -75902,7 +75841,7 @@ router13.post("/public/:token/pay", async (req, res) => {
       currency,
       serviceId,
       amount: providerAmount,
-      phone: normalizePhone2(phone, country),
+      phone: preservePixPayPhone(phone),
       customData: reference,
       omOtp
     };
