@@ -208,7 +208,7 @@ export default function Withdraw() {
   const visibleNigeriaBanks = (nigeriaBanksQuery.data?.banks ?? []).filter((bank) =>
     bank.name.toLowerCase().includes(bankSearch.trim().toLowerCase()),
   );
-  const flow = operator ? getOperatorFlow(operator) : null;
+  const flow = operator ? getOperatorFlow(operator, country) : null;
   const countryMinAmount = selectedCountry?.minAmount ?? 200;
 
   // USDT wallet balance (for crypto section)
@@ -406,13 +406,19 @@ export default function Withdraw() {
               </div>
             )}
 
-            {/* Wave link */}
+            {/* Operator confirmation link */}
             {pollStatus === "PENDING" && pendingResult.smsLink && (
               <Alert className="border-border bg-muted/40">
                 <ExternalLink className="h-4 w-4 text-primary-ink" />
-                <AlertTitle className="text-foreground">Confirmation Wave requise</AlertTitle>
+                <AlertTitle className="text-foreground">
+                  {pendingResult.flow === "WAVE" ? "Confirmation Wave requise" : "Continuer avec l’opérateur"}
+                </AlertTitle>
                 <AlertDescription className="text-muted-foreground mt-2">
-                  <p className="mb-3">Ouvrez le lien ci-dessous pour confirmer votre retrait Wave.</p>
+                  <p className="mb-3">
+                    {pendingResult.flow === "WAVE"
+                      ? "Ouvrez le lien ci-dessous pour confirmer votre retrait Wave."
+                      : "Ouvrez le lien ci-dessous pour finaliser votre retrait."}
+                  </p>
                   <a
                     href={pendingResult.smsLink}
                     target="_blank"
@@ -420,7 +426,7 @@ export default function Withdraw() {
                     className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors"
                   >
                     <ExternalLink className="h-4 w-4" />
-                    Confirmer avec Wave
+                    {pendingResult.flow === "WAVE" ? "Confirmer avec Wave" : "Continuer le retrait"}
                   </a>
                 </AlertDescription>
               </Alert>

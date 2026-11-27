@@ -1,13 +1,14 @@
 export type Country =
   | "CM" | "SN" | "CD" | "BJ" | "BF" | "CG" | "CI" | "GA" | "GM" | "GN" | "ML" | "TG"
-  | "GH" | "KE" | "NE" | "NG" | "RW" | "TZ" | "UG"
+  | "GH" | "KE" | "NE" | "NG" | "RW" | "TZ" | "UG" | "MZ" | "SL" | "ZM"
   | "US" | "FR" | "GB" | "CA";
 export type Operator =
   | "MTN" | "ORANGE" | "MOOV" | "WAVE"
   | "AIRTEL" | "VODACOM" | "AFRICELL" | "QMONEY"
   | "CELLCOM" | "FREE" | "TOGOCEL" | "VODAFONE" | "MPESA" | "TKASH"
   | "TTCL" | "TIGO_PESA" | "EZY_PESA" | "HALO_PESA" | "BANK_TRANSFER"
-  | "TOUCHCASH" | "SWYCHPE";
+  | "TOUCHCASH" | "SWYCHPE" | "YAS" | "CORIS" | "CELTIIS" | "AFRIMONEY"
+  | "TMONEY" | "TOGOCOM" | "EMOLA" | "TELECEL" | "VOD" | "TIGO" | "ZAMTEL";
 export type TransactionType = "DEPOSIT" | "WITHDRAWAL" | "TRANSFER";
 
 interface FeeConfig {
@@ -63,29 +64,38 @@ export const FEE_TABLE: Record<Country, FeeTable> = {
   BJ: {
     MTN:  { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    CELTIIS: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    CORIS: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
   },
   GM: {
     AFRICELL: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     QMONEY:   { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    AFRIMONEY: accountPeDefaultFees(),
+    WAVE: accountPeDefaultFees(),
   },
   GN: {
     MTN:     { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     ORANGE:  { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     CELLCOM: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    AIRTEL:  { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
   },
   ML: {
     ORANGE: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     MOOV:   { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
-    WAVE:   accountPeDefaultFees(),
+    WAVE:   { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
   },
   TG: {
     TOGOCEL: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     MOOV:    { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    TMONEY:  { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    TOGOCOM: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    CELTIIS: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
   },
   GH: {
     MTN: accountPeDefaultFees(),
     AIRTEL: accountPeDefaultFees(),
     VODAFONE: accountPeDefaultFees(),
+    TELECEL: accountPeDefaultFees(),
   },
   KE: {
     AIRTEL: accountPeDefaultFees(),
@@ -94,6 +104,7 @@ export const FEE_TABLE: Record<Country, FeeTable> = {
   },
   NE: {
     AIRTEL: accountPeDefaultFees(),
+    MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
   },
   RW: {
     MTN: accountPeDefaultFees(),
@@ -106,10 +117,25 @@ export const FEE_TABLE: Record<Country, FeeTable> = {
     TIGO_PESA: accountPeDefaultFees(),
     EZY_PESA: accountPeDefaultFees(),
     HALO_PESA: accountPeDefaultFees(),
+    VOD: accountPeDefaultFees(),
+    TIGO: accountPeDefaultFees(),
   },
   UG: {
     MTN: accountPeDefaultFees(),
     AIRTEL: accountPeDefaultFees(),
+  },
+  MZ: {
+    MPESA: accountPeDefaultFees(),
+    EMOLA: accountPeDefaultFees(),
+  },
+  SL: {
+    ORANGE: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } },
+    AFRICELL: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } },
+  },
+  ZM: {
+    MTN: accountPeDefaultFees(),
+    AIRTEL: accountPeDefaultFees(),
+    ZAMTEL: accountPeDefaultFees(),
   },
 
   // ─── CDF — commission PixPay 3.0% dépôt / 3.5% retrait ───────────────────
@@ -118,6 +144,9 @@ export const FEE_TABLE: Record<Country, FeeTable> = {
     AIRTEL:   { DEPOSIT: { rate: 0.030, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     ORANGE:   { DEPOSIT: { rate: 0.030, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     AFRICELL: { DEPOSIT: { rate: 0.030, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    AFRIMONEY: { DEPOSIT: { rate: 0.030, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    MPESA: { DEPOSIT: { rate: 0.030, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    MTN: { DEPOSIT: { rate: 0.030, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
   },
   NG: {
     BANK_TRANSFER: accountPeDefaultFees(),
@@ -133,6 +162,7 @@ export const CURRENCY_MAP: Record<Country, string> = {
   SN: "XOF", BJ: "XOF", BF: "XOF", CI: "XOF", GM: "GMD", GN: "GNF", ML: "XOF", TG: "XOF", NE: "XOF",
   CD: "CDF",
   GH: "GHS", KE: "KES", NG: "NGN", RW: "RWF", TZ: "TZS", UG: "UGX",
+  MZ: "MZN", SL: "XAF", ZM: "ZMW",
   US: "USD", FR: "EUR", GB: "GBP", CA: "CAD",
 };
 

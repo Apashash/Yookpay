@@ -174,7 +174,7 @@ export default function Pay() {
   const availableOperators = activeOps && country && activeOps[country]
     ? allOperators.filter((op) => activeOps[country].deposit.includes(op))
     : allOperators;
-  const flow = operator ? getOperatorFlow(operator) : null;
+  const flow = operator ? getOperatorFlow(operator, country) : null;
   const selectedDepositProviders = country && operator
     ? activeOps?.[country]?.providers?.[`${operator}:DEPOSIT`] ?? []
     : [];
@@ -503,12 +503,14 @@ export default function Pay() {
         {mobileResult.smsLink && (
           <Alert className="border-border bg-muted/40 text-left w-full">
             <ExternalLink className="h-4 w-4 text-primary-ink" />
-            <AlertTitle className="text-foreground">Paiement Wave requis</AlertTitle>
+            <AlertTitle className="text-foreground">
+              {mobileResult.flow === "WAVE" ? "Paiement Wave requis" : "Continuer avec l’opérateur"}
+            </AlertTitle>
             <AlertDescription className="text-muted-foreground mt-2">
               <a href={mobileResult.smsLink} target="_blank" rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors">
                 <ExternalLink className="h-4 w-4" />
-                Payer avec Wave
+                {mobileResult.flow === "WAVE" ? "Payer avec Wave" : "Continuer le paiement"}
               </a>
             </AlertDescription>
           </Alert>

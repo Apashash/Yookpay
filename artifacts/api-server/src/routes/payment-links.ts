@@ -15,6 +15,10 @@ import {
 } from "../services/feeService";
 import { callPixPayAirtime, getOperatorFlow, type PixPayCallParams } from "../lib/pixpay";
 import {
+  getPixPayDocumentedServiceId,
+  isPixPayDocumentedRouteImplemented,
+} from "../lib/pixpay-catalog";
+import {
   initiateDeposit as mavInitDeposit,
   normalizeMaviancePhone,
   getMavianceServiceNumber,
@@ -81,6 +85,11 @@ const COUNTRY_MIN_AMOUNTS: Partial<Record<string, number>> = {
 async function getPixPayServiceId(
   operator: string, currency: string, type: "DEPOSIT" | "WITHDRAWAL", country: string
 ): Promise<number | null> {
+  if (!isPixPayDocumentedRouteImplemented(country, operator, type)) return null;
+  if (process.env["PIXPAY_ENV"] !== "production") {
+    const documentedTestId = getPixPayDocumentedServiceId(country, operator, type);
+    if (documentedTestId !== null) return documentedTestId;
+  }
   const r = await pgQuery<{ service_id: number }>(
     `SELECT service_id FROM pixpay_services
      WHERE operator = $1 AND currency = $2 AND type = $3
@@ -448,7 +457,7 @@ router.post("/public/:token/pay", async (req, res) => {
     return;
   }
 
-  const flow = getOperatorFlow(operator);
+  const flow = getOperatorFlow(operator, country);
 
   const provider = await getProviderForRoute(country, operator, "DEPOSIT");
   if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {

@@ -26,6 +26,11 @@ import {
   isAccountPePayoutConfigured,
 } from "../lib/accountpe";
 import { getPaydunyaChannel, isPaydunyaConfigured, isPaydunyaSoftPayConfigured } from "../lib/paydunya";
+import {
+  getPixPayDocumentedServiceId,
+  isPixPayDocumentedRouteImplemented,
+  PIXPAY_DOCUMENTED_CATALOG,
+} from "../lib/pixpay-catalog";
 import adminUserDeletionRouter from "./admin-user-deletion";
 
 const router = Router();
@@ -1890,6 +1895,29 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
         "SELECT country, operator, active FROM global_operator_status",
       ),
     ]);
+    const providerServices = [
+      ...serviceResult.rows.filter((service) =>
+        service.provider !== "PIXPAY" ||
+        service.country === null ||
+        isPixPayDocumentedRouteImplemented(
+          service.country,
+          service.operator,
+          service.type as "DEPOSIT" | "WITHDRAWAL",
+        ),
+      ),
+      ...(process.env["PIXPAY_ENV"] === "production"
+        ? []
+        : PIXPAY_DOCUMENTED_CATALOG.flatMap((entry) =>
+            entry.operators.flatMap((route) => [
+              ...(isPixPayDocumentedRouteImplemented(entry.country, route.operator, "DEPOSIT")
+                ? [{ provider: "PIXPAY", country: entry.country, operator: route.operator, type: "DEPOSIT" }]
+                : []),
+              ...(isPixPayDocumentedRouteImplemented(entry.country, route.operator, "WITHDRAWAL")
+                ? [{ provider: "PIXPAY", country: entry.country, operator: route.operator, type: "WITHDRAWAL" }]
+                : []),
+            ]),
+          )),
+    ];
 
     const savedFees = new Map(
       feeResult.rows.map((row) => [`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`, row]),
@@ -1930,7 +1958,7 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
         const withdrawalProvider = routeProviders.get(`${key}:WITHDRAWAL`);
         const availableProvidersFor = (type: "DEPOSIT" | "WITHDRAWAL") => {
           const available = ["PIXPAY", "MAVIANCE", "PAWAPAY"].filter((provider) =>
-            serviceResult.rows.some((service) =>
+              providerServices.some((service) =>
               service.provider.toUpperCase() === provider &&
               service.operator.toUpperCase() === operator.toUpperCase() &&
               service.type.toUpperCase() === type &&
@@ -2062,6 +2090,45 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
         res.status(400).json({
           error: "ServiceNotAvailable",
           message: "PayDunya ne documente pas cette opération pour cet opérateur et ce pays.",
+        });
+        return;
+      }
+    }
+    if (provider === "PIXPAY") {
+      if (!isPixPayDocumentedRouteImplemented(normalizedCountry, normalizedOperator, transactionType)) {
+        res.status(400).json({
+          error: "ProviderFlowNotImplemented",
+          message: "Ce flux PixPay à deux étapes nécessite un endpoint de confirmation qui n’est pas encore documenté.",
+        });
+        return;
+      }
+      let pixPayReady = isPixPayDocumentedRouteImplemented(normalizedCountry, normalizedOperator, transactionType) &&
+        process.env["PIXPAY_ENV"] !== "production" &&
+        getPixPayDocumentedServiceId(normalizedCountry, normalizedOperator, transactionType) !== null;
+      if (!pixPayReady) {
+        try {
+          const currency = CURRENCY_MAP[normalizedCountry as Country];
+          if (currency) {
+            const result = await db.execute(sql`
+              SELECT service_id FROM pixpay_services
+              WHERE country = ${normalizedCountry}
+                AND operator = ${normalizedOperator}
+                AND currency = ${currency}
+                AND type = ${transactionType}
+                AND active = TRUE
+                AND service_id > 0
+              LIMIT 1
+            `);
+            pixPayReady = result.rows.length > 0;
+          }
+        } catch {
+          pixPayReady = false;
+        }
+      }
+      if (!pixPayReady) {
+        res.status(400).json({
+          error: "ServiceNotAvailable",
+          message: "Aucun service PixPay attribué et actif pour ce pays, cet opérateur et cette opération.",
         });
         return;
       }
@@ -2249,6 +2316,42 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
         return;
       }
     }
+    if (provider === "PIXPAY") {
+      let pixPayReady = isPixPayDocumentedRouteImplemented(country, operator, type) &&
+        process.env["PIXPAY_ENV"] !== "production" &&
+        getPixPayDocumentedServiceId(country, operator, type) !== null;
+      if (!isPixPayDocumentedRouteImplemented(country, operator, type)) {
+        res.status(400).json({
+          error: "ServiceNotAvailable",
+          message: "Le flux PixPay à deux étapes n’est pas entièrement pris en charge pour cette route.",
+        });
+        return;
+      }
+      if (!pixPayReady) {
+        const currency = CURRENCY_MAP[country as Country];
+        if (currency) {
+          const result = await db.execute(sql`
+            SELECT service_id FROM pixpay_services
+            WHERE operator = ${operator}
+              AND currency = ${currency}
+              AND type = ${type}
+              AND active = TRUE
+              AND service_id > 0
+              AND (country = ${country} OR country IS NULL)
+            ORDER BY (country IS NOT NULL) DESC
+            LIMIT 1
+          `);
+          pixPayReady = result.rows.length > 0;
+        }
+      }
+      if (!pixPayReady) {
+        res.status(400).json({
+          error: "ServiceNotAvailable",
+          message: "Aucun service PixPay attribué et actif pour ce pays, cet opérateur et cette opération.",
+        });
+        return;
+      }
+    }
     await db.execute(sql`
       INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
       VALUES (${country}, ${operator}, ${type}, ${provider}, NOW())
@@ -2325,7 +2428,11 @@ router.get("/pixpay/services", async (_req, res) => {
       FROM pixpay_services
       ORDER BY currency, country, operator, type
     `);
-    res.json({ services: result.rows });
+    res.json({
+      services: result.rows,
+      documentedCatalog: PIXPAY_DOCUMENTED_CATALOG,
+      environment: process.env["PIXPAY_ENV"] === "production" ? "production" : "sandbox",
+    });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger les services PixPay" });
   }
@@ -2336,7 +2443,7 @@ router.put("/pixpay/services", async (req: AuthRequest, res) => {
   const schema = z.object({
     operator: z.string().min(2).toUpperCase(),
     country: z.string().length(2).toUpperCase().optional().nullable(),
-    currency: z.enum(["XAF", "XOF", "CDF"]),
+    currency: z.enum(["XAF", "XOF", "CDF", "GMD", "GNF", "MZN", "GHS", "UGX", "ZMW", "KES", "TZS"]),
     type: z.enum(["DEPOSIT", "WITHDRAWAL"]),
     serviceId: z.number().int().min(0),
     active: z.boolean().default(true),
@@ -2350,6 +2457,14 @@ router.put("/pixpay/services", async (req: AuthRequest, res) => {
   }
 
   const { operator, country, currency, type, serviceId, active, notes } = parse.data;
+
+  if (active && serviceId <= 0) {
+    res.status(400).json({
+      error: "ValidationError",
+      message: "Un ID PixPay valide est obligatoire pour activer cette route.",
+    });
+    return;
+  }
 
   try {
     await db.execute(sql`

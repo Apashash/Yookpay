@@ -23,8 +23,18 @@ import {
 } from "../services/feeService";
 import { getDefaultMargin } from "../lib/marginCache";
 import { getGlobalOperatorFeeBreakdown, isGlobalOperatorEnabled } from "../lib/globalOperatorFees";
+import {
+  getPixPayDocumentedServiceId,
+  isPixPayDocumentedRouteImplemented,
+} from "../lib/pixpay-catalog";
 
-import { callPixPayAirtime, getOperatorFlow, getPixPayTransactionStatus, type PixPayCallParams } from "../lib/pixpay";
+import {
+  callPixPayAirtime,
+  confirmQmoney,
+  getOperatorFlow,
+  getPixPayTransactionStatus,
+  type PixPayCallParams,
+} from "../lib/pixpay";
 import {
   initiateDeposit as mavInitDeposit,
   initiateWithdrawal as mavInitWithdrawal,
@@ -502,6 +512,11 @@ async function getPixPayServiceId(
   type: "DEPOSIT" | "WITHDRAWAL",
   country?: string,
 ): Promise<number | null> {
+  if (process.env["PIXPAY_ENV"] !== "production" && country) {
+    const documentedTestId = getPixPayDocumentedServiceId(country, operator, type);
+    if (documentedTestId !== null) return documentedTestId;
+  }
+
   try {
     const result = await db.execute(
       sql`SELECT service_id FROM pixpay_services
@@ -613,8 +628,67 @@ const COUNTRY_MIN_AMOUNTS: Partial<Record<Country, number>> = {
   CI: 50, SN: 50, GM: 50,
   TG: 50, BJ: 50, ML: 50, BF: 50,
   CM: 50, CG: 50, GA: 50, CD: 50,
-  GN: 50, GH: 50, KE: 50, NE: 50, RW: 50, TZ: 50, UG: 50, NG: 100,
+  GN: 50, GH: 50, KE: 50, NE: 50, RW: 50, TZ: 50, UG: 50, MZ: 50, SL: 50, ZM: 50, NG: 100,
 };
+
+router.post("/pixpay/qmoney/confirm", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
+  const parsed = z.object({
+    transactionId: z.number().int().positive(),
+    otp: z.string().trim().min(1).max(32),
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "ValidationError", message: "Un identifiant de transaction et le code QMoney sont requis." });
+    return;
+  }
+
+  try {
+    const [tx] = await db
+      .select()
+      .from(transactionsTable)
+      .where(and(
+        eq(transactionsTable.id, parsed.data.transactionId),
+        eq(transactionsTable.userId, req.userId!),
+      ))
+      .limit(1);
+    if (!tx) {
+      res.status(404).json({ error: "NotFound", message: "Transaction introuvable." });
+      return;
+    }
+
+    const metadata = tx.metadata ?? {};
+    if (
+      tx.type !== "DEPOSIT" ||
+      tx.country !== "GM" ||
+      tx.operator !== "QMONEY" ||
+      tx.status !== "PENDING" ||
+      metadata["provider"] !== "PIXPAY" ||
+      metadata["flow"] !== "QMONEY" ||
+      !tx.providerReference
+    ) {
+      res.status(409).json({ error: "InvalidTransactionState", message: "Cette transaction ne peut pas être confirmée avec QMoney." });
+      return;
+    }
+    if (typeof metadata["qmoneyConfirmedAt"] === "string") {
+      res.json({ success: true, pending: true, alreadyConfirmed: true });
+      return;
+    }
+
+    await confirmQmoney(tx.providerReference, parsed.data.otp);
+    await db.update(transactionsTable)
+      .set({
+        metadata: { ...metadata, qmoneyConfirmedAt: new Date().toISOString() },
+        updatedAt: new Date(),
+      })
+      .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+    res.status(202).json({ success: true, pending: true });
+  } catch (error) {
+    req.log.error({ err: error, transactionId: parsed.data.transactionId }, "PixPay QMoney OTP confirmation failed");
+    res.status(502).json({
+      error: "ProviderError",
+      message: error instanceof Error ? error.message : "La confirmation QMoney a échoué. Réessayez.",
+    });
+  }
+});
 
 // POST /transactions/deposit
 router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
@@ -646,7 +720,7 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
     return;
   }
   const reference = generateReference();
-  const flow = getOperatorFlow(operator);
+  const documentedFlow = getOperatorFlow(operator, country);
 
   try {
     if (!await isGlobalOperatorEnabled(country, operator)) {
@@ -663,6 +737,14 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
 
     // ─── Provider selection ──────────────────────────────────────────────────
     const provider = await getProviderForRoute(country, operator, "DEPOSIT");
+    const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
+    if (provider === "PIXPAY" && !isPixPayDocumentedRouteImplemented(country, operator, "DEPOSIT")) {
+      res.status(503).json({
+        error: "ProviderFlowNotImplemented",
+        message: "Ce flux PixPay à deux étapes nécessite un endpoint de confirmation qui n’est pas encore documenté.",
+      });
+      return;
+    }
     const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country.toUpperCase() === "NG";
     if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
       res.status(503).json({
@@ -1093,10 +1175,18 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
       return;
     }
 
-    const flow = getOperatorFlow(operator);
+    const documentedFlow = getOperatorFlow(operator, country);
 
     // ─── Provider selection ──────────────────────────────────────────────────
     const provider = await getProviderForRoute(country, operator, "WITHDRAWAL");
+    const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
+    if (provider === "PIXPAY" && !isPixPayDocumentedRouteImplemented(country, operator, "WITHDRAWAL")) {
+      res.status(503).json({
+        error: "ProviderFlowNotImplemented",
+        message: "Ce flux PixPay à deux étapes nécessite un endpoint de confirmation qui n’est pas encore documenté.",
+      });
+      return;
+    }
     if (provider === "PAYDUNYA" && !isPaydunyaConfigured("WITHDRAWAL")) {
       res.status(503).json({
         error: "ProviderNotConfigured",

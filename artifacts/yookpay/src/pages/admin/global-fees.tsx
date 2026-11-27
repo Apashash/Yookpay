@@ -72,6 +72,40 @@ interface AccountPeActivationResult {
   warning: string;
 }
 
+type PixPayOperation = "DEPOSIT" | "WITHDRAWAL";
+
+interface PixPayServiceRow {
+  country: string | null;
+  operator: string;
+  currency: string;
+  type: PixPayOperation;
+  service_id: number | string;
+  active: boolean | number | string;
+  notes?: string | null;
+}
+
+interface PixPayCatalogRoute {
+  operator: string;
+  flow: string;
+  testServiceIdDeposit: number;
+  testServiceIdWithdrawal: number;
+}
+
+interface PixPayServicesResponse {
+  services: PixPayServiceRow[];
+  documentedCatalog: Array<{
+    country: string;
+    currency: string;
+    operators: PixPayCatalogRoute[];
+  }>;
+  environment: "production" | "sandbox";
+}
+
+interface PixPayServiceDraft {
+  serviceId: string;
+  active: boolean;
+}
+
 const PROVIDERS: { value: Provider; label: string }[] = [
   { value: "PIXPAY", label: "PixPay" },
   { value: "MAVIANCE", label: "Maviance" },
@@ -496,6 +530,8 @@ export function AdminFeeOperatorEditor() {
   const [editingOperation, setEditingOperation] = useState<TransactionType>("DEPOSIT");
   const [operationDrafts, setOperationDrafts] = useState<Record<TransactionType, OperationDraft> | null>(null);
   const [pendingDeactivation, setPendingDeactivation] = useState(false);
+  const [pixPayDialogOpen, setPixPayDialogOpen] = useState(false);
+  const [pixPayDrafts, setPixPayDrafts] = useState<Record<PixPayOperation, PixPayServiceDraft> | null>(null);
 
   const feesQuery = useQuery({
     queryKey: ["/api/admin/operator-fees"],
@@ -503,9 +539,54 @@ export function AdminFeeOperatorEditor() {
     retry: 1,
   });
 
+  const pixPayServicesQuery = useQuery({
+    queryKey: ["/api/admin/pixpay/services"],
+    queryFn: () => customFetch("/api/admin/pixpay/services") as Promise<PixPayServicesResponse>,
+    retry: 1,
+  });
+
   const row = feesQuery.data?.operators.find(
     (item) => item.country === countryCode && item.operator === operatorCode,
   );
+  const pixPayCatalogCountry = pixPayServicesQuery.data?.documentedCatalog.find(
+    (entry) => entry.country === countryCode,
+  );
+  const pixPayCatalogRoute = pixPayCatalogCountry?.operators.find(
+    (entry) => entry.operator === operatorCode,
+  );
+
+  useEffect(() => {
+    const response = pixPayServicesQuery.data;
+    if (!response || !countryCode || !operatorCode) return;
+    const getDraft = (type: PixPayOperation): PixPayServiceDraft => {
+      const saved = response.services.find((service) =>
+        service.operator.toUpperCase() === operatorCode &&
+        service.type === type &&
+        service.country?.toUpperCase() === countryCode,
+      ) ?? response.services.find((service) =>
+        service.operator.toUpperCase() === operatorCode &&
+        service.type === type &&
+        service.country === null,
+      );
+      const testId = type === "DEPOSIT"
+        ? pixPayCatalogRoute?.testServiceIdDeposit
+        : pixPayCatalogRoute?.testServiceIdWithdrawal;
+      return {
+        serviceId: saved
+          ? String(saved.service_id)
+          : response.environment === "sandbox" && testId
+            ? String(testId)
+            : "",
+        active: saved
+          ? saved.active === true || Number(saved.active) === 1
+          : response.environment === "sandbox" && Boolean(testId),
+      };
+    };
+    setPixPayDrafts({
+      DEPOSIT: getDraft("DEPOSIT"),
+      WITHDRAWAL: getDraft("WITHDRAWAL"),
+    });
+  }, [countryCode, operatorCode, pixPayServicesQuery.data, pixPayCatalogRoute]);
 
   useEffect(() => {
     if (!row) return;
@@ -585,6 +666,57 @@ export function AdminFeeOperatorEditor() {
     : row?.availableProvidersWithdrawal ?? [];
   const country = COUNTRIES.find((item) => item.code === countryCode);
   const title = row ? OPERATOR_LABELS[row.operator] ?? row.operator : operatorCode ?? "";
+
+  const savePixPayServicesMutation = useMutation({
+    mutationFn: async () => {
+      if (!country || !row || !pixPayDrafts) {
+        throw new Error("Pays ou IDs PixPay manquants.");
+      }
+      const requests = (["DEPOSIT", "WITHDRAWAL"] as const).map((type) => {
+        const draft = pixPayDrafts[type];
+        const serviceId = Number.parseInt(draft.serviceId, 10);
+        if (draft.active && (!Number.isInteger(serviceId) || serviceId <= 0)) {
+          throw new Error(`Saisissez un ID de service valide pour le ${type === "DEPOSIT" ? "dépôt" : "retrait"}.`);
+        }
+        return customFetch("/api/admin/pixpay/services", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            country: row.country,
+            operator: row.operator,
+            currency: country.currency,
+            type,
+            serviceId: Number.isInteger(serviceId) && serviceId > 0 ? serviceId : 0,
+            active: draft.active,
+            notes: pixPayCatalogRoute ? `PixPay ${pixPayCatalogRoute.flow}` : "PixPay account service",
+          }),
+        });
+      });
+      await Promise.all(requests);
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/pixpay/services"] }),
+        queryClient.invalidateQueries({ queryKey: ["available-operators"] }),
+      ]);
+      setPixPayDialogOpen(false);
+      toast({ title: "Services PixPay enregistrés" });
+    },
+    onError: (error: unknown) => {
+      const message =
+        (error as { error?: { message?: string } })?.error?.message ??
+        (error as { message?: string })?.message ??
+        "Les IDs PixPay n’ont pas pu être enregistrés.";
+      toast({ title: "Enregistrement impossible", description: message, variant: "destructive" });
+    },
+  });
+
+  function updatePixPayDraft(type: PixPayOperation, patch: Partial<PixPayServiceDraft>) {
+    setPixPayDrafts((current) => current
+      ? { ...current, [type]: { ...current[type], ...patch } }
+      : current);
+  }
 
   function updateOperationDraft(patch: Partial<OperationDraft>) {
     setOperationDrafts((current) => current
@@ -760,6 +892,27 @@ export function AdminFeeOperatorEditor() {
                 )}
               </label>
 
+              <div className="rounded-xl border border-dashed px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium">Services PixPay</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Configurez les IDs de dépôt et de retrait avant de sélectionner PixPay.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={pixPayServicesQuery.isLoading || !country}
+                    onClick={() => setPixPayDialogOpen(true)}
+                    data-testid="button-configure-pixpay-services"
+                  >
+                    Configurer les IDs
+                  </Button>
+                </div>
+              </div>
+
               <label className="block space-y-2">
                 <span className="text-sm font-medium">Frais du fournisseur (%)</span>
                 <Input
@@ -816,6 +969,90 @@ export function AdminFeeOperatorEditor() {
           )}
         </Card>
       )}
+
+      <Dialog open={pixPayDialogOpen} onOpenChange={setPixPayDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>IDs PixPay · {title} · {countryCode}</DialogTitle>
+            <DialogDescription>
+              {pixPayServicesQuery.data?.environment === "production"
+                ? "Les IDs montrés dans la documentation publique sont des IDs de test. En production, saisissez les IDs attribués à votre compte PixPay."
+                : "Les IDs préremplis viennent de l’environnement de test de la documentation PixPay."}
+            </DialogDescription>
+          </DialogHeader>
+
+          {!pixPayDrafts ? (
+            <div className="flex min-h-24 items-center justify-center text-sm text-muted-foreground">
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Chargement des services PixPay…
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {(["DEPOSIT", "WITHDRAWAL"] as const).map((type) => {
+                const testId = type === "DEPOSIT"
+                  ? pixPayCatalogRoute?.testServiceIdDeposit
+                  : pixPayCatalogRoute?.testServiceIdWithdrawal;
+                const label = type === "DEPOSIT" ? "Dépôt · cashout" : "Retrait · cashin";
+                return (
+                  <div key={type} className="space-y-3 rounded-xl border p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="font-medium">{label}</p>
+                        {testId && (
+                          <p className="text-xs text-muted-foreground">
+                            ID de test de la documentation : {testId}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-sm">
+                        <span>{pixPayDrafts[type].active ? "Actif" : "Inactif"}</span>
+                        <Switch
+                          checked={pixPayDrafts[type].active}
+                          onCheckedChange={(active) => updatePixPayDraft(type, { active })}
+                          aria-label={`${pixPayDrafts[type].active ? "Désactiver" : "Activer"} ${label}`}
+                        />
+                      </div>
+                    </div>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={pixPayDrafts[type].serviceId}
+                      onChange={(event) => updatePixPayDraft(type, { serviceId: event.target.value })}
+                      placeholder={testId ? String(testId) : "ID attribué par PixPay"}
+                      aria-label={`ID PixPay pour ${label}`}
+                    />
+                  </div>
+                );
+              })}
+              {pixPayCatalogRoute && (
+                <p className="text-xs text-muted-foreground">
+                  Flux documenté : {pixPayCatalogRoute.flow} · devise : {pixPayCatalogCountry?.currency ?? country?.currency}
+                </p>
+              )}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPixPayDialogOpen(false)}
+              disabled={savePixPayServicesMutation.isPending}
+            >
+              Annuler
+            </Button>
+            <Button
+              type="button"
+              onClick={() => savePixPayServicesMutation.mutate()}
+              disabled={!pixPayDrafts || savePixPayServicesMutation.isPending}
+            >
+              {savePixPayServicesMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Enregistrer les IDs
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={pendingDeactivation} onOpenChange={(open) => !open && setPendingDeactivation(false)}>
         <DialogContent className="sm:max-w-md">

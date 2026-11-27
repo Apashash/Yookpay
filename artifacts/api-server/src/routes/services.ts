@@ -13,6 +13,7 @@ import {
   isAccountPePayoutConfigured,
 } from "../lib/accountpe";
 import { getPaydunyaChannel, isPaydunyaConfigured, isPaydunyaSoftPayConfigured } from "../lib/paydunya";
+import { isPixPayDocumentedRouteImplemented, PIXPAY_DOCUMENTED_CATALOG } from "../lib/pixpay-catalog";
 
 const router = Router();
 
@@ -341,7 +342,21 @@ router.get("/available-operators", async (_req, res) => {
     };
 
     for (const row of pixResult.rows as Array<{ operator: string; country: string | null; type: string }>) {
-      addRow(row, "PIXPAY");
+      if (!row.country || isPixPayDocumentedRouteImplemented(row.country, row.operator, row.type as "DEPOSIT" | "WITHDRAWAL")) {
+        addRow(row, "PIXPAY");
+      }
+    }
+    if (process.env["PIXPAY_ENV"] !== "production") {
+      for (const entry of PIXPAY_DOCUMENTED_CATALOG) {
+        for (const route of entry.operators) {
+          if (isPixPayDocumentedRouteImplemented(entry.country, route.operator, "DEPOSIT")) {
+            addRow({ country: entry.country, operator: route.operator, type: "DEPOSIT" }, "PIXPAY");
+          }
+          if (isPixPayDocumentedRouteImplemented(entry.country, route.operator, "WITHDRAWAL")) {
+            addRow({ country: entry.country, operator: route.operator, type: "WITHDRAWAL" }, "PIXPAY");
+          }
+        }
+      }
     }
     for (const row of mavResult.rows as Array<{ operator: string; country: string | null; type: string }>) {
       addRow(row, "MAVIANCE");

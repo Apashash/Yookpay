@@ -1,4 +1,5 @@
 import { logger } from "./logger";
+import { getPixPayDocumentedRoute } from "./pixpay-catalog";
 
 const PROD_BASE = "https://proxy-coreapi.pixelinnov.net/api_v1/transaction";
 const SANDBOX_BASE = "https://standbox-api.pixelinnov.net/api_v1/transaction";
@@ -7,10 +8,15 @@ function getBaseUrl(): string {
   return process.env["PIXPAY_ENV"] === "production" ? PROD_BASE : SANDBOX_BASE;
 }
 
-export type OperatorFlow = "STANDARD" | "OTP" | "WAVE" | "QMONEY";
+export type OperatorFlow = "STANDARD" | "OTP" | "WAVE" | "QMONEY" | "REDIRECT" | "TWO_STEP";
 
-export function getOperatorFlow(operator: string): OperatorFlow {
+export function getOperatorFlow(operator: string, country?: string): OperatorFlow {
   const op = operator.toUpperCase();
+  const documentedFlow = country ? getPixPayDocumentedRoute(country, op)?.flow : undefined;
+  if (documentedFlow === "DIRECT") return "STANDARD";
+  if (documentedFlow === "OTP") return "OTP";
+  if (documentedFlow === "REDIRECT") return op === "WAVE" ? "WAVE" : "REDIRECT";
+  if (documentedFlow === "TWO_STEP") return op === "QMONEY" ? "QMONEY" : "TWO_STEP";
   if (op === "WAVE") return "WAVE";
   if (op === "QMONEY") return "QMONEY";
   if (op === "ORANGE") return "OTP";
@@ -71,11 +77,9 @@ export async function callPixPayAirtime(params: PixPayCallParams): Promise<PixPa
     body["om_otp"] = params.omOtp;
   }
 
-  if (params.businessNameId) {
-    body["business_name_id"] = params.businessNameId;
-    body["redirect_url"] = params.redirectUrl ?? "";
-    body["redirect_error_url"] = params.redirectErrorUrl ?? "";
-  }
+  if (params.businessNameId) body["business_name_id"] = params.businessNameId;
+  if (params.redirectUrl) body["redirect_url"] = params.redirectUrl;
+  if (params.redirectErrorUrl) body["redirect_error_url"] = params.redirectErrorUrl;
 
   const pixpayEnv = process.env["PIXPAY_ENV"] ?? "sandbox (défaut)";
   const baseUrl = getBaseUrl();
@@ -140,7 +144,9 @@ export async function callPixPayAirtime(params: PixPayCallParams): Promise<PixPa
   return {
     pixTransactionId,
     state: pixState || "PENDING1",
-    smsLink: data["sms_link"] ? String(data["sms_link"]) : null,
+    smsLink: data["sms_link"] || data["payment_url"] || data["payment_link"] || data["redirect_url"]
+      ? String(data["sms_link"] ?? data["payment_url"] ?? data["payment_link"] ?? data["redirect_url"])
+      : null,
     message: json.message ?? "Transaction initiée",
   };
 }

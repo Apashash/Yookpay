@@ -105,6 +105,9 @@ export default function Deposit() {
   const [confirmationBody, setConfirmationBody] = useState<Record<string, unknown> | null>(null);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [pendingResult, setPendingResult] = useState<DepositResult | null>(null);
+  const [qmoneyOtp, setQmoneyOtp] = useState("");
+  const [qmoneyConfirming, setQmoneyConfirming] = useState(false);
+  const [qmoneyConfirmed, setQmoneyConfirmed] = useState(false);
   const [pollStatus, setPollStatus] = useState<PollStatus>("PENDING");
   const [timeLeft, setTimeLeft] = useState(COUNTDOWN_SECONDS);
   const [failureReason, setFailureReason] = useState<string | null>(null);
@@ -274,6 +277,11 @@ export default function Deposit() {
     return () => clearInterval(timer);
   }, [pendingResult]);
 
+  useEffect(() => {
+    setQmoneyOtp("");
+    setQmoneyConfirmed(false);
+  }, [pendingResult?.transaction.id]);
+
   // Polling: check status every 3s until resolved
   useEffect(() => {
     if (!pendingResult) return;
@@ -297,6 +305,35 @@ export default function Deposit() {
     }, 10_000);
     return () => clearInterval(interval);
   }, [pendingResult, refreshWallet]);
+
+  const confirmQmoneyOtp = useCallback(async () => {
+    if (!pendingResult || !qmoneyOtp.trim() || qmoneyConfirming) return;
+    setQmoneyConfirming(true);
+    try {
+      await customFetch("/api/transactions/pixpay/qmoney/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          transactionId: pendingResult.transaction.id,
+          otp: qmoneyOtp.trim(),
+        }),
+      });
+      setQmoneyOtp("");
+      setQmoneyConfirmed(true);
+      toast({
+        title: "Code QMoney envoyé",
+        description: "La transaction reste en attente de confirmation de l’opérateur.",
+      });
+    } catch (error) {
+      const message =
+        (error as { error?: { message?: string } })?.error?.message ??
+        (error as { message?: string })?.message ??
+        "La confirmation QMoney a échoué. Vérifiez le code et réessayez.";
+      toast({ title: "Confirmation impossible", description: message, variant: "destructive" });
+    } finally {
+      setQmoneyConfirming(false);
+    }
+  }, [pendingResult, qmoneyOtp, qmoneyConfirming, toast]);
 
   const form = useForm<DepositFormValues>({
     resolver: zodResolver(depositSchema),
@@ -327,7 +364,7 @@ export default function Deposit() {
   const isAccountPeHostedNigeria = country === "NG" &&
     operator === "BANK_TRANSFER" &&
     Boolean(activeOps?.[country]?.providers?.["BANK_TRANSFER:DEPOSIT"]?.includes("ACCOUNTPE"));
-  const flow = operator ? getOperatorFlow(operator) : null;
+  const flow = operator ? getOperatorFlow(operator, country) : null;
   const isPaydunyaRoute = Boolean(activeOps?.[country]?.providers?.[`${operator}:DEPOSIT`]?.includes("PAYDUNYA"));
   const requiresOtp = isPaydunyaRoute
     ? operator === "ORANGE" && ["CI", "BF"].includes(country)
@@ -537,13 +574,19 @@ export default function Deposit() {
               </Alert>
             )}
 
-            {/* Wave SMS link */}
+            {/* PixPay redirect / operator link */}
             {pollStatus === "PENDING" && pendingResult.smsLink && (
               <Alert className="border-border bg-muted/40">
                 <ExternalLink className="h-4 w-4 text-primary-ink" />
-                <AlertTitle className="text-foreground">Paiement Wave requis</AlertTitle>
+                <AlertTitle className="text-foreground">
+                  {pendingResult.flow === "WAVE" ? "Paiement Wave requis" : "Continuer avec l’opérateur"}
+                </AlertTitle>
                 <AlertDescription className="text-muted-foreground mt-2">
-                  <p className="mb-3">Ouvrez le lien ci-dessous pour finaliser votre paiement Wave.</p>
+                  <p className="mb-3">
+                    {pendingResult.flow === "WAVE"
+                      ? "Ouvrez le lien ci-dessous pour finaliser votre paiement Wave."
+                      : "Ouvrez le lien ci-dessous pour finaliser votre paiement."}
+                  </p>
                   <a
                     href={pendingResult.smsLink}
                     target="_blank"
@@ -551,7 +594,7 @@ export default function Deposit() {
                     className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors"
                   >
                     <ExternalLink className="h-4 w-4" />
-                    Payer avec Wave
+                    {pendingResult.flow === "WAVE" ? "Payer avec Wave" : "Continuer le paiement"}
                   </a>
                 </AlertDescription>
               </Alert>
@@ -598,6 +641,41 @@ export default function Deposit() {
                 <AlertTitle className="text-amber-700 dark:text-amber-300">Paiement Mobile Money en cours</AlertTitle>
                 <AlertDescription className="text-amber-600 dark:text-amber-400">
                   {pendingResult.message ?? "Confirmez la demande sur votre téléphone. Le statut se met à jour automatiquement."}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {pollStatus === "PENDING" && pendingResult.flow === "QMONEY" && (
+              <Alert className="border-amber-200 bg-amber-50 dark:bg-amber-900/20">
+                <Info className="h-4 w-4 text-amber-600" />
+                <AlertTitle className="text-amber-700 dark:text-amber-300">Confirmez avec le code QMoney</AlertTitle>
+                <AlertDescription className="space-y-3 text-amber-700 dark:text-amber-300">
+                  {qmoneyConfirmed ? (
+                    <p>Code transmis. La page vérifie le résultat auprès de l’opérateur.</p>
+                  ) : (
+                    <>
+                      <p>Saisissez le code reçu de QMoney pour confirmer cette transaction.</p>
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <Input
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          value={qmoneyOtp}
+                          onChange={(event) => setQmoneyOtp(event.target.value)}
+                          placeholder="Code QMoney"
+                          aria-label="Code de confirmation QMoney"
+                          className="bg-background"
+                        />
+                        <Button
+                          type="button"
+                          onClick={confirmQmoneyOtp}
+                          disabled={!qmoneyOtp.trim() || qmoneyConfirming}
+                          className="shrink-0"
+                        >
+                          {qmoneyConfirming ? "Confirmation…" : "Confirmer"}
+                        </Button>
+                      </div>
+                    </>
+                  )}
                 </AlertDescription>
               </Alert>
             )}

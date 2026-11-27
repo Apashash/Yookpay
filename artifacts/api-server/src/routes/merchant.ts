@@ -16,6 +16,10 @@ import {
   type TransactionType,
 } from "../services/feeService";
 import { callPixPayAirtime, getOperatorFlow } from "../lib/pixpay";
+import {
+  getPixPayDocumentedServiceId,
+  isPixPayDocumentedRouteImplemented,
+} from "../lib/pixpay-catalog";
 import { getOrCreateWallet } from "../lib/wallets";
 import {
   initiateDeposit as mavInitDeposit,
@@ -105,6 +109,13 @@ async function getProviderService(
   currency: string,
   type: "DEPOSIT" | "WITHDRAWAL",
 ): Promise<string | number | null> {
+  if (provider === "PIXPAY" && !isPixPayDocumentedRouteImplemented(country, operator, type)) {
+    return null;
+  }
+  if (provider === "PIXPAY" && process.env["PIXPAY_ENV"] !== "production") {
+    const documentedTestId = getPixPayDocumentedServiceId(country, operator, type);
+    if (documentedTestId !== null) return documentedTestId;
+  }
   if (provider === "ACCOUNTPE") {
     const method = await getAccountPeMethod(country, operator).catch(() => null);
     return method?.payment_method ?? null;
@@ -237,7 +248,7 @@ router.post("/v1/payin", async (req, res) => {
     return;
   }
 
-  const flow = getOperatorFlow(operator);
+  const flow = getOperatorFlow(operator, country);
 
   try {
     if (!await isGlobalOperatorEnabled(country, operator)) {
