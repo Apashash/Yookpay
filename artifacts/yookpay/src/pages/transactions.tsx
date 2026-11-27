@@ -385,9 +385,6 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
                 </span>
               } />
             )}
-            <DetailRow label="ID transaction" value={
-              <span className="font-mono text-xs text-muted-foreground">#{tx.id}</span>
-            } />
             <DetailRow label="Date de création" value={
               <span className="text-xs">{formatDate(tx.createdAt)}</span>
             } />
