@@ -2,13 +2,12 @@ import { Link } from "wouter";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
-import { ArrowRight, Menu, Phone, X } from "lucide-react";
+import { ArrowRight, Check, Menu, Phone, X } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { SupportFloat } from "@/components/support-float";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguagePicker } from "@/components/language-picker";
 import { useLanguage, type TranslationKey } from "@/components/language-provider";
-import heroPaymentMap from "@/assets/hero-payment-map.jpeg";
 import { OperatorLogo } from "@/components/operator-logo";
 import { YookProductIcon, type YookProductIconName } from "@/components/yook-product-icons";
 import { YookFeatureIcon, type YookFeatureIconName } from "@/components/yook-feature-icons";
@@ -347,24 +346,13 @@ export default function Landing() {
       <section className="yp-hero" id="accueil">
         <div className="yp-hero-inner">
           <div className="yp-hero-copy-wrap" data-yp-reveal>
-            <figure className="yp-hero-map">
-              <img
-                src={heroPaymentMap}
-                alt={t("landing.hero.mapAlt")}
-                data-testid="img-hero-payment-map"
-                decoding="async"
-              />
-              <div className="yp-hero-map-shade" aria-hidden="true" />
-              <figcaption className="yp-hero-map-copy">
-                <div className="yp-kicker">
-                  <b>YOOKPAY</b>
-                  <span>{t("landing.hero.tagline")}</span>
-                </div>
-                <h1 className="yp-headline">
-                  {t("landing.hero.headline")} <em>{t("landing.hero.headlineAccent")}</em>
-                </h1>
-              </figcaption>
-            </figure>
+            <div className="yp-kicker">
+              <b>YOOKPAY</b>
+              <span>{t("landing.hero.tagline")}</span>
+            </div>
+            <h1 className="yp-headline">
+              {t("landing.hero.headline")} <em>{t("landing.hero.headlineAccent")}</em>
+            </h1>
             <p className="yp-hero-copy">{t("landing.hero.copy")}</p>
             <div className="yp-hero-buttons">
               <a className="yp-cta" href={userRegisterUrl}>
@@ -376,6 +364,39 @@ export default function Landing() {
             </div>
             <div className="yp-hero-note">
               {t("landing.hero.catalogNote")} <span aria-hidden="true">/</span> {t("landing.hero.availabilityNote")}
+            </div>
+          </div>
+
+          <div className="yp-art" aria-label={t("landing.hero.illustration")}>
+            <div className="yp-orbit" aria-hidden="true" />
+            <div className="yp-float a"><span>{t("landing.hero.localNetworks")}</span>Mobile Money</div>
+            <div className="yp-float b"><span>{t("landing.hero.currencies")}</span>XOF · XAF · CDF</div>
+            <div className="yp-transfer-card">
+              <div className="yp-card-top">
+                <div className="yp-card-label">
+                  <YookPayLogo size="sm" className="yp-brand-symbol" showText={false} />
+                  <span>{t("landing.hero.space")}</span>
+                </div>
+                <span className="yp-live">{t("landing.hero.multicurrency")}</span>
+              </div>
+              <div className="yp-amount">{t("landing.hero.paymentsTogether")}</div>
+              <div className="yp-subamount">{t("landing.hero.paymentCopy")}</div>
+              <div className="yp-divider" />
+              <div className="yp-flow">
+                <div className="yp-flow-box">
+                  <div className="yp-flow-label">{t("landing.hero.departure")}</div>
+                  <div className="yp-flow-value">Mobile Money</div>
+                </div>
+                <div className="yp-flow-arrow"><ArrowRight aria-hidden="true" /></div>
+                <div className="yp-flow-box">
+                  <div className="yp-flow-label">{t("landing.hero.arrival")}</div>
+                  <div className="yp-flow-value">XOF · XAF · USDT</div>
+                </div>
+              </div>
+              <div className="yp-card-bottom">
+                <span>Mobile Money · USDT</span>
+                <span className="yp-check"><Check aria-hidden="true" /> {t("landing.hero.countryCatalog")}</span>
+              </div>
             </div>
           </div>
         </div>
