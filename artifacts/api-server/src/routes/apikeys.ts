@@ -3,6 +3,7 @@ import { db, insertAndSelect } from "@workspace/db";
 import { apiKeysTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
+import { requireVerification } from "../middlewares/verificationMiddleware";
 import { createHash, randomBytes } from "crypto";
 import { z } from "zod";
 
@@ -32,7 +33,7 @@ function formatKey(k: typeof apiKeysTable.$inferSelect) {
 }
 
 // GET /api-keys — list all active keys for user
-router.get("/", authMiddleware, async (req: AuthRequest, res) => {
+router.get("/", authMiddleware, requireVerification("kyb"), async (req: AuthRequest, res) => {
   try {
     const keys = await db
       .select()
@@ -47,7 +48,7 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
 });
 
 // POST /api-keys — generate a new key (1 payin + 1 payout max per account)
-router.post("/", authMiddleware, async (req: AuthRequest, res) => {
+router.post("/", authMiddleware, requireVerification("kyb"), async (req: AuthRequest, res) => {
   const schema = z.object({
     name: z.string().min(1).max(100).optional(),
     type: KEY_TYPE_SCHEMA.default("payin"),
@@ -106,7 +107,7 @@ router.post("/", authMiddleware, async (req: AuthRequest, res) => {
 });
 
 // GET /api-keys/:id — get a single key (no raw key)
-router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
+router.get("/:id", authMiddleware, requireVerification("kyb"), async (req: AuthRequest, res) => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid key ID" });
@@ -130,7 +131,7 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
 });
 
 // POST /api-keys/:id/regenerate — revoke old key, create new one of same type
-router.post("/:id/regenerate", authMiddleware, async (req: AuthRequest, res) => {
+router.post("/:id/regenerate", authMiddleware, requireVerification("kyb"), async (req: AuthRequest, res) => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "ValidationError", message: "Invalid key ID" });

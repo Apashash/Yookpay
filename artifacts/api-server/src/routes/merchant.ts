@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { db, pgQuery, insertAndSelect } from "@workspace/db";
 import { apiKeysTable, userFeesTable, transactionsTable, walletsTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
@@ -6,6 +6,7 @@ import { affectedRows } from "../lib/dbResult";
 import { createHash, randomUUID } from "crypto";
 import { z } from "zod";
 import { logger } from "../lib/logger";
+import { getMissingVerification, verificationRequiredError } from "../middlewares/verificationMiddleware";
 import {
   calculateFeeWithRate,
   generateReference,
@@ -60,6 +61,22 @@ import {
 const router = Router();
 
 type PaymentProvider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA";
+
+async function rejectUnverifiedMerchant(res: Response, userId: number): Promise<boolean> {
+  try {
+    const missingLevel = await getMissingVerification(userId, "kyb");
+    if (!missingLevel) return false;
+    res.status(403).json(verificationRequiredError(missingLevel));
+    return true;
+  } catch (err) {
+    logger.error({ err }, "Merchant verification status check failed");
+    res.status(503).json({
+      error: "VerificationStatusUnavailable",
+      message: "Impossible de vérifier le statut de vérification du compte.",
+    });
+    return true;
+  }
+}
 
 async function getConfiguredProvider(
   country: string,
@@ -205,6 +222,7 @@ router.post("/v1/payin", async (req, res) => {
     res.status(401).json({ error: "Unauthorized", message: "Clé API invalide, révoquée ou de type incorrect." });
     return;
   }
+  if (await rejectUnverifiedMerchant(res, merchant.userId)) return;
 
   const parse = payinSchema.safeParse(req.body);
   if (!parse.success) {
@@ -533,6 +551,7 @@ router.post("/v1/payout", async (req, res) => {
     return;
   }
 
+  if (await rejectUnverifiedMerchant(res, keyRow.userId)) return;
   await db.update(apiKeysTable).set({ lastUsedAt: new Date() }).where(eq(apiKeysTable.id, keyRow.id));
   const merchantUserId = keyRow.userId;
 
@@ -975,6 +994,7 @@ router.get("/v1/transaction/:reference", async (req, res) => {
     res.status(401).json({ error: "Unauthorized", message: "Clé API invalide ou révoquée." });
     return;
   }
+  if (await rejectUnverifiedMerchant(res, merchant.userId)) return;
 
   const { reference } = req.params;
   if (!reference || !reference.startsWith("YPY-")) {

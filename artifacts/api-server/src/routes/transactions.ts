@@ -6,6 +6,7 @@ import { eq, and, desc, count } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { transactionRateLimit } from "../middlewares/rateLimitMiddleware";
+import { requireVerification } from "../middlewares/verificationMiddleware";
 import { assertIziPayConfigured, createIziDirectCharge, createIziPayout, IziPayApiError, USDT_NETWORKS } from "../lib/izichangepay";
 import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
 import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
@@ -1003,7 +1004,7 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
 });
 
 // POST /transactions/withdraw
-router.post("/withdraw", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
+router.post("/withdraw", authMiddleware, requireVerification("kyc"), transactionRateLimit, async (req: AuthRequest, res) => {
   const schema = z.object({
     amount: z.number().min(1),
     currency: z.string().min(3),
@@ -1984,7 +1985,7 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
 
 // POST /transactions/crypto-withdraw
 // Request a USDT withdrawal to an external crypto address
-router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
+router.post("/crypto-withdraw", authMiddleware, requireVerification("kyc"), transactionRateLimit, async (req: AuthRequest, res) => {
   const schema = z.object({
     amountUsdt: z.union([
       z.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/, "Montant USDT invalide"),
@@ -2169,7 +2170,7 @@ router.post("/crypto-withdraw", authMiddleware, transactionRateLimit, async (req
 
 // POST /transactions/exchange-step1
 // Step 1: country-specific fiat wallet → USDT (credits the global USDT wallet)
-router.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
+router.post("/exchange-step1", authMiddleware, requireVerification("kyc"), transactionRateLimit, async (req: AuthRequest, res) => {
   const schema = z.object({
     fromCurrency: z.enum(EXCHANGE_FIAT_CURRENCIES),
     fromCountry: z.string().length(2),
@@ -2374,7 +2375,7 @@ router.post("/exchange-step1", authMiddleware, transactionRateLimit, async (req:
 
 // POST /transactions/exchange-step2
 // Step 2: USDT → country-specific fiat wallet (locks USDT for admin approval)
-router.post("/exchange-step2", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
+router.post("/exchange-step2", authMiddleware, requireVerification("kyc"), transactionRateLimit, async (req: AuthRequest, res) => {
   const schema = z.object({
     amountUsdt: z.number().min(1, "Minimum 1 USDT"),
     toCurrency: z.enum(EXCHANGE_FIAT_CURRENCIES),

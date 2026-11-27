@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
+import { KycGate } from "@/components/kyc-gate";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -62,7 +63,7 @@ function CopyButton({ text, label, className }: { text: string; label?: string; 
   );
 }
 
-export default function ApiKeyDetail() {
+function ApiKeyDetailContent() {
   const { id } = useParams<{ id: string }>();
   const [, navigate] = useLocation();
   const qc = useQueryClient();
@@ -318,5 +319,13 @@ export default function ApiKeyDetail() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function ApiKeyDetail() {
+  return (
+    <KycGate level="kyb">
+      <ApiKeyDetailContent />
+    </KycGate>
   );
 }
