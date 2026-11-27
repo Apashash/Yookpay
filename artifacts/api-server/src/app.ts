@@ -119,12 +119,13 @@ app.use(cors({
     "X-API-Key",
     "X-Payment-Link-Token",
     "X-Requested-With",
+    "X-CSRF-Token",
   ],
   maxAge: 600,
   optionsSuccessStatus: 204,
   credentials: true,
 }));
-const preserveSignedWebhookBody: express.VerifyFunction = (req, _res, body) => {
+const preserveSignedWebhookBody = (req: express.Request, _res: express.Response, body: Buffer): void => {
   const request = req as express.Request & { rawBody?: Buffer };
   if (
     request.originalUrl?.startsWith("/api/izipay/webhook") ||

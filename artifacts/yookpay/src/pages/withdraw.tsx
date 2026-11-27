@@ -3,7 +3,15 @@ import { KycGate } from "@/components/kyc-gate";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useCreateWithdrawal, useGetWallets, customFetch, getGetWalletsQueryKey, getGetDashboardSummaryQueryKey } from "@workspace/api-client-react";
+import {
+  useCreateWithdrawal,
+  useGetWallets,
+  customFetch,
+  getGetWalletsQueryKey,
+  getGetDashboardSummaryQueryKey,
+  type FeePreviewBodyCountry,
+  type FeePreviewBodyOperator,
+} from "@workspace/api-client-react";
 import { formatCurrency } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
@@ -276,7 +284,12 @@ export default function Withdraw() {
     const id = setTimeout(async () => {
       try {
         const { getFeePreview } = await import("@workspace/api-client-react");
-        const res = await getFeePreview({ amount, country, operator, type: "WITHDRAWAL" });
+        const res = await getFeePreview({
+          amount,
+          country: country as FeePreviewBodyCountry,
+          operator: operator as FeePreviewBodyOperator,
+          type: "WITHDRAWAL",
+        });
         if (active) setFeePreview(res as FeePreview);
       } catch { /* silent */ }
     }, 200);

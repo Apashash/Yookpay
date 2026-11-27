@@ -55,9 +55,20 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * @summary Issue a CSRF token and cookie
+ */
+export const GetCsrfTokenResponse = zod.object({
+  "csrfToken": zod.string()
+})
+
+
+/**
  * @summary Register a new user
  */
-export const registerBodyPasswordMin = 8;
+export const registerBodyPasswordMin = 12;
+
+export const registerBodyCountryMin = 2;
+export const registerBodyCountryMax = 2;
 
 
 
@@ -65,18 +76,13 @@ export const RegisterBody = zod.object({
   "email": zod.string().email(),
   "password": zod.string().min(registerBodyPasswordMin),
   "name": zod.string(),
-  "phone": zod.string().optional()
+  "phone": zod.string(),
+  "country": zod.string().min(registerBodyCountryMin).max(registerBodyCountryMax),
+  "turnstileToken": zod.string().describe('Cloudflare Turnstile response token')
 })
 
 export const RegisterResponse = zod.object({
-  "token": zod.string(),
-  "user": zod.object({
-  "id": zod.number(),
-  "email": zod.string(),
-  "name": zod.string(),
-  "phone": zod.string().nullish(),
-  "createdAt": zod.coerce.date()
-})
+  "message": zod.string()
 })
 
 
@@ -85,18 +91,135 @@ export const RegisterResponse = zod.object({
  */
 export const LoginBody = zod.object({
   "email": zod.string().email(),
-  "password": zod.string()
+  "password": zod.string(),
+  "turnstileToken": zod.string().describe('Cloudflare Turnstile response token'),
+  "totpCode": zod.string().optional().describe('Authenticator or single-use recovery code for administrators')
 })
 
-export const LoginResponse = zod.object({
-  "token": zod.string(),
+export const LoginResponse = zod.union([zod.object({
   "user": zod.object({
   "id": zod.number(),
   "email": zod.string(),
   "name": zod.string(),
   "phone": zod.string().nullish(),
+  "country": zod.string().nullish(),
+  "role": zod.string(),
+  "status": zod.string(),
   "createdAt": zod.coerce.date()
 })
+}),zod.object({
+  "mfaRequired": zod.literal(true)
+}),zod.object({
+  "mfaSetupRequired": zod.literal(true),
+  "setupToken": zod.string(),
+  "secret": zod.string(),
+  "otpauthUri": zod.string(),
+  "email": zod.string().email()
+})])
+
+
+/**
+ * @summary Enable administrator authenticator verification
+ */
+export const EnableAdminMfaBody = zod.object({
+  "setupToken": zod.string(),
+  "code": zod.string()
+})
+
+export const EnableAdminMfaResponse = zod.object({
+  "user": zod.object({
+  "id": zod.number(),
+  "email": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string().nullish(),
+  "country": zod.string().nullish(),
+  "role": zod.string(),
+  "status": zod.string(),
+  "createdAt": zod.coerce.date()
+}),
+  "recoveryCodes": zod.array(zod.string())
+})
+
+
+/**
+ * @summary Verify an email address with a one-time link
+ */
+export const VerifyEmailBody = zod.object({
+  "token": zod.string()
+})
+
+export const VerifyEmailResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Resend an email verification link
+ */
+export const ResendEmailVerificationBody = zod.object({
+  "email": zod.string().email(),
+  "turnstileToken": zod.string()
+})
+
+export const ResendEmailVerificationResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Request a password reset link
+ */
+export const RequestPasswordResetBody = zod.object({
+  "email": zod.string().email(),
+  "turnstileToken": zod.string()
+})
+
+export const RequestPasswordResetResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Set a new password using a one-time token
+ */
+export const confirmPasswordResetBodyPasswordMin = 12;
+
+
+
+export const ConfirmPasswordResetBody = zod.object({
+  "token": zod.string(),
+  "password": zod.string().min(confirmPasswordResetBodyPasswordMin),
+  "turnstileToken": zod.string()
+})
+
+export const ConfirmPasswordResetResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Exchange a legacy bearer session for a secure cookie
+ */
+export const MigrateSessionResponse = zod.object({
+  "user": zod.object({
+  "id": zod.number(),
+  "email": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string().nullish(),
+  "country": zod.string().nullish(),
+  "role": zod.string(),
+  "status": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary End the current browser session
+ */
+export const LogoutResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().optional()
 })
 
 
@@ -108,6 +231,9 @@ export const GetMeResponse = zod.object({
   "email": zod.string(),
   "name": zod.string(),
   "phone": zod.string().nullish(),
+  "country": zod.string().nullish(),
+  "role": zod.string(),
+  "status": zod.string(),
   "createdAt": zod.coerce.date()
 })
 
@@ -327,22 +453,6 @@ export const GetFeePreviewResponse = zod.object({
   "currency": zod.string(),
   "operator": zod.string(),
   "country": zod.string()
-})
-
-
-/**
- * @summary Process payment webhook callback
- */
-export const ProcessWebhookBody = zod.object({
-  "reference": zod.string(),
-  "status": zod.enum(['SUCCESS', 'FAILED']),
-  "providerReference": zod.string().optional(),
-  "metadata": zod.record(zod.string(), zod.unknown()).nullish()
-})
-
-export const ProcessWebhookResponse = zod.object({
-  "success": zod.boolean(),
-  "message": zod.string().optional()
 })
 
 

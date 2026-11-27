@@ -12,5 +12,9 @@ export interface User {
   name: string;
   /** @nullable */
   phone?: string | null;
+  /** @nullable */
+  country?: string | null;
+  role: string;
+  status: string;
   createdAt: Date;
 }

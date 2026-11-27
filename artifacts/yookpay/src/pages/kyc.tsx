@@ -184,7 +184,7 @@ const BUSINESS_TYPES = [
 const kycSchema = z.object({
   fullName:    z.string().min(2, "Nom requis").max(255),
   dateOfBirth: z.string().min(1, "Date requise"),
-  docType:     z.enum(["CNI", "PASSEPORT", "PERMIS", "SEJOUR"], { required_error: "Sélectionnez un type de document" }),
+  docType:     z.enum(["CNI", "PASSEPORT", "PERMIS", "SEJOUR"], { error: "Sélectionnez un type de document" }),
   docNumber:   z.string().min(1, "Numéro requis").max(100),
 });
 

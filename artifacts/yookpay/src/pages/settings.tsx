@@ -47,7 +47,7 @@ import {
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, "Requis"),
-  newPassword: z.string().min(8, "Minimum 8 caractères"),
+  newPassword: z.string().min(12, "Minimum 12 caractères"),
   confirmPassword: z.string().min(1, "Requis"),
 }).refine((d) => d.newPassword === d.confirmPassword, {
   message: "Les mots de passe ne correspondent pas",
@@ -174,7 +174,7 @@ export default function Settings() {
             <Lock className="h-4 w-4" />
             Changer le mot de passe
           </CardTitle>
-          <CardDescription>Choisissez un mot de passe fort d'au moins 8 caractères.</CardDescription>
+          <CardDescription>Choisissez un mot de passe fort d'au moins 12 caractères.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>

@@ -5,9 +5,10 @@
  * YookPay African Payment Platform API
  * OpenAPI spec version: 0.1.0
  */
-import type { User } from './user';
 
-export interface AuthResponse {
+export interface PasswordResetBody {
   token: string;
-  user: User;
+  /** @minLength 12 */
+  password: string;
+  turnstileToken: string;
 }

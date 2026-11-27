@@ -9,4 +9,8 @@
 export interface LoginBody {
   email: string;
   password: string;
+  /** Cloudflare Turnstile response token */
+  turnstileToken: string;
+  /** Authenticator or single-use recovery code for administrators */
+  totpCode?: string;
 }

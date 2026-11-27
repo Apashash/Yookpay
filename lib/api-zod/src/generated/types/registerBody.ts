@@ -8,8 +8,15 @@
 
 export interface RegisterBody {
   email: string;
-  /** @minLength 8 */
+  /** @minLength 12 */
   password: string;
   name: string;
-  phone?: string;
+  phone: string;
+  /**
+     * @minLength 2
+     * @maxLength 2
+     */
+  country: string;
+  /** Cloudflare Turnstile response token */
+  turnstileToken: string;
 }

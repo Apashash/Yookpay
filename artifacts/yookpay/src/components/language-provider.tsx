@@ -209,7 +209,7 @@ const messages = {
     "auth.register.nameInvalid": "Le nom doit contenir au moins 2 caractères",
     "auth.register.countryRequired": "Veuillez sélectionner un pays",
     "auth.register.phoneInvalid": "Numéro de téléphone invalide",
-    "auth.register.passwordShort": "Le mot de passe doit contenir au moins 8 caractères",
+    "auth.register.passwordShort": "Le mot de passe doit contenir au moins 12 caractères",
     "auth.register.passwordMismatch": "Les mots de passe ne correspondent pas",
   },
   en: {
@@ -415,7 +415,7 @@ const messages = {
     "auth.register.nameInvalid": "Name must be at least 2 characters long",
     "auth.register.countryRequired": "Please select a country",
     "auth.register.phoneInvalid": "Invalid phone number",
-    "auth.register.passwordShort": "Password must be at least 8 characters long",
+    "auth.register.passwordShort": "Password must be at least 12 characters long",
     "auth.register.passwordMismatch": "Passwords do not match",
   },
 } as const;

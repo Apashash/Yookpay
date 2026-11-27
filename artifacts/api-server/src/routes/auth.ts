@@ -13,7 +13,7 @@ import {
   signToken,
   type AuthRequest,
 } from "../middlewares/authMiddleware";
-import { clearAuthCookies, getRequestSessionToken, setAuthSessionCookie } from "../lib/authCookies";
+import { clearAuthCookies, setAuthSessionCookie } from "../lib/authCookies";
 import { authRateLimit } from "../middlewares/rateLimitMiddleware";
 import { requireTurnstile } from "../middlewares/turnstileMiddleware";
 import { isMaintenanceEnabled, MAINTENANCE_MESSAGE } from "../lib/maintenance";
@@ -320,6 +320,7 @@ router.post("/bootstrap-admin", authRateLimit, authMiddleware, async (req: AuthR
     }
 
     req.log.warn({ userId: currentUser.id }, "One-time admin recovery completed");
+    clearAuthCookies(req, res);
     res.json({ success: true, role: "ADMIN", message: "Accès administrateur activé." });
   } catch (err) {
     req.log.error({ err }, "Admin bootstrap error");
@@ -525,24 +526,51 @@ router.post("/admin-mfa/enable", authRateLimit, async (req, res) => {
   }
 });
 
-router.post("/session/migrate", authRateLimit, authMiddleware, async (req: AuthRequest, res) => {
-  const token = getRequestSessionToken(req);
-  if (!token) {
+router.post("/session/migrate", authRateLimit, async (req, res) => {
+  const authorization = req.get("authorization");
+  const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : "";
+  const secret = getJwtSecret();
+  if (!token || !secret) {
     res.status(401).json({ error: "Unauthorized", message: "Session invalide." });
     return;
   }
-  const [user] = await db.select().from(usersTable)
-    .where(eq(usersTable.id, req.userId!))
-    .limit(1);
-  if (!user || user.role === "ADMIN") {
-    res.status(401).json({
-      error: "ReauthenticationRequired",
-      message: "Reconnectez-vous pour activer les nouvelles protections de session.",
-    });
-    return;
+
+  try {
+    const payload = jwt.verify(token, secret, { algorithms: ["HS256"] }) as {
+      userId?: number;
+      session?: string;
+      purpose?: string;
+    };
+    if (
+      !Number.isSafeInteger(payload.userId) ||
+      !payload.session ||
+      payload.purpose ||
+      token.length > 4096
+    ) {
+      res.status(401).json({ error: "Unauthorized", message: "Session invalide." });
+      return;
+    }
+    const [user] = await db.select().from(usersTable)
+      .where(eq(usersTable.id, payload.userId!))
+      .limit(1);
+    if (
+      !user ||
+      user.status !== "ACTIVE" ||
+      !user.emailVerifiedAt ||
+      !isSessionBoundToPassword(payload.session, user.passwordHash, secret) ||
+      user.role === "ADMIN"
+    ) {
+      res.status(401).json({
+        error: "ReauthenticationRequired",
+        message: "Reconnectez-vous pour activer les nouvelles protections de session.",
+      });
+      return;
+    }
+    setAuthSessionCookie(req, res, token);
+    res.json({ user: publicUser(user) });
+  } catch {
+    res.status(401).json({ error: "Unauthorized", message: "Session invalide ou expirée." });
   }
-  setAuthSessionCookie(req, res, token);
-  res.json({ user: publicUser(user) });
 });
 
 router.post("/logout", (_req, res) => {

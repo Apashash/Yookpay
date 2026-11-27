@@ -33,6 +33,9 @@ d'environnement. Ne copiez jamais les valeurs secrètes dans le dépôt.
 - `YOOKPAY_DATABASE_DRIVER=mysql`
 - `HOSTINGER_MYSQL_DATABASE_URL`
 - `SESSION_SECRET`
+- `ADMIN_TOTP_ENCRYPTION_KEY` (32 octets encodés en hexadécimal ou base64)
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`
+- `AUTH_WEB_URL=https://backoffice-ashtech.yookpay.com`
 - `TURNSTILE_SECRET_KEY`
 - `VITE_TURNSTILE_SITE_KEY` (available during the frontend build)
 - `PIXPAY_ENV=production`
@@ -44,12 +47,57 @@ le serveur ne l'infère qu'avec une URL HTTPS `*.yookpay.com`, MySQL Hostinger,
 une clé PixPay par devise et hors du domaine de développement Replit. Une
 valeur explicite différente de `production` garde PixPay désactivé.
 
+Configurez `SMTP_*` avec les paramètres TLS affichés par Hostinger pour la
+boîte mail de l'application. `SMTP_FROM` doit être une adresse autorisée par
+ce compte. Générez `ADMIN_TOTP_ENCRYPTION_KEY` côté serveur (par exemple avec
+`openssl rand -hex 32`) et conservez la même valeur lors des redémarrages et
+déploiements. Ne placez aucune de ces valeurs dans Git ou dans le chat.
+
+### Migration de sécurité — à faire avant le premier déploiement
+
+1. Faites une sauvegarde MySQL Hostinger et vérifiez qu’elle est récupérable.
+2. Exécutez **une seule fois** `lib/db/migrations/20261127_auth_hardening.sql`
+   sur la base MySQL Hostinger. Cette migration ajoute les jetons de vérification,
+   la 2FA et le journal d’administration. Elle marque les comptes existants
+   comme vérifiés pour ne pas les bloquer ; les nouvelles inscriptions devront
+   confirmer leur email.
+3. Ajoutez les variables SMTP, `AUTH_WEB_URL` et
+   `ADMIN_TOTP_ENCRYPTION_KEY` à l’application Node.js Hostinger.
+4. Vérifiez aussi `SESSION_SECRET`, les deux clés Turnstile et les paramètres
+   PixPay avant de construire puis de déployer.
+
+Ne déployez pas le nouveau code avant la migration SQL : les routes d’authentification
+utilisent les nouvelles colonnes et tables. N’exécutez pas cette migration une
+seconde fois.
+
 Cloudflare Turnstile doit autoriser les domaines `yookpay.com`,
 `www.yookpay.com`, `backoffice-ashtech.yookpay.com` et
 `ashtech-backadmin.yookpay.com`. Ajoutez la clé secrète à
 `TURNSTILE_SECRET_KEY` et la clé publique à `VITE_TURNSTILE_SITE_KEY` avant
-le prochain build. Sans ces deux valeurs, la connexion, l’inscription et
+le prochain build. Les actions autorisées doivent inclure `login`, `register`,
+`payment`, `email` et `password-reset`. Sans ces deux valeurs, la connexion,
+l’inscription, la vérification d’email, la réinitialisation du mot de passe et
 les formulaires de paiement restent bloqués volontairement.
+
+## Réglages de sécurité côté Hostinger et Cloudflare
+
+- Activez le certificat SSL pour les cinq hôtes (`yookpay.com`, `www`,
+  `backoffice-ashtech`, `ashtech-backadmin` et `api.yookpay.com`) et gardez la
+  redirection HTTP vers HTTPS active. L’API ajoute aussi HSTS et les en-têtes
+  de protection.
+- Si Cloudflare est devant Hostinger, activez les règles WAF et anti-DDoS, puis
+  limitez les requêtes abusives sur `/api/*`. Les limites dans l’application
+  restent actives même sans Cloudflare.
+- Dans hPanel, limitez l’accès MySQL aux seules adresses/connexions nécessaires
+  à l’application. Ne publiez pas le port de la base de données sur Internet.
+- Gardez SSH par clé si cette option est utilisée et n’ouvrez que les ports
+  nécessaires au service.
+- Activez des sauvegardes MySQL chiffrées et planifiées, puis testez une
+  restauration avant de compter sur elles.
+- `ADMIN_ALLOWED_IPS` est facultatif. Ne le renseignez que si vous avez une
+  adresse d’administration stable et que l’adresse client réelle est vérifiée
+  derrière le proxy Cloudflare/Hostinger ; une mauvaise valeur peut bloquer
+  tout accès admin.
 
 ## Échec de clonage GitHub
 

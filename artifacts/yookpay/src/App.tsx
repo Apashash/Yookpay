@@ -29,6 +29,18 @@ function lazyPage(load: () => Promise<{ default: RoutePage }>): RoutePage {
 
 const Login = lazyPage(() => import("@/pages/login"));
 const Register = lazyPage(() => import("@/pages/register"));
+const EmailVerification = lazyPage(async () => {
+  const page = await import("@/pages/auth-security");
+  return { default: page.EmailVerificationPage };
+});
+const ForgotPassword = lazyPage(async () => {
+  const page = await import("@/pages/auth-security");
+  return { default: page.ForgotPasswordPage };
+});
+const ResetPassword = lazyPage(async () => {
+  const page = await import("@/pages/auth-security");
+  return { default: page.ResetPasswordPage };
+});
 const Dashboard = lazyPage(() => import("@/pages/dashboard"));
 const Wallets = lazyPage(() => import("@/pages/wallets"));
 const WalletDetail = lazyPage(() => import("@/pages/wallet-detail"));
@@ -242,6 +254,9 @@ function Router() {
       <Route path="/maintenance" component={Maintenance} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+      <Route path="/verify-email" component={EmailVerification} />
+      <Route path="/forgot-password" component={ForgotPassword} />
+      <Route path="/reset-password" component={ResetPassword} />
       <Route path="/admin-recovery" component={() => <ProtectedRoute component={AdminRecovery} />} />
       
       {/* Protected Routes */}

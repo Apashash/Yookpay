@@ -2,7 +2,7 @@ import { useAuth } from "@/lib/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { customFetch, useLogin } from "@workspace/api-client-react";
+import { customFetch, useLogin, type User } from "@workspace/api-client-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Link, useLocation } from "wouter";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { useToast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -23,6 +23,7 @@ import { LanguagePicker } from "@/components/language-picker";
 import { useLanguage, type TranslationKey } from "@/components/language-provider";
 import { getAppSurface, getSurfaceUrl } from "@/lib/domains";
 import { TurnstileWidget } from "@/components/turnstile-widget";
+import { QRCodeSVG } from "qrcode.react";
 
 const createLoginSchema = (t: (key: TranslationKey) => string) => z.object({
   email: z.string().email(t("auth.email.invalid")),
@@ -45,6 +46,17 @@ export default function Login() {
   const { toast } = useToast();
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [adminMfaRequired, setAdminMfaRequired] = useState(false);
+  const [adminMfaSetup, setAdminMfaSetup] = useState<{
+    setupToken: string;
+    secret: string;
+    otpauthUri: string;
+    email: string;
+  } | null>(null);
+  const [adminMfaCode, setAdminMfaCode] = useState("");
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [enrolledAdmin, setEnrolledAdmin] = useState<User | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const { data: maintenance } = useQuery<MaintenanceStatus>({
     queryKey: ["maintenance-status"],
     queryFn: () => customFetch<MaintenanceStatus>("/api/maintenance/status"),
@@ -76,6 +88,7 @@ export default function Login() {
   }, [token, userRole, isLoading, setLocation]);
 
   const onSubmit = (data: LoginFormValues) => {
+    setUnverifiedEmail(null);
     if (!turnstileToken) {
       toast({
         variant: "destructive",
@@ -85,11 +98,28 @@ export default function Login() {
       return;
     }
     loginMutation.mutate(
-      { data: { ...data, turnstileToken } as any },
+      { data: { ...data, turnstileToken, ...(adminMfaRequired ? { totpCode: adminMfaCode } : {}) } as any },
       {
         onSuccess: (res) => {
+          if ("mfaSetupRequired" in res && res.mfaSetupRequired) {
+            setAdminMfaSetup({
+              setupToken: res.setupToken,
+              secret: res.secret,
+              otpauthUri: res.otpauthUri,
+              email: res.email,
+            });
+            setAdminMfaRequired(false);
+            setAdminMfaCode("");
+            return;
+          }
+          if ("mfaRequired" in res && res.mfaRequired) {
+            setAdminMfaRequired(true);
+            return;
+          }
+          if (!("user" in res)) return;
+
           const surface = getAppSurface(window.location.hostname);
-          const role = (res.user as typeof res.user & { role?: string }).role;
+          const role = (res.user as User & { role?: string }).role;
           if (surface === "admin" && role !== "ADMIN") {
             toast({
               variant: "destructive",
@@ -99,15 +129,20 @@ export default function Login() {
             return;
           }
 
-          setAuth(res.token, res.user, surface === "user" ? "/dashboard" : undefined);
+          setAuth(res.user, surface === "user" ? "/dashboard" : undefined);
           toast({
             title: t("auth.login.welcome"),
             description: t("auth.login.success"),
           });
         },
         onError: (err) => {
-          const isBanned = (err as any)?.error === "Banned";
-          const errorMessage = (err as { error?: { message?: string } })?.error?.message;
+          const apiError = err as { data?: { error?: string; message?: string }; message?: string };
+          const errorCode = apiError.data?.error;
+          const errorMessage = apiError.data?.message ?? apiError.message;
+          const isBanned = errorCode === "Banned";
+          if (errorCode === "EmailNotVerified") {
+            setUnverifiedEmail(data.email);
+          }
           toast({
             variant: "destructive",
             title: isBanned ? t("auth.login.banned") : t("auth.login.failed"),
@@ -122,6 +157,37 @@ export default function Login() {
         },
       }
     );
+  };
+
+  const enableAdminMfa = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!adminMfaSetup || !/^\d{6}$/.test(adminMfaCode)) return;
+    try {
+      const result = await customFetch<{ user: User; recoveryCodes: string[] }>("/api/auth/admin-mfa/enable", {
+        method: "POST",
+        body: JSON.stringify({ setupToken: adminMfaSetup.setupToken, code: adminMfaCode }),
+      });
+      setEnrolledAdmin(result.user);
+      setRecoveryCodes(result.recoveryCodes);
+      setAdminMfaSetup(null);
+      setAdminMfaCode("");
+    } catch (error) {
+      const message = (error as { data?: { message?: string }; message?: string })?.data?.message
+        ?? (error as { message?: string }).message;
+      toast({
+        variant: "destructive",
+        title: "Activation 2FA impossible",
+        description: message ?? "Vérifiez le code de l’application et réessayez.",
+      });
+    }
+  };
+
+  const finishAdminMfaSetup = () => {
+    if (!enrolledAdmin) return;
+    const role = (enrolledAdmin as User & { role?: string }).role;
+    setAuth(enrolledAdmin, role === "ADMIN" ? "/admin" : undefined);
+    toast({ title: "2FA activée", description: "La connexion administrateur est maintenant protégée." });
+    setRecoveryCodes(null);
   };
 
   if (isLoading) return null;
@@ -162,6 +228,35 @@ export default function Login() {
           </div>
         )}
         <div className="rounded-[14px] border border-border bg-card px-4 py-8 shadow sm:px-10">
+          {recoveryCodes ? (
+            <div className="space-y-5">
+              <h3 className="text-lg font-semibold">Codes de récupération administrateur</h3>
+              <p className="text-sm text-muted-foreground">Enregistrez ces codes maintenant. Chacun ne peut servir qu’une seule fois.</p>
+              <ul className="grid grid-cols-2 gap-2 rounded-lg bg-muted p-4 font-mono text-sm">
+                {recoveryCodes.map((code) => <li key={code}>{code}</li>)}
+              </ul>
+              <Button className="w-full" onClick={finishAdminMfaSetup}>J’ai enregistré mes codes</Button>
+            </div>
+          ) : adminMfaSetup ? (
+            <form onSubmit={enableAdminMfa} className="space-y-5">
+              <h3 className="text-lg font-semibold">Activez la 2FA administrateur</h3>
+              <p className="text-sm text-muted-foreground">Scannez le QR code avec votre application d’authentification, puis saisissez le code à 6 chiffres.</p>
+              <div className="flex justify-center rounded-lg bg-white p-4">
+                <QRCodeSVG value={adminMfaSetup.otpauthUri} size={190} />
+              </div>
+              <p className="break-all text-center font-mono text-xs text-muted-foreground">{adminMfaSetup.secret}</p>
+              <Input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={adminMfaCode}
+                onChange={(event) => setAdminMfaCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="000000"
+                aria-label="Code de l’application d’authentification"
+              />
+              <Button className="w-full" type="submit" disabled={adminMfaCode.length !== 6}>Activer la 2FA</Button>
+            </form>
+          ) : (
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
@@ -192,6 +287,24 @@ export default function Login() {
                 )}
               />
 
+              {adminMfaRequired && (
+                <div className="space-y-2">
+                  <FormLabel>Code de l’application d’authentification</FormLabel>
+                  <Input
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={adminMfaCode}
+                    onChange={(event) => setAdminMfaCode(event.target.value.replace(/[^0-9A-Za-z-]/g, "").slice(0, 32))}
+                    placeholder="Code à 6 chiffres ou code de récupération"
+                  />
+                  <p className="text-xs text-muted-foreground">Les administrateurs doivent confirmer chaque connexion.</p>
+                </div>
+              )}
+
+              <div className="text-right text-sm">
+                <Link href="/forgot-password" className="text-primary hover:underline">Mot de passe oublié ?</Link>
+              </div>
+
               <TurnstileWidget
                 action="login"
                 onToken={setTurnstileToken}
@@ -208,6 +321,15 @@ export default function Login() {
               </Button>
             </form>
           </Form>
+          )}
+          {unverifiedEmail && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              Adresse non confirmée ?{" "}
+              <Link href={`/verify-email?email=${encodeURIComponent(unverifiedEmail)}`} className="text-primary hover:underline">
+                Renvoyer le lien de vérification
+              </Link>
+            </p>
+          )}
         </div>
       </div>
 

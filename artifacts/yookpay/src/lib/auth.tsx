@@ -1,25 +1,22 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { useLocation } from "wouter";
-import { User, getMe, setAuthTokenGetter } from "@workspace/api-client-react";
+import { User, customFetch, getMe, resetCsrfToken } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  login: (token: string, user: User, redirectTo?: string) => void;
+  login: (user: User, redirectTo?: string) => void;
   logout: () => void;
   refreshUser: () => Promise<User>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Wire up the auth token getter once at module level so all API calls include JWT
-setAuthTokenGetter(() => localStorage.getItem("yookpay_token"));
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem("yookpay_token"));
+  const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
@@ -28,12 +25,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const initAuth = async () => {
       const storedToken = localStorage.getItem("yookpay_token");
       if (storedToken) {
-        setToken(storedToken);
+        try {
+          const migrated = await customFetch<{ user: User }>("/api/auth/session/migrate", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${storedToken}` },
+            body: "{}",
+          });
+          setUser(migrated.user);
+          setToken("cookie-session");
+        } catch {
+          setUser(null);
+          setToken(null);
+        } finally {
+          localStorage.removeItem("yookpay_token");
+        }
+      } else {
         try {
           const fetchedUser = await getMe();
           setUser(fetchedUser);
+          setToken("cookie-session");
         } catch {
-          localStorage.removeItem("yookpay_token");
           setToken(null);
           setUser(null);
         }
@@ -50,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setToken(null);
       setUser(null);
       queryClient.clear();
+      resetCsrfToken();
       setLocation("/maintenance");
     };
 
@@ -57,9 +69,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("yookpay:maintenance", handleMaintenance);
   }, [queryClient, setLocation]);
 
-  const login = (newToken: string, newUser: User, redirectTo?: string) => {
-    localStorage.setItem("yookpay_token", newToken);
-    setToken(newToken);
+  const login = (newUser: User, redirectTo?: string) => {
+    localStorage.removeItem("yookpay_token");
+    setToken("cookie-session");
     setUser(newUser);
     setLocation(
       redirectTo ??
@@ -69,6 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     localStorage.removeItem("yookpay_token");
+    void customFetch("/api/auth/logout", { method: "POST", body: "{}" })
+      .catch(() => undefined)
+      .finally(resetCsrfToken);
     setToken(null);
     setUser(null);
     queryClient.clear();

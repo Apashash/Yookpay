@@ -2,7 +2,14 @@ import { useState, useEffect, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useCreateDeposit, customFetch, getGetWalletsQueryKey, getGetDashboardSummaryQueryKey } from "@workspace/api-client-react";
+import {
+  useCreateDeposit,
+  customFetch,
+  getGetWalletsQueryKey,
+  getGetDashboardSummaryQueryKey,
+  type FeePreviewBodyCountry,
+  type FeePreviewBodyOperator,
+} from "@workspace/api-client-react";
 import { formatCurrency } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
@@ -401,7 +408,12 @@ export default function Deposit() {
     const id = setTimeout(async () => {
       try {
         const { getFeePreview } = await import("@workspace/api-client-react");
-        const res = await getFeePreview({ amount, country, operator, type: "DEPOSIT" });
+        const res = await getFeePreview({
+          amount,
+          country: country as FeePreviewBodyCountry,
+          operator: operator as FeePreviewBodyOperator,
+          type: "DEPOSIT",
+        });
         if (active) setFeePreview(res as FeePreview);
       } catch { /* silent */ }
     }, 200);
@@ -443,7 +455,7 @@ export default function Deposit() {
   const confirmDeposit = () => {
     if (!confirmationBody) return;
     depositMutation.mutate(
-      { data: confirmationBody as Parameters<typeof depositMutation.mutate>[0]["data"] },
+      { data: confirmationBody as unknown as Parameters<typeof depositMutation.mutate>[0]["data"] },
       {
         onSuccess: (res) => {
           setConfirmationOpen(false);

@@ -25,7 +25,7 @@ paths:
     delete:
       operationId: deleteAdminUser
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       summary: Permanently delete a user and associated data
       description: Administrator only. Self-deletion and deletion of administrator accounts are forbidden. Pending transactions block deletion.
       tags: [admin]
@@ -76,7 +76,7 @@ paths:
     get:
       operationId: getAdminKycSubmissions
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       summary: List KYC and KYB submissions, optionally for one user
       tags: [admin]
       parameters:
@@ -118,6 +118,19 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
+  /auth/csrf:
+    get:
+      operationId: getCsrfToken
+      tags: [auth]
+      summary: Issue a CSRF token and cookie
+      responses:
+        "200":
+          description: CSRF token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsrfResponse"
+
   /auth/register:
     post:
       operationId: register
@@ -130,12 +143,12 @@ paths:
             schema:
               $ref: "#/components/schemas/RegisterBody"
       responses:
-        "201":
-          description: Registered
+        "202":
+          description: Verification email sent
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AuthResponse"
+                $ref: "#/components/schemas/ActionMessage"
         "400":
           description: Invalid input
           content:
@@ -156,11 +169,11 @@ paths:
               $ref: "#/components/schemas/LoginBody"
       responses:
         "200":
-          description: Logged in
+          description: Login result
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AuthResponse"
+                $ref: "#/components/schemas/LoginResponse"
         "401":
           description: Unauthorized
           content:
@@ -168,13 +181,154 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /auth/admin-mfa/enable:
+    post:
+      operationId: enableAdminMfa
+      tags: [auth]
+      summary: Enable administrator authenticator verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminMfaEnableBody"
+      responses:
+        "200":
+          description: MFA enabled and session established
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMfaEnabledResponse"
+        "401":
+          description: Invalid setup token or code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/verify-email:
+    post:
+      operationId: verifyEmail
+      tags: [auth]
+      summary: Verify an email address with a one-time link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenBody"
+      responses:
+        "200":
+          description: Email verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionMessage"
+        "400":
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/email-verification/resend:
+    post:
+      operationId: resendEmailVerification
+      tags: [auth]
+      summary: Resend an email verification link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailBody"
+      responses:
+        "202":
+          description: Request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionMessage"
+
+  /auth/password-reset/request:
+    post:
+      operationId: requestPasswordReset
+      tags: [auth]
+      summary: Request a password reset link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailBody"
+      responses:
+        "202":
+          description: Request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionMessage"
+
+  /auth/password-reset/confirm:
+    post:
+      operationId: confirmPasswordReset
+      tags: [auth]
+      summary: Set a new password using a one-time token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetBody"
+      responses:
+        "200":
+          description: Password changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionMessage"
+
+  /auth/session/migrate:
+    post:
+      operationId: migrateSession
+      tags: [auth]
+      summary: Exchange a legacy bearer session for a secure cookie
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Session migrated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSuccessResponse"
+        "401":
+          description: Reauthentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: End the current browser session
+      responses:
+        "200":
+          description: Session ended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
   /auth/me:
     get:
       operationId: getMe
       tags: [auth]
       summary: Get current user
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       responses:
         "200":
           description: Current user
@@ -195,7 +349,7 @@ paths:
       tags: [wallets]
       summary: Get all wallets for current user
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       responses:
         "200":
           description: List of wallets
@@ -212,7 +366,7 @@ paths:
       tags: [transactions]
       summary: Get transaction history
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       parameters:
         - in: query
           name: page
@@ -254,7 +408,7 @@ paths:
       tags: [transactions]
       summary: Create a deposit via Mobile Money
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       requestBody:
         required: true
         content:
@@ -287,7 +441,7 @@ paths:
       tags: [transactions]
       summary: Create a withdrawal
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       requestBody:
         required: true
         content:
@@ -314,7 +468,7 @@ paths:
       tags: [transactions]
       summary: Transfer between wallets
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       requestBody:
         required: true
         content:
@@ -341,7 +495,7 @@ paths:
       tags: [fees]
       summary: Preview fees for a transaction
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       requestBody:
         required: true
         content:
@@ -362,7 +516,7 @@ paths:
       tags: [dashboard]
       summary: Get dashboard summary stats
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       responses:
         "200":
           description: Dashboard summary
@@ -377,7 +531,7 @@ paths:
       tags: [dashboard]
       summary: Get recent transactions for activity feed
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       responses:
         "200":
           description: Recent activity
@@ -394,7 +548,7 @@ paths:
       tags: [dashboard]
       summary: Get 7-day transaction volume data
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       responses:
         "200":
           description: Volume chart data
@@ -407,6 +561,10 @@ paths:
 
 components:
   securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: __Host-yookpay_session
     bearerAuth:
       type: http
       scheme: bearer
@@ -441,6 +599,58 @@ components:
       required:
         - success
 
+    ActionMessage:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    CsrfResponse:
+      type: object
+      properties:
+        csrfToken:
+          type: string
+      required: [csrfToken]
+
+    EmailBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        turnstileToken:
+          type: string
+      required: [email, turnstileToken]
+
+    TokenBody:
+      type: object
+      properties:
+        token:
+          type: string
+      required: [token]
+
+    PasswordResetBody:
+      type: object
+      properties:
+        token:
+          type: string
+        password:
+          type: string
+          minLength: 12
+        turnstileToken:
+          type: string
+      required: [token, password, turnstileToken]
+
+    AdminMfaEnableBody:
+      type: object
+      properties:
+        setupToken:
+          type: string
+        code:
+          type: string
+      required: [setupToken, code]
+
     RegisterBody:
       type: object
       properties:
@@ -449,11 +659,15 @@ components:
           format: email
         password:
           type: string
-          minLength: 8
+          minLength: 12
         name:
           type: string
         phone:
           type: string
+        country:
+          type: string
+          minLength: 2
+          maxLength: 2
         turnstileToken:
           type: string
           description: Cloudflare Turnstile response token
@@ -461,6 +675,8 @@ components:
         - email
         - password
         - name
+        - phone
+        - country
         - turnstileToken
 
     LoginBody:
@@ -474,6 +690,9 @@ components:
         turnstileToken:
           type: string
           description: Cloudflare Turnstile response token
+        totpCode:
+          type: string
+          description: Authenticator or single-use recovery code for administrators
       required:
         - email
         - password
@@ -491,6 +710,13 @@ components:
         phone:
           type: string
           nullable: true
+        country:
+          type: string
+          nullable: true
+        role:
+          type: string
+        status:
+          type: string
         createdAt:
           type: string
           format: date-time
@@ -498,18 +724,58 @@ components:
         - id
         - email
         - name
+        - role
+        - status
         - createdAt
 
-    AuthResponse:
+    AuthSuccessResponse:
       type: object
       properties:
-        token:
-          type: string
         user:
           $ref: "#/components/schemas/User"
-      required:
-        - token
-        - user
+      required: [user]
+
+    AdminMfaRequiredResponse:
+      type: object
+      properties:
+        mfaRequired:
+          type: boolean
+          const: true
+      required: [mfaRequired]
+
+    AdminMfaSetupResponse:
+      type: object
+      properties:
+        mfaSetupRequired:
+          type: boolean
+          const: true
+        setupToken:
+          type: string
+        secret:
+          type: string
+        otpauthUri:
+          type: string
+        email:
+          type: string
+          format: email
+      required: [mfaSetupRequired, setupToken, secret, otpauthUri, email]
+
+    LoginResponse:
+      oneOf:
+        - $ref: "#/components/schemas/AuthSuccessResponse"
+        - $ref: "#/components/schemas/AdminMfaRequiredResponse"
+        - $ref: "#/components/schemas/AdminMfaSetupResponse"
+
+    AdminMfaEnabledResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        recoveryCodes:
+          type: array
+          items:
+            type: string
+      required: [user, recoveryCodes]
 
     Wallet:
       type: object

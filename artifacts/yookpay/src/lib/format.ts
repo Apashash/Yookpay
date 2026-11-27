@@ -25,12 +25,12 @@ export function formatCurrency(amount: number, currency: string): string {
   }
 }
 
-export function formatDate(dateString: string): string {
+export function formatDate(dateValue: string | Date): string {
   return new Intl.DateTimeFormat(getCurrentLocale(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-  }).format(new Date(dateString));
+  }).format(dateValue instanceof Date ? dateValue : new Date(dateValue));
 }

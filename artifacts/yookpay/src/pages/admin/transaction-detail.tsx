@@ -381,7 +381,7 @@ export default function AdminTransactionDetail() {
         )}
 
         {/* Metadata */}
-        {tx.metadata && (
+        {tx.metadata != null && (
           <div className="bg-card border rounded-2xl p-5">
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Métadonnées</p>
             <pre className="text-xs font-mono bg-muted rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all">

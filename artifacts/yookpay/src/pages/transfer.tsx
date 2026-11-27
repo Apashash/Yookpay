@@ -50,7 +50,7 @@ const step2Schema = z.object({
 });
 type Step2Values = z.infer<typeof step2Schema>;
 
-type FxInfo = { rate: number; converted: number; minAmount: number; feeRate: number } | null;
+type FxInfo = { rate: number; converted: number; minAmount: number; feeRate?: number } | null;
 type ExchangeWallet = { id: number; country: string; currency: string; balance: number | string };
 
 function ConversionCountdown({ seconds }: { seconds: number }) {

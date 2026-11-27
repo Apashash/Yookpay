@@ -80,8 +80,5 @@ export function clearAuthCookies(req: Request, res: Response): void {
 export function getRequestSessionToken(req: Request): string | null {
   const names = cookieNames(req);
   const cookieToken = req.cookies?.[names.session] as string | undefined;
-  if (cookieToken) return cookieToken;
-
-  const authorization = req.headers.authorization;
-  return authorization?.startsWith("Bearer ") ? authorization.slice(7) : null;
+  return cookieToken ?? null;
 }

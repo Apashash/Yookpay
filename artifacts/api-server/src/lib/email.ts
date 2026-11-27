@@ -47,10 +47,18 @@ function getTransport(config: ReturnType<typeof requiredEmailConfig>): Transport
 
 function authWebUrl(kind: AuthEmailKind, token: string): string {
   const base = (process.env.AUTH_WEB_URL ?? "https://backoffice-ashtech.yookpay.com").trim();
-  const url = new URL(kind === "verify" ? "/verify-email" : "/reset-password", base);
-  if (process.env.NODE_ENV === "production" && url.protocol !== "https:") {
-    throw new Error("Authentication email links must use HTTPS");
+  const baseUrl = new URL(base);
+  if (
+    process.env.NODE_ENV === "production" &&
+    (baseUrl.protocol !== "https:" ||
+      baseUrl.hostname !== "backoffice-ashtech.yookpay.com" ||
+      baseUrl.port ||
+      baseUrl.username ||
+      baseUrl.password)
+  ) {
+    throw new Error("Authentication email links must use the verified YookPay HTTPS portal");
   }
+  const url = new URL(kind === "verify" ? "/verify-email" : "/reset-password", baseUrl);
   url.searchParams.set("token", token);
   return url.toString();
 }

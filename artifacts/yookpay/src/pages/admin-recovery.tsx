@@ -21,7 +21,7 @@ const recoverySchema = z.object({
 type RecoveryValues = z.infer<typeof recoverySchema>;
 
 export default function AdminRecovery() {
-  const { refreshUser } = useAuth();
+  const { logout } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const form = useForm<RecoveryValues>({
@@ -35,9 +35,12 @@ export default function AdminRecovery() {
         method: "POST",
         body: JSON.stringify({ secret: values.secret }),
       });
-      await refreshUser();
-      toast({ title: "Accès administrateur activé", description: "La récupération est terminée et ne peut être réutilisée." });
-      setLocation("/admin");
+      logout();
+      toast({
+        title: "Accès administrateur activé",
+        description: "Reconnectez-vous pour configurer la validation en deux étapes.",
+      });
+      setLocation("/login");
     } catch (err: unknown) {
       const raw = (err as { message?: string })?.message ?? "Une erreur s'est produite.";
       const message = raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "");
@@ -55,7 +58,7 @@ export default function AdminRecovery() {
           </div>
           <CardTitle>Récupération administrateur</CardTitle>
           <CardDescription>
-            Connectez-vous avec le compte autorisé et saisissez la clé enregistrée dans les secrets Replit.
+            Connectez-vous avec le compte autorisé et saisissez la clé de récupération configurée sur le serveur.
           </CardDescription>
         </CardHeader>
         <CardContent>

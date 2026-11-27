@@ -9,7 +9,7 @@ export const YOOKPAY_API_ORIGIN = "https://api.yookpay.com";
 export type PortalSurface = keyof typeof YOOKPAY_DOMAINS;
 export type AppSurface = PortalSurface | "development";
 
-const USER_ROUTE = /^\/(?:dashboard|wallets|deposit|withdraw|transfer|transactions|notifications|settings|services|api-keys|kyc|yooklink)(?:\/|$)/;
+const USER_ROUTE = /^\/(?:dashboard|wallets|deposit|withdraw|transfer|transactions|notifications|settings|services|api-keys|kyc|yooklink|verify-email|forgot-password|reset-password)(?:\/|$)/;
 const ADMIN_ROUTE = /^\/admin(?:\/|$)/;
 const PUBLIC_ROUTE = /^\/(?:docs|health|pay)(?:\/|$)/;
 

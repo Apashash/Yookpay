@@ -38,17 +38,12 @@ function dataUrlToBlob(dataUrl: string) {
 
   if (parameters.some((parameter) => parameter.toLowerCase() === "base64")) {
     const binary = atob(content.replace(/\s/g, ""));
-    const chunks: Uint8Array[] = [];
-    const chunkSize = 0x8000;
-    for (let offset = 0; offset < binary.length; offset += chunkSize) {
-      const segment = binary.slice(offset, offset + chunkSize);
-      const bytes = new Uint8Array(segment.length);
-      for (let index = 0; index < segment.length; index += 1) {
-        bytes[index] = segment.charCodeAt(index);
-      }
-      chunks.push(bytes);
+    const buffer = new ArrayBuffer(binary.length);
+    const bytes = new Uint8Array(buffer);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
     }
-    return new Blob(chunks, { type: mimeType });
+    return new Blob([buffer], { type: mimeType });
   }
 
   return new Blob([decodeURIComponent(content)], { type: mimeType });
