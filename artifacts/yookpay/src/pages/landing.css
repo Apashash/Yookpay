@@ -214,7 +214,7 @@ html:not(.dark) .yp-ref {
   overflow: hidden;
   color: var(--ink);
   padding: 94px clamp(22px, 8.2vw, 132px) 105px;
-  background: var(--paper);
+  background: #15324b;
 }
 
 .yp-hero-snow {
@@ -226,9 +226,9 @@ html:not(.dark) .yp-ref {
 }
 
 .yp-hero-snow .yp-cta-star {
-  background: var(--lime-ink);
-  color: var(--lime-ink);
-  box-shadow: 0 0 11px hsl(74 62% 44% / 0.38);
+  background: var(--lime);
+  color: var(--lime);
+  box-shadow: 0 0 11px hsl(74 72% 74% / 0.48);
   animation: yp-snowfall 4.2s ease-in-out infinite;
 }
 
@@ -296,6 +296,7 @@ html:not(.dark) .yp-ref {
 
 .yp-headline {
   max-width: 690px;
+  color: #f8fafc;
   font-size: clamp(32px, 4.6vw, 50px);
   line-height: 1.18;
   letter-spacing: -1.4px;
@@ -304,12 +305,12 @@ html:not(.dark) .yp-ref {
 }
 
 .yp-headline em {
-  color: var(--lime-ink);
+  color: var(--lime);
   font-style: normal;
 }
 
 .yp-hero-copy {
-  color: var(--muted);
+  color: #c6d3df;
   max-width: 555px;
   font-size: 20px;
   line-height: 1.7;
@@ -335,20 +336,24 @@ html:not(.dark) .yp-ref {
   padding: 0 17px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  color: var(--ink);
   font-size: 18px;
   font-weight: 600;
   transition: background 0.2s ease, border-color 0.2s ease;
 }
 
+.yp-hero a.yp-outline {
+  color: #f8fafc;
+  border-color: hsl(0 0% 100% / 0.42);
+}
+
 .yp-outline:hover {
-  background: var(--surface-muted);
-  border-color: var(--muted);
+  background: hsl(0 0% 100% / 0.1);
+  border-color: hsl(0 0% 100% / 0.55);
 }
 
 .yp-hero-note {
   margin-top: 19px;
-  color: var(--muted);
+  color: #c6d3df;
   font-size: 15px;
 }
 
