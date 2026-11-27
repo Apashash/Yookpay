@@ -123,9 +123,19 @@ function ViewFileButton({ docId, fileName }: { docId: number; fileName: string |
   };
 
   return (
-    <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={open} disabled={loading}>
-      <Eye className="h-3.5 w-3.5" />
-      {loading ? "Chargement…" : (fileName ?? "Voir")}
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-auto w-full min-w-0 max-w-full justify-start gap-1.5 whitespace-normal text-left text-xs sm:w-auto"
+      onClick={open}
+      disabled={loading}
+      title={fileName ?? undefined}
+      data-testid={`button-view-document-${docId}`}
+    >
+      <Eye className="h-3.5 w-3.5 shrink-0" />
+      <span className="min-w-0 break-all text-left" data-testid={`text-document-filename-${docId}`}>
+        {loading ? "Chargement…" : (fileName ?? "Voir")}
+      </span>
     </Button>
   );
 }
@@ -292,9 +302,9 @@ export default function AdminKycDetail() {
           <div className="space-y-2">
             {identityDocuments.length === 0 && <p className="text-sm text-muted-foreground">Aucun document d’identité envoyé.</p>}
             {identityDocuments.map((doc) => (
-              <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2">
-                <span className="text-sm font-medium">{DOC_LABELS[doc.type] ?? doc.type}</span>
-                <div className="flex items-center gap-2">
+              <div key={doc.id} className="grid min-w-0 gap-2 rounded-lg bg-muted/50 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:items-center">
+                <span className="min-w-0 break-words text-sm font-medium">{DOC_LABELS[doc.type] ?? doc.type}</span>
+                <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
                   <StatusBadge status={doc.status} />
                   <ViewFileButton docId={doc.id} fileName={doc.fileName} />
                 </div>
@@ -347,9 +357,9 @@ export default function AdminKycDetail() {
           <div className="space-y-2">
             {businessDocuments.length === 0 && <p className="text-sm text-muted-foreground">Aucun document d’entreprise envoyé.</p>}
             {businessDocuments.map((doc) => (
-              <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2">
-                <span className="text-sm font-medium">{DOC_LABELS[doc.type] ?? doc.type}</span>
-                <div className="flex items-center gap-2">
+              <div key={doc.id} className="grid min-w-0 gap-2 rounded-lg bg-muted/50 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:items-center">
+                <span className="min-w-0 break-words text-sm font-medium">{DOC_LABELS[doc.type] ?? doc.type}</span>
+                <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
                   <StatusBadge status={doc.status} />
                   <ViewFileButton docId={doc.id} fileName={doc.fileName} />
                 </div>
