@@ -61824,11 +61824,39 @@ function getDb() {
 }
 function normalizeMysqlResult(result) {
   if (Array.isArray(result)) {
+    const [payload, fields] = result;
+    if (Array.isArray(payload)) {
+      return {
+        rows: payload,
+        insertId: 0,
+        affectedRows: payload.length,
+        rowCount: payload.length
+      };
+    }
+    if (payload && typeof payload === "object" && !Array.isArray(fields) && ("affectedRows" in payload || "insertId" in payload || "serverStatus" in payload)) {
+      const affectedRows3 = Number(payload.affectedRows ?? 0);
+      return {
+        rows: [],
+        insertId: Number(payload.insertId ?? 0),
+        affectedRows: affectedRows3,
+        rowCount: affectedRows3
+      };
+    }
     return {
       rows: result,
       insertId: 0,
       affectedRows: result.length,
       rowCount: result.length
+    };
+  }
+  if (Array.isArray(result?.rows)) {
+    const rows = result.rows;
+    const affectedRows3 = Number(result.affectedRows ?? rows.length);
+    return {
+      rows,
+      insertId: Number(result.insertId ?? 0),
+      affectedRows: affectedRows3,
+      rowCount: Number(result.rowCount ?? rows.length)
     };
   }
   const affectedRows2 = Number(result?.affectedRows ?? 0);

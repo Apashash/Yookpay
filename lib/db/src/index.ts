@@ -68,11 +68,44 @@ function getDb(): MysqlDatabase {
 
 function normalizeMysqlResult<T>(result: any): DbResult<T> {
   if (Array.isArray(result)) {
+    const [payload, fields] = result;
+    if (Array.isArray(payload)) {
+      return {
+        rows: payload as T[],
+        insertId: 0,
+        affectedRows: payload.length,
+        rowCount: payload.length,
+      };
+    }
+    if (
+      payload &&
+      typeof payload === "object" &&
+      !Array.isArray(fields) &&
+      ("affectedRows" in payload || "insertId" in payload || "serverStatus" in payload)
+    ) {
+      const affectedRows = Number(payload.affectedRows ?? 0);
+      return {
+        rows: [],
+        insertId: Number(payload.insertId ?? 0),
+        affectedRows,
+        rowCount: affectedRows,
+      };
+    }
     return {
       rows: result as T[],
       insertId: 0,
       affectedRows: result.length,
       rowCount: result.length,
+    };
+  }
+  if (Array.isArray(result?.rows)) {
+    const rows = result.rows as T[];
+    const affectedRows = Number(result.affectedRows ?? rows.length);
+    return {
+      rows,
+      insertId: Number(result.insertId ?? 0),
+      affectedRows,
+      rowCount: Number(result.rowCount ?? rows.length),
     };
   }
   const affectedRows = Number(result?.affectedRows ?? 0);
