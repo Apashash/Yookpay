@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
-import { ArrowRight, Check, Menu, Phone, X } from "lucide-react";
+import { ArrowRight, Check, Menu, Pause, Phone, Play, X } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { SupportFloat } from "@/components/support-float";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -123,7 +123,10 @@ const STATS = [
 export default function Landing() {
   const pageRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const operatorCarouselRef = useRef<HTMLDivElement>(null);
+  const operatorInteractionRef = useRef(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [operatorCarouselPaused, setOperatorCarouselPaused] = useState(false);
 
   useEffect(() => {
     const page = pageRef.current;
@@ -185,6 +188,37 @@ export default function Landing() {
     };
   }, [mobileMenuOpen]);
 
+  useEffect(() => {
+    const carousel = operatorCarouselRef.current;
+    if (!carousel || operatorCarouselPaused) return;
+
+    const advance = () => {
+      if (
+        window.innerWidth > 620 ||
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+        operatorInteractionRef.current ||
+        carousel.matches(":hover") ||
+        carousel.matches(":focus-within")
+      ) {
+        return;
+      }
+
+      const pageWidth = carousel.clientWidth;
+      const bounds = carousel.getBoundingClientRect();
+      if (!pageWidth || bounds.bottom < 0 || bounds.top > window.innerHeight) return;
+
+      const nextPosition = carousel.scrollLeft + pageWidth;
+      const lastPage = carousel.scrollWidth - pageWidth;
+      carousel.scrollTo({
+        left: nextPosition >= lastPage - 8 ? 0 : nextPosition,
+        behavior: "smooth",
+      });
+    };
+
+    const interval = window.setInterval(advance, 5000);
+    return () => window.clearInterval(interval);
+  }, [operatorCarouselPaused]);
+
   const userLoginUrl = getSurfaceUrl(
     "user",
     "/login",
@@ -210,6 +244,39 @@ export default function Landing() {
     { key: "facebook_url" as const, label: "Facebook", icon: FacebookIcon, tone: "facebook" },
     { key: "phone_url" as const, label: "Service client", icon: Phone, tone: "phone" },
   ].filter((channel) => supportLinks?.[channel.key]?.trim());
+  const operatorCards = [
+    ...OPERATOR_SHOWCASE.map((operator) => (
+      <article className="yp-operator yp-operator--artwork" key={`showcase-${operator.id}`} data-yp-reveal>
+        <img
+          src={operator.image}
+          alt={`${operator.name} ${operator.region}`}
+          width={operator.width}
+          height={operator.height}
+          loading="lazy"
+          decoding="async"
+          data-testid={`img-operator-${operator.id}`}
+        />
+      </article>
+    )),
+    ...OPERATORS.map((operator) => (
+      <article className="yp-operator yp-operator--current" key={`current-${operator.code}`} data-yp-reveal>
+        <OperatorLogo
+          operator={operator.code}
+          label={operator.name}
+          size="md"
+          className="yp-operator-current-logo"
+        />
+        <span className="yp-operator-current-copy">
+          <strong className="yp-operator-current-name">{operator.name}</strong>
+          {operator.note && <span className="yp-operator-region-label">{operator.note}</span>}
+        </span>
+      </article>
+    )),
+  ];
+  const operatorSlides = Array.from(
+    { length: Math.ceil(operatorCards.length / 4) },
+    (_, index) => operatorCards.slice(index * 4, index * 4 + 4),
+  );
   const closeMobileMenu = () => setMobileMenuOpen(false);
 
   return (
@@ -413,42 +480,49 @@ export default function Landing() {
               <div className="yp-eyebrow">À travers les réseaux</div>
                 <h2 className="yp-title">Réseaux de paiement en Afrique</h2>
                 <p className="yp-intro">Les logos présentent un panorama régional. Leur disponibilité sur YookPay dépend du pays et du catalogue actif.</p>
+                <button
+                  type="button"
+                  className="yp-operator-toggle"
+                  aria-label={operatorCarouselPaused ? "Reprendre le défilement des opérateurs" : "Mettre le défilement des opérateurs en pause"}
+                  aria-pressed={operatorCarouselPaused}
+                  onClick={() => setOperatorCarouselPaused((paused) => !paused)}
+                >
+                  {operatorCarouselPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+                  <span>{operatorCarouselPaused ? "Reprendre" : "Pause"}</span>
+                </button>
             </div>
           </div>
           <div
             className="yp-operator-grid"
-            data-yp-stagger
+            ref={operatorCarouselRef}
             role="region"
             aria-label="Opérateurs de paiement"
+            aria-roledescription="carrousel"
             tabIndex={0}
+            onPointerDown={(event) => {
+              if (event.pointerType === "touch") operatorInteractionRef.current = true;
+            }}
+            onPointerUp={() => {
+              operatorInteractionRef.current = false;
+            }}
+            onPointerCancel={() => {
+              operatorInteractionRef.current = false;
+            }}
           >
-            {OPERATOR_SHOWCASE.map((operator) => (
-              <article className="yp-operator yp-operator--artwork" key={operator.id} data-yp-reveal>
-                <img
-                  src={operator.image}
-                  alt={`${operator.name} ${operator.region}`}
-                  width={operator.width}
-                  height={operator.height}
-                  loading="lazy"
-                  decoding="async"
-                  data-testid={`img-operator-${operator.id}`}
-                />
-              </article>
-            ))}
-            {OPERATORS.map((operator) => (
-              <article className="yp-operator yp-operator--current" key={operator.code} data-yp-reveal>
-                <OperatorLogo
-                  operator={operator.code}
-                  label={operator.name}
-                  size="md"
-                  className="yp-operator-current-logo"
-                />
-                <span className="yp-operator-current-copy">
-                  <strong className="yp-operator-current-name">{operator.name}</strong>
-                  {operator.note && <span className="yp-operator-region-label">{operator.note}</span>}
-                </span>
-              </article>
-            ))}
+            <div className="yp-operator-track">
+              {operatorSlides.map((slide, index) => (
+                <div
+                  className="yp-operator-slide"
+                  key={`operator-slide-${index}`}
+                  data-yp-stagger
+                  role="group"
+                  aria-roledescription="diapositive"
+                  aria-label={`${index + 1} sur ${operatorSlides.length}`}
+                >
+                  {slide}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>

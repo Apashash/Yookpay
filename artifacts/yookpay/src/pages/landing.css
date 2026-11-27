@@ -859,6 +859,33 @@ html:not(.dark) .yp-ref {
   margin: 0;
 }
 
+.yp-operator-track,
+.yp-operator-slide {
+  display: contents;
+}
+
+.yp-operator-toggle {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  margin-top: 14px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yp-operator-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+
 .yp-operator-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1520,19 +1547,35 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-operator-grid {
-    display: flex;
-    width: calc(100% + 21px);
-    margin-right: -21px;
-    gap: 14px;
-    padding: 0 21px 10px 0;
+    display: block;
+    width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: 0;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
     scrollbar-color: var(--lime-ink) var(--line);
+  }
+
+  .yp-operator-track {
+    display: flex;
+    width: max-content;
+  }
+
+  .yp-operator-slide {
+    display: grid;
+    flex: 0 0 calc(100vw - 42px);
+    width: calc(100vw - 42px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(112px, auto));
+    gap: 14px;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .yp-operator-toggle {
+    display: inline-flex;
   }
 
   .yp-operator-grid:focus-visible {
@@ -1554,15 +1597,13 @@ html:not(.dark) .yp-ref {
     border-radius: 99px;
   }
 
-  .yp-operator-grid > .yp-operator {
-    flex: 0 0 calc((100% - 14px) / 2);
+  .yp-operator-slide > .yp-operator {
     min-width: 0;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
+    min-height: 112px;
   }
 
   .yp-operator {
-    min-height: 142px;
+    min-height: 112px;
     gap: 10px;
     padding: 14px 8px;
   }
@@ -1626,6 +1667,12 @@ html:not(.dark) .yp-ref {
     gap: 15px;
     flex-wrap: wrap;
     justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 620px) {
+  .yp-operator-toggle {
+    display: none;
   }
 }
 
