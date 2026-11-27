@@ -98,6 +98,27 @@ html:not(.dark) .yp-ref {
   font-weight: 600;
 }
 
+.yp-ref .yp-language-picker {
+  min-width: 38px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.yp-mobile-language {
+  display: none;
+}
+
 .yp-mobile-menu-toggle {
   display: none;
   width: 36px;
@@ -1233,6 +1254,10 @@ html:not(.dark) .yp-ref {
     display: none;
   }
 
+  .yp-ref .yp-actions > .yp-language-picker {
+    display: none;
+  }
+
   .yp-mobile-menu-toggle {
     display: inline-flex;
   }
@@ -1278,6 +1303,30 @@ html:not(.dark) .yp-ref {
     width: 15px;
     height: 15px;
     color: var(--lime-ink);
+  }
+
+  .yp-mobile-language {
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 12px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .yp-mobile-language .yp-mobile-language-picker {
+    min-width: 46px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-muted);
+    color: var(--ink);
   }
 
   .yp-hero {

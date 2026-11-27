@@ -379,7 +379,7 @@ export default function Deposit() {
     const countryMin = selectedCountry?.minAmount ?? 200;
     if (data.amount < countryMin) {
       form.setError("amount", {
-        message: `Montant minimum pour ${selectedCountry?.name ?? data.country} : ${countryMin.toLocaleString("fr-FR")} ${selectedCountry?.currency ?? ""}`,
+        message: `Montant minimum pour ${selectedCountry?.name ?? data.country} : ${countryMin.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")} ${selectedCountry?.currency ?? ""}`,
       });
       return;
     }
@@ -1094,7 +1094,7 @@ export default function Deposit() {
                     </FormControl>
                     {selectedCountry && (
                       <FormDescription>
-                        Minimum : {countryMinAmount.toLocaleString("fr-FR")} {selectedCountry.currency}
+                        Minimum : {countryMinAmount.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")} {selectedCountry.currency}
                       </FormDescription>
                     )}
                     <FormMessage />

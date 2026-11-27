@@ -7,6 +7,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ThemeProvider } from "@/components/theme-provider";
+import { LanguageProvider } from "@/components/language-provider";
+import { DocumentTranslator } from "@/components/document-translator";
 import { getAppSurface, getDomainRedirect, getSurfaceUrl } from "@/lib/domains";
 
 import Landing from "@/pages/landing";
@@ -288,22 +290,25 @@ function Router() {
 function App() {
   return (
     <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <AuthProvider>
-              <MaintenanceGate>
-                <HostDomainPolicy>
+      <LanguageProvider>
+        <DocumentTranslator />
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+              <AuthProvider>
+                <MaintenanceGate>
+                  <HostDomainPolicy>
                     <Suspense fallback={<RouteLoading />}>
                       <Router />
                     </Suspense>
-                </HostDomainPolicy>
-              </MaintenanceGate>
-            </AuthProvider>
-          </WouterRouter>
-          <Toaster />
-        </TooltipProvider>
-      </QueryClientProvider>
+                  </HostDomainPolicy>
+                </MaintenanceGate>
+              </AuthProvider>
+            </WouterRouter>
+            <Toaster />
+          </TooltipProvider>
+        </QueryClientProvider>
+      </LanguageProvider>
     </ThemeProvider>
   );
 }

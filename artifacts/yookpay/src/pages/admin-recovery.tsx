@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { customFetch } from "@workspace/api-client-react";
+import { ThemeControls } from "@/components/theme-toggle";
 import { useLocation } from "wouter";
 import { ShieldCheck, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -46,6 +47,7 @@ export default function AdminRecovery() {
 
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-xl items-center px-4 py-10">
+      <ThemeControls className="fixed right-4 top-4 z-50" />
       <Card className="w-full">
         <CardHeader className="text-center">
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">

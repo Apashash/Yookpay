@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { ArrowLeft, ArrowUpRight, Building2, Cookie, FileText, ShieldCheck } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { SupportFloat } from "@/components/support-float";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeControls } from "@/components/theme-toggle";
 import "./legal.css";
 
 const legalSections = [
@@ -77,7 +77,7 @@ export default function Legal() {
             <ArrowLeft aria-hidden="true" />
             Retour au site
           </Link>
-          <ThemeToggle />
+          <ThemeControls />
         </div>
       </header>
 

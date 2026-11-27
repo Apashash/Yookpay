@@ -32,7 +32,8 @@ import { YookPayLogo } from "@/components/yookpay-logo";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/notification-bell";
 import { SupportFloat } from "@/components/support-float";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeControls } from "@/components/theme-toggle";
+import { useLanguage } from "@/components/language-provider";
 import { recordLogoTap, type LogoTapState } from "@/lib/logo-taps";
 import { getSurfaceUrl } from "@/lib/domains";
 
@@ -41,6 +42,7 @@ interface DashboardLayoutProps {
 }
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {
+  const { t } = useLanguage();
   const { user, logout } = useAuth();
   const [location, navigate] = useLocation();
   const logoTaps = useRef<LogoTapState | null>(null);
@@ -88,31 +90,34 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   }, []);
 
   const navItems = [
-    { href: "/dashboard",    label: "Dashboard",     icon: LayoutDashboard },
-    { href: "/deposit",      label: "Dépôt",          icon: ArrowDownToLine },
-    { href: "/withdraw",     label: "Retrait",        icon: ArrowUpFromLine },
-    { href: "/wallets",      label: "Wallet",         icon: WalletIcon },
-    { href: "/transfer",     label: "Échange",         icon: ArrowRightLeft },
-    { href: "/transactions", label: "Transactions",   icon: ListOrdered },
-    { href: "/yooklink",     label: "YookLink",       icon: Link2 },
-    { href: "/services",     label: "Mes Services",   icon: Briefcase },
-    { href: "/api-keys",     label: "Clé API",        icon: KeyRound },
-    { href: "/kyc",          label: "KYC / KYB",      icon: VerificationIcon },
-    { href: "/settings",     label: "Paramètres",     icon: Settings },
+    { href: "/dashboard",    label: "Dashboard",     translated: t("nav.dashboard"), icon: LayoutDashboard },
+    { href: "/deposit",      label: "Dépôt",          translated: t("nav.deposit"), icon: ArrowDownToLine },
+    { href: "/withdraw",     label: "Retrait",        translated: t("nav.withdraw"), icon: ArrowUpFromLine },
+    { href: "/wallets",      label: "Wallet",         translated: t("nav.wallets"), icon: WalletIcon },
+    { href: "/transfer",     label: "Échange",         translated: t("nav.transfer"), icon: ArrowRightLeft },
+    { href: "/transactions", label: "Transactions",   translated: t("nav.transactions"), icon: ListOrdered },
+    { href: "/yooklink",     label: "YookLink",       translated: t("nav.yooklink"), icon: Link2 },
+    { href: "/services",     label: "Mes Services",   translated: t("nav.services"), icon: Briefcase },
+    { href: "/api-keys",     label: "Clé API",        translated: t("nav.apiKeys"), icon: KeyRound },
+    { href: "/kyc",          label: "KYC / KYB",      translated: t("nav.kyc"), icon: VerificationIcon },
+    { href: "/settings",     label: "Paramètres",     translated: t("nav.settings"), icon: Settings },
   ];
 
   const adminItems = [
-    { href: "/admin",               label: "Vue d'ensemble", icon: LayoutDashboard },
-    { href: "/admin/users",         label: "Utilisateurs",   icon: Users },
-    { href: "/admin/kyc",           label: "File KYC",       icon: FileCheck },
-    { href: "/admin/transactions",  label: "Transactions",   icon: History },
-    { href: "/admin/fees",          label: "Grille des frais", icon: BadgeDollarSign },
-    { href: "/admin/support-links", label: "Liens support",    icon: Headphones },
-    { href: "/admin/settings",      label: "Paramètres",       icon: Settings },
+    { href: "/admin",               label: "Vue d'ensemble", translated: t("nav.adminOverview"), icon: LayoutDashboard },
+    { href: "/admin/users",         label: "Utilisateurs",   translated: t("nav.adminUsers"), icon: Users },
+    { href: "/admin/kyc",           label: "File KYC",       translated: t("nav.adminKyc"), icon: FileCheck },
+    { href: "/admin/transactions",  label: "Transactions",   translated: t("nav.adminTransactions"), icon: History },
+    { href: "/admin/fees",          label: "Grille des frais", translated: t("nav.adminFees"), icon: BadgeDollarSign },
+    { href: "/admin/support-links", label: "Liens support",    translated: t("nav.adminSupport"), icon: Headphones },
+    { href: "/admin/settings",      label: "Paramètres",       translated: t("nav.adminSettings"), icon: Settings },
   ];
 
   const visibleItems = isAdminPanel ? adminItems : navItems;
-  const pageTitle = isAdminPanel ? "Administration" : location.split("/")[1] || "Dashboard";
+  const pageTitle = isAdminPanel
+    ? t("nav.adminPanel")
+    : navItems.find((item) => item.href === `/${location.split("/")[1]}`)?.translated
+      ?? (location.startsWith("/notifications") ? t("nav.notifications") : t("nav.dashboard"));
 
   return (
     <div className={`flex h-[100dvh] bg-background overflow-hidden ${isUserSurface ? "yp-user-surface" : ""}`}>
@@ -156,7 +161,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <button
             onClick={() => setSidebarOpen(false)}
             className="lg:hidden p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-            aria-label="Fermer le menu"
+            aria-label={t("nav.close")}
             data-testid="button-close-sidebar"
           >
             <X className="h-5 w-5" />
@@ -166,7 +171,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         {/* Navigation links */}
         <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
           <p className="px-3 pb-3 text-xs font-semibold text-muted-foreground uppercase tracking-widest">
-            {isAdminPanel ? "Panneau administrateur" : "Espace utilisateur"}
+            {isAdminPanel ? t("nav.adminSpace") : t("nav.userSpace")}
           </p>
           {visibleItems.map((item) => {
             const isActive =
@@ -182,7 +187,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   data-testid={`nav-${item.label.toLowerCase()}`}
                 >
                   <IconTile icon={item.icon} size="sm" tone={isActive ? "accent" : "neutral"} />
-                  <span>{item.label}</span>
+                  <span>{item.translated}</span>
                 </div>
               </Link>
             );
@@ -193,7 +198,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               <Button asChild variant="outline" className="w-full justify-start">
                 <a href={getSurfaceUrl("user", "/dashboard", window.location.hostname, window.location.origin)}>
                   <LayoutDashboard className="h-4 w-4 mr-2" />
-                  Espace utilisateur
+                  {t("nav.userSpace")}
                 </a>
               </Button>
             </div>
@@ -228,7 +233,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             data-testid="button-logout"
           >
             <LogOut className="h-4 w-4 mr-2" />
-            Déconnexion
+            {t("nav.logout")}
           </Button>
         </div>
       </aside>
@@ -240,7 +245,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <button
             onClick={() => setSidebarOpen(true)}
             className="lg:hidden relative p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-            aria-label="Ouvrir le menu"
+            aria-label={t("nav.open")}
             data-testid="button-open-sidebar"
           >
             <Menu className="h-5 w-5" />
@@ -253,20 +258,20 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               {pageTitle}
             </h1>
             <NotificationBell href={isAdminPanel ? "/admin/notifications" : "/notifications"} />
-            <ThemeToggle />
+            <ThemeControls />
             {isDashboard && (
               <>
                 {kycApproved ? (
-                  <span title="KYC Vérifié" className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-primary-foreground">
+                  <span title={t("nav.kycVerified")} className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-primary-foreground">
                     <ShieldCheck className="h-2.5 w-2.5" />
                   </span>
                 ) : kycData !== undefined ? (
-                  <span title="KYC non vérifié" className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-bold animate-pulse">
+                  <span title={t("nav.kycUnverified")} className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-bold animate-pulse">
                     ?
                   </span>
                 ) : null}
                 {kybApproved && (
-                  <span title="KYB Vérifié" className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-primary-foreground">
+                  <span title={t("nav.kybVerified")} className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-primary-foreground">
                     <ShieldCheck className="h-2.5 w-2.5" />
                   </span>
                 )}

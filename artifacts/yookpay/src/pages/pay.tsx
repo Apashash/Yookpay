@@ -24,7 +24,7 @@ import {
   AlertTriangle, Copy, Check, Info, ExternalLink,
   Smartphone, CreditCard, Bitcoin,
 } from "lucide-react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeControls } from "@/components/theme-toggle";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -627,7 +627,7 @@ export default function Pay() {
                 {linkData.merchantFirstName}
               </span>
             )}
-            <ThemeToggle />
+            <ThemeControls />
           </div>
         </div>
       </header>

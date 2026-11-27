@@ -30,7 +30,7 @@ interface ApiKey {
 const REVEAL_STORAGE_KEY = "yookpay_reveal_key";
 
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+  return new Date(d).toLocaleDateString(document.documentElement.lang === "en" ? "en-US" : "fr-FR", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 export default function ApiKeys() {
@@ -204,12 +204,12 @@ function KeySection({
                 </code>
                 <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
                   <ShieldCheck className="h-3 w-3 shrink-0" />
-                  <span>Créée le {new Date(keyData.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}</span>
+                  <span>Créée le {new Date(keyData.createdAt).toLocaleDateString(document.documentElement.lang === "en" ? "en-US" : "fr-FR", { day: "2-digit", month: "short", year: "numeric" })}</span>
                   {keyData.lastUsedAt && (
                     <>
                       <span className="opacity-40">·</span>
                       <Clock className="h-3 w-3 shrink-0" />
-                      <span>{new Date(keyData.lastUsedAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}</span>
+                      <span>{new Date(keyData.lastUsedAt).toLocaleDateString(document.documentElement.lang === "en" ? "en-US" : "fr-FR", { day: "2-digit", month: "short" })}</span>
                     </>
                   )}
                 </div>

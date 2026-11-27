@@ -1,11 +1,11 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeControls } from "@/components/theme-toggle";
 
 export default function NotFound() {
   return (
     <div className="relative min-h-screen w-full flex items-center justify-center bg-background">
-      <ThemeToggle className="absolute right-4 top-4" />
+      <ThemeControls className="absolute right-4 top-4" />
       <Card className="w-full max-w-md mx-4">
         <CardContent className="pt-6">
           <div className="flex mb-4 gap-2">

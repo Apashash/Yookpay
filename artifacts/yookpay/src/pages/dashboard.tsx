@@ -51,8 +51,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear } from "date-fns";
-import { fr } from "date-fns/locale";
+import { enUS, fr } from "date-fns/locale";
 import type { DateRange } from "react-day-picker";
+import { useLanguage } from "@/components/language-provider";
 
 type Period = "day" | "week" | "month" | "year" | "custom";
 type TxType = "ALL" | "DEPOSIT" | "WITHDRAWAL" | "TRANSFER";
@@ -72,7 +73,9 @@ function getPeriodRange(period: Period, customRange: DateRange | undefined): { f
 }
 
 export default function Dashboard() {
+  const { language, t } = useLanguage();
   const { user } = useAuth();
+  const dateLocale = language === "en" ? enUS : fr;
 
   const [period, setPeriod] = useState<Period>("month");
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -115,23 +118,27 @@ export default function Dashboard() {
   function rangeLabel(): string {
     if (period !== "custom") {
       const labels: Record<Period, string> = {
-        day: "Aujourd'hui", week: "Cette semaine", month: "Ce mois", year: "Cette année", custom: "",
+        day: t("dashboard.period.today"),
+        week: t("dashboard.period.week"),
+        month: t("dashboard.period.month"),
+        year: t("dashboard.period.year"),
+        custom: "",
       };
       return labels[period];
     }
     if (customRange?.from && customRange?.to) {
-      return `${format(customRange.from, "d MMM", { locale: fr })} → ${format(customRange.to, "d MMM yyyy", { locale: fr })}`;
+      return `${format(customRange.from, "d MMM", { locale: dateLocale })} → ${format(customRange.to, "d MMM yyyy", { locale: dateLocale })}`;
     }
-    if (customRange?.from) return format(customRange.from, "d MMM yyyy", { locale: fr });
-    return "Choisir période";
+    if (customRange?.from) return format(customRange.from, "d MMM yyyy", { locale: dateLocale });
+    return t("dashboard.period.choose");
   }
   const activeLabel = rangeLabel();
 
   const PERIODS: { key: Period; label: string }[] = [
-    { key: "day",   label: "Jour" },
-    { key: "week",  label: "Semaine" },
-    { key: "month", label: "Mois" },
-    { key: "year",  label: "Année" },
+    { key: "day",   label: t("dashboard.period.day") },
+    { key: "week",  label: t("dashboard.period.weekShort") },
+    { key: "month", label: t("dashboard.period.monthShort") },
+    { key: "year",  label: t("dashboard.period.yearShort") },
   ];
 
   if (isLoadingSummary || !summary) {
@@ -180,11 +187,11 @@ export default function Dashboard() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "SUCCESS":
-        return <Badge className="bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25 border-emerald-500/20">Succès</Badge>;
+        return <Badge className="bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25 border-emerald-500/20">{t("dashboard.status.success")}</Badge>;
       case "PENDING":
-        return <Badge className="bg-amber-500/15 text-amber-500 hover:bg-amber-500/25 border-amber-500/20">En attente</Badge>;
+        return <Badge className="bg-amber-500/15 text-amber-500 hover:bg-amber-500/25 border-amber-500/20">{t("dashboard.status.pending")}</Badge>;
       case "FAILED":
-        return <Badge className="bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 border-rose-500/20">Échoué</Badge>;
+        return <Badge className="bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 border-rose-500/20">{t("dashboard.status.failed")}</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -232,15 +239,15 @@ export default function Dashboard() {
                   <CalendarIcon className="w-4 h-4" />
                   {period === "custom" && customRange?.from
                     ? customRange.to
-                      ? `${format(customRange.from, "d MMM", { locale: fr })} → ${format(customRange.to, "d MMM yyyy", { locale: fr })}`
-                      : format(customRange.from, "d MMM yyyy", { locale: fr })
-                    : "Période"}
+                      ? `${format(customRange.from, "d MMM", { locale: dateLocale })} → ${format(customRange.to, "d MMM yyyy", { locale: dateLocale })}`
+                      : format(customRange.from, "d MMM yyyy", { locale: dateLocale })
+                    : t("dashboard.period.monthShort")}
                 </button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
                 <div className="p-3 border-b border-border">
-                  <p className="text-xs text-muted-foreground font-medium">Sélectionnez une plage de dates</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Cliquez sur le début puis la fin de la période</p>
+                  <p className="text-xs text-muted-foreground font-medium">{t("dashboard.period.rangeTitle")}</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{t("dashboard.period.rangeHelp")}</p>
                 </div>
                 <Calendar
                   mode="range"
@@ -262,7 +269,7 @@ export default function Dashboard() {
               <button
                 onClick={() => { setPeriod("month"); setCustomRange(undefined); }}
                 className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                aria-label="Effacer la période"
+                aria-label={t("dashboard.period.clear")}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -273,16 +280,16 @@ export default function Dashboard() {
 
             {/* Transaction type select */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground font-medium whitespace-nowrap">Type :</span>
+              <span className="text-xs text-muted-foreground font-medium whitespace-nowrap">{t("dashboard.filter.type")}</span>
               <Select value={txType} onValueChange={(v) => setTxType(v as TxType)}>
                 <SelectTrigger className="w-36 h-8 text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Tous</SelectItem>
-                  <SelectItem value="DEPOSIT">Dépôt</SelectItem>
-                  <SelectItem value="WITHDRAWAL">Retrait</SelectItem>
-                  <SelectItem value="TRANSFER">Transfert</SelectItem>
+                  <SelectItem value="ALL">{t("dashboard.filter.all")}</SelectItem>
+                  <SelectItem value="DEPOSIT">{t("dashboard.activity.deposit")}</SelectItem>
+                  <SelectItem value="WITHDRAWAL">{t("dashboard.activity.withdraw")}</SelectItem>
+                  <SelectItem value="TRANSFER">{t("dashboard.activity.transfer")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -290,9 +297,9 @@ export default function Dashboard() {
 
           {/* Active filter label */}
           <p className="text-xs text-muted-foreground mt-2 pl-1">
-            Affichage : <span className="font-semibold text-foreground">{activeLabel}</span>
+            {t("dashboard.filter.showing")} <span className="font-semibold text-foreground">{activeLabel}</span>
             {txType !== "ALL" && (
-              <> · type <span className="font-semibold text-foreground">{txType === "DEPOSIT" ? "Dépôt" : txType === "WITHDRAWAL" ? "Retrait" : "Transfert"}</span></>
+              <> · {t("dashboard.filter.typeLabel")} <span className="font-semibold text-foreground">{txType === "DEPOSIT" ? t("dashboard.activity.deposit") : txType === "WITHDRAWAL" ? t("dashboard.activity.withdraw") : t("dashboard.activity.transfer")}</span></>
             )}
           </p>
         </CardContent>
@@ -302,32 +309,32 @@ export default function Dashboard() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Déposé</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t("dashboard.stats.depositTotal")}</CardTitle>
             <IconTile icon={DepositIcon} tone="accent" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold tabular-nums">{formatCurrency(summary.totalDeposited, "XAF")}</div>
-            <p className="text-xs text-muted-foreground mt-1">+20.1% vs mois dernier</p>
+            <p className="text-xs text-muted-foreground mt-1">+20.1% {t("dashboard.stats.vsLastMonth")}</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Retiré</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t("dashboard.stats.withdrawTotal")}</CardTitle>
             <IconTile icon={WithdrawIcon} />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold tabular-nums">{formatCurrency(summary.totalWithdrawn, "XAF")}</div>
-            <p className="text-xs text-muted-foreground mt-1">+10.1% vs mois dernier</p>
+            <p className="text-xs text-muted-foreground mt-1">+10.1% {t("dashboard.stats.vsLastMonth")}</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Taux de succès</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t("dashboard.stats.successRate")}</CardTitle>
             <IconTile icon={ChartIcon} />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold tabular-nums">{summary.successRate.toFixed(1)}%</div>
-            <p className="text-xs text-muted-foreground mt-1">Sur {summary.transactionCount} transactions</p>
+            <p className="text-xs text-muted-foreground mt-1">{t("dashboard.stats.of")} {summary.transactionCount} {t("dashboard.transactions")}</p>
           </CardContent>
         </Card>
       </div>
@@ -336,7 +343,7 @@ export default function Dashboard() {
       <div className="grid gap-6 md:grid-cols-7">
         <Card className="col-span-4">
           <CardHeader>
-            <CardTitle>Volume (7 derniers jours)</CardTitle>
+            <CardTitle>{t("dashboard.volume.title")}</CardTitle>
           </CardHeader>
           <CardContent className="pl-0">
             {isLoadingVolume ? (
@@ -362,14 +369,14 @@ export default function Dashboard() {
                       contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px" }}
                       itemStyle={{ color: "hsl(var(--foreground))" }}
                     />
-                    <Area type="monotone" dataKey="deposits" stroke="hsl(var(--chart-1))" strokeWidth={2} fillOpacity={1} fill="url(#colorDeposits)" name="Dépôts" />
-                    <Area type="monotone" dataKey="withdrawals" stroke="hsl(var(--chart-3))" fillOpacity={1} fill="url(#colorWithdrawals)" name="Retraits" />
+                    <Area type="monotone" dataKey="deposits" stroke="hsl(var(--chart-1))" strokeWidth={2} fillOpacity={1} fill="url(#colorDeposits)" name={t("dashboard.chart.deposits")} />
+                    <Area type="monotone" dataKey="withdrawals" stroke="hsl(var(--chart-3))" fillOpacity={1} fill="url(#colorWithdrawals)" name={t("dashboard.chart.withdrawals")} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             ) : (
               <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                Aucune donnée de volume disponible
+                {t("dashboard.volume.empty")}
               </div>
             )}
           </CardContent>
@@ -378,15 +385,15 @@ export default function Dashboard() {
         <Card className="col-span-3 flex flex-col">
           <CardHeader className="flex flex-row items-center justify-between pb-2 shrink-0">
             <div className="space-y-1">
-              <CardTitle>Activité récente</CardTitle>
+              <CardTitle>{t("dashboard.activity.title")}</CardTitle>
               <CardDescription>
                 {filteredTransactions.length === 0
-                  ? "Aucune transaction pour la période sélectionnée"
-                  : `${filteredTransactions.length} transaction${filteredTransactions.length > 1 ? "s" : ""}`}
+                  ? t("dashboard.activity.noneForPeriod")
+                  : `${filteredTransactions.length} ${filteredTransactions.length > 1 ? t("dashboard.activity.transactionPlural") : t("dashboard.activity.transactionSingular")}`}
               </CardDescription>
             </div>
             <Link href="/transactions" className="text-sm font-medium text-primary-ink hover:underline shrink-0">
-              Voir tout
+              {t("dashboard.activity.viewAll")}
             </Link>
           </CardHeader>
           <CardContent className="flex-1 overflow-hidden p-0">
@@ -426,7 +433,7 @@ export default function Dashboard() {
                   ))
                 ) : (
                   <div className="text-center py-10 text-muted-foreground text-sm">
-                    Aucune transaction trouvée pour cette période.
+                    {t("dashboard.activity.empty")}
                   </div>
                 )}
               </div>
@@ -437,7 +444,7 @@ export default function Dashboard() {
                   href="/transactions"
                   className="block w-full text-center text-sm font-medium text-primary-ink hover:underline py-1"
                 >
-                  Voir les {filteredTransactions.length} transactions →
+                  {t("dashboard.activity.viewTransactions")} {filteredTransactions.length} {t("dashboard.transactions")} →
                 </Link>
               </div>
             )}

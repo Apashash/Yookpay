@@ -21,26 +21,29 @@ import { useToast } from "@/hooks/use-toast";
 
 import { COUNTRIES, type CountryCode } from "@/lib/countries";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguagePicker } from "@/components/language-picker";
+import { useLanguage, type TranslationKey } from "@/components/language-provider";
 import { CountryPicker } from "@/components/country-picker";
 import { getSurfaceUrl } from "@/lib/domains";
 
-const registerSchema = z
+const createRegisterSchema = (t: (key: TranslationKey) => string) => z
   .object({
-    name:            z.string().min(2, "Le nom doit contenir au moins 2 caractères"),
-    email:           z.string().email("Adresse email invalide"),
-    country:         z.string().min(2, "Veuillez sélectionner un pays"),
-    phone:           z.string().min(6, "Numéro de téléphone invalide"),
-    password:        z.string().min(8, "Le mot de passe doit contenir au moins 8 caractères"),
+    name:            z.string().min(2, t("auth.register.nameInvalid")),
+    email:           z.string().email(t("auth.email.invalid")),
+    country:         z.string().min(2, t("auth.register.countryRequired")),
+    phone:           z.string().min(6, t("auth.register.phoneInvalid")),
+    password:        z.string().min(8, t("auth.register.passwordShort")),
     confirmPassword: z.string(),
   })
   .refine((d) => d.password === d.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Les mots de passe ne correspondent pas",
+    message: t("auth.register.passwordMismatch"),
   });
 
-type RegisterFormValues = z.infer<typeof registerSchema>;
+type RegisterFormValues = z.infer<ReturnType<typeof createRegisterSchema>>;
 
 export default function Register() {
+  const { t } = useLanguage();
   const { login: setAuth, token, isLoading } = useAuth();
   const [, setLocation] = useLocation();
   const registerMutation = useRegister();
@@ -49,7 +52,7 @@ export default function Register() {
   const [showConfirm, setShowConfirm] = useState(false);
 
   const form = useForm<RegisterFormValues>({
-    resolver: zodResolver(registerSchema),
+    resolver: zodResolver(createRegisterSchema(t)),
     defaultValues: {
       name: "",
       email: "",
@@ -74,7 +77,7 @@ export default function Register() {
       {
         onSuccess: (res) => {
           setAuth(res.token, res.user);
-          toast({ title: "Compte créé", description: "Votre compte YookPay a été créé." });
+          toast({ title: t("auth.register.created"), description: t("auth.register.createdCopy") });
         },
         onError: (err: unknown) => {
           const apiErr = err as { data?: { error?: string; message?: string }; status?: number };
@@ -82,10 +85,10 @@ export default function Register() {
           const isEmailTaken = apiErr.data?.error === "Conflict" || serverMsg === "Email already registered";
           toast({
             variant: "destructive",
-            title: isEmailTaken ? "Email déjà utilisé" : "Échec de l'inscription",
+            title: isEmailTaken ? t("auth.register.emailTaken") : t("auth.register.failed"),
             description: isEmailTaken
-              ? "Un compte existe déjà avec cet email. Veuillez vous connecter."
-              : serverMsg || "Une erreur s'est produite lors de la création du compte.",
+              ? t("auth.register.emailTakenCopy")
+              : serverMsg || t("auth.register.failedCopy"),
           });
         },
       }
@@ -96,7 +99,8 @@ export default function Register() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center bg-background py-8 sm:px-6 lg:px-8">
-      <div className="absolute right-4 top-4">
+      <div className="absolute right-4 top-4 flex items-center gap-2">
+        <LanguagePicker />
         <ThemeToggle />
       </div>
       {/* Header */}
@@ -105,16 +109,16 @@ export default function Register() {
           <YookPayLogo size="lg" />
         </div>
         <h2 className="text-center text-2xl font-bold tracking-tight text-foreground">
-          Créer un compte
+          {t("auth.register.title")}
         </h2>
         <p className="mt-2 text-center text-sm text-muted-foreground">
-          Déjà inscrit ?{" "}
+          {t("auth.register.haveAccount")}{" "}
           <Link
             href="/login"
             className="font-medium text-primary hover:text-primary/80 transition-colors"
             data-testid="link-login"
           >
-            Se connecter
+            {t("landing.login")}
           </Link>
         </p>
       </div>
@@ -131,10 +135,10 @@ export default function Register() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nom complet</FormLabel>
+                    <FormLabel>{t("auth.register.name")}</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Jean Dupont"
+                        placeholder={t("auth.register.namePlaceholder")}
                         autoComplete="name"
                         data-testid="input-name"
                         {...field}
@@ -151,11 +155,11 @@ export default function Register() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Adresse email</FormLabel>
+                    <FormLabel>{t("auth.email")}</FormLabel>
                     <FormControl>
                       <Input
                         type="email"
-                        placeholder="vous@exemple.com"
+                        placeholder={t("auth.email.placeholder")}
                         autoComplete="email"
                         data-testid="input-email"
                         {...field}
@@ -172,13 +176,13 @@ export default function Register() {
                 name="country"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Pays</FormLabel>
+                    <FormLabel>{t("auth.register.country")}</FormLabel>
                     <FormControl>
                       <CountryPicker
                         options={COUNTRIES}
                         value={field.value}
                         onChange={field.onChange}
-                        placeholder="Sélectionner votre pays"
+                        placeholder={t("auth.register.countryPlaceholder")}
                         data-testid="select-country"
                       />
                     </FormControl>
@@ -193,7 +197,7 @@ export default function Register() {
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Numéro de téléphone</FormLabel>
+                    <FormLabel>{t("auth.register.phone")}</FormLabel>
                     <FormControl>
                       <div className="flex">
                         {dialCode && (
@@ -222,7 +226,7 @@ export default function Register() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Mot de passe</FormLabel>
+                    <FormLabel>{t("auth.password")}</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Input
@@ -254,7 +258,7 @@ export default function Register() {
                 name="confirmPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Confirmer le mot de passe</FormLabel>
+                    <FormLabel>{t("auth.register.confirmPassword")}</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Input
@@ -286,7 +290,7 @@ export default function Register() {
                 disabled={registerMutation.isPending}
                 data-testid="button-submit"
               >
-                {registerMutation.isPending ? "Création en cours..." : "Créer mon compte"}
+                {registerMutation.isPending ? t("auth.register.loading") : t("auth.register.submit")}
               </Button>
             </form>
           </Form>
@@ -298,7 +302,7 @@ export default function Register() {
           href={getSurfaceUrl("public", "/", window.location.hostname, window.location.origin)}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
-          ← Retour à l'accueil
+          ← {t("auth.login.backHome")}
         </a>
       </div>
     </div>

@@ -181,7 +181,7 @@ export default function YookLink() {
                       <p className="font-semibold text-sm">{link.title}</p>
                       <Badge variant="outline" className="text-xs shrink-0">
                         {link.priceType === "FIXED"
-                          ? `${link.priceAmount?.toLocaleString("fr-FR")} ${link.currency}`
+                          ? `${link.priceAmount?.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")} ${link.currency}`
                           : "Montant libre"}
                       </Badge>
                       <Badge variant="outline" className="text-xs text-muted-foreground shrink-0">
@@ -232,7 +232,7 @@ export default function YookLink() {
                 <div className="flex items-center gap-4 pt-1 border-t border-border/50">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <MousePointerClick className="w-3.5 h-3.5 text-primary" />
-                    <span className="font-medium text-foreground">{link.clickCount.toLocaleString("fr-FR")}</span>
+                    <span className="font-medium text-foreground">{link.clickCount.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")}</span>
                     <span>clics</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -242,7 +242,7 @@ export default function YookLink() {
                   </div>
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground ml-auto">
                     <span className="font-semibold text-emerald-400">
-                      {link.totalCollected.toLocaleString("fr-FR")}
+                      {link.totalCollected.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")}
                     </span>
                     <span>{link.currency ? `${link.currency} collectés` : "collectés"}</span>
                   </div>

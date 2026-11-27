@@ -1,9 +1,15 @@
+export function getCurrentLocale() {
+  return typeof document !== "undefined" && document.documentElement.lang === "en"
+    ? "en-US"
+    : "fr-FR";
+}
+
 export function formatCurrency(amount: number, currency: string): string {
   if (currency === 'USDT') {
     const decimals = Number(amount) < 0.01 ? 8 : Number(amount) < 1 ? 4 : 2;
     return `${Number(amount).toFixed(decimals)} USDT`;
   }
-  const formattedAmount = new Intl.NumberFormat('en-US', {
+  const formattedAmount = new Intl.NumberFormat(getCurrentLocale(), {
     maximumFractionDigits: 0,
   }).format(amount);
 
@@ -20,7 +26,7 @@ export function formatCurrency(amount: number, currency: string): string {
 }
 
 export function formatDate(dateString: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(getCurrentLocale(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

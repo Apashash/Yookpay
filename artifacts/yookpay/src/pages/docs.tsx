@@ -10,7 +10,7 @@ import {
   BookOpen, Lock, CircleDot, ArrowRight,
   Smartphone, Link2, Bell, ExternalLink, RefreshCw, Search,
 } from "lucide-react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeControls } from "@/components/theme-toggle";
 
 /* ═══════════════════════════════════════════════════════════
    PRIMITIVES
@@ -727,7 +727,7 @@ export default function Docs() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <ThemeToggle />
+            <ThemeControls />
             <Link href="/login"><Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs h-8 px-2 sm:px-3">Connexion</Button></Link>
             <Link href="/register"><Button size="sm" className="h-8 text-xs px-2 sm:px-3"><span className="sm:hidden">Inscription</span><span className="hidden sm:inline">Créer un compte</span></Button></Link>
           </div>

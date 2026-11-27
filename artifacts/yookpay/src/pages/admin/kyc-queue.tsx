@@ -66,7 +66,7 @@ const STATUS_CONFIG: Record<string, { label: string; className: string; icon: an
 const isApproved = (s: string) => s === "VERIFIED" || s === "APPROVED";
 
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+  return new Date(d).toLocaleDateString(document.documentElement.lang === "en" ? "en-US" : "fr-FR", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 function StatusBadge({ status }: { status: string }) {

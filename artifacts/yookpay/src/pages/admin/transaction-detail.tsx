@@ -52,7 +52,7 @@ function formatAmount(n: number, currency: string) {
 }
 
 function fmtDate(d: string) {
-  return new Date(d).toLocaleString("fr-FR", {
+  return new Date(d).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR", {
     day: "2-digit", month: "long", year: "numeric",
     hour: "2-digit", minute: "2-digit", second: "2-digit",
   });

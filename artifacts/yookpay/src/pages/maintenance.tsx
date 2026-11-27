@@ -4,9 +4,12 @@ import { YookPayLogo } from "@/components/yookpay-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
+import { ThemeControls } from "@/components/theme-toggle";
+
 export default function Maintenance() {
   return (
     <main className="flex min-h-[100dvh] items-center justify-center bg-background px-4 py-10">
+      <ThemeControls className="fixed right-4 top-4 z-50" />
       <Card className="w-full max-w-lg shadow-sm">
         <CardContent className="flex flex-col items-center px-6 py-10 text-center sm:px-10">
           <YookPayLogo size="lg" />

@@ -39,7 +39,7 @@ function getCountryName(code: string | null) {
 }
 
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+  return new Date(d).toLocaleDateString(document.documentElement.lang === "en" ? "en-US" : "fr-FR", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 function totalBalance(wallets: Array<{ currency: string; balance: string }>) {
@@ -256,7 +256,7 @@ export default function AdminUsers() {
                     ) : (
                       <span className="whitespace-nowrap text-[10px] font-semibold tabular-nums text-foreground">
                         {user.totalBalanceXafEstimated && <span aria-hidden="true">≈ </span>}
-                        {Math.round(user.totalBalanceXaf).toLocaleString("fr-FR")} <span className="font-medium text-muted-foreground">FCFA</span>
+                        {Math.round(user.totalBalanceXaf).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")} <span className="font-medium text-muted-foreground">FCFA</span>
                       </span>
                     )}
                   </div>

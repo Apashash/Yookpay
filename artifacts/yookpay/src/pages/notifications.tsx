@@ -70,7 +70,7 @@ function formatRelative(value: string) {
   if (seconds < 3600) return `Il y a ${Math.floor(seconds / 60)} min`;
   if (seconds < 86400) return `Il y a ${Math.floor(seconds / 3600)} h`;
   if (seconds < 7 * 86400) return `Il y a ${Math.floor(seconds / 86400)} j`;
-  return date.toLocaleDateString("fr-FR", { month: "short", day: "numeric", year: date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined });
+  return date.toLocaleDateString(document.documentElement.lang === "en" ? "en-US" : "fr-FR", { month: "short", day: "numeric", year: date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined });
 }
 
 function dateBucket(value: string) {
@@ -80,7 +80,7 @@ function dateBucket(value: string) {
   yesterday.setDate(today.getDate() - 1);
   if (date.toDateString() === today.toDateString()) return "Aujourd’hui";
   if (date.toDateString() === yesterday.toDateString()) return "Hier";
-  return date.toLocaleDateString("fr-FR", { weekday: "long", month: "long", day: "numeric" });
+  return date.toLocaleDateString(document.documentElement.lang === "en" ? "en-US" : "fr-FR", { weekday: "long", month: "long", day: "numeric" });
 }
 
 export function NotificationsPage({ isAdmin }: { isAdmin: boolean }) {

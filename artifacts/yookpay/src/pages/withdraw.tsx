@@ -297,7 +297,7 @@ export default function Withdraw() {
     // Validate against PixPay's per-country minimum amount
     if (data.amount < countryMinAmount) {
       form.setError("amount", {
-        message: `Montant minimum pour ${selectedCountry?.name ?? data.country} : ${countryMinAmount.toLocaleString("fr-FR")} ${selectedCountry?.currency ?? ""}`,
+        message: `Montant minimum pour ${selectedCountry?.name ?? data.country} : ${countryMinAmount.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")} ${selectedCountry?.currency ?? ""}`,
       });
       return;
     }
@@ -815,7 +815,7 @@ export default function Withdraw() {
                         type="number"
                         placeholder={
                           selectedCountry && walletBalance > 0
-                            ? `Min. ${countryMinAmount.toLocaleString("fr-FR")}. Appuyez sur MAX pour utiliser tout le solde`
+                            ? `Min. ${countryMinAmount.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")}. Appuyez sur MAX pour utiliser tout le solde`
                             : "1000"
                         }
                         data-testid="input-amount"
@@ -824,7 +824,7 @@ export default function Withdraw() {
                     </FormControl>
                     {selectedCountry && (
                       <FormDescription>
-                        Minimum : {countryMinAmount.toLocaleString("fr-FR")} {selectedCountry.currency}
+                        Minimum : {countryMinAmount.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")} {selectedCountry.currency}
                       </FormDescription>
                     )}
                     <FormMessage />

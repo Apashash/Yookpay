@@ -42,12 +42,12 @@ interface AdminStats {
 }
 
 function fmtAmount(n: number) {
-  return Math.round(n).toLocaleString("fr-FR");
+  return Math.round(n).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR");
 }
 
 function fmtXafTotal(amount: number | null, estimated: boolean) {
   if (amount == null) return "Taux indisponible";
-  const formatted = Math.round(amount).toLocaleString("fr-FR");
+  const formatted = Math.round(amount).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR");
   return `${estimated ? "≈ " : ""}${formatted} FCFA`;
 }
 
@@ -149,7 +149,7 @@ export default function AdminDashboard() {
             label="Transactions en cours"
             value={data ? fmtXafTotal(data.pendingTransactionsXaf, data.pendingTransactionsXafEstimated) : undefined}
             sub={data
-              ? `${data.pendingTransactionCount.toLocaleString("fr-FR")} transaction${data.pendingTransactionCount === 1 ? "" : "s"} · total en cours, converti en FCFA`
+              ? `${data.pendingTransactionCount.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")} transaction${data.pendingTransactionCount === 1 ? "" : "s"} · total en cours, converti en FCFA`
               : "Total des montants en cours, converti en FCFA"}
             icon={Clock}
             colorClass="bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-300"

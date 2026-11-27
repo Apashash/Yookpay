@@ -43,7 +43,7 @@ interface ApiKey {
 const REVEAL_STORAGE_KEY = "yookpay_reveal_key";
 
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+  return new Date(d).toLocaleDateString(document.documentElement.lang === "en" ? "en-US" : "fr-FR", { day: "2-digit", month: "long", year: "numeric" });
 }
 
 function CopyButton({ text, label, className }: { text: string; label?: string; className?: string }) {

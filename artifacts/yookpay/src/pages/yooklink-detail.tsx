@@ -85,7 +85,7 @@ export default function YookLinkDetail() {
     {
       icon: <MousePointerClick className="w-5 h-5 text-primary" />,
       label: "Clics",
-      value: (stats?.clickCount ?? link.clickCount).toLocaleString("fr-FR"),
+      value: (stats?.clickCount ?? link.clickCount).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR"),
       sub: "visites sur le lien",
     },
     {
@@ -103,7 +103,7 @@ export default function YookLinkDetail() {
     {
       icon: <Wallet className="w-5 h-5 text-yellow-400" />,
       label: "Total collecté",
-      value: `${(stats?.totalCollected ?? link.totalCollected).toLocaleString("fr-FR")} ${displayCurrency}`,
+      value: `${(stats?.totalCollected ?? link.totalCollected).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")} ${displayCurrency}`,
       sub: "net reçu dans le wallet",
     },
   ];
@@ -141,7 +141,7 @@ export default function YookLinkDetail() {
               <div className="flex gap-2 mt-2 flex-wrap">
                 <Badge variant="outline">
                   {link.priceType === "FIXED"
-                    ? `${link.priceAmount?.toLocaleString("fr-FR")} ${link.currency}`
+                    ? `${link.priceAmount?.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")} ${link.currency}`
                     : "Montant libre"}
                 </Badge>
                 <Badge variant="outline" className="text-muted-foreground">

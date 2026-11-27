@@ -19,14 +19,16 @@ import { useEffect } from "react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { useToast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguagePicker } from "@/components/language-picker";
+import { useLanguage, type TranslationKey } from "@/components/language-provider";
 import { getAppSurface, getSurfaceUrl } from "@/lib/domains";
 
-const loginSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(1, "Password is required"),
+const createLoginSchema = (t: (key: TranslationKey) => string) => z.object({
+  email: z.string().email(t("auth.email.invalid")),
+  password: z.string().min(1, t("auth.password.required")),
 });
 
-type LoginFormValues = z.infer<typeof loginSchema>;
+type LoginFormValues = z.infer<ReturnType<typeof createLoginSchema>>;
 
 interface MaintenanceStatus {
   enabled: boolean;
@@ -34,6 +36,7 @@ interface MaintenanceStatus {
 }
 
 export default function Login() {
+  const { t } = useLanguage();
   const { login: setAuth, token, user, isLoading } = useAuth();
   const userRole = (user as (typeof user & { role?: string }) | null)?.role;
   const [, setLocation] = useLocation();
@@ -47,7 +50,7 @@ export default function Login() {
   });
 
   const form = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(createLoginSchema(t)),
     defaultValues: {
       email: "",
       password: "",
@@ -79,16 +82,16 @@ export default function Login() {
           if (surface === "admin" && role !== "ADMIN") {
             toast({
               variant: "destructive",
-              title: "Connexion échouée",
-              description: "Vérifiez vos identifiants et réessayez.",
+              title: t("auth.login.failed"),
+              description: t("auth.login.checkCredentials"),
             });
             return;
           }
 
           setAuth(res.token, res.user, surface === "user" ? "/dashboard" : undefined);
           toast({
-            title: "Welcome back",
-            description: "Successfully logged into YookPay.",
+            title: t("auth.login.welcome"),
+            description: t("auth.login.success"),
           });
         },
         onError: (err) => {
@@ -96,10 +99,10 @@ export default function Login() {
           const errorMessage = (err as { error?: { message?: string } })?.error?.message;
           toast({
             variant: "destructive",
-            title: isBanned ? "Compte suspendu" : "Connexion échouée",
+            title: isBanned ? t("auth.login.banned") : t("auth.login.failed"),
             description: isBanned
-              ? "Votre compte a été suspendu. Contactez le support YookPay."
-              : errorMessage || "Vérifiez vos identifiants et réessayez.",
+              ? t("auth.login.bannedCopy")
+              : errorMessage || t("auth.login.checkCredentials"),
           });
         },
       }
@@ -110,7 +113,8 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center bg-background sm:px-6 lg:px-8">
-      <div className="absolute right-4 top-4">
+      <div className="absolute right-4 top-4 flex items-center gap-2">
+        <LanguagePicker />
         <ThemeToggle />
       </div>
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
@@ -119,13 +123,13 @@ export default function Login() {
         </div>
         <h2 className="text-center text-2xl font-bold tracking-tight text-foreground">
           {getAppSurface(window.location.hostname) === "admin"
-            ? "Connexion administrateur"
-            : "Connexion à votre compte"}
+            ? t("auth.login.admin")
+            : t("auth.login.title")}
         </h2>
         <p className="mt-2 text-center text-sm text-muted-foreground">
-          Pas encore de compte ?{" "}
+          {t("auth.login.noAccount")}{" "}
           <Link href="/register" className="font-medium text-primary hover:text-primary/80 transition-colors" data-testid="link-register">
-            S'inscrire
+            {t("auth.login.register")}
           </Link>
         </p>
       </div>
@@ -136,9 +140,9 @@ export default function Login() {
             role="status"
             className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
           >
-            <p className="font-semibold">Maintenance en cours</p>
+            <p className="font-semibold">{t("auth.login.maintenance")}</p>
             <p className="mt-1">
-              {maintenance.message ?? "YookPay est temporairement en maintenance. Réessayez plus tard."}
+              {maintenance.message ?? t("auth.login.maintenanceDefault")}
             </p>
           </div>
         )}
@@ -150,9 +154,9 @@ export default function Login() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Adresse email</FormLabel>
+                    <FormLabel>{t("auth.email")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="vous@exemple.com" autoComplete="email" {...field} data-testid="input-email" />
+                      <Input placeholder={t("auth.email.placeholder")} autoComplete="email" {...field} data-testid="input-email" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -164,7 +168,7 @@ export default function Login() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Mot de passe</FormLabel>
+                    <FormLabel>{t("auth.password")}</FormLabel>
                     <FormControl>
                       <Input type="password" placeholder="••••••••" autoComplete="current-password" {...field} data-testid="input-password" />
                     </FormControl>
@@ -179,7 +183,7 @@ export default function Login() {
                 disabled={loginMutation.isPending}
                 data-testid="button-submit"
               >
-                {loginMutation.isPending ? "Connexion..." : "Se connecter"}
+                {loginMutation.isPending ? t("auth.login.loading") : t("auth.login.submit")}
               </Button>
             </form>
           </Form>
@@ -191,7 +195,7 @@ export default function Login() {
           href={getSurfaceUrl("public", "/", window.location.hostname, window.location.origin)}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
-          ← Retour à l'accueil
+          ← {t("auth.login.backHome")}
         </a>
       </div>
     </div>

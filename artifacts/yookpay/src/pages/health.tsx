@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Activity, ArrowLeft, CheckCircle2, Server, TriangleAlert } from "lucide-react";
 import { Link } from "wouter";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeControls } from "@/components/theme-toggle";
 
 async function fetchHealth() {
   const res = await fetch("/healthz");
@@ -29,7 +29,7 @@ export default function Health() {
 
   return (
     <div className="relative min-h-screen bg-background text-foreground flex items-center justify-center px-4 py-10">
-      <ThemeToggle className="absolute right-4 top-4" />
+      <ThemeControls className="absolute right-4 top-4" />
       <Card className="w-full max-w-xl">
         <CardHeader>
           <div className="flex items-center gap-2 mb-1">

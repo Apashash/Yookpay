@@ -6,6 +6,8 @@ import { ArrowRight, Check, Menu, Phone, X } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { SupportFloat } from "@/components/support-float";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguagePicker } from "@/components/language-picker";
+import { useLanguage, type TranslationKey } from "@/components/language-provider";
 import { OperatorLogo } from "@/components/operator-logo";
 import { YookProductIcon, type YookProductIconName } from "@/components/yook-product-icons";
 import { YookFeatureIcon, type YookFeatureIconName } from "@/components/yook-feature-icons";
@@ -67,59 +69,60 @@ const COUNTRIES = [
   return { ...country, currency: metadata.currency, flag: metadata.flag };
 });
 
-const OPERATORS: { name: string; code: string; note?: string }[] = [
-  { name: "Free Money", code: "FREE", note: "Sénégal" },
-  { name: "USDT (TRC20)", code: "CRYPTO", note: "Réseau blockchain" },
+const OPERATORS: { name: string; code: string; noteKey?: TranslationKey }[] = [
+  { name: "Free Money", code: "FREE", noteKey: "landing.operator.senegal" },
+  { name: "USDT (TRC20)", code: "CRYPTO", noteKey: "landing.operator.blockchain" },
 ];
 
 type LandingFeature = {
   product?: YookProductIconName;
   brandIcon?: YookFeatureIconName;
-  title: string;
-  desc: string;
+  titleKey: TranslationKey;
+  descKey: TranslationKey;
 };
 
 const FEATURES: LandingFeature[] = [
   {
     product: "yook-in",
-    title: "Yook In Encaissements",
-    desc: "Recevez des paiements via les moyens répertoriés et disponibles pour le pays concerné.",
+    titleKey: "landing.feature.inTitle",
+    descKey: "landing.feature.inCopy",
   },
   {
     product: "yook-out",
-    title: "Yook Out Décaissements",
-    desc: "Envoyez des fonds vers les moyens de paiement pris en charge, selon leur disponibilité.",
+    titleKey: "landing.feature.outTitle",
+    descKey: "landing.feature.outCopy",
   },
   {
     brandIcon: "operations",
-    title: "Suivi des opérations",
-    desc: "Consultez les statuts et l’historique de vos opérations depuis votre espace YookPay.",
+    titleKey: "landing.feature.operationsTitle",
+    descKey: "landing.feature.operationsCopy",
   },
   {
     brandIcon: "verification",
-    title: "Vérification du compte",
-    desc: "L’accès aux services dépend des contrôles et des conditions d’éligibilité applicables.",
+    titleKey: "landing.feature.verificationTitle",
+    descKey: "landing.feature.verificationCopy",
   },
   {
     product: "yookswap",
-    title: "YookSwap Conversion",
-    desc: "Demandez un devis pour échanger entre un portefeuille local et USDT lorsque le parcours est disponible.",
+    titleKey: "landing.feature.swapTitle",
+    descKey: "landing.feature.swapCopy",
   },
   {
     product: "yooklink",
-    title: "YookLink et YookPage",
-    desc: "Créez un lien avec la fonction YookLink ; YookPage est la page hébergée ouverte par ce lien.",
+    titleKey: "landing.feature.linkTitle",
+    descKey: "landing.feature.linkCopy",
   },
 ];
 
 const STATS = [
-  { value: "19", label: "Pays au catalogue", icon: Globe, tone: "countries" },
-  { value: "48", label: "Couples pays / réseau", icon: Smartphone, tone: "routes" },
-  { value: "19", label: "Réseaux répertoriés", icon: Network, tone: "networks" },
-  { value: "9", label: "Devises locales", icon: Conversion, tone: "currencies" },
+  { value: "19", labelKey: "landing.stats.countries" as const, icon: Globe, tone: "countries" },
+  { value: "48", labelKey: "landing.stats.routes" as const, icon: Smartphone, tone: "routes" },
+  { value: "19", labelKey: "landing.stats.networks" as const, icon: Network, tone: "networks" },
+  { value: "9", labelKey: "landing.stats.currencies" as const, icon: Conversion, tone: "currencies" },
 ];
 
 export default function Landing() {
+  const { language, t } = useLanguage();
   const pageRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const operatorCarouselRef = useRef<HTMLDivElement>(null);
@@ -168,6 +171,9 @@ export default function Landing() {
       if (event.key === "Escape") setMobileMenuOpen(false);
     };
     const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-language-picker-content]")) {
+        return;
+      }
       if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
         setMobileMenuOpen(false);
       }
@@ -240,7 +246,7 @@ export default function Landing() {
     { key: "whatsapp_url" as const, label: "WhatsApp", icon: WhatsAppIcon, tone: "whatsapp" },
     { key: "telegram_url" as const, label: "Telegram", icon: TelegramIcon, tone: "telegram" },
     { key: "facebook_url" as const, label: "Facebook", icon: FacebookIcon, tone: "facebook" },
-    { key: "phone_url" as const, label: "Service client", icon: Phone, tone: "phone" },
+    { key: "phone_url" as const, label: t("landing.support.customerService"), icon: Phone, tone: "phone" },
   ].filter((channel) => supportLinks?.[channel.key]?.trim());
   const operatorCards = [
     ...OPERATOR_SHOWCASE.map((operator) => (
@@ -266,7 +272,7 @@ export default function Landing() {
         />
         <span className="yp-operator-current-copy">
           <strong className="yp-operator-current-name">{operator.name}</strong>
-          {operator.note && <span className="yp-operator-region-label">{operator.note}</span>}
+          {operator.noteKey && <span className="yp-operator-region-label">{t(operator.noteKey)}</span>}
         </span>
       </article>
     )),
@@ -280,29 +286,30 @@ export default function Landing() {
   return (
     <main className="yp-ref" ref={pageRef}>
       <header className="yp-nav" ref={headerRef}>
-        <a className="yp-brand" href="/" aria-label="YookPay, accueil">
+        <a className="yp-brand" href="/" aria-label={t("landing.home")}>
           <YookPayLogo size="sm" className="yp-brand-symbol" showText={false} />
           <span>YookPay</span>
         </a>
 
-        <nav className="yp-navlinks" aria-label="Navigation principale">
-          <a href="#fonctionnalites">Fonctionnalités</a>
-          <a href="#pays">Pays</a>
-          <a href="#operateurs">Opérateurs</a>
-          <Link href="/docs">API</Link>
+        <nav className="yp-navlinks" aria-label={t("landing.nav.primary")}>
+          <a href="#fonctionnalites">{t("landing.nav.features")}</a>
+          <a href="#pays">{t("landing.nav.countries")}</a>
+          <a href="#operateurs">{t("landing.nav.operators")}</a>
+          <Link href="/docs">{t("landing.nav.api")}</Link>
         </nav>
 
         <div className="yp-actions">
+          <LanguagePicker compact className="yp-language-picker" />
           <ThemeToggle className="yp-theme-toggle" />
-          <a className="yp-login" href={userLoginUrl}>Connexion</a>
+          <a className="yp-login" href={userLoginUrl}>{t("landing.login")}</a>
           <a className="yp-cta" href={userRegisterUrl}>
-            <span className="yp-mobile-register">Inscription</span>
-            <span className="yp-desktop-register">Créer un compte</span>
+            <span className="yp-mobile-register">{t("landing.register")}</span>
+            <span className="yp-desktop-register">{t("landing.createAccount")}</span>
           </a>
           <button
             type="button"
             className="yp-mobile-menu-toggle"
-            aria-label={mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-label={mobileMenuOpen ? t("landing.nav.close") : t("landing.nav.open")}
             aria-expanded={mobileMenuOpen}
             aria-controls="yp-mobile-menu"
             data-testid="button-mobile-nav-toggle"
@@ -314,21 +321,25 @@ export default function Landing() {
         <nav
           id="yp-mobile-menu"
           className="yp-mobile-menu"
-          aria-label="Navigation mobile"
+          aria-label={t("landing.nav.mobile")}
           hidden={!mobileMenuOpen}
         >
           <a href="#fonctionnalites" data-testid="link-mobile-nav-features" onClick={closeMobileMenu}>
-            Fonctionnalités <ArrowRight aria-hidden="true" />
+            {t("landing.nav.features")} <ArrowRight aria-hidden="true" />
           </a>
           <a href="#pays" data-testid="link-mobile-nav-countries" onClick={closeMobileMenu}>
-            Pays <ArrowRight aria-hidden="true" />
+            {t("landing.nav.countries")} <ArrowRight aria-hidden="true" />
           </a>
           <a href="#operateurs" data-testid="link-mobile-nav-operators" onClick={closeMobileMenu}>
-            Opérateurs <ArrowRight aria-hidden="true" />
+            {t("landing.nav.operators")} <ArrowRight aria-hidden="true" />
           </a>
           <Link href="/docs" data-testid="link-mobile-nav-api" onClick={closeMobileMenu}>
-            API <ArrowRight aria-hidden="true" />
+            {t("landing.nav.api")} <ArrowRight aria-hidden="true" />
           </Link>
+          <div className="yp-mobile-language">
+            <span>{t("language.choose")}</span>
+            <LanguagePicker compact className="yp-mobile-language-picker" />
+          </div>
         </nav>
       </header>
 
@@ -337,68 +348,65 @@ export default function Landing() {
           <div className="yp-hero-copy-wrap" data-yp-reveal>
             <div className="yp-kicker">
               <b>YOOKPAY</b>
-              <span>Paiements numériques en Afrique</span>
+              <span>{t("landing.hero.tagline")}</span>
             </div>
             <h1 className="yp-headline">
-              Un seul accès. Tout un continent. <em>Vos paiements simplifiés.</em>
+              {t("landing.hero.headline")} <em>{t("landing.hero.headlineAccent")}</em>
             </h1>
-            <p className="yp-hero-copy">
-              Connectez votre activité aux moyens de paiement répertoriés, pays par pays.
-              Gérez vos encaissements, vos décaissements et le suivi des opérations dans un seul espace.
-            </p>
+            <p className="yp-hero-copy">{t("landing.hero.copy")}</p>
             <div className="yp-hero-buttons">
               <a className="yp-cta" href={userRegisterUrl}>
-                Commencer avec YookPay <ArrowRight aria-hidden="true" />
+                {t("landing.hero.start")} <ArrowRight aria-hidden="true" />
               </a>
               <a className="yp-outline" href={userLoginUrl}>
-                Se connecter <ArrowRight aria-hidden="true" />
+                {t("landing.hero.signIn")} <ArrowRight aria-hidden="true" />
               </a>
             </div>
             <div className="yp-hero-note">
-              19 pays au catalogue <span aria-hidden="true">/</span> Moyens disponibles selon le pays
+              {t("landing.hero.catalogNote")} <span aria-hidden="true">/</span> {t("landing.hero.availabilityNote")}
             </div>
           </div>
 
-          <div className="yp-art" aria-label="Illustration des transferts entre devises et réseaux">
+          <div className="yp-art" aria-label={t("landing.hero.illustration")}>
             <div className="yp-orbit" aria-hidden="true" />
-            <div className="yp-float a"><span>RÉSEAUX LOCAUX</span>Mobile Money</div>
-            <div className="yp-float b"><span>DEVISES</span>XOF · XAF · CDF</div>
+            <div className="yp-float a"><span>{t("landing.hero.localNetworks")}</span>Mobile Money</div>
+            <div className="yp-float b"><span>{t("landing.hero.currencies")}</span>XOF · XAF · CDF</div>
             <div className="yp-transfer-card">
               <div className="yp-card-top">
                 <div className="yp-card-label">
                   <YookPayLogo size="sm" className="yp-brand-symbol" showText={false} />
-                  <span>Votre espace YookPay</span>
+                  <span>{t("landing.hero.space")}</span>
                 </div>
-                <span className="yp-live">MULTIDEVISE</span>
+                <span className="yp-live">{t("landing.hero.multicurrency")}</span>
               </div>
-          <div className="yp-amount">Vos paiements, réunis.</div>
-          <div className="yp-subamount">Un espace, des moyens disponibles selon le pays.</div>
+          <div className="yp-amount">{t("landing.hero.paymentsTogether")}</div>
+          <div className="yp-subamount">{t("landing.hero.paymentCopy")}</div>
               <div className="yp-divider" />
               <div className="yp-flow">
                 <div className="yp-flow-box">
-                  <div className="yp-flow-label">DÉPART</div>
+                  <div className="yp-flow-label">{t("landing.hero.departure")}</div>
                   <div className="yp-flow-value">Mobile Money</div>
                 </div>
                 <div className="yp-flow-arrow"><ArrowRight aria-hidden="true" /></div>
                 <div className="yp-flow-box">
-                  <div className="yp-flow-label">ARRIVÉE</div>
+                  <div className="yp-flow-label">{t("landing.hero.arrival")}</div>
                   <div className="yp-flow-value">XOF · XAF · USDT</div>
                 </div>
               </div>
               <div className="yp-card-bottom">
             <span>Mobile Money · USDT</span>
-            <span className="yp-check"><Check aria-hidden="true" /> Catalogue par pays</span>
+            <span className="yp-check"><Check aria-hidden="true" /> {t("landing.hero.countryCatalog")}</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="yp-stats" aria-label="YookPay en chiffres" data-yp-stagger>
-        {STATS.map(({ value, label, icon: Icon, tone }) => (
-          <div className="yp-stat" key={label} data-yp-reveal>
+      <section className="yp-stats" aria-label={t("landing.stats.label")} data-yp-stagger>
+        {STATS.map(({ value, labelKey, icon: Icon, tone }) => (
+          <div className="yp-stat" key={labelKey} data-yp-reveal>
             <span className={`yp-stat-icon yp-stat-icon--${tone}`}><Icon aria-hidden="true" /></span>
-            <span><strong>{value}</strong><small>{label}</small></span>
+            <span><strong>{value}</strong><small>{t(labelKey)}</small></span>
           </div>
         ))}
       </section>
@@ -408,25 +416,23 @@ export default function Landing() {
           <div className="yp-feature-layout">
             <div>
               <div className="yp-section-head" data-yp-reveal>
-                <div className="yp-eyebrow">YookPay</div>
-                  <h2 className="yp-title">Nos solutions</h2>
-                <p className="yp-intro">
-                    Encaissements, décaissements, conversion et liens de paiement dans les parcours disponibles.
-                </p>
+                <div className="yp-eyebrow">{t("landing.solutions.eyebrow")}</div>
+                <h2 className="yp-title">{t("landing.solutions.title")}</h2>
+                <p className="yp-intro">{t("landing.solutions.intro")}</p>
               </div>
               <aside className="yp-feature-aside" data-yp-reveal>
                 <YookFeatureIcon kind="complete" compact className="yp-aside-brand-icon" />
-                <h3>Une expérience de paiement complète.</h3>
-                <p>Retrouvez vos parcours de paiement dans un seul espace YookPay.</p>
+                <h3>{t("landing.solutions.completeTitle")}</h3>
+                <p>{t("landing.solutions.completeCopy")}</p>
                 <Link className="yp-aside-link" href="/docs">
-                  Découvrir l’API <ArrowRight aria-hidden="true" />
+                  {t("landing.solutions.discoverApi")} <ArrowRight aria-hidden="true" />
                 </Link>
               </aside>
             </div>
 
             <div className="yp-feature-list" data-yp-stagger>
-              {FEATURES.map(({ brandIcon, product, title, desc }, index) => (
-                <article className="yp-feature" key={title} data-yp-reveal>
+              {FEATURES.map(({ brandIcon, product, titleKey, descKey }, index) => (
+                <article className="yp-feature" key={titleKey} data-yp-reveal>
                   <div className="yp-feature-top">
                     {product ? (
                       <YookProductIcon product={product} />
@@ -435,8 +441,8 @@ export default function Landing() {
                     ) : null}
                     <span className="yp-feature-num">{String(index + 1).padStart(2, "0")}</span>
                   </div>
-                  <h3>{title}</h3>
-                  <p>{desc}</p>
+                  <h3>{t(titleKey)}</h3>
+                  <p>{t(descKey)}</p>
                 </article>
               ))}
             </div>
@@ -447,11 +453,11 @@ export default function Landing() {
       <section className="yp-network" id="pays">
         <div className="yp-wrap yp-network-grid">
           <div data-yp-reveal>
-            <div className="yp-eyebrow">Présent dans la région</div>
-            <h2 className="yp-title">Quelques pays du catalogue</h2>
-            <p className="yp-intro">19 pays sont répertoriés. Voici quelques exemples et leurs devises locales.</p>
+            <div className="yp-eyebrow">{t("landing.countries.eyebrow")}</div>
+            <h2 className="yp-title">{t("landing.countries.title")}</h2>
+            <p className="yp-intro">{t("landing.countries.intro")}</p>
           </div>
-          <div className="yp-country-grid" role="region" aria-label="Pays du catalogue" tabIndex={0}>
+          <div className="yp-country-grid" role="region" aria-label={t("landing.countries.region")} tabIndex={0}>
             <div className="yp-country-track">
               {[false, true].map((duplicate) => (
                 <div
@@ -484,17 +490,17 @@ export default function Landing() {
         <div className="yp-wrap">
           <div className="yp-operator-head">
             <div className="yp-section-head" data-yp-reveal>
-              <div className="yp-eyebrow">À travers les réseaux</div>
-                <h2 className="yp-title">Réseaux de paiement en Afrique</h2>
-                <p className="yp-intro">Les logos présentent un panorama régional. Leur disponibilité sur YookPay dépend du pays et du catalogue actif.</p>
+              <div className="yp-eyebrow">{t("landing.operators.eyebrow")}</div>
+              <h2 className="yp-title">{t("landing.operators.title")}</h2>
+              <p className="yp-intro">{t("landing.operators.intro")}</p>
             </div>
           </div>
           <div
             className="yp-operator-grid"
             ref={operatorCarouselRef}
             role="region"
-            aria-label="Opérateurs de paiement"
-            aria-roledescription="carrousel"
+            aria-label={t("landing.operators.region")}
+            aria-roledescription={t("landing.operators.carousel")}
             tabIndex={0}
             onPointerDown={(event) => {
               if (event.pointerType === "touch") operatorInteractionRef.current = true;
@@ -513,8 +519,10 @@ export default function Landing() {
                   key={`operator-slide-${index}`}
                   data-yp-stagger
                   role="group"
-                  aria-roledescription="diapositive"
-                  aria-label={`${index + 1} sur ${operatorSlides.length}`}
+                  aria-roledescription={t("landing.operators.slide")}
+                  aria-label={language === "fr"
+                    ? `${index + 1} sur ${operatorSlides.length}`
+                    : `${index + 1} of ${operatorSlides.length}`}
                 >
                   {slide}
                 </div>
@@ -527,12 +535,12 @@ export default function Landing() {
       <section className="yp-cta-band">
         <div className="yp-cta-panel" data-yp-reveal>
           <div className="yp-cta-copy">
-            <div className="yp-eyebrow">À vous de jouer</div>
-              <h2>Commencez avec YookPay</h2>
-              <p>Créez votre compte pour découvrir les services accessibles après les vérifications applicables.</p>
+            <div className="yp-eyebrow">{t("landing.cta.eyebrow")}</div>
+            <h2>{t("landing.cta.title")}</h2>
+            <p>{t("landing.cta.copy")}</p>
           </div>
           <a className="yp-cta" href={userRegisterUrl}>
-            Créer mon compte <ArrowRight aria-hidden="true" />
+            {t("landing.cta.create")} <ArrowRight aria-hidden="true" />
           </a>
         </div>
       </section>
@@ -541,11 +549,9 @@ export default function Landing() {
         <section className="yp-contact">
           <div className="yp-contact-inner">
             <div className="yp-section-head" data-yp-reveal>
-              <div className="yp-eyebrow">Assistance YookPay</div>
-              <h2 className="yp-title">Besoin d’aide ?</h2>
-              <p className="yp-intro">
-                Consultez les canaux d’assistance ci-dessous pour contacter l’équipe YookPay.
-              </p>
+              <div className="yp-eyebrow">{t("landing.support.eyebrow")}</div>
+              <h2 className="yp-title">{t("landing.support.title")}</h2>
+              <p className="yp-intro">{t("landing.support.copy")}</p>
             </div>
             <div className="yp-support-links" data-yp-stagger>
               {contactChannels.map(({ key, label, icon: Icon, tone }) => (
@@ -567,19 +573,19 @@ export default function Landing() {
       )}
 
       <footer className="yp-footer" data-yp-reveal>
-        <a className="yp-brand" href="/" aria-label="YookPay, accueil">
+        <a className="yp-brand" href="/" aria-label={t("landing.home")}>
           <YookPayLogo size="sm" className="yp-brand-symbol" showText={false} />
           <span>YookPay</span>
         </a>
-        <span className="yp-copyright">© {new Date().getFullYear()} YookPay. Tous droits réservés.</span>
-        <nav className="yp-footer-links" aria-label="Liens de pied de page">
-          <Link href="/docs">Documentation API</Link>
-          <Link href="/legal#conditions">Conditions</Link>
-          <Link href="/legal#confidentialite">Confidentialité</Link>
-          <Link href="/legal#cookies">Cookies</Link>
-          <Link href="/legal#mentions-legales">Mentions légales</Link>
-          <a href={userLoginUrl}>Connexion</a>
-          <a href={userRegisterUrl}>Inscription</a>
+        <span className="yp-copyright">© {new Date().getFullYear()} YookPay. {t("landing.footer.rights")}</span>
+        <nav className="yp-footer-links" aria-label={t("landing.footer.links")}>
+          <Link href="/docs">{t("landing.footer.docs")}</Link>
+          <Link href="/legal#conditions">{t("landing.footer.terms")}</Link>
+          <Link href="/legal#confidentialite">{t("landing.footer.privacy")}</Link>
+          <Link href="/legal#cookies">{t("landing.footer.cookies")}</Link>
+          <Link href="/legal#mentions-legales">{t("landing.footer.legal")}</Link>
+          <a href={userLoginUrl}>{t("landing.login")}</a>
+          <a href={userRegisterUrl}>{t("landing.register")}</a>
         </nav>
       </footer>
 
