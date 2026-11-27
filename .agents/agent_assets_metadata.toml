@@ -350,3 +350,17 @@ mtime_ms = 1795419626356
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/8113fd18-470a-418d-8ad4-d9badebe008c/51c3866e-d00c-440b-9839-72565292398c"
 storage_version_token = "1795419678493155"
 content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "Mv9GURR2QlUkAGQwZJiHM"
+uri = "file://artifacts/yookpay/public/opengraph.jpg"
+type = "image"
+title = "Visuel Open Graph YookPay sans logo"
+description = "Graphisme original sur les paiements en Afrique, sans logo ni capture de page."
+logical_id = "9d270756-364a-411a-a5f3-49e069a3c28b"
+content_hash = "sha256:054646bffb2584051e755d20664cbd3f4b4f2aae48ef0d74fb644f3eb3234266"
+size = 34230
+mtime_ms = 1795762869702
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/9d270756-364a-411a-a5f3-49e069a3c28b/135c6eb5-9fe8-4487-818e-3525615f0ca9"
+storage_version_token = "1795762920039536"
+content_type = "image/jpeg"
