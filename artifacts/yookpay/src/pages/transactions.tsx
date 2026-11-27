@@ -46,7 +46,7 @@ import { COUNTRIES, type CountryPickerOption } from "@/lib/countries";
 import { CountryPicker } from "@/components/country-picker";
 import { format, isToday, isYesterday, isThisWeek, isThisMonth } from "date-fns";
 import { enUS, fr } from "date-fns/locale";
-import { useLanguage } from "@/components/language-provider";
+import { useLanguage, type TranslationKey } from "@/components/language-provider";
 
 type Tx = {
   id: number;
@@ -117,18 +117,18 @@ function RectificationBadge() {
   );
 }
 
-function richTypeLabel(tx: Tx): string {
+function richTypeLabel(tx: Tx, t: (key: TranslationKey) => string): string {
   const meta = getExchangeMeta(tx);
-  if (meta) return `Échange ${meta.from} → ${meta.to}`;
+  if (meta) return `${t("transactions.type.exchange")} ${meta.from} → ${meta.to}`;
   if (tx.currency === "USDT" && tx.type === "DEPOSIT") {
-    return "Dépôt Crypto (USDT)";
+    return t("transactions.type.cryptoDeposit");
   }
   if (tx.operator === "CRYPTO" || (tx.currency === "USDT" && tx.type === "WITHDRAWAL")) {
-    return "Retrait Crypto (USDT)";
+    return t("transactions.type.cryptoWithdrawal");
   }
-  if (tx.type === "DEPOSIT")    return "Dépôt Mobile Money";
-  if (tx.type === "WITHDRAWAL") return "Retrait Mobile Money";
-  if (tx.type === "TRANSFER")   return "Transfert";
+  if (tx.type === "DEPOSIT")    return t("transactions.type.mobileDeposit");
+  if (tx.type === "WITHDRAWAL") return t("transactions.type.mobileWithdrawal");
+  if (tx.type === "TRANSFER")   return t("transactions.type.transfer");
   return tx.type;
 }
 
@@ -236,6 +236,7 @@ function SendNotifButton({ txId }: { txId: number }) {
 }
 
 function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean; onClose: () => void }) {
+  const { t } = useLanguage();
   if (!tx) return null;
 
   const country = tx.country ? COUNTRIES.find((c) => c.code === tx.country) : null;
@@ -254,7 +255,7 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
   const cryptoTxId  = meta?.paymentId ?? meta?.txId as string | undefined;
   const exchRate    = meta?.exchangeRate as string | undefined;
 
-  const label = richTypeLabel(tx);
+  const label = richTypeLabel(tx, t);
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -406,7 +407,7 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
 }
 
 export default function Transactions() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const qc = useQueryClient();
   const [page, setPage]         = useState(1);
   const [status, setStatus]     = useState<string>("ALL");
@@ -595,7 +596,7 @@ export default function Transactions() {
 
                           {/* Label + sub */}
                           <div className="flex-1 min-w-0">
-                            <div className="text-sm font-medium truncate">{richTypeLabel(tx)}</div>
+                            <div className="text-sm font-medium truncate">{richTypeLabel(tx, t)}</div>
                             {sub && (
                               <div className="text-xs text-muted-foreground font-mono truncate">{sub}</div>
                             )}
