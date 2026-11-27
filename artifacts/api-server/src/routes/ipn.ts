@@ -4,7 +4,7 @@ import { transactionsTable, walletsTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import type { Request, Response } from "express";
-import { createNotification } from "../lib/notify";
+import { createAdminNotification, createNotification } from "../lib/notify";
 import { dispatchWebhook, buildTxPayload, getNotificationUrl } from "../lib/webhookDispatch";
 import { isMavianceSuccess, isMavianceFailed } from "../lib/maviance";
 import { isEnkapSuccess, isEnkapFailed, getOrderStatusByReference } from "../lib/enkap";
@@ -719,6 +719,14 @@ async function handleWalletAndNotify(
           : `Votre dépôt de ${parseFloat(tx.netAmount).toLocaleString("fr-FR")} ${tx.currency} a bien été reçu.`,
         tx.id,
       );
+      if (isYookLink) {
+        await createAdminNotification(
+          "DEPOSIT",
+          "Paiement YookLink reçu",
+          `Compte #${tx.userId} · ${parseFloat(tx.netAmount).toLocaleString("fr-FR")} ${tx.currency}${linkTitle ? ` · ${linkTitle}` : ""}.`,
+          tx.id,
+        );
+      }
     } else if (tx.type === "WITHDRAWAL") {
       log?.info({ txId: tx.id }, "IPN WITHDRAWAL SUCCESS - balance already reserved");
       await createNotification(

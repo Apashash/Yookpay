@@ -13,6 +13,7 @@ import { getAllUsdtRates, setUsdtRate, USDT_PAIRS, getEffectiveRate, getExchange
 import { convertCurrencyIfAvailable } from "../lib/fxRates";
 import { getOrCreateWallet } from "../lib/wallets";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
+import { createNotification } from "../lib/notify";
 import {
   ACCOUNTPE_CATALOG_COUNTRY_CODES,
   ACCOUNTPE_VERIFIED_CATALOG,
@@ -972,6 +973,14 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
     const { kycStatus, adminNotes } = parse.data;
     // Si le KYC est désactivé, le KYB est automatiquement désactivé aussi
     const kybStatus = kycStatus === "NOT_STARTED" ? "NOT_STARTED" : parse.data.kybStatus;
+    const previousProfileResult = await pgQuery<{ kyc_status: string; kyb_status: string }>(
+      `SELECT kyc_status, kyb_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
+      [userId],
+    );
+    const previousProfile = previousProfileResult.rows[0] ?? {
+      kyc_status: "NOT_STARTED",
+      kyb_status: "NOT_STARTED",
+    };
     // UPSERT: create the profile row if it doesn't exist yet, then update fields
     await pgQuery(
       `INSERT INTO kyc_profiles (user_id, kyc_status, kyb_status, admin_notes, updated_at)
@@ -994,6 +1003,41 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
       (kybStatus !== undefined && saved.kyb_status !== kybStatus)
     ) {
       throw new Error("KYC profile update could not be verified after saving.");
+    }
+    const wasKycApproved = previousProfile.kyc_status === "APPROVED" || previousProfile.kyc_status === "VERIFIED";
+    const isKycApproved = saved.kyc_status === "APPROVED" || saved.kyc_status === "VERIFIED";
+    if (!wasKycApproved && isKycApproved) {
+      await createNotification(
+        userId,
+        "KYC",
+        "Vérification KYC validée",
+        "Votre vérification d’identité a été approuvée.",
+      );
+    } else if (previousProfile.kyc_status !== "REJECTED" && saved.kyc_status === "REJECTED") {
+      await createNotification(
+        userId,
+        "KYC",
+        "Vérification KYC refusée",
+        "Votre vérification d’identité a été refusée. Consultez votre espace KYC pour les prochaines étapes.",
+      );
+    }
+
+    const wasKybApproved = previousProfile.kyb_status === "APPROVED" || previousProfile.kyb_status === "VERIFIED";
+    const isKybApproved = saved.kyb_status === "APPROVED" || saved.kyb_status === "VERIFIED";
+    if (!wasKybApproved && isKybApproved) {
+      await createNotification(
+        userId,
+        "KYC",
+        "Vérification KYB validée",
+        "La vérification de votre entreprise a été approuvée.",
+      );
+    } else if (previousProfile.kyb_status !== "REJECTED" && saved.kyb_status === "REJECTED") {
+      await createNotification(
+        userId,
+        "KYC",
+        "Vérification KYB refusée",
+        "La vérification de votre entreprise a été refusée. Consultez votre espace KYC pour les prochaines étapes.",
+      );
     }
     req.log.info({ adminId: req.userId, userId, ...parse.data }, "KYC profile status updated");
     res.json({ success: true, kycStatus: saved.kyc_status, kybStatus: saved.kyb_status });
@@ -2729,6 +2773,13 @@ router.patch("/exchanges/:id/approve", async (req: AuthRequest, res) => {
       }).where(eq(transactionsTable.id, ex.tx_step2_id));
     }
 
+    await createNotification(
+      Number(ex.user_id),
+      "EXCHANGE",
+      "Échange confirmé",
+      `${confirmedAmount.toLocaleString("fr-FR")} ${targetCountry}.${ex.to_currency} ont été crédités sur votre portefeuille.`,
+      ex.tx_step2_id ? Number(ex.tx_step2_id) : null,
+    );
     res.json({ success: true, message: `Échange approuvé — ${confirmedAmount} ${targetCountry}.${ex.to_currency} crédités.` });
   } catch (err) {
     req.log.error({ err, id }, "Admin approve exchange error");
@@ -2784,6 +2835,13 @@ router.patch("/exchanges/:id/reject", async (req: AuthRequest, res) => {
       }).where(eq(transactionsTable.id, ex.tx_step2_id));
     }
 
+    await createNotification(
+      Number(ex.user_id),
+      "EXCHANGE",
+      "Demande d’échange refusée",
+      "Votre demande d’échange a été refusée. Les USDT réservés ont été débloqués.",
+      ex.tx_step2_id ? Number(ex.tx_step2_id) : null,
+    );
     res.json({ success: true, message: "Demande d'échange rejetée — USDT déverrouillé." });
   } catch (err) {
     req.log.error({ err, id }, "Admin reject exchange error");

@@ -19,7 +19,7 @@ export async function createNotification(
 }
 
 export async function createAdminNotification(
-  type: "WITHDRAWAL" | "KYC",
+  type: "USER_REGISTERED" | "DEPOSIT" | "WITHDRAWAL" | "EXCHANGE" | "KYC",
   title: string,
   body: string,
   transactionId?: number | null,

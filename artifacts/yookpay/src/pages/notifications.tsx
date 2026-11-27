@@ -33,9 +33,10 @@ import {
   Trash2,
   Wallet,
   X,
+  UserPlus,
 } from "lucide-react";
 
-type NotificationType = "DEPOSIT" | "WITHDRAWAL" | "PAYMENT_LINK" | "EXCHANGE" | "SYSTEM" | "KYC";
+type NotificationType = "DEPOSIT" | "WITHDRAWAL" | "PAYMENT_LINK" | "EXCHANGE" | "SYSTEM" | "KYC" | "USER_REGISTERED";
 interface NotificationItem {
   id: number;
   type: NotificationType;
@@ -60,6 +61,7 @@ const VISUALS: Record<NotificationType, { Icon: typeof Bell; label: string; icon
   EXCHANGE: { Icon: ArrowRightLeft, label: "Échange", icon: "bg-lime-100 text-lime-800 dark:bg-lime-950 dark:text-lime-300", tag: "text-lime-800 bg-lime-50 dark:text-lime-300 dark:bg-lime-950/70" },
   SYSTEM: { Icon: Info, label: "Mise à jour du compte", icon: "bg-stone-200 text-stone-700 dark:bg-stone-800 dark:text-stone-200", tag: "text-stone-700 bg-stone-100 dark:text-stone-300 dark:bg-stone-800" },
   KYC: { Icon: ShieldCheck, label: "Vérification", icon: "bg-lime-100 text-lime-800 dark:bg-lime-950 dark:text-lime-300", tag: "text-lime-800 bg-lime-50 dark:text-lime-300 dark:bg-lime-950/70" },
+  USER_REGISTERED: { Icon: UserPlus, label: "Nouvel utilisateur", icon: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300", tag: "text-sky-700 bg-sky-50 dark:text-sky-300 dark:bg-sky-950/70" },
 };
 
 function formatRelative(value: string) {
@@ -142,7 +144,8 @@ export function NotificationsPage({ isAdmin }: { isAdmin: boolean }) {
     if (item.unread) markRead.mutate(item.id);
     if (isAdmin) {
       if (item.type === "KYC") navigate("/admin/kyc");
-      else if (item.type === "WITHDRAWAL" && item.transactionId != null) navigate(`/admin/transactions/${item.transactionId}`);
+      else if (item.type === "USER_REGISTERED") navigate("/admin/users");
+      else if (["WITHDRAWAL", "DEPOSIT", "EXCHANGE"].includes(item.type) && item.transactionId != null) navigate(`/admin/transactions/${item.transactionId}`);
       return;
     }
     if (item.transactionId != null) navigate("/transactions");
@@ -166,7 +169,7 @@ export function NotificationsPage({ isAdmin }: { isAdmin: boolean }) {
               <h1 className="text-2xl font-semibold tracking-tight sm:text-[30px]">Notifications</h1>
               {isAdmin && (
                 <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                  Suivez les vérifications de compte et les demandes de retrait.
+                  Suivez les inscriptions, dépôts, retraits, échanges et vérifications.
                 </p>
               )}
             </div>
@@ -255,7 +258,7 @@ export function NotificationsPage({ isAdmin }: { isAdmin: boolean }) {
                     const visual = VISUALS[item.type] ?? VISUALS.SYSTEM;
                     const Icon = visual.Icon;
                     const canNavigate = isAdmin
-                      ? item.type === "KYC" || (item.type === "WITHDRAWAL" && item.transactionId != null)
+                      ? item.type === "KYC" || item.type === "USER_REGISTERED" || (["WITHDRAWAL", "DEPOSIT", "EXCHANGE"].includes(item.type) && item.transactionId != null)
                       : item.transactionId != null || item.type === "KYC";
                     return (
                       <div key={item.id} className={`group relative flex items-start gap-3 px-3 py-4 transition-colors sm:gap-4 sm:px-4 ${item.unread ? "bg-primary/[0.055] dark:bg-primary/[0.07]" : "bg-card hover:bg-muted/35"}`} data-testid={`notification-row-${item.id}`}>

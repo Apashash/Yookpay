@@ -43,7 +43,7 @@ import { z } from "zod";
 import { randomInt, randomUUID } from "crypto";
 import { reserveWithdrawal, settleProviderTransaction } from "../lib/walletSettlement";
 import { getOrCreateWallet } from "../lib/wallets";
-import { createAdminNotification } from "../lib/notify";
+import { createAdminNotification, createNotification } from "../lib/notify";
 import { initiateDeposit as pawaDeposit, initiatePayout as pawaPayout, getDepositStatus as pawaDepositStatus, getPayoutStatus as pawaPayoutStatus, normalizePawaPayPhone, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
 import { buildTxPayload, dispatchWebhook, getNotificationUrl } from "../lib/webhookDispatch";
 import {
@@ -738,6 +738,13 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
         yookpayMargin: yookpayMarginAmount.toString(),
         metadata: { initiatedAt: new Date().toISOString(), feeBearer, flow, providerAmount, provider },
       });
+
+    await createAdminNotification(
+      "DEPOSIT",
+      "Nouvelle demande de dépôt",
+      `Compte #${req.userId} · ${amount} ${currency} · ${OPERATOR_LABELS[operator] ?? operator} (${country}) · réf ${reference}.`,
+      tx.id,
+    );
 
     req.log.info(
       { txId: tx.id, reference, userId: req.userId, amount, providerAmount, walletNetAmount, currency, operator, country, flow, feeBearer, provider },
@@ -1627,6 +1634,13 @@ router.post("/card-deposit", authMiddleware, transactionRateLimit, async (req: A
       },
     });
 
+    await createAdminNotification(
+      "DEPOSIT",
+      "Nouveau dépôt par carte",
+      `Compte #${req.userId} · ${amount} ${currency} · ${country} · réf ${reference}.`,
+      tx.id,
+    );
+
     req.log.info({ txId: tx.id, reference, amount, currency, country }, "Card deposit created — calling Maviance e-nkap");
 
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!)).limit(1);
@@ -1886,6 +1900,13 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
           initiatedAt: new Date().toISOString(),
         },
       });
+
+    await createAdminNotification(
+      "DEPOSIT",
+      "Nouveau dépôt USDT",
+      `Compte #${req.userId} · ${amountUsdt.toFixed(2)} USDT · ${selectedNetwork.label} · réf ${reference}.`,
+      tx.id,
+    );
 
     try {
       const result = await createIziDirectCharge({
@@ -2358,6 +2379,20 @@ router.post("/exchange-step1", authMiddleware, requireVerification("kyc"), trans
       .limit(1);
     if (!tx) throw new Error("Settled exchange transaction could not be reloaded");
 
+    await createNotification(
+      req.userId!,
+      "EXCHANGE",
+      "Échange terminé",
+      `${amount.toLocaleString("fr-FR")} ${fromCurrency} ont été convertis en ${usdtAmount.toFixed(6)} USDT.`,
+      tx.id,
+    );
+    await createAdminNotification(
+      "EXCHANGE",
+      "Échange effectué",
+      `Compte #${req.userId} · ${amount} ${fromCurrency} → ${usdtAmount.toFixed(6)} USDT · réf ${reference}.`,
+      tx.id,
+    );
+
     res.status(201).json({
       transaction: formatTx(tx),
       fromCurrency,
@@ -2468,6 +2503,20 @@ router.post("/exchange-step2", authMiddleware, requireVerification("kyc"), trans
       INSERT INTO crypto_exchanges (user_id, from_currency, to_currency, from_amount, usdt_amount, to_amount, exchange_rate, fee_amount, status, tx_step2_id)
       VALUES (${req.userId!}, 'USDT', ${toCurrency}, ${amountUsdt}, ${amountUsdt}, ${estimatedFiat}, ${rate}, ${fee}, 'PENDING_ADMIN', ${tx.id})
     `);
+
+    await createNotification(
+      req.userId!,
+      "EXCHANGE",
+      "Demande d’échange envoyée",
+      `Votre demande de conversion de ${amountUsdt.toFixed(2)} USDT vers ${toCurrency} est en attente de validation.`,
+      tx.id,
+    );
+    await createAdminNotification(
+      "EXCHANGE",
+      "Nouvelle demande d’échange",
+      `Compte #${req.userId} · ${amountUsdt.toFixed(2)} USDT vers ${estimatedFiat.toFixed(2)} ${toCountry}.${toCurrency} · réf ${reference}.`,
+      tx.id,
+    );
 
     res.status(201).json({
       transaction: formatTx(tx),

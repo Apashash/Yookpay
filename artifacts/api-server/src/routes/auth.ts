@@ -7,6 +7,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { authMiddleware, signToken, type AuthRequest } from "../middlewares/authMiddleware";
 import { authRateLimit } from "../middlewares/rateLimitMiddleware";
 import { isMaintenanceEnabled, MAINTENANCE_MESSAGE } from "../lib/maintenance";
+import { createAdminNotification } from "../lib/notify";
 import { z } from "zod";
 
 const router = Router();
@@ -93,6 +94,11 @@ router.post("/register", authRateLimit, async (req, res) => {
 
     const token = signToken(user.id);
     req.log.info({ userId: user.id, email: user.email }, "User registered");
+    await createAdminNotification(
+      "USER_REGISTERED",
+      "Nouvel utilisateur inscrit",
+      `${user.name ?? "Utilisateur"} · ${user.email} · ${user.country ?? country}`,
+    );
 
     res.status(201).json({
       token,
