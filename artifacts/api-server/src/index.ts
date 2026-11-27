@@ -1,7 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { startExpiryWorker } from "./lib/expiryWorker";
-import { pool } from "@workspace/db";
+import { pgQuery, pool } from "@workspace/db";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -72,6 +72,22 @@ async function startServer(): Promise<void> {
   try {
     await pool.query("SELECT 1");
     logger.info("Database connection check passed ✓");
+    try {
+      const routeResult = await pgQuery<{ active_count: number | string }>(
+        "SELECT COUNT(*) AS active_count FROM pixpay_services WHERE active = TRUE",
+      );
+      logger.info({
+        databaseDriver: process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql" ? "mysql" : "postgresql",
+        mysqlUrlConfigured: Boolean(process.env.HOSTINGER_MYSQL_DATABASE_URL),
+        activePixPayServiceCount: Number(routeResult.rows[0]?.active_count ?? 0),
+      }, "PixPay production route configuration loaded");
+    } catch (routeError) {
+      logger.warn({
+        databaseDriver: process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql" ? "mysql" : "postgresql",
+        mysqlUrlConfigured: Boolean(process.env.HOSTINGER_MYSQL_DATABASE_URL),
+        errorName: routeError instanceof Error ? routeError.name : "UnknownError",
+      }, "PixPay production route configuration check failed");
+    }
   } catch (err) {
     const dbError = err && typeof err === "object"
       ? err as { name?: unknown; code?: unknown; errno?: unknown }

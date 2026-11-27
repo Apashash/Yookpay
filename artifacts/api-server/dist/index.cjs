@@ -66238,39 +66238,51 @@ var FEE_TABLE = {
   SN: {
     ORANGE: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     FREE: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
-    WAVE: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
+    WAVE: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    YAS: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    MIX: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
   },
   BF: {
     ORANGE: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    CORIS: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     TOUCHCASH: accountPeDefaultFees()
   },
   BJ: {
     MTN: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
-    MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
+    MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    CELTIIS: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    CORIS: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
   },
   GM: {
     AFRICELL: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
-    QMONEY: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
+    QMONEY: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    AFRIMONEY: accountPeDefaultFees(),
+    WAVE: accountPeDefaultFees()
   },
   GN: {
     MTN: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     ORANGE: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
-    CELLCOM: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
+    CELLCOM: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    AIRTEL: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
   },
   ML: {
     ORANGE: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
     MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
-    WAVE: accountPeDefaultFees()
+    WAVE: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
   },
   TG: {
     TOGOCEL: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
-    MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
+    MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    TMONEY: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    TOGOCOM: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    CELTIIS: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
   },
   GH: {
     MTN: accountPeDefaultFees(),
     AIRTEL: accountPeDefaultFees(),
-    VODAFONE: accountPeDefaultFees()
+    VODAFONE: accountPeDefaultFees(),
+    TELECEL: accountPeDefaultFees()
   },
   KE: {
     AIRTEL: accountPeDefaultFees(),
@@ -66278,7 +66290,8 @@ var FEE_TABLE = {
     TKASH: accountPeDefaultFees()
   },
   NE: {
-    AIRTEL: accountPeDefaultFees()
+    AIRTEL: accountPeDefaultFees(),
+    MOOV: { DEPOSIT: { rate: 0.019, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.019, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
   },
   RW: {
     MTN: accountPeDefaultFees(),
@@ -66290,18 +66303,36 @@ var FEE_TABLE = {
     AIRTEL: accountPeDefaultFees(),
     TIGO_PESA: accountPeDefaultFees(),
     EZY_PESA: accountPeDefaultFees(),
-    HALO_PESA: accountPeDefaultFees()
+    HALO_PESA: accountPeDefaultFees(),
+    VOD: accountPeDefaultFees(),
+    TIGO: accountPeDefaultFees()
   },
   UG: {
     MTN: accountPeDefaultFees(),
     AIRTEL: accountPeDefaultFees()
   },
-  // ─── CDF — commission PixPay 3.0% dépôt / 3.5% retrait ───────────────────
+  MZ: {
+    MPESA: accountPeDefaultFees(),
+    EMOLA: accountPeDefaultFees()
+  },
+  SL: {
+    ORANGE: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } },
+    AFRICELL: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } }
+  },
+  ZM: {
+    MTN: accountPeDefaultFees(),
+    AIRTEL: accountPeDefaultFees(),
+    ZAMTEL: accountPeDefaultFees()
+  },
+  // ─── CDF — supplied dashboard routes: cashout 3.5% / cashin 3.0% ─────────
   CD: {
     VODACOM: { DEPOSIT: { rate: 0.03, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
-    AIRTEL: { DEPOSIT: { rate: 0.03, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
-    ORANGE: { DEPOSIT: { rate: 0.03, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
-    AFRICELL: { DEPOSIT: { rate: 0.03, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
+    AIRTEL: { DEPOSIT: { rate: 0.035, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.03, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    ORANGE: { DEPOSIT: { rate: 0.035, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.03, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    AFRICELL: { DEPOSIT: { rate: 0.03, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    AFRIMONEY: { DEPOSIT: { rate: 0.035, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.03, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    MPESA: { DEPOSIT: { rate: 0.035, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.03, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } },
+    MTN: { DEPOSIT: { rate: 0.03, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.035, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.019, minFee: 1, maxFee: null } }
   },
   NG: {
     BANK_TRANSFER: accountPeDefaultFees()
@@ -66331,6 +66362,9 @@ var CURRENCY_MAP = {
   RW: "RWF",
   TZ: "TZS",
   UG: "UGX",
+  MZ: "MZN",
+  SL: "XAF",
+  ZM: "ZMW",
   US: "USD",
   FR: "EUR",
   GB: "GBP",
@@ -66462,14 +66496,211 @@ async function getGlobalOperatorFeeBreakdown(country, operator, type) {
   return { total: providerFee + margin, providerFee, margin };
 }
 
+// src/lib/pixpay-catalog.ts
+var PIXPAY_DOCUMENTED_CATALOG = [
+  {
+    country: "CI",
+    currency: "XOF",
+    operators: [
+      { operator: "ORANGE", flow: "REDIRECT", testServiceIdDeposit: 1e3, testServiceIdWithdrawal: 1001, dashboardServiceIdDeposit: 1, dashboardServiceIdWithdrawal: 2 },
+      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1002, testServiceIdWithdrawal: 1003, dashboardServiceIdDeposit: 5, dashboardServiceIdWithdrawal: 6 },
+      { operator: "MOOV", flow: "DIRECT", testServiceIdDeposit: 1004, testServiceIdWithdrawal: 1005, dashboardServiceIdDeposit: 3, dashboardServiceIdWithdrawal: 4 },
+      { operator: "WAVE", flow: "REDIRECT", testServiceIdDeposit: 1006, testServiceIdWithdrawal: 1007, dashboardServiceIdDeposit: 7, dashboardServiceIdWithdrawal: 8 }
+    ]
+  },
+  {
+    country: "SN",
+    currency: "XOF",
+    operators: [
+      { operator: "WAVE", flow: "REDIRECT", testServiceIdDeposit: 1008, testServiceIdWithdrawal: 1009, dashboardServiceIdDeposit: 211, dashboardServiceIdWithdrawal: 210 },
+      { operator: "ORANGE", flow: "DIRECT", testServiceIdDeposit: 1010, testServiceIdWithdrawal: 1011, dashboardServiceIdDeposit: 213, dashboardServiceIdWithdrawal: 214 },
+      { operator: "YAS", flow: "DIRECT", testServiceIdDeposit: 1012, testServiceIdWithdrawal: 1013 },
+      // The dashboard's MIX route uses the YAS flow the user directed us to inspect.
+      { operator: "MIX", flow: "DIRECT", dashboardServiceIdDeposit: 341, dashboardServiceIdWithdrawal: 340 }
+    ]
+  },
+  {
+    country: "ML",
+    currency: "XOF",
+    operators: [
+      { operator: "MOOV", flow: "DIRECT", testServiceIdDeposit: 1014, testServiceIdWithdrawal: 1015 },
+      { operator: "ORANGE", flow: "DIRECT", testServiceIdDeposit: 1016, testServiceIdWithdrawal: 1017 },
+      { operator: "WAVE", flow: "REDIRECT", testServiceIdDeposit: 1008, testServiceIdWithdrawal: 1009 }
+    ]
+  },
+  {
+    country: "CD",
+    currency: "CDF",
+    operators: [
+      { operator: "MPESA", flow: "DIRECT", testServiceIdDeposit: 1018, testServiceIdWithdrawal: 1019, dashboardServiceIdDeposit: 343, dashboardServiceIdWithdrawal: 342 },
+      { operator: "AIRTEL", flow: "DIRECT", testServiceIdDeposit: 1020, testServiceIdWithdrawal: 1021, dashboardServiceIdDeposit: 345, dashboardServiceIdWithdrawal: 344 },
+      { operator: "AFRIMONEY", flow: "DIRECT", testServiceIdDeposit: 1022, testServiceIdWithdrawal: 1023, dashboardServiceIdDeposit: 349, dashboardServiceIdWithdrawal: 348 },
+      { operator: "ORANGE", flow: "DIRECT", testServiceIdDeposit: 1016, testServiceIdWithdrawal: 1017, dashboardServiceIdDeposit: 347, dashboardServiceIdWithdrawal: 346 },
+      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1002, testServiceIdWithdrawal: 1003 }
+    ]
+  },
+  {
+    country: "CM",
+    currency: "XAF",
+    operators: [
+      { operator: "ORANGE", flow: "DIRECT", testServiceIdDeposit: 1024, testServiceIdWithdrawal: 1025, dashboardServiceIdDeposit: 337, dashboardServiceIdWithdrawal: 336 },
+      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1026, testServiceIdWithdrawal: 1027, dashboardServiceIdDeposit: 339, dashboardServiceIdWithdrawal: 338 }
+    ]
+  },
+  {
+    country: "BF",
+    currency: "XOF",
+    operators: [
+      { operator: "ORANGE", flow: "OTP", testServiceIdDeposit: 1028, testServiceIdWithdrawal: 1029, dashboardServiceIdDeposit: 241, dashboardServiceIdWithdrawal: 240 },
+      { operator: "MOOV", flow: "DIRECT", testServiceIdDeposit: 1030, testServiceIdWithdrawal: 1031, dashboardServiceIdDeposit: 239, dashboardServiceIdWithdrawal: 238 },
+      { operator: "CORIS", flow: "DIRECT", testServiceIdDeposit: 1030, testServiceIdWithdrawal: 1031 }
+    ]
+  },
+  {
+    country: "GN",
+    currency: "GNF",
+    operators: [
+      { operator: "ORANGE", flow: "DIRECT", testServiceIdDeposit: 1032, testServiceIdWithdrawal: 1033 },
+      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1034, testServiceIdWithdrawal: 1035 },
+      { operator: "AIRTEL", flow: "DIRECT", testServiceIdDeposit: 1020, testServiceIdWithdrawal: 1021 }
+    ]
+  },
+  {
+    country: "GA",
+    currency: "XAF",
+    operators: [
+      { operator: "AIRTEL", flow: "DIRECT", testServiceIdDeposit: 1036, testServiceIdWithdrawal: 1037 },
+      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1034, testServiceIdWithdrawal: 1035 }
+    ]
+  },
+  {
+    country: "BJ",
+    currency: "XOF",
+    operators: [
+      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1038, testServiceIdWithdrawal: 1039 },
+      { operator: "MOOV", flow: "DIRECT", testServiceIdDeposit: 1040, testServiceIdWithdrawal: 1041 },
+      { operator: "CELTIIS", flow: "DIRECT", testServiceIdDeposit: 1044, testServiceIdWithdrawal: 1045 },
+      { operator: "CORIS", flow: "DIRECT", testServiceIdDeposit: 1030, testServiceIdWithdrawal: 1031 }
+    ]
+  },
+  {
+    country: "TG",
+    currency: "XOF",
+    operators: [
+      { operator: "MOOV", flow: "DIRECT", testServiceIdDeposit: 1042, testServiceIdWithdrawal: 1043 },
+      { operator: "TMONEY", flow: "DIRECT", testServiceIdDeposit: 1044, testServiceIdWithdrawal: 1045 },
+      { operator: "TOGOCEL", flow: "DIRECT", testServiceIdDeposit: 1044, testServiceIdWithdrawal: 1045 },
+      { operator: "TOGOCOM", flow: "DIRECT", testServiceIdDeposit: 1044, testServiceIdWithdrawal: 1045 },
+      { operator: "CELTIIS", flow: "DIRECT", testServiceIdDeposit: 1044, testServiceIdWithdrawal: 1045 }
+    ]
+  },
+  {
+    country: "GM",
+    currency: "GMD",
+    operators: [
+      { operator: "QMONEY", flow: "TWO_STEP", testServiceIdDeposit: 1046, testServiceIdWithdrawal: 1047 },
+      { operator: "AFRIMONEY", flow: "DIRECT", testServiceIdDeposit: 1048, testServiceIdWithdrawal: 1049 },
+      { operator: "WAVE", flow: "REDIRECT", testServiceIdDeposit: 1050, testServiceIdWithdrawal: 1051 }
+    ]
+  },
+  {
+    country: "SL",
+    currency: "XAF",
+    operators: [
+      { operator: "ORANGE", flow: "TWO_STEP", testServiceIdDeposit: 1052, testServiceIdWithdrawal: 1053 },
+      { operator: "AFRICELL", flow: "DIRECT", testServiceIdDeposit: 1054, testServiceIdWithdrawal: 1055 }
+    ]
+  },
+  {
+    country: "MZ",
+    currency: "MZN",
+    operators: [
+      { operator: "MPESA", flow: "DIRECT", testServiceIdDeposit: 1056, testServiceIdWithdrawal: 1057 },
+      { operator: "EMOLA", flow: "DIRECT", testServiceIdDeposit: 1058, testServiceIdWithdrawal: 1059 }
+    ]
+  },
+  {
+    country: "NE",
+    currency: "XOF",
+    operators: [
+      { operator: "MOOV", flow: "DIRECT", testServiceIdDeposit: 1060, testServiceIdWithdrawal: 1061 },
+      { operator: "AIRTEL", flow: "DIRECT", testServiceIdDeposit: 1062, testServiceIdWithdrawal: 1063 }
+    ]
+  },
+  {
+    country: "GH",
+    currency: "GHS",
+    operators: [
+      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1038, testServiceIdWithdrawal: 1039 },
+      { operator: "AIRTEL", flow: "DIRECT", testServiceIdDeposit: 1062, testServiceIdWithdrawal: 1063 },
+      { operator: "TELECEL", flow: "DIRECT", testServiceIdDeposit: 1062, testServiceIdWithdrawal: 1063 }
+    ]
+  },
+  {
+    country: "UG",
+    currency: "UGX",
+    operators: [
+      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1038, testServiceIdWithdrawal: 1039 },
+      { operator: "AIRTEL", flow: "DIRECT", testServiceIdDeposit: 1062, testServiceIdWithdrawal: 1063 }
+    ]
+  },
+  {
+    country: "ZM",
+    currency: "ZMW",
+    operators: [
+      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1038, testServiceIdWithdrawal: 1039 },
+      { operator: "AIRTEL", flow: "DIRECT", testServiceIdDeposit: 1062, testServiceIdWithdrawal: 1063 },
+      { operator: "ZAMTEL", flow: "DIRECT", testServiceIdDeposit: 1062, testServiceIdWithdrawal: 1063 }
+    ]
+  },
+  {
+    country: "KE",
+    currency: "KES",
+    operators: [
+      { operator: "MPESA", flow: "DIRECT", testServiceIdDeposit: 1056, testServiceIdWithdrawal: 1057 },
+      { operator: "AIRTEL", flow: "DIRECT", testServiceIdDeposit: 1062, testServiceIdWithdrawal: 1063 }
+    ]
+  },
+  {
+    country: "TZ",
+    currency: "TZS",
+    operators: [
+      { operator: "VOD", flow: "DIRECT", testServiceIdDeposit: 1064, testServiceIdWithdrawal: 1065 },
+      { operator: "AIRTEL", flow: "DIRECT", testServiceIdDeposit: 1066, testServiceIdWithdrawal: 1067 },
+      { operator: "TIGO", flow: "DIRECT", testServiceIdDeposit: 1068, testServiceIdWithdrawal: 1069 }
+    ]
+  }
+];
+function getPixPayDocumentedRoute(country, operator) {
+  return PIXPAY_DOCUMENTED_CATALOG.find((entry) => entry.country === country.toUpperCase())?.operators.find((entry) => entry.operator === operator.toUpperCase()) ?? null;
+}
+function getPixPayDocumentedServiceId(country, operator, type) {
+  const route = getPixPayDocumentedRoute(country, operator);
+  if (!route) return null;
+  const serviceId = type === "DEPOSIT" ? route.testServiceIdDeposit : route.testServiceIdWithdrawal;
+  return serviceId ?? null;
+}
+function isPixPayDocumentedRouteImplemented(country, operator, type) {
+  const route = getPixPayDocumentedRoute(country, operator);
+  if (!route) return true;
+  if (!route.flow) return false;
+  if (route.flow !== "TWO_STEP") return true;
+  return country.toUpperCase() === "GM" && operator.toUpperCase() === "QMONEY" && type === "DEPOSIT";
+}
+
 // src/lib/pixpay.ts
 var PROD_BASE = "https://proxy-coreapi.pixelinnov.net/api_v1/transaction";
 var SANDBOX_BASE = "https://standbox-api.pixelinnov.net/api_v1/transaction";
 function getBaseUrl2() {
   return process.env["PIXPAY_ENV"] === "production" ? PROD_BASE : SANDBOX_BASE;
 }
-function getOperatorFlow(operator) {
+function getOperatorFlow(operator, country) {
   const op = operator.toUpperCase();
+  const documentedFlow = country ? getPixPayDocumentedRoute(country, op)?.flow : void 0;
+  if (documentedFlow === "DIRECT") return "STANDARD";
+  if (documentedFlow === "OTP") return "OTP";
+  if (documentedFlow === "REDIRECT") return op === "WAVE" ? "WAVE" : "REDIRECT";
+  if (documentedFlow === "TWO_STEP") return op === "QMONEY" ? "QMONEY" : "TWO_STEP";
   if (op === "WAVE") return "WAVE";
   if (op === "QMONEY") return "QMONEY";
   if (op === "ORANGE") return "OTP";
@@ -66500,11 +66731,9 @@ async function callPixPayAirtime(params) {
   if (params.omOtp) {
     body["om_otp"] = params.omOtp;
   }
-  if (params.businessNameId) {
-    body["business_name_id"] = params.businessNameId;
-    body["redirect_url"] = params.redirectUrl ?? "";
-    body["redirect_error_url"] = params.redirectErrorUrl ?? "";
-  }
+  if (params.businessNameId) body["business_name_id"] = params.businessNameId;
+  if (params.redirectUrl) body["redirect_url"] = params.redirectUrl;
+  if (params.redirectErrorUrl) body["redirect_error_url"] = params.redirectErrorUrl;
   const pixpayEnv = process.env["PIXPAY_ENV"] ?? "sandbox (d\xE9faut)";
   const baseUrl2 = getBaseUrl2();
   const apiKeyHint = apiKey2.length > 8 ? `${apiKey2.slice(0, 4)}...${apiKey2.slice(-4)}` : "***";
@@ -66552,7 +66781,7 @@ async function callPixPayAirtime(params) {
   return {
     pixTransactionId,
     state: pixState || "PENDING1",
-    smsLink: data["sms_link"] ? String(data["sms_link"]) : null,
+    smsLink: data["sms_link"] || data["payment_url"] || data["payment_link"] || data["redirect_url"] ? String(data["sms_link"] ?? data["payment_url"] ?? data["payment_link"] ?? data["redirect_url"]) : null,
     message: json3.message ?? "Transaction initi\xE9e"
   };
 }
@@ -66582,6 +66811,19 @@ async function getPixPayTransactionStatus(pixTransactionId, currency) {
   } catch (err) {
     logger.warn({ err, pixTransactionId }, "PixPay status check error");
     return null;
+  }
+}
+async function confirmQmoney(pixTransactionId, otp) {
+  const confirmUrl = process.env["PIXPAY_ENV"] === "production" ? "https://proxy-coreapi.pixelinnov.net/api_v1/confirm/cashout/qmoney" : "https://standbox-api.pixelinnov.net/api_v1/confirm/cashout/qmoney";
+  const res = await fetch(confirmUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ transaction_id: pixTransactionId, otp }),
+    signal: AbortSignal.timeout(15e3)
+  });
+  if (!res.ok) {
+    const json3 = await res.json().catch(() => ({}));
+    throw new Error(json3.message ?? `Qmoney confirm error: ${res.status}`);
   }
 }
 
@@ -68439,8 +68681,16 @@ var DIAL_CODES = {
   GM: "220",
   GN: "224",
   ML: "223",
+  GH: "233",
+  KE: "254",
+  MZ: "258",
+  NE: "227",
+  SL: "232",
   SN: "221",
-  TG: "228"
+  TG: "228",
+  TZ: "255",
+  UG: "256",
+  ZM: "260"
 };
 function normalizePhone(phone, country) {
   const dialDigits = DIAL_CODES[country.toUpperCase()] ?? "";
@@ -68462,6 +68712,7 @@ var OPERATOR_LABELS = {
   AFRICELL: "Africell Money",
   QMONEY: "QMoney",
   CELLCOM: "Cellcom Money",
+  MIX: "Mix",
   FREE: "Free Money",
   TOGOCEL: "T-Money (Togocel)"
 };
@@ -68756,6 +69007,10 @@ router4.post("/fee-preview", authMiddleware, async (req, res) => {
   }
 });
 async function getPixPayServiceId(operator, currency, type, country) {
+  if (process.env["PIXPAY_ENV"] !== "production" && country) {
+    const documentedTestId = getPixPayDocumentedServiceId(country, operator, type);
+    if (documentedTestId !== null) return documentedTestId;
+  }
   try {
     const result = await db.execute(
       import_drizzle_orm37.sql`SELECT service_id FROM pixpay_services
@@ -68857,8 +69112,52 @@ var COUNTRY_MIN_AMOUNTS = {
   RW: 50,
   TZ: 50,
   UG: 50,
+  MZ: 50,
+  SL: 50,
+  ZM: 50,
   NG: 100
 };
+router4.post("/pixpay/qmoney/confirm", authMiddleware, transactionRateLimit, async (req, res) => {
+  const parsed = external_exports.object({
+    transactionId: external_exports.number().int().positive(),
+    otp: external_exports.string().trim().min(1).max(32)
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "ValidationError", message: "Un identifiant de transaction et le code QMoney sont requis." });
+    return;
+  }
+  try {
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm36.and)(
+      (0, import_drizzle_orm36.eq)(transactionsTable.id, parsed.data.transactionId),
+      (0, import_drizzle_orm36.eq)(transactionsTable.userId, req.userId)
+    )).limit(1);
+    if (!tx) {
+      res.status(404).json({ error: "NotFound", message: "Transaction introuvable." });
+      return;
+    }
+    const metadata = tx.metadata ?? {};
+    if (tx.type !== "DEPOSIT" || tx.country !== "GM" || tx.operator !== "QMONEY" || tx.status !== "PENDING" || metadata["provider"] !== "PIXPAY" || metadata["flow"] !== "QMONEY" || !tx.providerReference) {
+      res.status(409).json({ error: "InvalidTransactionState", message: "Cette transaction ne peut pas \xEAtre confirm\xE9e avec QMoney." });
+      return;
+    }
+    if (typeof metadata["qmoneyConfirmedAt"] === "string") {
+      res.json({ success: true, pending: true, alreadyConfirmed: true });
+      return;
+    }
+    await confirmQmoney(tx.providerReference, parsed.data.otp);
+    await db.update(transactionsTable).set({
+      metadata: { ...metadata, qmoneyConfirmedAt: (/* @__PURE__ */ new Date()).toISOString() },
+      updatedAt: /* @__PURE__ */ new Date()
+    }).where((0, import_drizzle_orm36.and)((0, import_drizzle_orm36.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm36.eq)(transactionsTable.status, "PENDING")));
+    res.status(202).json({ success: true, pending: true });
+  } catch (error62) {
+    req.log.error({ err: error62, transactionId: parsed.data.transactionId }, "PixPay QMoney OTP confirmation failed");
+    res.status(502).json({
+      error: "ProviderError",
+      message: error62 instanceof Error ? error62.message : "La confirmation QMoney a \xE9chou\xE9. R\xE9essayez."
+    });
+  }
+});
 router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) => {
   const schema = external_exports.object({
     amount: external_exports.number().min(1),
@@ -68884,7 +69183,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     return;
   }
   const reference = generateReference();
-  const flow = getOperatorFlow(operator);
+  const documentedFlow = getOperatorFlow(operator, country);
   try {
     if (!await isGlobalOperatorEnabled(country, operator)) {
       res.status(503).json({ error: "OperatorDisabled", message: "Cet op\xE9rateur est temporairement indisponible." });
@@ -68896,6 +69195,14 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     const feeBreakdown = userRate !== void 0 ? calculateFeeWithRate(amount2, country, operator, "DEPOSIT", userRate) : calculateFee(amount2, country, operator, "DEPOSIT");
     const yookpayMarginAmount = Math.round(amount2 * (opBreakdown?.margin ?? await getDefaultMargin()));
     const provider = await getProviderForRoute(country, operator, "DEPOSIT");
+    const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
+    if (provider === "PIXPAY" && !isPixPayDocumentedRouteImplemented(country, operator, "DEPOSIT")) {
+      res.status(503).json({
+        error: "ProviderFlowNotImplemented",
+        message: "Ce flux PixPay \xE0 deux \xE9tapes n\xE9cessite un endpoint de confirmation qui n\u2019est pas encore document\xE9."
+      });
+      return;
+    }
     const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country.toUpperCase() === "NG";
     if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
       res.status(503).json({
@@ -69271,8 +69578,16 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
       });
       return;
     }
-    const flow = getOperatorFlow(operator);
+    const documentedFlow = getOperatorFlow(operator, country);
     const provider = await getProviderForRoute(country, operator, "WITHDRAWAL");
+    const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
+    if (provider === "PIXPAY" && !isPixPayDocumentedRouteImplemented(country, operator, "WITHDRAWAL")) {
+      res.status(503).json({
+        error: "ProviderFlowNotImplemented",
+        message: "Ce flux PixPay \xE0 deux \xE9tapes n\xE9cessite un endpoint de confirmation qui n\u2019est pas encore document\xE9."
+      });
+      return;
+    }
     if (provider === "PAYDUNYA" && !isPaydunyaConfigured("WITHDRAWAL")) {
       res.status(503).json({
         error: "ProviderNotConfigured",
@@ -71008,7 +71323,21 @@ router6.get("/available-operators", async (_req, res) => {
       if (!map2[country].providers[pKey].includes(source)) map2[country].providers[pKey].push(source);
     };
     for (const row of pixResult.rows) {
-      addRow(row, "PIXPAY");
+      if (!row.country || isPixPayDocumentedRouteImplemented(row.country, row.operator, row.type)) {
+        addRow(row, "PIXPAY");
+      }
+    }
+    if (process.env["PIXPAY_ENV"] !== "production") {
+      for (const entry of PIXPAY_DOCUMENTED_CATALOG) {
+        for (const route of entry.operators) {
+          if (isPixPayDocumentedRouteImplemented(entry.country, route.operator, "DEPOSIT") && getPixPayDocumentedServiceId(entry.country, route.operator, "DEPOSIT") !== null) {
+            addRow({ country: entry.country, operator: route.operator, type: "DEPOSIT" }, "PIXPAY");
+          }
+          if (isPixPayDocumentedRouteImplemented(entry.country, route.operator, "WITHDRAWAL") && getPixPayDocumentedServiceId(entry.country, route.operator, "WITHDRAWAL") !== null) {
+            addRow({ country: entry.country, operator: route.operator, type: "WITHDRAWAL" }, "PIXPAY");
+          }
+        }
+      }
     }
     for (const row of mavResult.rows) {
       addRow(row, "MAVIANCE");
@@ -73128,6 +73457,21 @@ router10.get("/operator-fees", async (req, res) => {
         "SELECT country, operator, active FROM global_operator_status"
       )
     ]);
+    const providerServices = [
+      ...serviceResult.rows.filter(
+        (service) => service.provider !== "PIXPAY" || service.country === null || isPixPayDocumentedRouteImplemented(
+          service.country,
+          service.operator,
+          service.type
+        )
+      ),
+      ...process.env["PIXPAY_ENV"] === "production" ? [] : PIXPAY_DOCUMENTED_CATALOG.flatMap(
+        (entry) => entry.operators.flatMap((route) => [
+          ...isPixPayDocumentedRouteImplemented(entry.country, route.operator, "DEPOSIT") && getPixPayDocumentedServiceId(entry.country, route.operator, "DEPOSIT") !== null ? [{ provider: "PIXPAY", country: entry.country, operator: route.operator, type: "DEPOSIT" }] : [],
+          ...isPixPayDocumentedRouteImplemented(entry.country, route.operator, "WITHDRAWAL") && getPixPayDocumentedServiceId(entry.country, route.operator, "WITHDRAWAL") !== null ? [{ provider: "PIXPAY", country: entry.country, operator: route.operator, type: "WITHDRAWAL" }] : []
+        ])
+      )
+    ];
     const savedFees = new Map(
       feeResult.rows.map((row) => [`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`, row])
     );
@@ -73163,7 +73507,7 @@ router10.get("/operator-fees", async (req, res) => {
         const withdrawalProvider = routeProviders.get(`${key}:WITHDRAWAL`);
         const availableProvidersFor = (type) => {
           const available = ["PIXPAY", "MAVIANCE", "PAWAPAY"].filter(
-            (provider) => serviceResult.rows.some(
+            (provider) => (provider !== "PIXPAY" || isPixPayDocumentedRouteImplemented(country, operator, type)) && providerServices.some(
               (service) => service.provider.toUpperCase() === provider && service.operator.toUpperCase() === operator.toUpperCase() && service.type.toUpperCase() === type && (!service.country || service.country.toUpperCase() === country.toUpperCase())
             )
           );
@@ -73261,6 +73605,43 @@ router10.put("/operator-fees", async (req, res) => {
         res.status(400).json({
           error: "ServiceNotAvailable",
           message: "PayDunya ne documente pas cette op\xE9ration pour cet op\xE9rateur et ce pays."
+        });
+        return;
+      }
+    }
+    if (provider === "PIXPAY") {
+      if (!isPixPayDocumentedRouteImplemented(normalizedCountry, normalizedOperator, transactionType)) {
+        res.status(400).json({
+          error: "ProviderFlowNotImplemented",
+          message: "Ce flux PixPay \xE0 deux \xE9tapes n\xE9cessite un endpoint de confirmation qui n\u2019est pas encore document\xE9."
+        });
+        return;
+      }
+      let pixPayReady = isPixPayDocumentedRouteImplemented(normalizedCountry, normalizedOperator, transactionType) && process.env["PIXPAY_ENV"] !== "production" && getPixPayDocumentedServiceId(normalizedCountry, normalizedOperator, transactionType) !== null;
+      if (!pixPayReady) {
+        try {
+          const currency = CURRENCY_MAP[normalizedCountry];
+          if (currency) {
+            const result = await db.execute(import_drizzle_orm44.sql`
+              SELECT service_id FROM pixpay_services
+              WHERE country = ${normalizedCountry}
+                AND operator = ${normalizedOperator}
+                AND currency = ${currency}
+                AND type = ${transactionType}
+                AND active = TRUE
+                AND service_id > 0
+              LIMIT 1
+            `);
+            pixPayReady = result.rows.length > 0;
+          }
+        } catch {
+          pixPayReady = false;
+        }
+      }
+      if (!pixPayReady) {
+        res.status(400).json({
+          error: "ServiceNotAvailable",
+          message: "Aucun service PixPay attribu\xE9 et actif pour ce pays, cet op\xE9rateur et cette op\xE9ration."
         });
         return;
       }
@@ -73428,6 +73809,40 @@ router10.put("/provider-config", async (req, res) => {
         return;
       }
     }
+    if (provider === "PIXPAY") {
+      let pixPayReady = isPixPayDocumentedRouteImplemented(country, operator, type) && process.env["PIXPAY_ENV"] !== "production" && getPixPayDocumentedServiceId(country, operator, type) !== null;
+      if (!isPixPayDocumentedRouteImplemented(country, operator, type)) {
+        res.status(400).json({
+          error: "ServiceNotAvailable",
+          message: "Le flux PixPay \xE0 deux \xE9tapes n\u2019est pas enti\xE8rement pris en charge pour cette route."
+        });
+        return;
+      }
+      if (!pixPayReady) {
+        const currency = CURRENCY_MAP[country];
+        if (currency) {
+          const result = await db.execute(import_drizzle_orm44.sql`
+            SELECT service_id FROM pixpay_services
+            WHERE operator = ${operator}
+              AND currency = ${currency}
+              AND type = ${type}
+              AND active = TRUE
+              AND service_id > 0
+              AND (country = ${country} OR country IS NULL)
+            ORDER BY (country IS NOT NULL) DESC
+            LIMIT 1
+          `);
+          pixPayReady = result.rows.length > 0;
+        }
+      }
+      if (!pixPayReady) {
+        res.status(400).json({
+          error: "ServiceNotAvailable",
+          message: "Aucun service PixPay attribu\xE9 et actif pour ce pays, cet op\xE9rateur et cette op\xE9ration."
+        });
+        return;
+      }
+    }
     await db.execute(import_drizzle_orm44.sql`
       INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
       VALUES (${country}, ${operator}, ${type}, ${provider}, NOW())
@@ -73494,7 +73909,11 @@ router10.get("/pixpay/services", async (_req, res) => {
       FROM pixpay_services
       ORDER BY currency, country, operator, type
     `);
-    res.json({ services: result.rows });
+    res.json({
+      services: result.rows,
+      documentedCatalog: PIXPAY_DOCUMENTED_CATALOG,
+      environment: process.env["PIXPAY_ENV"] === "production" ? "production" : "sandbox"
+    });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger les services PixPay" });
   }
@@ -73503,7 +73922,7 @@ router10.put("/pixpay/services", async (req, res) => {
   const schema = external_exports.object({
     operator: external_exports.string().min(2).toUpperCase(),
     country: external_exports.string().length(2).toUpperCase().optional().nullable(),
-    currency: external_exports.enum(["XAF", "XOF", "CDF"]),
+    currency: external_exports.enum(["XAF", "XOF", "CDF", "GMD", "GNF", "MZN", "GHS", "UGX", "ZMW", "KES", "TZS"]),
     type: external_exports.enum(["DEPOSIT", "WITHDRAWAL"]),
     serviceId: external_exports.number().int().min(0),
     active: external_exports.boolean().default(true),
@@ -73515,6 +73934,20 @@ router10.put("/pixpay/services", async (req, res) => {
     return;
   }
   const { operator, country, currency, type, serviceId, active, notes } = parse3.data;
+  if (active && country && !isPixPayDocumentedRouteImplemented(country, operator, type)) {
+    res.status(400).json({
+      error: "ValidationError",
+      message: "Le flux PixPay de cette route doit \xEAtre confirm\xE9 avant son activation."
+    });
+    return;
+  }
+  if (active && serviceId <= 0) {
+    res.status(400).json({
+      error: "ValidationError",
+      message: "Un ID PixPay valide est obligatoire pour activer cette route."
+    });
+    return;
+  }
   try {
     await db.execute(import_drizzle_orm44.sql`
       INSERT INTO pixpay_services (operator, country, currency, type, service_id, active, notes, updated_at)
@@ -74809,8 +75242,16 @@ var DIAL_CODES2 = {
   GM: "220",
   GN: "224",
   ML: "223",
+  GH: "233",
+  KE: "254",
+  MZ: "258",
+  NE: "227",
+  SL: "232",
   SN: "221",
-  TG: "228"
+  TG: "228",
+  TZ: "255",
+  UG: "256",
+  ZM: "260"
 };
 function normalizePhone2(phone, country) {
   const dialDigits = DIAL_CODES2[country.toUpperCase()] ?? "";
@@ -74823,6 +75264,12 @@ function normalizePhone2(phone, country) {
   return "0" + digits;
 }
 async function getPixPayServiceId2(operator, currency, type, country) {
+  if (!isPixPayDocumentedRouteImplemented(country, operator, type)) return null;
+  if (country.toUpperCase() === "GM" && operator.toUpperCase() === "QMONEY" && type === "DEPOSIT") return null;
+  if (process.env["PIXPAY_ENV"] !== "production") {
+    const documentedTestId = getPixPayDocumentedServiceId(country, operator, type);
+    if (documentedTestId !== null) return documentedTestId;
+  }
   const r = await pgQuery(
     `SELECT service_id FROM pixpay_services
      WHERE operator = $1 AND currency = $2 AND type = $3
@@ -75164,8 +75611,9 @@ router13.post("/public/:token/pay", async (req, res) => {
     res.status(400).json({ error: "AmountTooLow", message: `Le montant minimum est de ${LINK_MIN_AMOUNT} ${currency}` });
     return;
   }
-  const flow = getOperatorFlow(operator);
   const provider = await getProviderForRoute2(country, operator, "DEPOSIT");
+  const documentedFlow = getOperatorFlow(operator, country);
+  const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
   if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
     res.status(503).json({
       error: "ProviderNotConfigured",
@@ -76106,6 +76554,16 @@ async function getConfiguredProvider(country, operator, type) {
   return envProvider === "MAVIANCE" || envProvider === "PAWAPAY" ? envProvider : "PIXPAY";
 }
 async function getProviderService(provider, country, operator, currency, type) {
+  if (provider === "PIXPAY" && !isPixPayDocumentedRouteImplemented(country, operator, type)) {
+    return null;
+  }
+  if (provider === "PIXPAY" && country.toUpperCase() === "GM" && operator.toUpperCase() === "QMONEY" && type === "DEPOSIT") {
+    return null;
+  }
+  if (provider === "PIXPAY" && process.env["PIXPAY_ENV"] !== "production") {
+    const documentedTestId = getPixPayDocumentedServiceId(country, operator, type);
+    if (documentedTestId !== null) return documentedTestId;
+  }
   if (provider === "ACCOUNTPE") {
     const method = await getAccountPeMethod(country, operator).catch(() => null);
     return method?.payment_method ?? null;
@@ -76203,7 +76661,7 @@ router16.post("/v1/payin", async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: `Pays non support\xE9 : ${country}` });
     return;
   }
-  const flow = getOperatorFlow(operator);
+  const documentedFlow = getOperatorFlow(operator, country);
   try {
     if (!await isGlobalOperatorEnabled(country, operator)) {
       res.status(503).json({ error: "OperatorDisabled", message: "Cet op\xE9rateur est temporairement indisponible." });
@@ -76212,6 +76670,7 @@ router16.post("/v1/payin", async (req, res) => {
     const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
     const fee = calculateFeeWithRate(amount2, country, operator, "DEPOSIT", feeConfig?.total);
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT");
+    const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
     const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country === "NG";
     if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
       res.status(503).json({
@@ -77307,6 +77766,22 @@ async function startServer() {
   try {
     await pool.query("SELECT 1");
     logger.info("Database connection check passed \u2713");
+    try {
+      const routeResult = await pgQuery(
+        "SELECT COUNT(*) AS active_count FROM pixpay_services WHERE active = TRUE"
+      );
+      logger.info({
+        databaseDriver: process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql" ? "mysql" : "postgresql",
+        mysqlUrlConfigured: Boolean(process.env.HOSTINGER_MYSQL_DATABASE_URL),
+        activePixPayServiceCount: Number(routeResult.rows[0]?.active_count ?? 0)
+      }, "PixPay production route configuration loaded");
+    } catch (routeError) {
+      logger.warn({
+        databaseDriver: process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql" ? "mysql" : "postgresql",
+        mysqlUrlConfigured: Boolean(process.env.HOSTINGER_MYSQL_DATABASE_URL),
+        errorName: routeError instanceof Error ? routeError.name : "UnknownError"
+      }, "PixPay production route configuration check failed");
+    }
   } catch (err) {
     const dbError = err && typeof err === "object" ? err : {};
     const databaseDriver = process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql" ? "mysql" : "postgresql";
