@@ -15,13 +15,14 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Link, useLocation } from "wouter";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { useToast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguagePicker } from "@/components/language-picker";
 import { useLanguage, type TranslationKey } from "@/components/language-provider";
 import { getAppSurface, getSurfaceUrl } from "@/lib/domains";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 
 const createLoginSchema = (t: (key: TranslationKey) => string) => z.object({
   email: z.string().email(t("auth.email.invalid")),
@@ -42,6 +43,8 @@ export default function Login() {
   const [, setLocation] = useLocation();
   const loginMutation = useLogin();
   const { toast } = useToast();
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const { data: maintenance } = useQuery<MaintenanceStatus>({
     queryKey: ["maintenance-status"],
     queryFn: () => customFetch<MaintenanceStatus>("/api/maintenance/status"),
@@ -73,8 +76,16 @@ export default function Login() {
   }, [token, userRole, isLoading, setLocation]);
 
   const onSubmit = (data: LoginFormValues) => {
+    if (!turnstileToken) {
+      toast({
+        variant: "destructive",
+        title: t("auth.login.failed"),
+        description: "Validez la vérification anti-robot avant de continuer.",
+      });
+      return;
+    }
     loginMutation.mutate(
-      { data },
+      { data: { ...data, turnstileToken } as any },
       {
         onSuccess: (res) => {
           const surface = getAppSurface(window.location.hostname);
@@ -104,6 +115,10 @@ export default function Login() {
               ? t("auth.login.bannedCopy")
               : errorMessage || t("auth.login.checkCredentials"),
           });
+        },
+        onSettled: () => {
+          setTurnstileToken("");
+          setTurnstileResetKey((key) => key + 1);
         },
       }
     );
@@ -177,10 +192,16 @@ export default function Login() {
                 )}
               />
 
+              <TurnstileWidget
+                action="login"
+                onToken={setTurnstileToken}
+                resetKey={turnstileResetKey}
+              />
+
               <Button
                 type="submit"
                 className="w-full"
-                disabled={loginMutation.isPending}
+                disabled={loginMutation.isPending || !turnstileToken}
                 data-testid="button-submit"
               >
                 {loginMutation.isPending ? t("auth.login.loading") : t("auth.login.submit")}

@@ -25,6 +25,7 @@ import { LanguagePicker } from "@/components/language-picker";
 import { useLanguage, type TranslationKey } from "@/components/language-provider";
 import { CountryPicker } from "@/components/country-picker";
 import { getSurfaceUrl } from "@/lib/domains";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 
 const createRegisterSchema = (t: (key: TranslationKey) => string) => z
   .object({
@@ -50,6 +51,8 @@ export default function Register() {
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(createRegisterSchema(t)),
@@ -71,9 +74,17 @@ export default function Register() {
   }, [token, isLoading, setLocation]);
 
   const onSubmit = (data: RegisterFormValues) => {
+    if (!turnstileToken) {
+      toast({
+        variant: "destructive",
+        title: t("auth.register.failed"),
+        description: "Validez la vérification anti-robot avant de continuer.",
+      });
+      return;
+    }
     const fullPhone = data.phone.startsWith("+") ? data.phone : `${dialCode}${data.phone}`;
     registerMutation.mutate(
-      { data: { name: data.name, email: data.email, country: data.country, phone: fullPhone, password: data.password } },
+      { data: { name: data.name, email: data.email, country: data.country, phone: fullPhone, password: data.password, turnstileToken } as any },
       {
         onSuccess: (res) => {
           setAuth(res.token, res.user);
@@ -90,6 +101,10 @@ export default function Register() {
               ? t("auth.register.emailTakenCopy")
               : serverMsg || t("auth.register.failedCopy"),
           });
+        },
+        onSettled: () => {
+          setTurnstileToken("");
+          setTurnstileResetKey((key) => key + 1);
         },
       }
     );
@@ -284,10 +299,16 @@ export default function Register() {
                 )}
               />
 
+              <TurnstileWidget
+                action="register"
+                onToken={setTurnstileToken}
+                resetKey={turnstileResetKey}
+              />
+
               <Button
                 type="submit"
                 className="w-full mt-2"
-                disabled={registerMutation.isPending}
+                disabled={registerMutation.isPending || !turnstileToken}
                 data-testid="button-submit"
               >
                 {registerMutation.isPending ? t("auth.register.loading") : t("auth.register.submit")}

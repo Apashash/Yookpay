@@ -6,8 +6,11 @@ import { usersTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 
 export function getJwtSecret(): string | null {
-  const secret = (process.env.JWT_SECRET ?? process.env.SESSION_SECRET ?? "").trim();
-  return secret.length >= 32 ? secret : null;
+  for (const candidate of [process.env.JWT_SECRET, process.env.SESSION_SECRET]) {
+    const secret = candidate?.trim() ?? "";
+    if (secret.length >= 32) return secret;
+  }
+  return null;
 }
 
 function sessionBinding(passwordHash: string, secret: string): string {

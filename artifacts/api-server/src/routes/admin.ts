@@ -3143,6 +3143,7 @@ router.get("/env-check", (req: AuthRequest, res) => {
 
   const keys = [
     { name: "SESSION_SECRET",         value: process.env.SESSION_SECRET,         required: true  },
+    { name: "TURNSTILE_SECRET_KEY",   value: process.env.TURNSTILE_SECRET_KEY,   required: true  },
     { name: "SUPABASE_DATABASE_URL",  value: process.env.SUPABASE_DATABASE_URL,  required: false },
     { name: "DATABASE_URL",           value: process.env.DATABASE_URL,           required: false },
     { name: "PIXPAY_API_KEY_XAF",     value: process.env.PIXPAY_API_KEY_XAF,     required: false },

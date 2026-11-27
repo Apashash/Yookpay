@@ -7,6 +7,7 @@ import { createHash, randomUUID } from "crypto";
 import { z } from "zod";
 import { logger } from "../lib/logger";
 import { getMissingVerification, verificationRequiredError } from "../middlewares/verificationMiddleware";
+import { merchantApiRateLimit } from "../middlewares/rateLimitMiddleware";
 import {
   calculateFeeWithRate,
   generateReference,
@@ -224,7 +225,7 @@ const payinSchema = z.object({
 });
 
 // POST /api/merchant/v1/payin
-router.post("/v1/payin", async (req, res) => {
+router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
   const rawKey = (req.headers["x-api-key"] as string | undefined)?.trim();
   if (!rawKey) {
     res.status(401).json({ error: "Unauthorized", message: "En-tête x-api-key manquant." });
@@ -546,7 +547,7 @@ const payoutSchema = z.object({
 });
 
 // POST /api/merchant/v1/payout
-router.post("/v1/payout", async (req, res) => {
+router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
   const rawKey = (req.headers["x-api-key"] as string | undefined)?.trim();
   if (!rawKey) {
     res.status(401).json({ error: "Unauthorized", message: "En-tête x-api-key manquant." });
@@ -997,7 +998,7 @@ router.post("/v1/payout", async (req, res) => {
 });
 
 // GET /api/merchant/v1/transaction/:reference
-router.get("/v1/transaction/:reference", async (req, res) => {
+router.get("/v1/transaction/:reference", merchantApiRateLimit, async (req, res) => {
   const rawKey = (req.headers["x-api-key"] as string | undefined)?.trim();
   if (!rawKey) {
     res.status(401).json({ error: "Unauthorized", message: "En-tête x-api-key manquant." });
@@ -1011,7 +1012,8 @@ router.get("/v1/transaction/:reference", async (req, res) => {
   }
   if (await rejectUnverifiedMerchant(res, merchant.userId)) return;
 
-  const { reference } = req.params;
+  const referenceParam = req.params.reference;
+  const reference = Array.isArray(referenceParam) ? referenceParam[0] ?? "" : referenceParam ?? "";
   if (!reference || !reference.startsWith("YPY-")) {
     res.status(400).json({ error: "ValidationError", message: "Référence invalide. Format attendu : YPY-XXXXXX-XXXX." });
     return;

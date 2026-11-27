@@ -1,8 +1,8 @@
-import crypto from "crypto";
 import { db } from "@workspace/db";
 import { usersTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
+import { getWebhookSigningSecret, postSignedWebhook } from "./secureWebhookTarget";
 
 export interface WebhookTxData {
   reference:   string;
@@ -58,28 +58,23 @@ export function dispatchWebhook(
       if (!url) return;
 
       const body   = JSON.stringify(payload);
-      const secret = (process.env.WEBHOOK_SIGNING_SECRET ?? process.env.SESSION_SECRET ?? "").trim();
-      if (secret.length < 32) {
+      const secret = getWebhookSigningSecret();
+      if (!secret) {
         logger.warn({ userId }, "Webhook not dispatched because signing is not configured");
         return;
       }
-      const sig    = crypto.createHmac("sha256", secret).update(body).digest("hex");
-
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type":        "application/json",
-          "X-YookPay-Event":     payload.event,
-          "X-YookPay-Signature": `sha256=${sig}`,
-        },
-        body,
-        signal: AbortSignal.timeout(10_000),
-      });
-
-      logger.info(
-        { userId, url, httpStatus: resp.status, event: payload.event },
-        "Webhook dispatched",
-      );
+      const resp = await postSignedWebhook(url, body, payload.event, secret);
+      if (resp.status >= 200 && resp.status < 300) {
+        logger.info(
+          { userId, host: resp.hostname, httpStatus: resp.status, event: payload.event },
+          "Webhook dispatched",
+        );
+      } else {
+        logger.warn(
+          { userId, host: resp.hostname, httpStatus: resp.status, event: payload.event },
+          "Webhook endpoint returned a non-success status",
+        );
+      }
     } catch (err) {
       logger.warn({ err, userId }, "Webhook dispatch failed (non-fatal)");
     }

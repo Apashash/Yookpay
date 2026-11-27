@@ -5,10 +5,12 @@ import { eq, or } from "drizzle-orm";
 import { IziPayApiError, verifyIziPayWebhook } from "../lib/izichangepay";
 import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
 import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
+import { providerWebhookRateLimit } from "../middlewares/rateLimitMiddleware";
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
 
 const router = Router();
+router.use(providerWebhookRateLimit);
 
 router.post("/webhook", async (req: RawBodyRequest, res) => {
   let event;

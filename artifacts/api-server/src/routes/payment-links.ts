@@ -203,7 +203,8 @@ router.post("/", authMiddleware, async (req: AuthRequest, res) => {
     return;
   }
 
-  const token = crypto.randomBytes(5).toString("hex");
+  // 192 bits of entropy keeps public checkout links resistant to guessing.
+  const token = crypto.randomBytes(24).toString("base64url");
 
   try {
     const ins = await pgQuery(
@@ -925,7 +926,7 @@ router.post("/public/fee-preview", publicReadRateLimit, async (req, res) => {
 // GET /api/payment-links/public/tx/:txId — public status polling for payment link transactions
 router.get("/public/tx/:txId", publicReadRateLimit, async (req, res) => {
   const txId = parseInt(String(req.params.txId), 10);
-  const linkToken = typeof req.query["token"] === "string" ? req.query["token"] : "";
+  const linkToken = req.get("x-payment-link-token") ?? "";
   if (isNaN(txId)) { res.status(400).json({ error: "Invalid ID" }); return; }
   if (!linkToken) { res.status(400).json({ error: "PaymentLinkTokenRequired" }); return; }
   try {

@@ -356,25 +356,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/FeeBreakdown"
 
-  /transactions/webhook:
-    post:
-      operationId: processWebhook
-      tags: [transactions]
-      summary: Process payment webhook callback
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WebhookBody"
-      responses:
-        "200":
-          description: Webhook processed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SuccessResponse"
-
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -473,10 +454,14 @@ components:
           type: string
         phone:
           type: string
+        turnstileToken:
+          type: string
+          description: Cloudflare Turnstile response token
       required:
         - email
         - password
         - name
+        - turnstileToken
 
     LoginBody:
       type: object
@@ -486,9 +471,13 @@ components:
           format: email
         password:
           type: string
+        turnstileToken:
+          type: string
+          description: Cloudflare Turnstile response token
       required:
         - email
         - password
+        - turnstileToken
 
     User:
       type: object

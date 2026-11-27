@@ -5,7 +5,7 @@ import { transactionsTable, walletsTable, userFeesTable } from "@workspace/db/sc
 import { eq, and, desc, count } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
-import { transactionRateLimit } from "../middlewares/rateLimitMiddleware";
+import { publicReadRateLimit, transactionRateLimit } from "../middlewares/rateLimitMiddleware";
 import { requireVerification } from "../middlewares/verificationMiddleware";
 import { assertIziPayConfigured, createIziDirectCharge, createIziPayout, IziPayApiError, USDT_NETWORKS } from "../lib/izichangepay";
 import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
@@ -57,6 +57,7 @@ import { getOrCreateWallet } from "../lib/wallets";
 import { createAdminNotification, createNotification } from "../lib/notify";
 import { initiateDeposit as pawaDeposit, initiatePayout as pawaPayout, getDepositStatus as pawaDepositStatus, getPayoutStatus as pawaPayoutStatus, normalizePawaPayPhone, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
 import { buildTxPayload, dispatchWebhook, getNotificationUrl } from "../lib/webhookDispatch";
+import { getWebhookSigningSecret, postSignedWebhook } from "../lib/secureWebhookTarget";
 import {
   accountPePayoutFinalStatus,
   AccountPeError,
@@ -242,7 +243,7 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
 });
 
 // GET /transactions/crypto-min-amount — YookPay's minimum direct-charge amount
-router.get("/crypto-min-amount", async (_req, res) => {
+router.get("/crypto-min-amount", publicReadRateLimit, async (_req, res) => {
   res.json({
     minAmount: 1,
     currency: "USDT",
@@ -2604,77 +2605,13 @@ router.post("/exchange-step2", authMiddleware, requireVerification("kyc"), trans
   }
 });
 
-// POST /transactions/webhook
-router.post("/webhook", async (req, res) => {
-  const schema = z.object({
-    reference: z.string(),
-    status: z.enum(["SUCCESS", "FAILED"]),
-    providerReference: z.string().optional(),
-    metadata: z.record(z.string(), z.unknown()).optional(),
+// Retired: this unsigned generic endpoint allowed callers to set transaction
+// outcomes directly. Provider-specific signed/re-verified callbacks are used.
+router.post("/webhook", (_req, res) => {
+  res.status(410).json({
+    error: "Gone",
+    message: "Ce webhook générique n’est plus accepté. Utilisez le callback sécurisé de votre fournisseur.",
   });
-
-  const parse = schema.safeParse(req.body);
-  if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: "Invalid webhook payload" });
-    return;
-  }
-
-  const { reference, status, providerReference, metadata } = parse.data;
-
-  try {
-    const [tx] = await db
-      .select()
-      .from(transactionsTable)
-      .where(eq(transactionsTable.reference, reference))
-      .limit(1);
-
-    if (!tx) {
-      res.status(404).json({ error: "NotFound", message: "Transaction not found" });
-      return;
-    }
-
-    if (tx.status !== "PENDING") {
-      res.json({ success: true, message: "Transaction already processed" });
-      return;
-    }
-
-    const webhookResult = await db
-      .update(transactionsTable)
-      .set({
-        status,
-        providerReference: providerReference ?? tx.providerReference,
-        metadata: { ...(tx.metadata as object), webhookAt: new Date().toISOString(), ...(metadata ?? {}) },
-        updatedAt: new Date(),
-      })
-      .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
-
-    // If rowCount = 0, someone else (admin or another webhook) already changed the status — skip wallet
-    if (affectedRows(webhookResult) === 0) {
-      req.log.warn({ reference, txId: tx.id }, "Webhook: transaction already processed by another actor — skipping wallet");
-      res.json({ success: true, message: "Transaction already processed" });
-      return;
-    }
-
-    if (status === "SUCCESS" && tx.type === "DEPOSIT") {
-      const wallet = await getOrCreateWallet(tx.userId, tx.currency, tx.country);
-
-      if (wallet) {
-        await db
-          .update(walletsTable)
-          .set({
-            balance: (parseFloat(wallet.balance) + parseFloat(tx.netAmount)).toString(),
-            updatedAt: new Date(),
-          })
-          .where(eq(walletsTable.id, wallet.id));
-      }
-    }
-
-    req.log.info({ reference, status, txId: tx.id }, "Webhook processed");
-    res.json({ success: true, message: "Webhook processed" });
-  } catch (err) {
-    req.log.error({ err, reference }, "Webhook error");
-    res.status(500).json({ error: "InternalError", message: "Webhook processing failed" });
-  }
 });
 
 // POST /transactions/:id/notify — send webhook notification to merchant's configured URL
@@ -2736,28 +2673,25 @@ router.post("/:id/notify", authMiddleware, async (req: AuthRequest, res) => {
       },
     };
 
-    // Send webhook
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10_000);
     let webhookStatus: number | null = null;
     let webhookError: string | null = null;
 
     try {
-      const webhookRes = await fetch(webhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-YookPay-Event": "transaction.status_update" },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
+      const webhookSecret = getWebhookSigningSecret();
+      if (!webhookSecret) throw new Error("Configuration de signature webhook manquante.");
+      const webhookRes = await postSignedWebhook(
+        webhookUrl,
+        JSON.stringify(payload),
+        "transaction.status_update",
+        webhookSecret,
+      );
       webhookStatus = webhookRes.status;
     } catch (fetchErr: unknown) {
       webhookError = fetchErr instanceof Error ? fetchErr.message : "Échec de la connexion";
-    } finally {
-      clearTimeout(timeout);
     }
 
-    if (webhookError || (webhookStatus && webhookStatus >= 400)) {
-      req.log.warn({ txId, webhookUrl, webhookStatus, webhookError }, "Webhook notification failed");
+    if (webhookError || (webhookStatus !== null && (webhookStatus < 200 || webhookStatus >= 300))) {
+      req.log.warn({ txId, webhookStatus, webhookError }, "Webhook notification failed");
       res.status(502).json({
         error: "WebhookFailed",
         message: webhookError
@@ -2768,7 +2702,7 @@ router.post("/:id/notify", authMiddleware, async (req: AuthRequest, res) => {
       return;
     }
 
-    req.log.info({ txId, webhookUrl, webhookStatus }, "Webhook notification sent");
+    req.log.info({ txId, webhookStatus }, "Webhook notification sent");
     res.json({ success: true, message: `Notification envoyée avec succès (HTTP ${webhookStatus}).`, webhookStatus });
   } catch (err: unknown) {
     req.log.error({ err, txId }, "Notify webhook error");

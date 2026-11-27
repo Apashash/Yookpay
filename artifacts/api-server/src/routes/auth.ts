@@ -9,6 +9,7 @@ import { authRateLimit } from "../middlewares/rateLimitMiddleware";
 import { requireTurnstile } from "../middlewares/turnstileMiddleware";
 import { isMaintenanceEnabled, MAINTENANCE_MESSAGE } from "../lib/maintenance";
 import { createAdminNotification } from "../lib/notify";
+import { isSafeWebhookTarget } from "../lib/secureWebhookTarget";
 import { z } from "zod";
 
 const router = Router();
@@ -247,9 +248,14 @@ router.post("/login", authRateLimit, requireTurnstile("login"), async (req, res)
       return;
     }
 
-    if ((user as any).status === "BANNED") {
-      req.log.warn({ email, userId: user.id }, "Banned user attempted login");
-      res.status(403).json({ error: "Banned", message: "Votre compte a été suspendu. Contactez le support." });
+    if (user.status !== "ACTIVE") {
+      req.log.warn({ email, userId: user.id }, "Inactive user attempted login");
+      res.status(403).json({
+        error: user.status === "BANNED" ? "Banned" : "AccountInactive",
+        message: user.status === "BANNED"
+          ? "Votre compte a été suspendu. Contactez le support."
+          : "Ce compte n’est pas actif. Contactez le support.",
+      });
       return;
     }
 
@@ -310,7 +316,7 @@ router.get("/me", authMiddleware, async (req: AuthRequest, res) => {
 });
 
 // PUT /auth/password — change password
-router.put("/password", authMiddleware, async (req: AuthRequest, res) => {
+router.put("/password", authRateLimit, authMiddleware, async (req: AuthRequest, res) => {
   const schema = z.object({
     currentPassword: z.string().min(1),
     newPassword: z.string().min(8, "Le nouveau mot de passe doit comporter au moins 8 caractères"),
@@ -359,6 +365,13 @@ router.patch("/profile", authMiddleware, async (req: AuthRequest, res) => {
     return;
   }
   const { webhookUrl } = parse.data;
+  if (webhookUrl && !(await isSafeWebhookTarget(webhookUrl))) {
+    res.status(400).json({
+      error: "ValidationError",
+      message: "L’URL webhook doit utiliser HTTPS et pointer vers une adresse publique.",
+    });
+    return;
+  }
   try {
     await db.update(usersTable)
       .set({ webhookUrl: webhookUrl === "" ? null : (webhookUrl ?? null), updatedAt: new Date() })
@@ -371,7 +384,7 @@ router.patch("/profile", authMiddleware, async (req: AuthRequest, res) => {
 });
 
 // DELETE /auth/account — delete account
-router.delete("/account", authMiddleware, async (req: AuthRequest, res) => {
+router.delete("/account", authRateLimit, authMiddleware, async (req: AuthRequest, res) => {
   const schema = z.object({
     password: z.string().min(1, "Mot de passe requis pour confirmer la suppression"),
   });

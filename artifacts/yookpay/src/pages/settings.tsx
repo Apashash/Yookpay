@@ -99,6 +99,7 @@ export default function Settings() {
       });
       toast({ title: "Mot de passe mis à jour", description: "Votre mot de passe a été modifié avec succès." });
       form.reset();
+      logout();
     } catch (err: unknown) {
       const raw = (err as { message?: string })?.message ?? "Une erreur s'est produite.";
       const msg = raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "");

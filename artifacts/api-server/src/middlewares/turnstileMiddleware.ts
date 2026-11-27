@@ -42,6 +42,9 @@ export async function checkTurnstileToken(
     if (process.env.NODE_ENV !== "production") {
       allowedHostnames.add("localhost");
       allowedHostnames.add("127.0.0.1");
+      if (hostname.endsWith(".replit.dev") || hostname.endsWith(".replit.app")) {
+        return "valid";
+      }
     }
     return allowedHostnames.has(hostname) ? "valid" : "invalid";
   } catch {

@@ -6,6 +6,7 @@ import { db, pgQuery } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { createQuote, getServiceList } from "../lib/maviance";
 import { z } from "zod";
+import { publicReadRateLimit } from "../middlewares/rateLimitMiddleware";
 import {
   getAccountPeMethod,
   getAccountPeNigeriaBanks,
@@ -40,7 +41,7 @@ router.get("/accountpe/nigeria-banks", authMiddleware, async (_req: AuthRequest,
 // GET /services/maviance — configured Maviance countries, operators and services.
 // This is the local catalogue. Fees are not included because Maviance calculates
 // them dynamically for each amount; use /maviance/quote for the exact fee.
-router.get("/maviance", async (_req, res) => {
+router.get("/maviance", publicReadRateLimit, async (_req, res) => {
   try {
     const result = await db.execute<{
       country: string | null;
@@ -99,7 +100,7 @@ router.get("/maviance", async (_req, res) => {
 
 // GET /services/maviance/live — services currently exposed by the Maviance API.
 // Requires Maviance credentials and calls the provider at request time.
-router.get("/maviance/live", async (req, res) => {
+router.get("/maviance/live", publicReadRateLimit, async (req, res) => {
   const type = typeof req.query.type === "string" ? req.query.type.toUpperCase() : undefined;
   if (type && !["CASHIN", "CASHOUT", "CARD", "TOPUP", "PRODUCT", "SUBSCRIPTION", "SEARCHABLE_BILL"].includes(type)) {
     res.status(400).json({ error: "ValidationError", message: "Type de service Maviance invalide" });
@@ -117,7 +118,7 @@ router.get("/maviance/live", async (req, res) => {
 
 // POST /services/maviance/quote — exact Maviance provider fee for a transaction.
 // The amount is the amount sent to Maviance, before YookPay's own margin.
-router.post("/maviance/quote", async (req, res) => {
+router.post("/maviance/quote", publicReadRateLimit, async (req, res) => {
   const schema = z.object({
     serviceId: z.number().int().positive(),
     amount: z.number().positive(),
@@ -290,7 +291,7 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
 });
 
 // GET /services/available-operators — active operators per country and configured provider
-router.get("/available-operators", async (_req, res) => {
+router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
   try {
     // Merge services from all configured providers; operator appears once.
     const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes, paydunyaRoutes] = await Promise.all([
@@ -394,7 +395,7 @@ router.get("/available-operators", async (_req, res) => {
 });
 
 // GET /services/card-available — countries/currencies that support card payment via e-nkap
-router.get("/card-available", async (_req, res) => {
+router.get("/card-available", publicReadRateLimit, async (_req, res) => {
   try {
     const result = await db.execute<{ country: string; currency: string }>(
       sql`SELECT DISTINCT country, currency FROM maviance_services WHERE type = 'CARD' AND active = true`

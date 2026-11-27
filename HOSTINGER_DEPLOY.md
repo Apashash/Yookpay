@@ -33,6 +33,8 @@ d'environnement. Ne copiez jamais les valeurs secrètes dans le dépôt.
 - `YOOKPAY_DATABASE_DRIVER=mysql`
 - `HOSTINGER_MYSQL_DATABASE_URL`
 - `SESSION_SECRET`
+- `TURNSTILE_SECRET_KEY`
+- `VITE_TURNSTILE_SITE_KEY` (available during the frontend build)
 - `PIXPAY_ENV=production`
 - `PIXPAY_API_KEY_XAF`, `PIXPAY_API_KEY_XOF` et `PIXPAY_API_KEY_CDF`
 
@@ -41,6 +43,13 @@ qu'une instance Hostinger démarrée sans cette variable bloque les paiements,
 le serveur ne l'infère qu'avec une URL HTTPS `*.yookpay.com`, MySQL Hostinger,
 une clé PixPay par devise et hors du domaine de développement Replit. Une
 valeur explicite différente de `production` garde PixPay désactivé.
+
+Cloudflare Turnstile doit autoriser les domaines `yookpay.com`,
+`www.yookpay.com`, `backoffice-ashtech.yookpay.com` et
+`ashtech-backadmin.yookpay.com`. Ajoutez la clé secrète à
+`TURNSTILE_SECRET_KEY` et la clé publique à `VITE_TURNSTILE_SITE_KEY` avant
+le prochain build. Sans ces deux valeurs, la connexion, l’inscription et
+les formulaires de paiement restent bloqués volontairement.
 
 ## Échec de clonage GitHub
 

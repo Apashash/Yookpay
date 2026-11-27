@@ -6,7 +6,10 @@ export const globalRateLimit = rateLimit({
   max: 300,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => req.method === "OPTIONS",
+  skip: (req) =>
+    req.method === "OPTIONS" ||
+    req.path.startsWith("/api/ipn/") ||
+    req.path === "/api/izipay/webhook",
   message: { error: "TooManyRequests", message: "Too many requests, please try again later." },
 });
 

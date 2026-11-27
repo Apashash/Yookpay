@@ -409,17 +409,8 @@ router.post("/pixpay", async (req: Request, res: Response) => {
   req.log?.info({ pixId: body.transaction_id, state: body.state, ref: body.custom_data }, "PixPay IPN received");
 
   const reference = body.custom_data;
-  if (!reference) {
+  if (!reference || !body.transaction_id) {
     res.status(200).json({ ok: false, reason: "no_reference" });
-    return;
-  }
-
-  const state = (body.state ?? "").toUpperCase().trim();
-  const isSuccess = state === "SUCCESSFUL" || state === "SUCCESS" || state === "SUCCESSFULL" || state === "COMPLETED";
-  const isFailed  = state === "FAILED" || state === "REJECTED" || state === "CANCELLED" || state === "ERROR";
-
-  if (!isSuccess && !isFailed) {
-    res.status(200).json({ ok: true, note: "intermediate_state_ignored" });
     return;
   }
 
@@ -436,33 +427,53 @@ router.post("/pixpay", async (req: Request, res: Response) => {
       return;
     }
 
+    const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+    if (
+      String(metadata.provider ?? "").toUpperCase() !== "PIXPAY" ||
+      !tx.providerReference ||
+      tx.providerReference !== body.transaction_id
+    ) {
+      req.log?.warn({ txId: tx.id }, "PixPay IPN rejected because provider reference did not match");
+      res.status(200).json({ ok: false, reason: "provider_reference_mismatch" });
+      return;
+    }
+
     if (tx.status !== "PENDING") {
       res.status(200).json({ ok: true, note: "already_processed" });
       return;
     }
 
-    const newStatus = isSuccess ? "SUCCESS" : "FAILED";
+    // The callback body is unsigned. Fetch the current transaction directly
+    // from PixPay and never use the callback's claimed state to move money.
+    const verified = await getPixPayTransactionStatus(tx.providerReference, tx.currency);
+    if (!verified) {
+      res.status(503).json({ ok: false, error: "provider_status_unavailable" });
+      return;
+    }
+    const newStatus = verified.isSuccess ? "SUCCESS" : verified.isFailed ? "FAILED" : null;
+    if (!newStatus) {
+      res.status(200).json({ ok: true, note: "verified_non_final_state" });
+      return;
+    }
+
+    const claimed = await settleProviderTransaction(tx.id, newStatus);
+    if (!claimed) {
+      res.status(200).json({ ok: true, note: "already_processed" });
+      return;
+    }
     const updatedAt = new Date();
+    const settledMetadata = {
+      ...metadata,
+      pixState: verified.state,
+      ipnClaimedState: body.state,
+      ipnReceivedAt: updatedAt.toISOString(),
+    };
+    await db.update(transactionsTable)
+      .set({ metadata: settledMetadata, updatedAt })
+      .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, newStatus)));
 
-    await db
-      .update(transactionsTable)
-      .set({
-        status: newStatus,
-        providerReference: body.transaction_id ?? tx.providerReference,
-        metadata: {
-          ...(tx.metadata as object ?? {}),
-          pixState: body.state,
-          pixResponse: body.response,
-          pixError: body.error,
-          ipnReceivedAt: new Date().toISOString(),
-        },
-        updatedAt,
-      })
-      .where(eq(transactionsTable.id, tx.id));
-
-    dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: newStatus, updatedAt }), getNotificationUrl(tx.metadata));
-
-    await handleWalletAndNotify(tx, newStatus, isSuccess, isFailed, req.log);
+    dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: newStatus, updatedAt }), getNotificationUrl(settledMetadata));
+    await handleWalletAndNotify(tx, newStatus, false, false, req.log);
 
     res.status(200).json({ ok: true, processed: newStatus });
   } catch (err) {
@@ -499,16 +510,6 @@ router.post("/maviance", async (req: Request, res: Response) => {
     return;
   }
 
-  const rawStatus = (body.status ?? "").trim();
-  const isSuccess = isMavianceSuccess(rawStatus);
-  const isFailed  = isMavianceFailed(rawStatus);
-
-  if (!isSuccess && !isFailed) {
-    req.log?.info({ reference, status: rawStatus }, "Maviance IPN: intermediate state ignored");
-    res.status(200).json({ ok: true, note: "intermediate_state_ignored" });
-    return;
-  }
-
   try {
     const [tx] = await db
       .select()
@@ -522,33 +523,56 @@ router.post("/maviance", async (req: Request, res: Response) => {
       return;
     }
 
+    const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+    if (String(metadata.provider ?? "").toUpperCase() !== "MAVIANCE") {
+      res.status(200).json({ ok: false, reason: "provider_mismatch" });
+      return;
+    }
     if (tx.status !== "PENDING") {
       res.status(200).json({ ok: true, note: "already_processed" });
       return;
     }
 
-    const newStatus = isSuccess ? "SUCCESS" : "FAILED";
+    // Maviance's IPN body is not treated as authoritative. Re-read the
+    // transaction from Maviance and match its reference before settlement.
+    const verified = await verifyMavianceTx(tx.reference);
+    if (
+      !verified ||
+      verified.trid !== tx.reference ||
+      (tx.providerReference && verified.payToken && tx.providerReference !== verified.payToken) ||
+      (body.payToken && tx.providerReference && body.payToken !== tx.providerReference)
+    ) {
+      res.status(503).json({ ok: false, error: "provider_status_unavailable" });
+      return;
+    }
+    const rawStatus = verified.status.trim();
+    const isSuccess = isMavianceSuccess(rawStatus);
+    const isFailed = isMavianceFailed(rawStatus);
+    const newStatus = isSuccess ? "SUCCESS" : isFailed ? "FAILED" : null;
+    if (!newStatus) {
+      res.status(200).json({ ok: true, note: "verified_non_final_state" });
+      return;
+    }
+
+    const claimed = await settleProviderTransaction(tx.id, newStatus);
+    if (!claimed) {
+      res.status(200).json({ ok: true, note: "already_processed" });
+      return;
+    }
     const updatedAt = new Date();
+    const settledMetadata = {
+      ...metadata,
+      mavianceStatus: rawStatus,
+      mavianceErrorCode: verified.errorCode ?? body.errorCode,
+      mavianceMessage: verified.message ?? body.message,
+      ipnReceivedAt: updatedAt.toISOString(),
+    };
+    await db.update(transactionsTable)
+      .set({ metadata: settledMetadata, updatedAt })
+      .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, newStatus)));
 
-    await db
-      .update(transactionsTable)
-      .set({
-        status: newStatus,
-        providerReference: body.payToken ?? tx.providerReference,
-        metadata: {
-          ...(tx.metadata as object ?? {}),
-          mavianceStatus:    rawStatus,
-          mavianceErrorCode: body.errorCode,
-          mavianceMessage:   body.message,
-          ipnReceivedAt:     new Date().toISOString(),
-        },
-        updatedAt,
-      })
-      .where(eq(transactionsTable.id, tx.id));
-
-    dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: newStatus, updatedAt }), getNotificationUrl(tx.metadata));
-
-    await handleWalletAndNotify(tx, newStatus, isSuccess, isFailed, req.log);
+    dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: newStatus, updatedAt }), getNotificationUrl(settledMetadata));
+    await handleWalletAndNotify(tx, newStatus, false, false, req.log);
 
     res.status(200).json({ ok: true, processed: newStatus });
   } catch (err) {
