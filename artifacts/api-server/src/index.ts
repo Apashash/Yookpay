@@ -76,17 +76,16 @@ async function startServer(): Promise<void> {
       const routeResult = await pgQuery<{ active_count: number | string }>(
         "SELECT COUNT(*) AS active_count FROM pixpay_services WHERE active = TRUE",
       );
-      logger.info({
-        databaseDriver: process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql" ? "mysql" : "postgresql",
-        mysqlUrlConfigured: Boolean(process.env.HOSTINGER_MYSQL_DATABASE_URL),
-        activePixPayServiceCount: Number(routeResult.rows[0]?.active_count ?? 0),
-      }, "PixPay production route configuration loaded");
+      const databaseDriver = process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql" ? "mysql" : "postgresql";
+      const mysqlUrl = process.env.HOSTINGER_MYSQL_DATABASE_URL ? "configured" : "missing";
+      const activePixPayServiceCount = Number(routeResult.rows[0]?.active_count ?? 0);
+      logger.info(
+        `PixPay production route configuration: driver=${databaseDriver}, mysqlUrl=${mysqlUrl}, activeRoutes=${activePixPayServiceCount}`,
+      );
     } catch (routeError) {
-      logger.warn({
-        databaseDriver: process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql" ? "mysql" : "postgresql",
-        mysqlUrlConfigured: Boolean(process.env.HOSTINGER_MYSQL_DATABASE_URL),
-        errorName: routeError instanceof Error ? routeError.name : "UnknownError",
-      }, "PixPay production route configuration check failed");
+      logger.warn(
+        `PixPay production route configuration check failed: driver=${process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase() === "mysql" ? "mysql" : "postgresql"}, mysqlUrl=${process.env.HOSTINGER_MYSQL_DATABASE_URL ? "configured" : "missing"}, error=${routeError instanceof Error ? routeError.name : "UnknownError"}`,
+      );
     }
   } catch (err) {
     const dbError = err && typeof err === "object"
