@@ -45,7 +45,8 @@ import {
 import { COUNTRIES, type CountryPickerOption } from "@/lib/countries";
 import { CountryPicker } from "@/components/country-picker";
 import { format, isToday, isYesterday, isThisWeek, isThisMonth } from "date-fns";
-import { fr } from "date-fns/locale";
+import { enUS, fr } from "date-fns/locale";
+import { useLanguage } from "@/components/language-provider";
 
 type Tx = {
   id: number;
@@ -140,19 +141,20 @@ function fmtTime(d: string | Date) {
   return format(new Date(d), "HH:mm");
 }
 
-function dateGroupLabel(d: string | Date): string {
+function dateGroupLabel(d: string | Date, language: "fr" | "en"): string {
   const date = new Date(d);
-  if (isToday(date)) return "Aujourd'hui";
-  if (isYesterday(date)) return "Hier";
-  if (isThisWeek(date, { locale: fr })) return format(date, "EEEE", { locale: fr }).replace(/^\w/, (c) => c.toUpperCase());
-  if (isThisMonth(date)) return format(date, "d MMMM", { locale: fr });
-  return format(date, "d MMMM yyyy", { locale: fr });
+  const locale = language === "en" ? enUS : fr;
+  if (isToday(date)) return language === "en" ? "Today" : "Aujourd'hui";
+  if (isYesterday(date)) return language === "en" ? "Yesterday" : "Hier";
+  if (isThisWeek(date, { locale })) return format(date, "EEEE", { locale });
+  if (isThisMonth(date)) return format(date, "d MMMM", { locale });
+  return format(date, "d MMMM yyyy", { locale });
 }
 
-function groupByDate(txs: Tx[]): { label: string; transactions: Tx[] }[] {
+function groupByDate(txs: Tx[], language: "fr" | "en"): { label: string; transactions: Tx[] }[] {
   const groups: Map<string, Tx[]> = new Map();
   for (const tx of txs) {
-    const label = dateGroupLabel(tx.createdAt);
+    const label = dateGroupLabel(tx.createdAt, language);
     if (!groups.has(label)) groups.set(label, []);
     groups.get(label)!.push(tx);
   }
@@ -404,6 +406,7 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
 }
 
 export default function Transactions() {
+  const { language } = useLanguage();
   const qc = useQueryClient();
   const [page, setPage]         = useState(1);
   const [status, setStatus]     = useState<string>("ALL");
@@ -477,7 +480,7 @@ export default function Transactions() {
   }, [data, selectedTx]);
 
   const hasPending = data?.transactions.some((tx) => tx.status === "PENDING") ?? false;
-  const groups = groupByDate((data?.transactions ?? []) as unknown as Tx[]);
+  const groups = groupByDate((data?.transactions ?? []) as unknown as Tx[], language);
 
   const openDetail = (tx: Tx) => {
     setSelectedTx(tx);

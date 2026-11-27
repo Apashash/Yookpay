@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { LANGUAGE_STORAGE_KEY, readSharedPreference, writeSharedPreference } from "@/lib/shared-preferences";
 
 export type Language = "fr" | "en";
@@ -9,6 +10,7 @@ const messages = {
     "language.choose": "Choisir la langue",
     "language.french": "Français",
     "language.english": "Anglais",
+    "language.loading": "Changement de langue…",
     "theme.enableLight": "Activer le thème clair",
     "theme.enableDark": "Activer le thème sombre",
     "theme.light": "Thème clair",
@@ -206,6 +208,7 @@ const messages = {
     "language.choose": "Choose language",
     "language.french": "French",
     "language.english": "English",
+    "language.loading": "Changing language…",
     "theme.enableLight": "Switch to light theme",
     "theme.enableDark": "Switch to dark theme",
     "theme.light": "Light theme",
@@ -404,6 +407,7 @@ const messages = {
 interface LanguageContextValue {
   language: Language;
   setLanguage: (language: Language) => void;
+  isLanguageLoading: boolean;
   t: (key: TranslationKey) => string;
 }
 
@@ -416,10 +420,23 @@ function readInitialLanguage(): Language {
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>(readInitialLanguage);
+  const [isLanguageLoading, setIsLanguageLoading] = useState(false);
+  const languageTimerRef = useRef<number | null>(null);
 
   const setLanguage = useCallback((nextLanguage: Language) => {
-    setLanguageState(nextLanguage);
-    writeSharedPreference(LANGUAGE_STORAGE_KEY, nextLanguage);
+    if (nextLanguage === language) return;
+    if (languageTimerRef.current !== null) window.clearTimeout(languageTimerRef.current);
+    setIsLanguageLoading(true);
+    languageTimerRef.current = window.setTimeout(() => {
+      setLanguageState(nextLanguage);
+      writeSharedPreference(LANGUAGE_STORAGE_KEY, nextLanguage);
+      setIsLanguageLoading(false);
+      languageTimerRef.current = null;
+    }, 2500);
+  }, [language]);
+
+  useEffect(() => () => {
+    if (languageTimerRef.current !== null) window.clearTimeout(languageTimerRef.current);
   }, []);
 
   useLayoutEffect(() => {
@@ -434,12 +451,30 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     () => ({
       language,
       setLanguage,
+      isLanguageLoading,
       t: (key) => messages[language][key] ?? messages.fr[key],
     }),
-    [language, setLanguage],
+    [language, setLanguage, isLanguageLoading],
   );
 
-  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+  return (
+    <LanguageContext.Provider value={value}>
+      {children}
+      {isLanguageLoading && (
+        <div
+          className="fixed inset-0 z-[100] grid place-items-center bg-background/60 backdrop-blur-[2px]"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-5 py-4 text-foreground shadow-xl">
+            <Loader2 className="h-5 w-5 animate-spin text-primary-ink motion-reduce:animate-none" aria-hidden="true" />
+            <span>{value.t("language.loading")}</span>
+          </div>
+        </div>
+      )}
+    </LanguageContext.Provider>
+  );
 }
 
 export function useLanguage() {

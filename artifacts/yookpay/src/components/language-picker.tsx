@@ -1,4 +1,4 @@
-import { ChevronDown, Globe2 } from "lucide-react";
+import { ChevronDown, Globe2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -17,7 +17,7 @@ interface LanguagePickerProps {
 }
 
 export function LanguagePicker({ className, compact = false }: LanguagePickerProps) {
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage, isLanguageLoading, t } = useLanguage();
 
   return (
     <DropdownMenu>
@@ -27,11 +27,15 @@ export function LanguagePicker({ className, compact = false }: LanguagePickerPro
           variant="ghost"
           size="sm"
           className={cn("h-9 min-h-0 gap-1.5 px-2.5", className)}
-          aria-label={t("language.choose")}
-          title={t("language.choose")}
+          aria-label={isLanguageLoading ? t("language.loading") : t("language.choose")}
+          title={isLanguageLoading ? t("language.loading") : t("language.choose")}
+          aria-busy={isLanguageLoading}
+          disabled={isLanguageLoading}
           data-testid="button-language-picker"
         >
-          <Globe2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {isLanguageLoading
+            ? <Loader2 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            : <Globe2 className="h-4 w-4 shrink-0" aria-hidden="true" />}
           <span>{language.toUpperCase()}</span>
           {!compact && <ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />}
         </Button>
