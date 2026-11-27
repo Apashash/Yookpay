@@ -75,7 +75,7 @@ export default function Services() {
   );
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="mx-auto min-w-0 max-w-4xl space-y-6">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Mes Services</h1>
@@ -83,23 +83,23 @@ export default function Services() {
 
       {/* Summary stats */}
       {data && (
-        <div className="grid grid-cols-3 gap-4">
-          <Card>
-            <CardContent className="pt-5">
+        <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-4">
+          <Card className="min-w-0">
+            <CardContent className="min-w-0 px-3 pt-5 sm:px-6">
               <p className="text-3xl font-bold text-primary">{supportedCountries.length}</p>
-              <p className="text-sm text-muted-foreground mt-1">Pays couverts</p>
+              <p className="mt-1 min-w-0 break-words text-[13px] leading-tight text-muted-foreground sm:text-sm">Pays couverts</p>
             </CardContent>
           </Card>
-          <Card>
-            <CardContent className="pt-5">
+          <Card className="min-w-0">
+            <CardContent className="min-w-0 px-3 pt-5 sm:px-6">
               <p className="text-3xl font-bold text-primary">{supportedOperatorCount}</p>
-              <p className="text-sm text-muted-foreground mt-1">Opérateurs supportés</p>
+              <p className="mt-1 min-w-0 break-words text-[13px] leading-tight text-muted-foreground sm:text-sm">Opérateurs supportés</p>
             </CardContent>
           </Card>
-          <Card>
-            <CardContent className="pt-5">
+          <Card className="min-w-0">
+            <CardContent className="min-w-0 px-3 pt-5 sm:px-6">
               <p className="text-3xl font-bold text-primary">{supportedCurrencyCount}</p>
-              <p className="text-sm text-muted-foreground mt-1">Devises disponibles</p>
+              <p className="mt-1 min-w-0 break-words text-[13px] leading-tight text-muted-foreground sm:text-sm">Devises disponibles</p>
             </CardContent>
           </Card>
         </div>
@@ -137,17 +137,17 @@ export default function Services() {
                 className="border rounded-lg px-0 overflow-hidden"
               >
                 <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-muted/30 transition-colors [&[data-state=open]]:bg-muted/40">
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     <span className="text-2xl">{country.flag}</span>
-                    <div className="text-left">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-base">{country.name}</span>
+                    <div className="min-w-0 flex-1 text-left">
+                      <div className="min-w-0 break-words font-semibold text-base leading-tight">
+                        {country.name}
                       </div>
-                      <div className="flex items-center gap-2 mt-0.5">
+                      <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                         <Badge variant="outline" className="text-xs font-mono">
                           {fees.currency}
                         </Badge>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="break-words text-xs text-muted-foreground">
                           {fees.operators.length} opérateur{fees.operators.length > 1 ? "s" : ""}
                         </span>
                       </div>
@@ -158,8 +158,8 @@ export default function Services() {
                 <AccordionContent className="px-0 pb-0">
                   <div className="border-t">
                     {/* Column headers */}
-                    <div className="grid grid-cols-3 gap-2 px-4 py-2 bg-muted/20 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      <div>Opérateur</div>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 px-4 py-2 bg-muted/20 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      <div className="min-w-0 break-words">Opérateur</div>
                       <div className="text-right">Dépôt</div>
                       <div className="text-right">Retrait</div>
                     </div>
@@ -167,12 +167,12 @@ export default function Services() {
                     {fees.operators.map((op, idx) => (
                       <div
                         key={op.name}
-                        className={`grid grid-cols-3 gap-2 px-4 py-3 items-center ${idx !== fees.operators.length - 1 ? "border-b" : ""}`}
+                        className={`grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 px-4 py-3 items-center ${idx !== fees.operators.length - 1 ? "border-b" : ""}`}
                       >
                         <div className="flex min-w-0 items-center gap-2">
                           <OperatorLogo operator={op.name} size="sm" decorative />
                           <div className="min-w-0">
-                            <div className="font-medium text-sm">{OPERATOR_LABELS[op.name] ?? op.name}</div>
+                            <div className="break-words font-medium text-sm">{OPERATOR_LABELS[op.name] ?? op.name}</div>
                           </div>
                         </div>
                         <FeeCell entry={op.deposit} />
