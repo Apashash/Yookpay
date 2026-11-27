@@ -100,7 +100,7 @@ interface PixPayServicesResponse {
     currency: string;
     operators: PixPayCatalogRoute[];
   }>;
-  environment: "production" | "sandbox";
+  environment: "production" | "disabled";
 }
 
 interface PixPayServiceDraft {
@@ -570,9 +570,6 @@ export function AdminFeeOperatorEditor() {
         service.type === type &&
         service.country === null,
       );
-      const testId = type === "DEPOSIT"
-        ? pixPayCatalogRoute?.testServiceIdDeposit
-        : pixPayCatalogRoute?.testServiceIdWithdrawal;
       const dashboardId = type === "DEPOSIT"
         ? pixPayCatalogRoute?.dashboardServiceIdDeposit
         : pixPayCatalogRoute?.dashboardServiceIdWithdrawal;
@@ -583,12 +580,10 @@ export function AdminFeeOperatorEditor() {
       return {
         serviceId: saved
           ? String(saved.service_id)
-          : response.environment === "sandbox"
-            ? testId ? String(testId) : ""
-            : dashboardId ? String(dashboardId) : "",
+          : dashboardId ? String(dashboardId) : "",
         active: saved
           ? (saved.active === true || Number(saved.active) === 1) && routeSupported
-          : response.environment === "sandbox" && Boolean(testId) && routeSupported,
+          : false,
       };
     };
     setPixPayDrafts({
@@ -986,7 +981,7 @@ export function AdminFeeOperatorEditor() {
             <DialogDescription>
               {pixPayServicesQuery.data?.environment === "production"
                 ? "Les IDs transmis depuis votre dashboard sont préremplis. Ils restent inactifs jusqu’à activation explicite."
-                : "Les IDs préremplis viennent de l’environnement de test de la documentation PixPay."}
+                : "PixPay est désactivé tant que PIXPAY_ENV ne vaut pas exactement production sur le serveur."}
             </DialogDescription>
           </DialogHeader>
 
@@ -998,9 +993,6 @@ export function AdminFeeOperatorEditor() {
           ) : (
             <div className="space-y-4">
               {(["DEPOSIT", "WITHDRAWAL"] as const).map((type) => {
-                const testId = type === "DEPOSIT"
-                  ? pixPayCatalogRoute?.testServiceIdDeposit
-                  : pixPayCatalogRoute?.testServiceIdWithdrawal;
                 const dashboardId = type === "DEPOSIT"
                   ? pixPayCatalogRoute?.dashboardServiceIdDeposit
                   : pixPayCatalogRoute?.dashboardServiceIdWithdrawal;
@@ -1021,22 +1013,22 @@ export function AdminFeeOperatorEditor() {
                               : "Flux PixPay non documenté : activation désactivée."}
                           </p>
                         )}
-                        {pixPayServicesQuery.data?.environment === "production" && dashboardId ? (
+                        {dashboardId && (
                           <p className="text-xs text-muted-foreground">
                             ID du dashboard fourni : {dashboardId}
-                          </p>
-                        ) : testId && (
-                          <p className="text-xs text-muted-foreground">
-                            ID de test de la documentation : {testId}
                           </p>
                         )}
                       </div>
                       <div className="flex items-center gap-2 text-sm">
-                        <span>{pixPayDrafts[type].active ? "Actif" : "Inactif"}</span>
+                        <span>
+                          {pixPayServicesQuery.data?.environment !== "production"
+                            ? "Bloqué"
+                            : pixPayDrafts[type].active ? "Actif" : "Inactif"}
+                        </span>
                         <Switch
-                          checked={pixPayDrafts[type].active}
+                          checked={pixPayServicesQuery.data?.environment === "production" && pixPayDrafts[type].active}
                           onCheckedChange={(active) => updatePixPayDraft(type, { active })}
-                          disabled={!routeSupported}
+                          disabled={!routeSupported || pixPayServicesQuery.data?.environment !== "production"}
                           aria-label={`${pixPayDrafts[type].active ? "Désactiver" : "Activer"} ${label}`}
                         />
                       </div>
@@ -1047,7 +1039,7 @@ export function AdminFeeOperatorEditor() {
                       step="1"
                       value={pixPayDrafts[type].serviceId}
                       onChange={(event) => updatePixPayDraft(type, { serviceId: event.target.value })}
-                      placeholder={testId ? String(testId) : "ID attribué par PixPay"}
+                      placeholder="ID attribué par PixPay"
                       disabled={!routeSupported}
                       aria-label={`ID PixPay pour ${label}`}
                     />
