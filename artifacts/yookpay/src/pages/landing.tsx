@@ -8,6 +8,7 @@ import { SupportFloat } from "@/components/support-float";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguagePicker } from "@/components/language-picker";
 import { useLanguage, type TranslationKey } from "@/components/language-provider";
+import heroPaymentMap from "@/assets/hero-payment-map.jpeg";
 import { OperatorLogo } from "@/components/operator-logo";
 import { YookProductIcon, type YookProductIconName } from "@/components/yook-product-icons";
 import { YookFeatureIcon, type YookFeatureIconName } from "@/components/yook-feature-icons";
@@ -20,7 +21,6 @@ import {
 } from "@/components/product-icons";
 import { getCountry } from "@/lib/countries";
 import { getSurfaceUrl } from "@/lib/domains";
-import heroPaymentMap from "@assets/IMG_2548_1795753813761.jpeg";
 import "./landing.css";
 
 interface SupportLinks {
