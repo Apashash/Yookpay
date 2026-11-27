@@ -2,7 +2,7 @@ export type OperatorFlow = "STANDARD" | "OTP" | "WAVE" | "QMONEY" | "REDIRECT" |
 
 const documentedFlows: Record<string, Record<string, OperatorFlow>> = {
   CI: { ORANGE: "REDIRECT", WAVE: "WAVE" },
-  SN: { ORANGE: "STANDARD", WAVE: "WAVE", YAS: "STANDARD" },
+  SN: { ORANGE: "STANDARD", WAVE: "WAVE", YAS: "STANDARD", MIX: "STANDARD" },
   ML: { ORANGE: "STANDARD", WAVE: "WAVE" },
   CM: { ORANGE: "STANDARD" },
   CD: { ORANGE: "STANDARD" },

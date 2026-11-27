@@ -37,7 +37,8 @@ export const PIXPAY_DOCUMENTED_CATALOG: readonly PixPayDocumentedCountry[] = [
       { operator: "WAVE", flow: "REDIRECT", testServiceIdDeposit: 1008, testServiceIdWithdrawal: 1009, dashboardServiceIdDeposit: 211, dashboardServiceIdWithdrawal: 210 },
       { operator: "ORANGE", flow: "DIRECT", testServiceIdDeposit: 1010, testServiceIdWithdrawal: 1011, dashboardServiceIdDeposit: 213, dashboardServiceIdWithdrawal: 214 },
       { operator: "YAS", flow: "DIRECT", testServiceIdDeposit: 1012, testServiceIdWithdrawal: 1013 },
-      { operator: "MIX", dashboardServiceIdDeposit: 341, dashboardServiceIdWithdrawal: 340 },
+      // The dashboard's MIX route uses the YAS flow the user directed us to inspect.
+      { operator: "MIX", flow: "DIRECT", dashboardServiceIdDeposit: 341, dashboardServiceIdWithdrawal: 340 },
     ],
   },
   {
