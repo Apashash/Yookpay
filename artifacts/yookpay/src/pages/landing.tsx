@@ -344,6 +344,16 @@ export default function Landing() {
       </header>
 
       <section className="yp-hero" id="accueil">
+        <div className="yp-hero-snow" aria-hidden="true">
+          <span className="yp-cta-star yp-cta-star--one" />
+          <span className="yp-cta-star yp-cta-star--two" />
+          <span className="yp-cta-star yp-cta-star--three" />
+          <span className="yp-cta-star yp-cta-star--four" />
+          <span className="yp-cta-star yp-cta-star--five" />
+          <span className="yp-cta-star yp-cta-star--six" />
+          <span className="yp-cta-star yp-cta-star--seven" />
+          <span className="yp-cta-star yp-cta-star--eight" />
+        </div>
         <div className="yp-hero-inner">
           <div className="yp-hero-copy-wrap" data-yp-reveal>
             <div className="yp-kicker">
@@ -543,6 +553,12 @@ export default function Landing() {
             <span className="yp-cta-star yp-cta-star--two" />
             <span className="yp-cta-star yp-cta-star--three" />
             <span className="yp-cta-star yp-cta-star--four" />
+            <span className="yp-cta-star yp-cta-star--five" />
+            <span className="yp-cta-star yp-cta-star--six" />
+            <span className="yp-cta-star yp-cta-star--seven" />
+            <span className="yp-cta-star yp-cta-star--eight" />
+            <span className="yp-cta-star yp-cta-star--nine" />
+            <span className="yp-cta-star yp-cta-star--ten" />
           </div>
           <div className="yp-cta-copy">
             <div className="yp-eyebrow">{t("landing.cta.eyebrow")}</div>
