@@ -158,8 +158,8 @@ export default function Dashboard() {
             </Card>
           ))}
         </div>
-        <div className="grid gap-6 md:grid-cols-7">
-          <Card className="col-span-4">
+        <div className="grid min-w-0 gap-6 md:grid-cols-7">
+          <Card className="col-span-1 min-w-0 md:col-span-4">
             <CardHeader>
               <Skeleton className="h-6 w-[150px] mb-2" />
             </CardHeader>
@@ -167,7 +167,7 @@ export default function Dashboard() {
               <Skeleton className="h-[300px] w-full" />
             </CardContent>
           </Card>
-          <Card className="col-span-3">
+          <Card className="col-span-1 min-w-0 md:col-span-3">
             <CardHeader>
               <Skeleton className="h-6 w-[150px] mb-2" />
             </CardHeader>
@@ -199,7 +199,7 @@ export default function Dashboard() {
 
   return (
     <>
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
 
       {/* ── Wallet Balance Cards ── */}
       <WalletCardGrid wallets={wallets} primaryCountry={primaryCountry} />
@@ -340,8 +340,8 @@ export default function Dashboard() {
       </div>
 
       {/* ── Chart + Recent Activity ── */}
-      <div className="grid gap-6 md:grid-cols-7">
-        <Card className="col-span-4">
+      <div className="grid min-w-0 gap-6 md:grid-cols-7">
+        <Card className="col-span-1 min-w-0 md:col-span-4">
           <CardHeader>
             <CardTitle>{t("dashboard.volume.title")}</CardTitle>
           </CardHeader>
@@ -382,7 +382,7 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card className="col-span-3 flex flex-col">
+        <Card className="col-span-1 min-w-0 md:col-span-3 flex flex-col">
           <CardHeader className="flex flex-row items-center justify-between pb-2 shrink-0">
             <div className="space-y-1">
               <CardTitle>{t("dashboard.activity.title")}</CardTitle>

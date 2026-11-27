@@ -5,6 +5,7 @@ import { IconTile, WalletIcon } from "@/components/product-icons";
 import { formatCurrency } from "@/lib/format";
 import { getWalletBalances } from "@/lib/wallet-balances";
 import { getVisibleWallets, type WalletDisplayItem } from "@/lib/wallet-display";
+import { useLanguage } from "@/components/language-provider";
 
 interface WalletCardGridProps {
   wallets: WalletDisplayItem[];
@@ -12,22 +13,22 @@ interface WalletCardGridProps {
   showAllWallets?: boolean;
 }
 
-const walletLabels: Record<string, string> = {
-  XAF: "Afrique Centrale",
-  XOF: "Afrique de l'Ouest",
-  CDF: "Afrique Centrale",
-  USDT: "Crypto / USDT",
-};
-
 export function WalletCardGrid({
   wallets,
   primaryCountry,
   showAllWallets = false,
 }: WalletCardGridProps) {
+  const { t } = useLanguage();
   const visibleWallets = useMemo(
     () => getVisibleWallets(wallets, primaryCountry, showAllWallets),
     [wallets, primaryCountry, showAllWallets],
   );
+  const walletLabels: Record<string, string> = {
+    XAF: t("wallet.region.central"),
+    XOF: t("wallet.region.west"),
+    CDF: t("wallet.region.central"),
+    USDT: "Crypto / USDT",
+  };
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

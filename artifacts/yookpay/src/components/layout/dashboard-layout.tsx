@@ -281,8 +281,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto">
-          <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
+        <main className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto">
+          <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
             {children}
           </div>
         </main>
