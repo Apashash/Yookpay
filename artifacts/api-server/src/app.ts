@@ -12,6 +12,18 @@ declare var __dirname: string;
 const app: Express = express();
 
 app.set("trust proxy", 1);
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-DNS-Prefetch-Control", "off");
+  res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  if (req.secure || req.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  next();
+});
 app.use(globalRateLimit);
 
 app.use(
@@ -33,7 +45,42 @@ app.use(
     },
   }),
 );
-app.use(cors());
+const allowedOrigins = new Set([
+  "https://yookpay.com",
+  "https://www.yookpay.com",
+  "https://backoffice-ashtech.yookpay.com",
+  "https://ashtech-backadmin.yookpay.com",
+]);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.has(origin)) return callback(null, true);
+    if (process.env.NODE_ENV !== "production") {
+      try {
+        const hostname = new URL(origin).hostname.toLowerCase();
+        if (
+          hostname === "localhost" ||
+          hostname === "127.0.0.1" ||
+          hostname.endsWith(".replit.dev") ||
+          hostname.endsWith(".replit.app")
+        ) return callback(null, true);
+      } catch {
+        return callback(null, false);
+      }
+    }
+    return callback(null, false);
+  },
+  methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: [
+    "Authorization",
+    "Content-Type",
+    "X-API-Key",
+    "X-Payment-Link-Token",
+    "X-Requested-With",
+  ],
+  maxAge: 600,
+  optionsSuccessStatus: 204,
+}));
 app.use(express.json({
   limit: "75mb",
   verify: (req, _res, body) => {

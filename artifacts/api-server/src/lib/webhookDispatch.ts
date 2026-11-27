@@ -58,7 +58,11 @@ export function dispatchWebhook(
       if (!url) return;
 
       const body   = JSON.stringify(payload);
-      const secret = process.env.SESSION_SECRET ?? "yookpay-secret-key";
+      const secret = (process.env.WEBHOOK_SIGNING_SECRET ?? process.env.SESSION_SECRET ?? "").trim();
+      if (secret.length < 32) {
+        logger.warn({ userId }, "Webhook not dispatched because signing is not configured");
+        return;
+      }
       const sig    = crypto.createHmac("sha256", secret).update(body).digest("hex");
 
       const resp = await fetch(url, {

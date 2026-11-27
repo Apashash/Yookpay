@@ -4,8 +4,9 @@ import { timingSafeEqual } from "node:crypto";
 import { db, insertAndSelect, insertIfAbsent } from "@workspace/db";
 import { platformConfigTable, usersTable, walletsTable } from "@workspace/db/schema";
 import { and, eq, sql } from "drizzle-orm";
-import { authMiddleware, signToken, type AuthRequest } from "../middlewares/authMiddleware";
+import { authMiddleware, getJwtSecret, signToken, type AuthRequest } from "../middlewares/authMiddleware";
 import { authRateLimit } from "../middlewares/rateLimitMiddleware";
+import { requireTurnstile } from "../middlewares/turnstileMiddleware";
 import { isMaintenanceEnabled, MAINTENANCE_MESSAGE } from "../lib/maintenance";
 import { createAdminNotification } from "../lib/notify";
 import { z } from "zod";
@@ -18,11 +19,13 @@ const registerSchema = z.object({
   name: z.string().min(1),
   phone: z.string().min(6, "Numéro invalide"),
   country: z.enum(["CM", "SN", "CD", "BJ", "BF", "CG", "CI", "GA", "GM", "GN", "ML", "TG"]),
+  turnstileToken: z.string().min(1).max(2048),
 });
 
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+  turnstileToken: z.string().min(1).max(2048),
 });
 
 const adminBootstrapSchema = z.object({
@@ -37,7 +40,7 @@ function matchesAdminBootstrapSecret(supplied: string, expected: string): boolea
   return suppliedBytes.length === expectedBytes.length && timingSafeEqual(suppliedBytes, expectedBytes);
 }
 
-router.post("/register", authRateLimit, async (req, res) => {
+router.post("/register", authRateLimit, requireTurnstile("register"), async (req, res) => {
   const parse = registerSchema.safeParse(req.body);
   if (!parse.success) {
     const issue = parse.error.issues[0];
@@ -49,6 +52,10 @@ router.post("/register", authRateLimit, async (req, res) => {
   const { email, password, name, phone, country } = parse.data;
 
   try {
+    if (!getJwtSecret()) {
+      res.status(503).json({ error: "AuthUnavailable", message: "L’authentification n’est pas configurée de façon sécurisée." });
+      return;
+    }
     if (await isMaintenanceEnabled()) {
       res.status(503).json({
         error: "MaintenanceMode",
@@ -92,7 +99,7 @@ router.post("/register", authRateLimit, async (req, res) => {
       return createdUser;
     });
 
-    const token = signToken(user.id);
+    const token = signToken(user.id, user.passwordHash);
     req.log.info({ userId: user.id, email: user.email }, "User registered");
     await createAdminNotification(
       "USER_REGISTERED",
@@ -204,7 +211,7 @@ router.post("/bootstrap-admin", authRateLimit, authMiddleware, async (req: AuthR
   }
 });
 
-router.post("/login", authRateLimit, async (req, res) => {
+router.post("/login", authRateLimit, requireTurnstile("login"), async (req, res) => {
   const parse = loginSchema.safeParse(req.body);
   if (!parse.success) {
     res.status(400).json({ error: "ValidationError", message: "Invalid credentials format" });
@@ -214,6 +221,10 @@ router.post("/login", authRateLimit, async (req, res) => {
   const { email, password } = parse.data;
 
   try {
+    if (!getJwtSecret()) {
+      res.status(503).json({ error: "AuthUnavailable", message: "L’authentification n’est pas configurée de façon sécurisée." });
+      return;
+    }
     const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
     if (!user) {
       res.status(401).json({ error: "Unauthorized", message: "Invalid email or password" });
@@ -242,7 +253,7 @@ router.post("/login", authRateLimit, async (req, res) => {
       return;
     }
 
-    const token = signToken(user.id);
+    const token = signToken(user.id, user.passwordHash);
     req.log.info({ userId: user.id }, "User logged in");
 
     res.json({

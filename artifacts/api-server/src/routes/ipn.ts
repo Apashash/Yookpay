@@ -11,6 +11,9 @@ import { isEnkapSuccess, isEnkapFailed, getOrderStatusByReference } from "../lib
 import { getOrCreateWallet } from "../lib/wallets";
 import { getDepositStatus, getPayoutStatus, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
 import { settleProviderTransaction } from "../lib/walletSettlement";
+import { verifyTx as verifyMavianceTx } from "../lib/maviance";
+import { getPixPayTransactionStatus } from "../lib/pixpay";
+import { providerWebhookRateLimit } from "../middlewares/rateLimitMiddleware";
 import {
   verifyAccountPePayoutWebhookHash,
   verifyAccountPeWebhookSignature,
@@ -22,6 +25,7 @@ import {
 import { reconcilePaydunyaTransaction } from "../lib/paydunyaSettlement";
 
 const router = Router();
+router.use(providerWebhookRateLimit);
 
 router.get("/paydunya/return", async (req: Request, res: Response) => {
   const token = typeof req.query["token"] === "string" ? req.query["token"].trim() : "";

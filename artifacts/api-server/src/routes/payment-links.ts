@@ -3,6 +3,8 @@ import { db, pool, pgQuery } from "@workspace/db";
 import { transactionsTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
+import { publicPaymentRateLimit, publicReadRateLimit } from "../middlewares/rateLimitMiddleware";
+import { requireTurnstile } from "../middlewares/turnstileMiddleware";
 import { z } from "zod";
 import crypto from "crypto";
 import {
@@ -341,7 +343,7 @@ router.delete("/:id", authMiddleware, async (req: AuthRequest, res) => {
 // ─── Public routes ────────────────────────────────────────────────────────────
 
 // GET /api/pl/:token  — public: get link details for the payment page
-router.get("/public/:token", async (req, res) => {
+router.get("/public/:token", publicReadRateLimit, async (req, res) => {
   const { token } = req.params;
   try {
     // Increment click counter (fire-and-forget)
@@ -377,7 +379,7 @@ router.get("/public/:token", async (req, res) => {
 });
 
 // POST /api/pl/:token/pay  — public: client pays via a payment link
-router.post("/public/:token/pay", async (req, res) => {
+router.post("/public/:token/pay", publicPaymentRateLimit, requireTurnstile("payment"), async (req, res) => {
   const schema = z.object({
     amount:   z.number().min(1),
     country:  z.string().min(2),
@@ -753,7 +755,7 @@ router.post("/public/:token/pay", async (req, res) => {
 });
 
 // POST /api/payment-links/public/:token/pay-card — public: card payment via Maviance e-nkap
-router.post("/public/:token/pay-card", async (req, res) => {
+router.post("/public/:token/pay-card", publicPaymentRateLimit, requireTurnstile("payment"), async (req, res) => {
   const schema = z.object({
     amount:       z.number().min(1),
     country:      z.string().min(2),
@@ -897,7 +899,7 @@ router.post("/public/:token/pay-card", async (req, res) => {
 });
 
 // POST /api/payment-links/public/fee-preview — public fee calculation (no auth)
-router.post("/public/fee-preview", async (req, res) => {
+router.post("/public/fee-preview", publicReadRateLimit, async (req, res) => {
   const schema = z.object({
     amount:   z.number().positive(),
     country:  z.string().min(2),
@@ -921,7 +923,7 @@ router.post("/public/fee-preview", async (req, res) => {
 });
 
 // GET /api/payment-links/public/tx/:txId — public status polling for payment link transactions
-router.get("/public/tx/:txId", async (req, res) => {
+router.get("/public/tx/:txId", publicReadRateLimit, async (req, res) => {
   const txId = parseInt(String(req.params.txId), 10);
   const linkToken = typeof req.query["token"] === "string" ? req.query["token"] : "";
   if (isNaN(txId)) { res.status(400).json({ error: "Invalid ID" }); return; }
@@ -1098,7 +1100,7 @@ router.get("/public/tx/:txId", async (req, res) => {
 });
 
 // POST /api/payment-links/public/:token/pay-crypto — public: USDT payment via IziChangePay
-router.post("/public/:token/pay-crypto", async (req, res) => {
+router.post("/public/:token/pay-crypto", publicPaymentRateLimit, requireTurnstile("payment"), async (req, res) => {
   const schema = z.object({
     amountUsdt: z.union([
       z.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/),

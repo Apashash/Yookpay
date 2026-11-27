@@ -3,9 +3,9 @@ import jwt from "jsonwebtoken";
 import { db } from "@workspace/db";
 import { platformConfigTable, usersTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
+import { getJwtSecret, isSessionBoundToPassword } from "../middlewares/authMiddleware";
 
 const MAINTENANCE_CONFIG_KEY = "maintenance_mode";
-const JWT_SECRET = process.env.JWT_SECRET || process.env.SESSION_SECRET || "yookpay-secret-key";
 
 export const MAINTENANCE_MESSAGE =
   "YookPay est temporairement en maintenance. Réessayez plus tard.";
@@ -50,16 +50,25 @@ export async function maintenanceMiddleware(
 
     const authorization = req.headers.authorization;
     const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : null;
-    if (token) {
+    const secret = getJwtSecret();
+    if (token && secret) {
       try {
-        const payload = jwt.verify(token, JWT_SECRET) as { userId?: number };
+        const payload = jwt.verify(token, secret, { algorithms: ["HS256"] }) as { userId?: number; session?: string };
         if (Number.isInteger(payload.userId)) {
           const [user] = await db
-            .select({ role: usersTable.role })
+            .select({
+              role: usersTable.role,
+              status: usersTable.status,
+              passwordHash: usersTable.passwordHash,
+            })
             .from(usersTable)
             .where(eq(usersTable.id, payload.userId!))
             .limit(1);
-          if (user?.role === "ADMIN") {
+          if (
+            user?.role === "ADMIN" &&
+            user.status === "ACTIVE" &&
+            isSessionBoundToPassword(payload.session, user.passwordHash, secret)
+          ) {
             next();
             return;
           }
