@@ -982,8 +982,20 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
          updated_at   = NOW()`,
       [userId, kycStatus ?? null, kybStatus ?? null, adminNotes ?? null]
     );
+    const savedProfile = await pgQuery<{ kyc_status: string; kyb_status: string }>(
+      `SELECT kyc_status, kyb_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
+      [userId],
+    );
+    const saved = savedProfile.rows[0];
+    if (
+      !saved ||
+      (kycStatus !== undefined && saved.kyc_status !== kycStatus) ||
+      (kybStatus !== undefined && saved.kyb_status !== kybStatus)
+    ) {
+      throw new Error("KYC profile update could not be verified after saving.");
+    }
     req.log.info({ adminId: req.userId, userId, ...parse.data }, "KYC profile status updated");
-    res.json({ success: true });
+    res.json({ success: true, kycStatus: saved.kyc_status, kybStatus: saved.kyb_status });
   } catch (err) {
     req.log.error({ err }, "Admin KYC profile update error");
     res.status(500).json({ error: "InternalError", message: "Erreur" });

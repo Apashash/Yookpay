@@ -74,6 +74,12 @@ interface UserDetail {
   kybStatus: string;
 }
 
+interface VerificationUpdate {
+  success: boolean;
+  kycStatus: string;
+  kybStatus: string;
+}
+
 const DOC_LABELS: Record<string, string> = {
   CNI: "CNI", PASSEPORT: "Passeport", RCCM: "RCCM", JUSTIF_DOMICILE: "Justif. Domicile", PHOTO_SELFIE: "Selfie",
 };
@@ -625,13 +631,32 @@ export default function AdminUserDetail() {
   });
 
   const kycMutation = useMutation({
-    mutationFn: (body: { kycStatus?: string; kybStatus?: string }) =>
-      customFetch(`/api/admin/kyc/profile/${userId}`, { method: "PATCH", body: JSON.stringify(body) }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-user", userId] });
+    mutationFn: async (body: { kycStatus?: string; kybStatus?: string }) => {
+      const result = await customFetch<VerificationUpdate>(
+        `/api/admin/kyc/profile/${userId}`,
+        { method: "PATCH", body: JSON.stringify(body) },
+      );
+      if (
+        !result.success ||
+        typeof result.kycStatus !== "string" ||
+        typeof result.kybStatus !== "string" ||
+        (body.kycStatus !== undefined && result.kycStatus !== body.kycStatus) ||
+        (body.kybStatus !== undefined && result.kybStatus !== body.kybStatus)
+      ) {
+        throw new Error("The saved verification status did not match the requested status.");
+      }
+      return result;
+    },
+    onSuccess: async (result) => {
+      qc.setQueryData<UserDetail>(["admin-user", userId], (current) =>
+        current
+          ? { ...current, kycStatus: result.kycStatus, kybStatus: result.kybStatus }
+          : current,
+      );
+      await qc.invalidateQueries({ queryKey: ["admin-user", userId] });
       toast({ title: "Vérification mise à jour" });
     },
-    onError: () => toast({ title: "Erreur", variant: "destructive" }),
+    onError: () => toast({ title: "Impossible de confirmer la vérification", variant: "destructive" }),
   });
 
   if (isLoading) {
