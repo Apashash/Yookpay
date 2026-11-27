@@ -74,7 +74,6 @@ const OPERATORS: { name: string; code: string; note?: string }[] = [
 
 type LandingFeature = {
   product?: YookProductIconName;
-  productPair?: readonly [YookProductIconName, YookProductIconName];
   brandIcon?: YookFeatureIconName;
   title: string;
   desc: string;
@@ -107,7 +106,7 @@ const FEATURES: LandingFeature[] = [
     desc: "Demandez un devis pour échanger entre un portefeuille local et USDT lorsque le parcours est disponible.",
   },
   {
-    productPair: ["yooklink", "yookpage"],
+    product: "yooklink",
     title: "YookLink et YookPage",
     desc: "Créez un lien avec la fonction YookLink ; YookPage est la page hébergée ouverte par ce lien.",
   },
@@ -126,6 +125,7 @@ export default function Landing() {
   const operatorCarouselRef = useRef<HTMLDivElement>(null);
   const operatorInteractionRef = useRef(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [countryCarouselPaused, setCountryCarouselPaused] = useState(false);
   const [operatorCarouselPaused, setOperatorCarouselPaused] = useState(false);
 
   useEffect(() => {
@@ -427,17 +427,11 @@ export default function Landing() {
             </div>
 
             <div className="yp-feature-list" data-yp-stagger>
-              {FEATURES.map(({ brandIcon, product, productPair, title, desc }, index) => (
+              {FEATURES.map(({ brandIcon, product, title, desc }, index) => (
                 <article className="yp-feature" key={title} data-yp-reveal>
                   <div className="yp-feature-top">
                     {product ? (
                       <YookProductIcon product={product} />
-                    ) : productPair ? (
-                      <span className="yp-product-icon-pair" aria-hidden="true">
-                        {productPair.map((productName) => (
-                          <YookProductIcon key={productName} product={productName} compact />
-                        ))}
-                      </span>
                     ) : brandIcon ? (
                       <YookFeatureIcon kind={brandIcon} />
                     ) : null}
@@ -458,17 +452,42 @@ export default function Landing() {
             <div className="yp-eyebrow">Présent dans la région</div>
             <h2 className="yp-title">Quelques pays du catalogue</h2>
             <p className="yp-intro">19 pays sont répertoriés. Voici quelques exemples et leurs devises locales.</p>
+            <button
+              type="button"
+              className="yp-country-toggle"
+              aria-label={countryCarouselPaused ? "Reprendre le défilement des pays" : "Mettre le défilement des pays en pause"}
+              aria-pressed={countryCarouselPaused}
+              onClick={() => setCountryCarouselPaused((paused) => !paused)}
+            >
+              {countryCarouselPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+              <span>{countryCarouselPaused ? "Reprendre" : "Pause"}</span>
+            </button>
           </div>
-          <div className="yp-country-grid" data-yp-stagger>
-            {COUNTRIES.map(({ name, currency, flag }) => (
-              <article className="yp-country" key={name} data-yp-reveal>
-                <span className="yp-country-flag" aria-hidden="true">{flag}</span>
-                <span>
-                  <span className="yp-country-name">{name}</span>
-                  <span className="yp-currency">{currency}</span>
-                </span>
-              </article>
-            ))}
+          <div className="yp-country-grid" role="region" aria-label="Pays du catalogue" tabIndex={0}>
+            <div className={`yp-country-track${countryCarouselPaused ? " yp-country-track--paused" : ""}`}>
+              {[false, true].map((duplicate) => (
+                <div
+                  className={`yp-country-set${duplicate ? " yp-country-set--duplicate" : ""}`}
+                  data-yp-stagger={duplicate ? undefined : true}
+                  aria-hidden={duplicate || undefined}
+                  key={duplicate ? "duplicate-countries" : "countries"}
+                >
+                  {COUNTRIES.map(({ name, currency, flag }) => (
+                    <article
+                      className="yp-country"
+                      key={`${duplicate ? "duplicate-" : ""}${name}`}
+                      data-yp-reveal={duplicate ? undefined : true}
+                    >
+                      <span className="yp-country-flag" aria-hidden="true">{flag}</span>
+                      <span>
+                        <span className="yp-country-name">{name}</span>
+                        <span className="yp-currency">{currency}</span>
+                      </span>
+                    </article>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>

@@ -750,11 +750,6 @@ html:not(.dark) .yp-ref {
   height: 31px;
 }
 
-.yp-product-icon-pair {
-  display: inline-flex;
-  gap: 7px;
-}
-
 .yp-feature-num {
   color: var(--muted);
   font-family: var(--app-font-mono);
@@ -792,6 +787,37 @@ html:not(.dark) .yp-ref {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+.yp-country-track,
+.yp-country-set {
+  display: contents;
+}
+
+.yp-country-set--duplicate {
+  display: none;
+}
+
+.yp-country-toggle {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  margin-top: 14px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yp-country-toggle svg {
+  width: 14px;
+  height: 14px;
 }
 
 .yp-country {
@@ -1208,6 +1234,16 @@ html:not(.dark) .yp-ref {
   }
 }
 
+@keyframes yp-country-flow-right {
+  from {
+    transform: translateX(-50%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
 @keyframes yp-menu-drop {
   from {
     opacity: 0;
@@ -1518,7 +1554,44 @@ html:not(.dark) .yp-ref {
   }
 
   .yp-country-grid {
-    gap: 9px;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .yp-country-track {
+    display: flex;
+    width: max-content;
+    animation: yp-country-flow-right 48s linear infinite;
+    will-change: transform;
+  }
+
+  .yp-country-track--paused,
+  .yp-country-grid:focus-within .yp-country-track {
+    animation-play-state: paused;
+  }
+
+  .yp-country-set,
+  .yp-country-set--duplicate {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 10px;
+    padding-right: 10px;
+  }
+
+  .yp-country {
+    flex: 0 0 calc((100vw - 52px) / 2);
+    min-width: 0;
+  }
+
+  .yp-country-toggle {
+    display: inline-flex;
+  }
+
+  @media (hover: hover) {
+    .yp-country-grid:hover .yp-country-track {
+      animation-play-state: paused;
+    }
   }
 
   .yp-country {
@@ -1671,6 +1744,27 @@ html:not(.dark) .yp-ref {
 }
 
 @media (prefers-reduced-motion: reduce) and (max-width: 620px) {
+  .yp-country-grid {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--lime-ink) var(--line);
+  }
+
+  .yp-country-track {
+    width: max-content;
+    animation: none !important;
+    transform: none;
+  }
+
+  .yp-country-set {
+    padding-right: 0;
+  }
+
+  .yp-country-set--duplicate,
+  .yp-country-toggle {
+    display: none !important;
+  }
+
   .yp-operator-toggle {
     display: none;
   }
