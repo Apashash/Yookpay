@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
-import { COUNTRIES, OPERATOR_LABELS, normalizePhone } from "@/lib/countries";
+import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import { getOperatorFlow } from "@/lib/operator-flow";
 import { Badge } from "@/components/ui/badge";
 import { CountryPicker } from "@/components/country-picker";
@@ -428,7 +428,7 @@ export default function Deposit() {
       feeBearer,
     };
     if (!isAccountPeHostedNigeria) {
-      body.phone = normalizePhone(data.phone ?? "", data.country);
+      body.phone = data.phone ?? "";
     }
     // In Cameroon, OTP "0000" is sent automatically and needs no user input.
     const isCmOtp = !isPaydunyaRoute && flow === "OTP" && data.country === "CM";

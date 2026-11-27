@@ -55,6 +55,14 @@ export type PixPayCallParams = {
   redirectErrorUrl?: string;
 };
 
+/**
+ * The UI collects the local subscriber number separately from the country code.
+ * Preserve the entered value; do not prepend a trunk zero or country code.
+ */
+export function preservePixPayPhone(phone: string): string {
+  return phone;
+}
+
 export type PixPayCallResult = {
   pixTransactionId: string;
   state: string;

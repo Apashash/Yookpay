@@ -8,7 +8,7 @@ import { formatCurrency } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
-import { COUNTRIES, OPERATOR_LABELS, normalizePhone } from "@/lib/countries";
+import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import { OperatorPicker } from "@/components/operator-picker";
 import { NetworkPicker } from "@/components/network-picker";
 import { getOperatorFlow } from "@/lib/operator-flow";
@@ -316,7 +316,7 @@ export default function Withdraw() {
         currency,
         country: data.country,
         operator: data.operator,
-        phone: normalizePhone(data.phone, data.country),
+        phone: data.phone,
         feeBearer: confirmedFeeBearer,
         ...(data.beneficiaryName?.trim() ? { beneficiaryName: data.beneficiaryName.trim() } : {}),
         ...(data.bankCode ? { bankCode: data.bankCode } : {}),

@@ -13,7 +13,12 @@ import {
   type Country,
   type Operator,
 } from "../services/feeService";
-import { callPixPayAirtime, getOperatorFlow, type PixPayCallParams } from "../lib/pixpay";
+import {
+  callPixPayAirtime,
+  getOperatorFlow,
+  preservePixPayPhone,
+  type PixPayCallParams,
+} from "../lib/pixpay";
 import {
   getPixPayDocumentedServiceId,
   isPixPayDocumentedRouteImplemented,
@@ -58,24 +63,6 @@ import { startPaydunyaDeposit } from "../lib/paydunyaSettlement";
 const router = Router();
 
 // ─── Local helpers (mirrored from transactions.ts) ────────────────────────────
-
-const DIAL_CODES: Record<string, string> = {
-  BJ: "229", BF: "226", CM: "237", CD: "243", CG: "242",
-  CI: "225", GA: "241", GM: "220", GN: "224", ML: "223",
-  GH: "233", KE: "254", MZ: "258", NE: "227", SL: "232",
-  SN: "221", TG: "228", TZ: "255", UG: "256", ZM: "260",
-};
-
-function normalizePhone(phone: string, country: string): string {
-  const dialDigits = DIAL_CODES[country.toUpperCase()] ?? "";
-  const digits = phone.replace(/\D/g, "");
-  if (dialDigits && digits.startsWith(dialDigits)) {
-    const local = digits.slice(dialDigits.length);
-    return local.startsWith("0") ? local : "0" + local;
-  }
-  if (digits.startsWith("0")) return digits;
-  return "0" + digits;
-}
 
 const COUNTRY_MIN_AMOUNTS: Partial<Record<string, number>> = {
   BJ: 500, BF: 500, CM: 500, CD: 500, CG: 500,
@@ -728,7 +715,7 @@ router.post("/public/:token/pay", async (req, res) => {
       currency,
       serviceId: serviceId as number,
       amount: providerAmount,
-      phone: normalizePhone(phone, country),
+      phone: preservePixPayPhone(phone),
       customData: reference,
       omOtp,
     };

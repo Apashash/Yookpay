@@ -6,7 +6,6 @@ import {
   CARD_PAYMENT_COUNTRIES,
   PAYMENT_LINK_COUNTRIES,
   OPERATOR_LABELS,
-  normalizePhone,
 } from "@/lib/countries";
 import { getOperatorFlow } from "@/lib/operator-flow";
 import { formatCurrency } from "@/lib/format";
@@ -327,7 +326,7 @@ export default function Pay() {
           amount:    parseFloat(amount),
           country,
           operator,
-          phone:     normalizePhone(phone, country),
+          phone,
           customerName: customerName.trim(),
           email:     email.trim(),
           feeBearer: "RECIPIENT",

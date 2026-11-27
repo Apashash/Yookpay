@@ -33,6 +33,7 @@ import {
   confirmQmoney,
   getOperatorFlow,
   getPixPayTransactionStatus,
+  preservePixPayPhone,
   type PixPayCallParams,
 } from "../lib/pixpay";
 import {
@@ -83,28 +84,6 @@ import {
 } from "../lib/paydunyaSettlement";
 
 const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
-
-// Country code → dial code digits (no '+')
-const DIAL_CODES: Record<string, string> = {
-  BJ: "229", BF: "226", CM: "237", CD: "243", CG: "242",
-  CI: "225", GA: "241", GM: "220", GN: "224", ML: "223",
-  GH: "233", KE: "254", MZ: "258", NE: "227", SL: "232",
-  SN: "221", TG: "228", TZ: "255", UG: "256", ZM: "260",
-};
-
-/** Normalize phone for PixPay — expects LOCAL format with leading 0 (e.g. "0595857098") */
-function normalizePhone(phone: string, country: string): string {
-  const dialDigits = DIAL_CODES[country.toUpperCase()] ?? "";
-  const digits = phone.replace(/\D/g, "");
-  // Strip country code prefix if present
-  if (dialDigits && digits.startsWith(dialDigits)) {
-    const local = digits.slice(dialDigits.length);
-    // Don't add a second leading 0 if local already starts with one
-    return local.startsWith("0") ? local : "0" + local;
-  }
-  if (digits.startsWith("0")) return digits;
-  return "0" + digits;
-}
 
 const OPERATOR_LABELS: Record<string, string> = {
   MTN:      "MTN Mobile Money",
@@ -1023,7 +1002,7 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       currency,
       serviceId: serviceId as number,
       amount: providerAmount,
-      phone: normalizePhone(phone, country),
+      phone: preservePixPayPhone(phone),
       customData: reference,
       omOtp,
     };
@@ -1588,7 +1567,7 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
       currency,
       serviceId: serviceId as number,
       amount: pixPayAmount,
-      phone: normalizePhone(phone, country),
+      phone: preservePixPayPhone(phone),
       customData: reference,
     };
 
