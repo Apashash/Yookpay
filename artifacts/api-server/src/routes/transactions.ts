@@ -591,7 +591,7 @@ async function getPawaPayProviderCode(operator: string, currency: string, type: 
 
 // Helper: get admin-configured provider preference for a route
 // Returns the admin-configured provider for this route, or "PIXPAY" by default.
-// Priority: 1) PAYMENT_PROVIDER env var (global override for Plesk)
+// Priority: 1) PAYMENT_PROVIDER env var (global production override)
 //           2) payment_provider_config DB table (per-route admin config)
 //           3) "PIXPAY" fallback
 async function getProviderForRoute(

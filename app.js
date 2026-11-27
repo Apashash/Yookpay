@@ -1,4 +1,4 @@
 "use strict";
 
-// Alias de startup.js — même point d'entrée Plesk
+// Alias historique de startup.js
 require("./startup.js");

@@ -6,8 +6,8 @@ YookPay is a premium fintech platform for African markets — a multi-currency m
 
 ## Stack
 
-- **Node.js version**: 24
-- **Package manager**: pnpm (dev) / npm (Plesk production)
+- **Node.js version**: 24 (dev) / 20 (Hostinger production)
+- **Package manager**: pnpm (dev and Hostinger production)
 - **TypeScript version**: 5.9
 - **API framework**: Express 5
 - **Database**: Supabase (PostgreSQL) + Drizzle ORM
@@ -43,7 +43,7 @@ shared/           ← Shared between frontend and backend
   api-zod/        ← Generated Zod validation schemas
 
 dist/             ← Production build output (committed to git)
-  index.cjs       ← Backend bundle (Plesk startup file)
+  index.cjs       ← Backend bundle (Hostinger Node.js entry point)
   public/         ← Frontend static files (served by Express)
 
 build.mjs         ← esbuild config → dist/index.cjs
@@ -107,11 +107,12 @@ npm start                # node dist/index.cjs (production)
 pnpm --filter @workspace/db run push   # Push DB schema to Supabase
 ```
 
-## Plesk Deployment
+## Hostinger Deployment
 
-- **Startup file**: `dist/index.cjs`
-- **No npm install needed** — dist/ is committed to git with all deps bundled
-- See `PLESK_DEPLOY.md` for full guide
+- **Source**: GitHub `Apashash/Yookpay`, branch `main`
+- **Build**: Node.js 20, pnpm, `build`
+- **Entry file**: `dist/index.cjs`
+- See `HOSTINGER_DEPLOY.md` for the Hostinger build and environment settings
 
 ## Important Code Patterns
 - `customFetch` returns parsed JSON directly — never chain `.then(r => r.json())`

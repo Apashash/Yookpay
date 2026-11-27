@@ -137,7 +137,7 @@ export async function callPixPayAirtime(params: PixPayCallParams): Promise<PixPa
     if (isAuthError) {
       throw new Error(
         `Clé API PixPay invalide ou expirée (env: ${pixpayEnv}, url: ${baseUrl}). ` +
-        `Vérifiez PIXPAY_API_KEY_${params.currency.toUpperCase()} et PIXPAY_ENV dans vos variables d'environnement Plesk.`
+        `Vérifiez PIXPAY_API_KEY_${params.currency.toUpperCase()} et PIXPAY_ENV dans les variables d'environnement Hostinger.`
       );
     }
     throw new Error(rawMsg || `Erreur PixPay (code ${res.status})`);

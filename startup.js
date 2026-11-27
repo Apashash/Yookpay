@@ -1,14 +1,13 @@
 "use strict";
 
-// Point d'entrée Plesk — YookPay
-// Plesk doit pointer sur ce fichier comme "Application Startup File"
+// Lanceur Node.js historique — YookPay
+// Hostinger utilise dist/index.cjs comme fichier d'entrée.
 
 const path = require("path");
 const fs   = require("fs");
 
 // ── Charge un fichier .env depuis la racine du repo ──────────────────────────
-// Plesk/Passenger n'injecte pas toujours les variables dans process.env.
-// Créez un fichier .env à la racine du repo sur Plesk avec vos clés.
+// Charge un fichier .env local si présent.
 // Les variables déjà définies dans l'environnement système ont la priorité.
 function loadDotEnv() {
   const envPath = path.join(__dirname, ".env");

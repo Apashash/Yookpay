@@ -1,6 +1,6 @@
 -- ============================================================
 -- YookPay — Schéma MySQL/MariaDB
--- Serveur : MariaDB 11.4 (Plesk)
+-- Serveur : MariaDB 11.4 (Hostinger)
 -- Base de données : ashtechp_Ashtech237
 -- Importez ce fichier via phpMyAdmin > Importer
 -- ============================================================

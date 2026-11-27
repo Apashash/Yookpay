@@ -66803,7 +66803,7 @@ async function callPixPayAirtime(params) {
     const isAuthError = /not authoriz|unauthorized|api.?key|invalid.?key|accès refusé/i.test(rawMsg) || res.status === 401 || res.status === 403;
     if (isAuthError) {
       throw new Error(
-        `Cl\xE9 API PixPay invalide ou expir\xE9e (env: ${pixpayEnv}, url: ${baseUrl2}). V\xE9rifiez PIXPAY_API_KEY_${params.currency.toUpperCase()} et PIXPAY_ENV dans vos variables d'environnement Plesk.`
+        `Cl\xE9 API PixPay invalide ou expir\xE9e (env: ${pixpayEnv}, url: ${baseUrl2}). V\xE9rifiez PIXPAY_API_KEY_${params.currency.toUpperCase()} et PIXPAY_ENV dans les variables d'environnement Hostinger.`
       );
     }
     throw new Error(rawMsg || `Erreur PixPay (code ${res.status})`);

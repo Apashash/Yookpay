@@ -140,14 +140,13 @@ export default function EnvCheck() {
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-muted-foreground">
             <p>
-              Créez un fichier <code className="bg-muted px-1 rounded">.env</code> à la racine de
-              votre application sur Plesk (même dossier que <code className="bg-muted px-1 rounded">startup.js</code>) :
+              Ajoutez ces variables dans hPanel, dans les réglages Node.js du site :
             </p>
             <pre className="bg-muted rounded-md p-4 text-xs overflow-x-auto">
 {missing.map((k) => `${k.name}=VOTRE_VALEUR_ICI`).join("\n")}
             </pre>
             <p>
-              Puis redémarrez l'application dans Plesk. Le serveur lira ce fichier au démarrage.
+              Puis redémarrez ou redéployez l'application Node.js depuis hPanel.
             </p>
           </CardContent>
         </Card>

@@ -6,8 +6,7 @@
 #    bash deploy.sh
 #    bash deploy.sh "message de commit"
 #
-#  Dans Plesk ensuite : git pull → Restart
-#  Aucune installation ni build côté Plesk.
+#  Hostinger construit et redémarre l'application après le push sur main.
 # ============================================================
 
 set -e
@@ -44,8 +43,6 @@ echo ""
 echo "========================================="
 echo "  ✅ Terminé !"
 echo ""
-echo "  Dans Plesk :"
-echo "    1. git pull"
-echo "    2. Restart"
+echo "  Hostinger : le build de la branche main démarre automatiquement."
 echo "========================================="
 echo ""
