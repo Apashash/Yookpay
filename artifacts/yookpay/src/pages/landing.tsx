@@ -534,6 +534,16 @@ export default function Landing() {
 
       <section className="yp-cta-band">
         <div className="yp-cta-panel" data-yp-reveal>
+          <div className="yp-cta-visual" aria-hidden="true">
+            <div className="yp-cta-world">
+              <span className="yp-cta-globe"><Globe /></span>
+              <span className="yp-cta-world-orbit" />
+            </div>
+            <span className="yp-cta-star yp-cta-star--one" />
+            <span className="yp-cta-star yp-cta-star--two" />
+            <span className="yp-cta-star yp-cta-star--three" />
+            <span className="yp-cta-star yp-cta-star--four" />
+          </div>
           <div className="yp-cta-copy">
             <div className="yp-eyebrow">{t("landing.cta.eyebrow")}</div>
             <h2>{t("landing.cta.title")}</h2>
