@@ -80,6 +80,9 @@ interface VerificationUpdate {
   kybStatus: string;
 }
 
+const isVerificationApproved = (status: string | null | undefined) =>
+  status === "APPROVED" || status === "VERIFIED";
+
 const DOC_LABELS: Record<string, string> = {
   CNI: "CNI", PASSEPORT: "Passeport", RCCM: "RCCM", JUSTIF_DOMICILE: "Justif. Domicile", PHOTO_SELFIE: "Selfie",
 };
@@ -653,7 +656,10 @@ export default function AdminUserDetail() {
           ? { ...current, kycStatus: result.kycStatus, kybStatus: result.kybStatus }
           : current,
       );
-      await qc.invalidateQueries({ queryKey: ["admin-user", userId] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin-user", userId] }),
+        qc.invalidateQueries({ queryKey: ["admin-users"] }),
+      ]);
       toast({ title: "Vérification mise à jour" });
     },
     onError: () => toast({ title: "Impossible de confirmer la vérification", variant: "destructive" }),
@@ -812,11 +818,11 @@ export default function AdminUserDetail() {
                 {/* KYC */}
                 <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2.5">
                   <div className="flex items-center gap-1.5 text-xs font-semibold">
-                    <ShieldCheck className={`h-3.5 w-3.5 ${kycStatus === "APPROVED" ? "text-primary-ink" : "text-muted-foreground"}`} />
+                    <ShieldCheck className={`h-3.5 w-3.5 ${isVerificationApproved(kycStatus) ? "text-primary-ink" : "text-muted-foreground"}`} />
                     KYC
                   </div>
                   <Switch
-                    checked={kycStatus === "APPROVED"}
+                    checked={isVerificationApproved(kycStatus)}
                     disabled={kycMutation.isPending}
                     onCheckedChange={(checked) =>
                       kycMutation.mutate({ kycStatus: checked ? "APPROVED" : "NOT_STARTED" })
@@ -824,21 +830,21 @@ export default function AdminUserDetail() {
                   />
                 </div>
                 {/* KYB */}
-                <div className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2.5 ${kycStatus !== "APPROVED" && kybStatus !== "APPROVED" ? "opacity-40" : ""}`}>
+                <div className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2.5 ${!isVerificationApproved(kycStatus) && !isVerificationApproved(kybStatus) ? "opacity-40" : ""}`}>
                   <div className="flex items-center gap-1.5 text-xs font-semibold">
-                    <ShieldCheck className={`h-3.5 w-3.5 ${kybStatus === "APPROVED" ? "text-primary-ink" : "text-muted-foreground"}`} />
+                    <ShieldCheck className={`h-3.5 w-3.5 ${isVerificationApproved(kybStatus) ? "text-primary-ink" : "text-muted-foreground"}`} />
                     KYB
                   </div>
                   <Switch
-                    checked={kybStatus === "APPROVED"}
-                    disabled={kycMutation.isPending || (kycStatus !== "APPROVED" && kybStatus !== "APPROVED")}
+                    checked={isVerificationApproved(kybStatus)}
+                    disabled={kycMutation.isPending || (!isVerificationApproved(kycStatus) && !isVerificationApproved(kybStatus))}
                     onCheckedChange={(checked) =>
                       kycMutation.mutate({ kybStatus: checked ? "APPROVED" : "NOT_STARTED" })
                     }
                   />
                 </div>
                 <Button asChild variant="outline" className="h-auto min-h-9 w-full gap-2 py-2">
-                  <Link href={`/admin/kyc?userId=${userId}`} data-testid="button-view-user-documents">
+                  <Link href={`/admin/kyc/${userId}`} data-testid="button-view-user-documents">
                     <FileText className="h-4 w-4 shrink-0" />
                     <span className="whitespace-normal">Voir les documents</span>
                   </Link>

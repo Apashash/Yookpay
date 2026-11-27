@@ -45,6 +45,7 @@ const AdminDashboard = lazyPage(() => import("@/pages/admin/index"));
 const AdminUsers = lazyPage(() => import("@/pages/admin/users"));
 const AdminUserDetail = lazyPage(() => import("@/pages/admin/user-detail"));
 const AdminKycQueue = lazyPage(() => import("@/pages/admin/kyc-queue"));
+const AdminKycDetail = lazyPage(() => import("@/pages/admin/kyc-detail"));
 const AdminTransactions = lazyPage(() => import("@/pages/admin/transactions"));
 const AdminTransactionDetail = lazyPage(() => import("@/pages/admin/transaction-detail"));
 const AdminFees = lazyPage(() => import("@/pages/admin/global-fees"));
@@ -269,6 +270,7 @@ function Router() {
       <Route path="/admin"            component={() => <AdminRoute component={AdminDashboard} />} />
       <Route path="/admin/users"      component={() => <AdminRoute component={AdminUsers} />} />
       <Route path="/admin/users/:id"  component={() => <AdminRoute component={AdminUserDetail} />} />
+      <Route path="/admin/kyc/:userId" component={() => <AdminRoute component={AdminKycDetail} />} />
       <Route path="/admin/kyc"        component={() => <AdminRoute component={AdminKycQueue} />} />
       <Route path="/admin/provider-config" component={() => <Redirect to="/admin/fees" />} />
       <Route path="/admin/pixpay-config" component={() => <Redirect to="/admin/fees" />} />

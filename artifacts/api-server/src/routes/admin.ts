@@ -512,8 +512,9 @@ router.get("/users/:id", async (req: AuthRequest, res) => {
     }
 
     // Fetch KYC profile status
-    const kycProfile = await db.execute<{ kyc_status: string | null; kyb_status: string | null }>(
-      sql`SELECT kyc_status, kyb_status FROM kyc_profiles WHERE user_id = ${userId} LIMIT 1`
+    const kycProfile = await pgQuery<{ kyc_status: string | null; kyb_status: string | null }>(
+      `SELECT kyc_status, kyb_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
+      [userId],
     );
     const kycRow = kycProfile.rows[0];
 
