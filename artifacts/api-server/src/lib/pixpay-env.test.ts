@@ -25,8 +25,6 @@ test("does not override an explicit non-production PixPay setting", () => {
 
 test("infers production only from the YookPay Hostinger production configuration", () => {
   const env: NodeJS.ProcessEnv = {
-    NODE_ENV: "production",
-    APP_URL: "https://backoffice-ashtech.yookpay.com",
     YOOKPAY_DATABASE_DRIVER: "mysql",
     HOSTINGER_MYSQL_DATABASE_URL: "configured",
     PIXPAY_API_KEY_XAF: "configured",
@@ -45,14 +43,20 @@ test("does not infer production for Replit development or incomplete host config
     REPLIT_DEV_DOMAIN: "workspace.replit.dev",
   };
   const incompleteEnv: NodeJS.ProcessEnv = {
-    NODE_ENV: "production",
-    APP_URL: "https://yookpay.com",
     YOOKPAY_DATABASE_DRIVER: "mysql",
     PIXPAY_API_KEY_XAF: "configured",
+  };
+  const replitProductionEnv: NodeJS.ProcessEnv = {
+    YOOKPAY_DATABASE_DRIVER: "mysql",
+    HOSTINGER_MYSQL_DATABASE_URL: "configured",
+    PIXPAY_API_KEY_XAF: "configured",
+    REPLIT_DOMAINS: "yookpay.replit.app",
   };
 
   assert.equal(initializePixPayEnvironment(replitDevEnv), "disabled");
   assert.equal(replitDevEnv.PIXPAY_ENV, undefined);
   assert.equal(initializePixPayEnvironment(incompleteEnv), "disabled");
   assert.equal(incompleteEnv.PIXPAY_ENV, undefined);
+  assert.equal(initializePixPayEnvironment(replitProductionEnv), "disabled");
+  assert.equal(replitProductionEnv.PIXPAY_ENV, undefined);
 });

@@ -77744,27 +77744,22 @@ function startExpiryWorker() {
 }
 
 // src/lib/pixpay-env.ts
-var YOOKPAY_PRODUCTION_DOMAIN = /(^|\.)yookpay\.com$/i;
-function isYookPayProductionUrl(value) {
-  if (!value) return false;
-  try {
-    const url2 = new URL(value);
-    return url2.protocol === "https:" && YOOKPAY_PRODUCTION_DOMAIN.test(url2.hostname);
-  } catch {
-    return false;
-  }
-}
 function initializePixPayEnvironment(env) {
   const configuredEnvironment = env.PIXPAY_ENV?.trim();
   if (configuredEnvironment) {
     env.PIXPAY_ENV = configuredEnvironment;
     return configuredEnvironment === "production" ? "explicit-production" : "disabled";
   }
-  const nodeEnvironment = env.NODE_ENV?.trim().toLowerCase();
-  const isYookPayHostingerProduction = !env.REPLIT_DEV_DOMAIN && (!nodeEnvironment || nodeEnvironment === "production") && isYookPayProductionUrl(env.APP_URL) && env.YOOKPAY_DATABASE_DRIVER?.trim().toLowerCase() === "mysql" && Boolean(env.HOSTINGER_MYSQL_DATABASE_URL?.trim()) && ["XAF", "XOF", "CDF"].some(
+  const isReplitRuntime = [
+    "REPLIT_DEV_DOMAIN",
+    "REPLIT_DOMAINS",
+    "REPL_ID",
+    "REPLIT_DEPLOYMENT"
+  ].some((name) => Boolean(env[name]?.trim()));
+  const hasHostingerProductionConfiguration = !isReplitRuntime && env.YOOKPAY_DATABASE_DRIVER?.trim().toLowerCase() === "mysql" && Boolean(env.HOSTINGER_MYSQL_DATABASE_URL?.trim()) && ["XAF", "XOF", "CDF"].some(
     (currency) => Boolean(env[`PIXPAY_API_KEY_${currency}`]?.trim())
   );
-  if (!isYookPayHostingerProduction) {
+  if (!hasHostingerProductionConfiguration) {
     return "disabled";
   }
   env.PIXPAY_ENV = "production";
@@ -77870,6 +77865,7 @@ async function startServer() {
 }
 loadDotEnv();
 var pixPayEnvironmentSource = initializePixPayEnvironment(process.env);
+logger.info({ source: pixPayEnvironmentSource }, "PixPay environment resolved");
 if (pixPayEnvironmentSource === "hostinger-production-fallback") {
   logger.warn(
     "PIXPAY_ENV was missing; enabled PixPay production from the verified YookPay Hostinger configuration."

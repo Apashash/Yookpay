@@ -132,6 +132,7 @@ async function startServer(): Promise<void> {
 
 loadDotEnv();
 const pixPayEnvironmentSource = initializePixPayEnvironment(process.env);
+logger.info({ source: pixPayEnvironmentSource }, "PixPay environment resolved");
 if (pixPayEnvironmentSource === "hostinger-production-fallback") {
   logger.warn(
     "PIXPAY_ENV was missing; enabled PixPay production from the verified YookPay Hostinger configuration.",
