@@ -23,7 +23,8 @@ interface AdminUser {
   wallets: Array<{ currency: string; balance: string }>;
   totalBalanceXaf: number | null;
   totalBalanceXafEstimated: boolean;
-  kycStatus: "NONE" | "PENDING" | "PARTIAL";
+  kycStatus: string;
+  kybStatus: string;
   effectiveRates: { DEPOSIT: number; WITHDRAWAL: number; TRANSFER: number };
   hasCustomFees: boolean;
 }
@@ -46,11 +47,28 @@ function totalBalance(wallets: Array<{ currency: string; balance: string }>) {
   return wallets.filter((w) => parseFloat(w.balance) > 0);
 }
 
-const KYC_CONFIG: Record<string, { label: string; dot: string; tone: string }> = {
-  PENDING: { label: "KYC en attente", dot: "bg-amber-500", tone: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200" },
-  PARTIAL: { label: "KYC partiel", dot: "bg-blue-500", tone: "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900/70 dark:bg-blue-950/40 dark:text-blue-200" },
-  NONE: { label: "Non vérifié", dot: "bg-muted-foreground/50", tone: "border-border bg-muted/70 text-muted-foreground" },
+const VERIFICATION_STATUS_CONFIG: Record<string, { label: string; dot: string; tone: string }> = {
+  APPROVED: { label: "validé", dot: "bg-green-500", tone: "border-green-200 bg-green-50 text-green-800 dark:border-green-900/70 dark:bg-green-950/40 dark:text-green-200" },
+  VERIFIED: { label: "validé", dot: "bg-green-500", tone: "border-green-200 bg-green-50 text-green-800 dark:border-green-900/70 dark:bg-green-950/40 dark:text-green-200" },
+  PENDING: { label: "en attente", dot: "bg-amber-500", tone: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200" },
+  REJECTED: { label: "refusé", dot: "bg-red-500", tone: "border-red-200 bg-red-50 text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-200" },
+  PARTIAL: { label: "partiel", dot: "bg-blue-500", tone: "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900/70 dark:bg-blue-950/40 dark:text-blue-200" },
+  NONE: { label: "non vérifié", dot: "bg-muted-foreground/50", tone: "border-border bg-muted/70 text-muted-foreground" },
+  NOT_STARTED: { label: "non vérifié", dot: "bg-muted-foreground/50", tone: "border-border bg-muted/70 text-muted-foreground" },
 };
+
+function VerificationBadge({ kind, status, userId }: { kind: "KYC" | "KYB"; status: string; userId: number }) {
+  const config = VERIFICATION_STATUS_CONFIG[status.toUpperCase()] ?? VERIFICATION_STATUS_CONFIG.NOT_STARTED;
+  return (
+    <span
+      className={`inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-full border px-2 text-[10px] font-medium leading-none ${config.tone}`}
+      data-testid={`badge-${kind.toLowerCase()}-status-${userId}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${config.dot}`} />
+      {kind} {config.label}
+    </span>
+  );
+}
 
 function UserAvatar({ name, isAdmin }: { name: string; isAdmin: boolean }) {
   return (
@@ -180,7 +198,6 @@ export default function AdminUsers() {
       ) : (
         <div className="space-y-2.5">
           {paginated.map((user) => {
-            const kyc = KYC_CONFIG[user.kycStatus];
             const activeWallets = totalBalance(user.wallets);
             const countryName = getCountryName(user.country);
 
@@ -216,10 +233,8 @@ export default function AdminUsers() {
                     </div>
                     <p className="mt-0.5 truncate text-[11px] text-muted-foreground sm:text-xs">{user.email}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                      <span className={`inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-full border px-2 text-[10px] font-medium leading-none ${kyc.tone}`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${kyc.dot}`} />
-                        {kyc.label}
-                      </span>
+                      <VerificationBadge kind="KYC" status={user.kycStatus} userId={user.id} />
+                      <VerificationBadge kind="KYB" status={user.kybStatus} userId={user.id} />
                       {countryName && (
                         <span className="inline-flex min-w-0 items-center gap-1 text-[10px] leading-tight text-muted-foreground sm:text-[11px]">
                           <span>{getCountryFlag(user.country)}</span>

@@ -335,14 +335,14 @@ function OperatorFeesSection({ userId }: { userId: number }) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-start justify-between gap-4">
-          <div>
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
             <CardTitle className="text-base">Configuration des frais par opérateur</CardTitle>
             <p className="text-xs text-muted-foreground mt-1">
               Frais PixPay (coût réel) + Marge YookPay (votre profit). Total = frais facturés à l'utilisateur.
             </p>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
             <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => refetch()}>
               <RefreshCw className="h-3 w-3" />
               Actualiser
@@ -682,7 +682,7 @@ export default function AdminUserDetail() {
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin-user", userId] });
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-6">
       {/* Back + header */}
       <div>
         <Link href="/admin/users">
@@ -718,7 +718,7 @@ export default function AdminUserDetail() {
       </div>
 
       {/* Wallets + Actions */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Wallets with editable balances */}
         <Card className="min-w-0">
           <CardHeader className="pb-2">
@@ -741,7 +741,7 @@ export default function AdminUserDetail() {
         </Card>
 
         {/* Role + Ban */}
-        <Card className={user.status === "BANNED" ? "border-red-200 bg-red-50/50" : ""}>
+        <Card className={`min-w-0 ${user.status === "BANNED" ? "border-red-200 bg-red-50/50" : ""}`}>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Gestion du compte</CardTitle>
           </CardHeader>
@@ -875,13 +875,13 @@ export default function AdminUserDetail() {
                 const StatusIcon = doc.status === "VERIFIED" ? CheckCircle2 : doc.status === "REJECTED" ? XCircle : Clock;
                 const statusCls = doc.status === "VERIFIED" ? "text-green-600" : doc.status === "REJECTED" ? "text-red-600" : "text-amber-600";
                 return (
-                  <div key={doc.id} className="flex items-center gap-3 p-2.5 border rounded-lg">
+                  <div key={doc.id} className="grid min-w-0 grid-cols-[1rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-lg border p-2.5 sm:grid-cols-[1rem_minmax(0,1fr)_auto] sm:items-center">
                     <StatusIcon className={`h-4 w-4 flex-shrink-0 ${statusCls}`} />
-                    <div className="flex-1 text-sm">
-                      <span className="font-medium">{DOC_LABELS[doc.type] ?? doc.type}</span>
-                      {doc.fileName && <span className="text-muted-foreground ml-2 font-mono text-xs">{doc.fileName}</span>}
+                    <div className="min-w-0 text-sm">
+                      <span className="break-words font-medium">{DOC_LABELS[doc.type] ?? doc.type}</span>
+                      {doc.fileName && <span className="ml-2 break-all font-mono text-xs text-muted-foreground">{doc.fileName}</span>}
                     </div>
-                    <span className="text-xs text-muted-foreground">{fmtDate(doc.createdAt)}</span>
+                    <span className="col-start-2 text-xs text-muted-foreground sm:col-start-auto">{fmtDate(doc.createdAt)}</span>
                   </div>
                 );
               })}

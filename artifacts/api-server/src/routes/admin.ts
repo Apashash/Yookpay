@@ -358,6 +358,15 @@ router.get("/users", async (req: AuthRequest, res) => {
       kycMap[k.userId][k.status] = k.count;
     }
 
+    const kycProfileResult = await pgQuery<{
+      user_id: number | string;
+      kyc_status: string | null;
+      kyb_status: string | null;
+    }>(`SELECT user_id, kyc_status, kyb_status FROM kyc_profiles`);
+    const verificationMap = new Map(
+      kycProfileResult.rows.map((profile) => [Number(profile.user_id), profile]),
+    );
+
     // Fetch all global fee overrides
     const globalFees = await db
       .select()
@@ -396,10 +405,16 @@ router.get("/users", async (req: AuthRequest, res) => {
           totalBalanceXafEstimated: userWallets.some((wallet) =>
             Number(wallet.balance) !== 0 && !["XAF", "XOF"].includes(wallet.currency.toUpperCase()),
           ),
-          kycStatus:
-            (kycMap[u.id]?.PENDING ?? 0) > 0 ? "PENDING" :
-            (kycMap[u.id]?.VERIFIED ?? 0) > 0 ? "PARTIAL" :
-            "NONE",
+          kycStatus: (() => {
+            const profileStatus = verificationMap.get(u.id)?.kyc_status;
+            if (profileStatus && !["NONE", "NOT_STARTED"].includes(profileStatus)) return profileStatus;
+            const counts = kycMap[u.id] ?? {};
+            return (counts.PENDING ?? 0) > 0 ? "PENDING" :
+              (counts.REJECTED ?? 0) > 0 ? "REJECTED" :
+              (counts.VERIFIED ?? 0) > 0 ? "VERIFIED" :
+              "NOT_STARTED";
+          })(),
+          kybStatus: verificationMap.get(u.id)?.kyb_status ?? "NOT_STARTED",
           effectiveRates: {
             DEPOSIT: userFees.DEPOSIT ?? DEFAULT_RATES.DEPOSIT,
             WITHDRAWAL: userFees.WITHDRAWAL ?? DEFAULT_RATES.WITHDRAWAL,
