@@ -72,8 +72,8 @@ function StatusBadge({ status, pulse }: { status: string; pulse?: boolean }) {
       return <Badge className="bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/25 border-emerald-500/20 text-[10px] px-1.5 py-0.5">Réussi</Badge>;
     case "PENDING":
       return (
-        <Badge className="bg-amber-500/15 text-amber-600 hover:bg-amber-500/25 border-amber-500/20 text-[10px] px-1.5 py-0.5">
-          {pulse && <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 mr-1 animate-pulse" />}
+        <Badge className="bg-orange-500/15 text-orange-600 hover:bg-orange-500/25 border-orange-500/20 text-[10px] px-1.5 py-0.5">
+          {pulse && <span className="inline-block w-1.5 h-1.5 rounded-full bg-orange-500 mr-1 animate-pulse" />}
           En attente
         </Badge>
       );
@@ -81,6 +81,19 @@ function StatusBadge({ status, pulse }: { status: string; pulse?: boolean }) {
       return <Badge className="bg-rose-500/15 text-rose-600 hover:bg-rose-500/25 border-rose-500/20 text-[10px] px-1.5 py-0.5">Échoué</Badge>;
     default:
       return <Badge variant="outline" className="text-[10px] px-1.5 py-0.5">{status}</Badge>;
+  }
+}
+
+function transactionRowTone(status: string): string {
+  switch (status) {
+    case "SUCCESS":
+      return "bg-emerald-500/10 hover:bg-emerald-500/20";
+    case "PENDING":
+      return "bg-orange-500/10 hover:bg-orange-500/20";
+    case "FAILED":
+      return "bg-rose-500/15 hover:bg-rose-500/25";
+    default:
+      return "bg-card hover:bg-muted/50";
   }
 }
 
@@ -581,7 +594,7 @@ export default function Transactions() {
                       return (
                         <button
                           key={tx.id}
-                          className="w-full flex items-center gap-3 px-4 py-3.5 bg-card hover:bg-muted/50 transition-colors text-left"
+                          className={`w-full flex items-center gap-3 px-4 py-3.5 transition-colors text-left ${transactionRowTone(tx.status)}`}
                           onClick={() => openDetail(tx)}
                         >
                           {/* Icon */}
