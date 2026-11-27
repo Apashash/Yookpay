@@ -88,7 +88,8 @@ const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
 const DIAL_CODES: Record<string, string> = {
   BJ: "229", BF: "226", CM: "237", CD: "243", CG: "242",
   CI: "225", GA: "241", GM: "220", GN: "224", ML: "223",
-  SN: "221", TG: "228",
+  GH: "233", KE: "254", MZ: "258", NE: "227", SL: "232",
+  SN: "221", TG: "228", TZ: "255", UG: "256", ZM: "260",
 };
 
 /** Normalize phone for PixPay — expects LOCAL format with leading 0 (e.g. "0595857098") */
@@ -115,6 +116,7 @@ const OPERATOR_LABELS: Record<string, string> = {
   AFRICELL: "Africell Money",
   QMONEY:   "QMoney",
   CELLCOM:  "Cellcom Money",
+  MIX:      "Mix",
   FREE:     "Free Money",
   TOGOCEL:  "T-Money (Togocel)",
 };

@@ -1909,10 +1909,12 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
         ? []
         : PIXPAY_DOCUMENTED_CATALOG.flatMap((entry) =>
             entry.operators.flatMap((route) => [
-              ...(isPixPayDocumentedRouteImplemented(entry.country, route.operator, "DEPOSIT")
+              ...(isPixPayDocumentedRouteImplemented(entry.country, route.operator, "DEPOSIT") &&
+                getPixPayDocumentedServiceId(entry.country, route.operator, "DEPOSIT") !== null
                 ? [{ provider: "PIXPAY", country: entry.country, operator: route.operator, type: "DEPOSIT" }]
                 : []),
-              ...(isPixPayDocumentedRouteImplemented(entry.country, route.operator, "WITHDRAWAL")
+              ...(isPixPayDocumentedRouteImplemented(entry.country, route.operator, "WITHDRAWAL") &&
+                getPixPayDocumentedServiceId(entry.country, route.operator, "WITHDRAWAL") !== null
                 ? [{ provider: "PIXPAY", country: entry.country, operator: route.operator, type: "WITHDRAWAL" }]
                 : []),
             ]),
@@ -1958,6 +1960,7 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
         const withdrawalProvider = routeProviders.get(`${key}:WITHDRAWAL`);
         const availableProvidersFor = (type: "DEPOSIT" | "WITHDRAWAL") => {
           const available = ["PIXPAY", "MAVIANCE", "PAWAPAY"].filter((provider) =>
+            (provider !== "PIXPAY" || isPixPayDocumentedRouteImplemented(country, operator, type)) &&
               providerServices.some((service) =>
               service.provider.toUpperCase() === provider &&
               service.operator.toUpperCase() === operator.toUpperCase() &&
@@ -2457,6 +2460,14 @@ router.put("/pixpay/services", async (req: AuthRequest, res) => {
   }
 
   const { operator, country, currency, type, serviceId, active, notes } = parse.data;
+
+  if (active && country && !isPixPayDocumentedRouteImplemented(country, operator, type)) {
+    res.status(400).json({
+      error: "ValidationError",
+      message: "Le flux PixPay de cette route doit être confirmé avant son activation.",
+    });
+    return;
+  }
 
   if (active && serviceId <= 0) {
     res.status(400).json({

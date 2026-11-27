@@ -86,9 +86,11 @@ interface PixPayServiceRow {
 
 interface PixPayCatalogRoute {
   operator: string;
-  flow: string;
-  testServiceIdDeposit: number;
-  testServiceIdWithdrawal: number;
+  flow?: string;
+  testServiceIdDeposit?: number;
+  testServiceIdWithdrawal?: number;
+  dashboardServiceIdDeposit?: number;
+  dashboardServiceIdWithdrawal?: number;
 }
 
 interface PixPayServicesResponse {
@@ -571,15 +573,22 @@ export function AdminFeeOperatorEditor() {
       const testId = type === "DEPOSIT"
         ? pixPayCatalogRoute?.testServiceIdDeposit
         : pixPayCatalogRoute?.testServiceIdWithdrawal;
+      const dashboardId = type === "DEPOSIT"
+        ? pixPayCatalogRoute?.dashboardServiceIdDeposit
+        : pixPayCatalogRoute?.dashboardServiceIdWithdrawal;
+      const routeSupported = !pixPayCatalogRoute ||
+        (pixPayCatalogRoute.flow !== undefined &&
+          (pixPayCatalogRoute.flow !== "TWO_STEP" ||
+            (countryCode === "GM" && operatorCode === "QMONEY" && type === "DEPOSIT")));
       return {
         serviceId: saved
           ? String(saved.service_id)
-          : response.environment === "sandbox" && testId
-            ? String(testId)
-            : "",
+          : response.environment === "sandbox"
+            ? testId ? String(testId) : ""
+            : dashboardId ? String(dashboardId) : "",
         active: saved
-          ? saved.active === true || Number(saved.active) === 1
-          : response.environment === "sandbox" && Boolean(testId),
+          ? (saved.active === true || Number(saved.active) === 1) && routeSupported
+          : response.environment === "sandbox" && Boolean(testId) && routeSupported,
       };
     };
     setPixPayDrafts({
@@ -688,7 +697,7 @@ export function AdminFeeOperatorEditor() {
             type,
             serviceId: Number.isInteger(serviceId) && serviceId > 0 ? serviceId : 0,
             active: draft.active,
-            notes: pixPayCatalogRoute ? `PixPay ${pixPayCatalogRoute.flow}` : "PixPay account service",
+            notes: pixPayCatalogRoute ? `PixPay ${pixPayCatalogRoute.flow ?? "flow pending"}` : "PixPay account service",
           }),
         });
       });
@@ -976,7 +985,7 @@ export function AdminFeeOperatorEditor() {
             <DialogTitle>IDs PixPay · {title} · {countryCode}</DialogTitle>
             <DialogDescription>
               {pixPayServicesQuery.data?.environment === "production"
-                ? "Les IDs montrés dans la documentation publique sont des IDs de test. En production, saisissez les IDs attribués à votre compte PixPay."
+                ? "Les IDs transmis depuis votre dashboard sont préremplis. Ils restent inactifs jusqu’à activation explicite."
                 : "Les IDs préremplis viennent de l’environnement de test de la documentation PixPay."}
             </DialogDescription>
           </DialogHeader>
@@ -992,13 +1001,31 @@ export function AdminFeeOperatorEditor() {
                 const testId = type === "DEPOSIT"
                   ? pixPayCatalogRoute?.testServiceIdDeposit
                   : pixPayCatalogRoute?.testServiceIdWithdrawal;
+                const dashboardId = type === "DEPOSIT"
+                  ? pixPayCatalogRoute?.dashboardServiceIdDeposit
+                  : pixPayCatalogRoute?.dashboardServiceIdWithdrawal;
+                const routeSupported = !pixPayCatalogRoute ||
+                  (pixPayCatalogRoute.flow !== undefined &&
+                    (pixPayCatalogRoute.flow !== "TWO_STEP" ||
+                      (countryCode === "GM" && operatorCode === "QMONEY" && type === "DEPOSIT")));
                 const label = type === "DEPOSIT" ? "Dépôt · cashout" : "Retrait · cashin";
                 return (
                   <div key={type} className="space-y-3 rounded-xl border p-4">
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <p className="font-medium">{label}</p>
-                        {testId && (
+                        {!routeSupported && (
+                          <p className="text-xs text-amber-700 dark:text-amber-400">
+                            {pixPayCatalogRoute?.flow
+                              ? "Flux bloqué : endpoint de confirmation manquant."
+                              : "Flux PixPay non documenté : activation désactivée."}
+                          </p>
+                        )}
+                        {pixPayServicesQuery.data?.environment === "production" && dashboardId ? (
+                          <p className="text-xs text-muted-foreground">
+                            ID du dashboard fourni : {dashboardId}
+                          </p>
+                        ) : testId && (
                           <p className="text-xs text-muted-foreground">
                             ID de test de la documentation : {testId}
                           </p>
@@ -1009,6 +1036,7 @@ export function AdminFeeOperatorEditor() {
                         <Switch
                           checked={pixPayDrafts[type].active}
                           onCheckedChange={(active) => updatePixPayDraft(type, { active })}
+                          disabled={!routeSupported}
                           aria-label={`${pixPayDrafts[type].active ? "Désactiver" : "Activer"} ${label}`}
                         />
                       </div>
@@ -1020,6 +1048,7 @@ export function AdminFeeOperatorEditor() {
                       value={pixPayDrafts[type].serviceId}
                       onChange={(event) => updatePixPayDraft(type, { serviceId: event.target.value })}
                       placeholder={testId ? String(testId) : "ID attribué par PixPay"}
+                      disabled={!routeSupported}
                       aria-label={`ID PixPay pour ${label}`}
                     />
                   </div>
@@ -1027,7 +1056,7 @@ export function AdminFeeOperatorEditor() {
               })}
               {pixPayCatalogRoute && (
                 <p className="text-xs text-muted-foreground">
-                  Flux documenté : {pixPayCatalogRoute.flow} · devise : {pixPayCatalogCountry?.currency ?? country?.currency}
+                  Flux : {pixPayCatalogRoute.flow ?? "à confirmer"} · devise : {pixPayCatalogCountry?.currency ?? country?.currency}
                 </p>
               )}
             </div>

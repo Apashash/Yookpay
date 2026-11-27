@@ -62,7 +62,8 @@ const router = Router();
 const DIAL_CODES: Record<string, string> = {
   BJ: "229", BF: "226", CM: "237", CD: "243", CG: "242",
   CI: "225", GA: "241", GM: "220", GN: "224", ML: "223",
-  SN: "221", TG: "228",
+  GH: "233", KE: "254", MZ: "258", NE: "227", SL: "232",
+  SN: "221", TG: "228", TZ: "255", UG: "256", ZM: "260",
 };
 
 function normalizePhone(phone: string, country: string): string {
@@ -86,6 +87,7 @@ async function getPixPayServiceId(
   operator: string, currency: string, type: "DEPOSIT" | "WITHDRAWAL", country: string
 ): Promise<number | null> {
   if (!isPixPayDocumentedRouteImplemented(country, operator, type)) return null;
+  if (country.toUpperCase() === "GM" && operator.toUpperCase() === "QMONEY" && type === "DEPOSIT") return null;
   if (process.env["PIXPAY_ENV"] !== "production") {
     const documentedTestId = getPixPayDocumentedServiceId(country, operator, type);
     if (documentedTestId !== null) return documentedTestId;
@@ -457,9 +459,9 @@ router.post("/public/:token/pay", async (req, res) => {
     return;
   }
 
-  const flow = getOperatorFlow(operator, country);
-
   const provider = await getProviderForRoute(country, operator, "DEPOSIT");
+  const documentedFlow = getOperatorFlow(operator, country);
+  const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
   if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
     res.status(503).json({
       error: "ProviderNotConfigured",

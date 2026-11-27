@@ -112,6 +112,9 @@ async function getProviderService(
   if (provider === "PIXPAY" && !isPixPayDocumentedRouteImplemented(country, operator, type)) {
     return null;
   }
+  if (provider === "PIXPAY" && country.toUpperCase() === "GM" && operator.toUpperCase() === "QMONEY" && type === "DEPOSIT") {
+    return null;
+  }
   if (provider === "PIXPAY" && process.env["PIXPAY_ENV"] !== "production") {
     const documentedTestId = getPixPayDocumentedServiceId(country, operator, type);
     if (documentedTestId !== null) return documentedTestId;
@@ -248,7 +251,7 @@ router.post("/v1/payin", async (req, res) => {
     return;
   }
 
-  const flow = getOperatorFlow(operator, country);
+  const documentedFlow = getOperatorFlow(operator, country);
 
   try {
     if (!await isGlobalOperatorEnabled(country, operator)) {
@@ -258,6 +261,7 @@ router.post("/v1/payin", async (req, res) => {
     const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
     const fee = calculateFeeWithRate(amount, country as Country, operator as Operator, "DEPOSIT", feeConfig?.total);
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT");
+    const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
     const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country === "NG";
     if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
       res.status(503).json({

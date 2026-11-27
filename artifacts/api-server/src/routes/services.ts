@@ -13,7 +13,11 @@ import {
   isAccountPePayoutConfigured,
 } from "../lib/accountpe";
 import { getPaydunyaChannel, isPaydunyaConfigured, isPaydunyaSoftPayConfigured } from "../lib/paydunya";
-import { isPixPayDocumentedRouteImplemented, PIXPAY_DOCUMENTED_CATALOG } from "../lib/pixpay-catalog";
+import {
+  getPixPayDocumentedServiceId,
+  isPixPayDocumentedRouteImplemented,
+  PIXPAY_DOCUMENTED_CATALOG,
+} from "../lib/pixpay-catalog";
 
 const router = Router();
 
@@ -349,10 +353,12 @@ router.get("/available-operators", async (_req, res) => {
     if (process.env["PIXPAY_ENV"] !== "production") {
       for (const entry of PIXPAY_DOCUMENTED_CATALOG) {
         for (const route of entry.operators) {
-          if (isPixPayDocumentedRouteImplemented(entry.country, route.operator, "DEPOSIT")) {
+          if (isPixPayDocumentedRouteImplemented(entry.country, route.operator, "DEPOSIT") &&
+            getPixPayDocumentedServiceId(entry.country, route.operator, "DEPOSIT") !== null) {
             addRow({ country: entry.country, operator: route.operator, type: "DEPOSIT" }, "PIXPAY");
           }
-          if (isPixPayDocumentedRouteImplemented(entry.country, route.operator, "WITHDRAWAL")) {
+          if (isPixPayDocumentedRouteImplemented(entry.country, route.operator, "WITHDRAWAL") &&
+            getPixPayDocumentedServiceId(entry.country, route.operator, "WITHDRAWAL") !== null) {
             addRow({ country: entry.country, operator: route.operator, type: "WITHDRAWAL" }, "PIXPAY");
           }
         }

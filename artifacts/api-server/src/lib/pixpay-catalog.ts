@@ -3,9 +3,11 @@ export type PixPayOperation = "DEPOSIT" | "WITHDRAWAL";
 
 export interface PixPayDocumentedOperator {
   operator: string;
-  flow: PixPayDocumentedFlow;
-  testServiceIdDeposit: number;
-  testServiceIdWithdrawal: number;
+  flow?: PixPayDocumentedFlow;
+  testServiceIdDeposit?: number;
+  testServiceIdWithdrawal?: number;
+  dashboardServiceIdDeposit?: number;
+  dashboardServiceIdWithdrawal?: number;
 }
 
 export interface PixPayDocumentedCountry {
@@ -18,21 +20,24 @@ export interface PixPayDocumentedCountry {
  * Public PixPay documentation catalog. These IDs are the documentation's
  * testServiceIdPayout/testServiceIdPayin values, not merchant production IDs.
  * Payout/cashout is YookPay deposit; payin/cashin is YookPay withdrawal.
+ * dashboardServiceId values come from the account owner's dashboard and are
+ * only offered as inactive admin defaults; runtime routing still uses DB mappings.
  */
 export const PIXPAY_DOCUMENTED_CATALOG: readonly PixPayDocumentedCountry[] = [
   {
     country: "CI", currency: "XOF", operators: [
-      { operator: "ORANGE", flow: "REDIRECT", testServiceIdDeposit: 1000, testServiceIdWithdrawal: 1001 },
-      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1002, testServiceIdWithdrawal: 1003 },
-      { operator: "MOOV", flow: "DIRECT", testServiceIdDeposit: 1004, testServiceIdWithdrawal: 1005 },
-      { operator: "WAVE", flow: "REDIRECT", testServiceIdDeposit: 1006, testServiceIdWithdrawal: 1007 },
+      { operator: "ORANGE", flow: "REDIRECT", testServiceIdDeposit: 1000, testServiceIdWithdrawal: 1001, dashboardServiceIdDeposit: 1, dashboardServiceIdWithdrawal: 2 },
+      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1002, testServiceIdWithdrawal: 1003, dashboardServiceIdDeposit: 5, dashboardServiceIdWithdrawal: 6 },
+      { operator: "MOOV", flow: "DIRECT", testServiceIdDeposit: 1004, testServiceIdWithdrawal: 1005, dashboardServiceIdDeposit: 3, dashboardServiceIdWithdrawal: 4 },
+      { operator: "WAVE", flow: "REDIRECT", testServiceIdDeposit: 1006, testServiceIdWithdrawal: 1007, dashboardServiceIdDeposit: 7, dashboardServiceIdWithdrawal: 8 },
     ],
   },
   {
     country: "SN", currency: "XOF", operators: [
-      { operator: "WAVE", flow: "REDIRECT", testServiceIdDeposit: 1008, testServiceIdWithdrawal: 1009 },
-      { operator: "ORANGE", flow: "DIRECT", testServiceIdDeposit: 1010, testServiceIdWithdrawal: 1011 },
+      { operator: "WAVE", flow: "REDIRECT", testServiceIdDeposit: 1008, testServiceIdWithdrawal: 1009, dashboardServiceIdDeposit: 211, dashboardServiceIdWithdrawal: 210 },
+      { operator: "ORANGE", flow: "DIRECT", testServiceIdDeposit: 1010, testServiceIdWithdrawal: 1011, dashboardServiceIdDeposit: 213, dashboardServiceIdWithdrawal: 214 },
       { operator: "YAS", flow: "DIRECT", testServiceIdDeposit: 1012, testServiceIdWithdrawal: 1013 },
+      { operator: "MIX", dashboardServiceIdDeposit: 341, dashboardServiceIdWithdrawal: 340 },
     ],
   },
   {
@@ -44,23 +49,23 @@ export const PIXPAY_DOCUMENTED_CATALOG: readonly PixPayDocumentedCountry[] = [
   },
   {
     country: "CD", currency: "CDF", operators: [
-      { operator: "MPESA", flow: "DIRECT", testServiceIdDeposit: 1018, testServiceIdWithdrawal: 1019 },
-      { operator: "AIRTEL", flow: "DIRECT", testServiceIdDeposit: 1020, testServiceIdWithdrawal: 1021 },
-      { operator: "AFRIMONEY", flow: "DIRECT", testServiceIdDeposit: 1022, testServiceIdWithdrawal: 1023 },
-      { operator: "ORANGE", flow: "DIRECT", testServiceIdDeposit: 1016, testServiceIdWithdrawal: 1017 },
+      { operator: "MPESA", flow: "DIRECT", testServiceIdDeposit: 1018, testServiceIdWithdrawal: 1019, dashboardServiceIdDeposit: 343, dashboardServiceIdWithdrawal: 342 },
+      { operator: "AIRTEL", flow: "DIRECT", testServiceIdDeposit: 1020, testServiceIdWithdrawal: 1021, dashboardServiceIdDeposit: 345, dashboardServiceIdWithdrawal: 344 },
+      { operator: "AFRIMONEY", flow: "DIRECT", testServiceIdDeposit: 1022, testServiceIdWithdrawal: 1023, dashboardServiceIdDeposit: 349, dashboardServiceIdWithdrawal: 348 },
+      { operator: "ORANGE", flow: "DIRECT", testServiceIdDeposit: 1016, testServiceIdWithdrawal: 1017, dashboardServiceIdDeposit: 347, dashboardServiceIdWithdrawal: 346 },
       { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1002, testServiceIdWithdrawal: 1003 },
     ],
   },
   {
     country: "CM", currency: "XAF", operators: [
-      { operator: "ORANGE", flow: "DIRECT", testServiceIdDeposit: 1024, testServiceIdWithdrawal: 1025 },
-      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1026, testServiceIdWithdrawal: 1027 },
+      { operator: "ORANGE", flow: "DIRECT", testServiceIdDeposit: 1024, testServiceIdWithdrawal: 1025, dashboardServiceIdDeposit: 337, dashboardServiceIdWithdrawal: 336 },
+      { operator: "MTN", flow: "DIRECT", testServiceIdDeposit: 1026, testServiceIdWithdrawal: 1027, dashboardServiceIdDeposit: 339, dashboardServiceIdWithdrawal: 338 },
     ],
   },
   {
     country: "BF", currency: "XOF", operators: [
-      { operator: "ORANGE", flow: "OTP", testServiceIdDeposit: 1028, testServiceIdWithdrawal: 1029 },
-      { operator: "MOOV", flow: "DIRECT", testServiceIdDeposit: 1030, testServiceIdWithdrawal: 1031 },
+      { operator: "ORANGE", flow: "OTP", testServiceIdDeposit: 1028, testServiceIdWithdrawal: 1029, dashboardServiceIdDeposit: 241, dashboardServiceIdWithdrawal: 240 },
+      { operator: "MOOV", flow: "DIRECT", testServiceIdDeposit: 1030, testServiceIdWithdrawal: 1031, dashboardServiceIdDeposit: 239, dashboardServiceIdWithdrawal: 238 },
       { operator: "CORIS", flow: "DIRECT", testServiceIdDeposit: 1030, testServiceIdWithdrawal: 1031 },
     ],
   },
@@ -167,7 +172,8 @@ export function getPixPayDocumentedServiceId(
 ): number | null {
   const route = getPixPayDocumentedRoute(country, operator);
   if (!route) return null;
-  return type === "DEPOSIT" ? route.testServiceIdDeposit : route.testServiceIdWithdrawal;
+  const serviceId = type === "DEPOSIT" ? route.testServiceIdDeposit : route.testServiceIdWithdrawal;
+  return serviceId ?? null;
 }
 
 export function isPixPayDocumentedRouteImplemented(
@@ -176,7 +182,9 @@ export function isPixPayDocumentedRouteImplemented(
   type: PixPayOperation,
 ): boolean {
   const route = getPixPayDocumentedRoute(country, operator);
-  if (!route || route.flow !== "TWO_STEP") return true;
+  if (!route) return true;
+  if (!route.flow) return false;
+  if (route.flow !== "TWO_STEP") return true;
 
   // The only documented confirmation endpoint currently wired into YookPay is
   // PixPay's QMoney cashout confirmation (a customer deposit).
