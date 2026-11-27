@@ -4,14 +4,10 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "@workspace/db";
 import { usersTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
+import { getRequestSessionToken } from "../lib/authCookies";
+import { getJwtSecret } from "../lib/authSecrets";
 
-export function getJwtSecret(): string | null {
-  for (const candidate of [process.env.JWT_SECRET, process.env.SESSION_SECRET]) {
-    const secret = candidate?.trim() ?? "";
-    if (secret.length >= 32) return secret;
-  }
-  return null;
-}
+export { getJwtSecret } from "../lib/authSecrets";
 
 function sessionBinding(passwordHash: string, secret: string): string {
   return createHmac("sha256", secret).update(passwordHash).digest("base64url");
@@ -42,17 +38,18 @@ export async function authMiddleware(req: AuthRequest, res: Response, next: Next
     return;
   }
 
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  const token = getRequestSessionToken(req);
+  if (!token) {
     res.status(401).json({ error: "Unauthorized", message: "Missing or invalid token" });
     return;
   }
 
-  const token = authHeader.substring(7);
-  let payload: { userId?: number; session?: string };
+  let payload: { userId?: number; session?: string; purpose?: string };
   try {
     payload = jwt.verify(token, secret, { algorithms: ["HS256"] }) as typeof payload;
-    if (!Number.isSafeInteger(payload.userId) || !payload.session) throw new Error("Invalid session claims");
+    if (!Number.isSafeInteger(payload.userId) || !payload.session || payload.purpose) {
+      throw new Error("Invalid session claims");
+    }
   } catch {
     res.status(401).json({ error: "Unauthorized", message: "Invalid or expired token" });
     return;
@@ -90,4 +87,18 @@ export function signToken(userId: number, passwordHash: string): string {
     algorithm: "HS256",
     expiresIn: "7d",
   });
+}
+
+export function signAdminMfaSetupToken(userId: number, passwordHash: string): string {
+  const secret = getJwtSecret();
+  if (!secret) throw new Error("Secure authentication secret is not configured");
+  return jwt.sign(
+    {
+      userId,
+      session: sessionBinding(passwordHash, secret),
+      purpose: "ADMIN_TOTP_SETUP",
+    },
+    secret,
+    { algorithm: "HS256", expiresIn: "10m" },
+  );
 }

@@ -6,6 +6,7 @@ import { eq, and } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { z } from "zod";
 import { createAdminNotification } from "../lib/notify";
+import { KYC_UPLOAD_MIME_TYPES, validateKycUpload } from "../lib/kycUpload";
 
 const router = Router();
 
@@ -79,6 +80,35 @@ router.post("/identity", authMiddleware, async (req: AuthRequest, res) => {
   }
 
   const { fullName, dateOfBirth, docType, docNumber, frontFile, backFile, selfieFile } = parse.data;
+  const identityAllowedTypes = [
+    KYC_UPLOAD_MIME_TYPES.jpeg,
+    KYC_UPLOAD_MIME_TYPES.png,
+    KYC_UPLOAD_MIME_TYPES.webp,
+    KYC_UPLOAD_MIME_TYPES.pdf,
+  ] as const;
+  const selfieAllowedTypes = [
+    KYC_UPLOAD_MIME_TYPES.jpeg,
+    KYC_UPLOAD_MIME_TYPES.png,
+    KYC_UPLOAD_MIME_TYPES.webp,
+  ] as const;
+  const validatedFiles = [
+    ["ID_FRONT", frontFile, identityAllowedTypes],
+    ["ID_BACK", backFile, identityAllowedTypes],
+    ["SELFIE", selfieFile, selfieAllowedTypes],
+  ] as const;
+  const safeFiles = [];
+  for (const [docTypeKey, file, allowedTypes] of validatedFiles) {
+    if (!file) continue;
+    const validated = validateKycUpload(file.name, file.data, allowedTypes, 10 * 1024 * 1024);
+    if (!validated) {
+      res.status(400).json({
+        error: "ValidationError",
+        message: "Fichier KYC refusé : utilisez un PDF, JPEG, PNG ou WebP valide, dans la limite de 10 Mo.",
+      });
+      return;
+    }
+    safeFiles.push([docTypeKey, validated] as const);
+  }
 
   try {
     const previousProfile = await pgQuery<{ kyc_status: string | null }>(
@@ -100,8 +130,7 @@ router.post("/identity", authMiddleware, async (req: AuthRequest, res) => {
     `, [req.userId, fullName, dateOfBirth, docType, docNumber]);
 
     // Upsert file docs
-    for (const [docTypeKey, file] of [["ID_FRONT", frontFile], ["ID_BACK", backFile], ["SELFIE", selfieFile]] as const) {
-      if (!file) continue;
+    for (const [docTypeKey, file] of safeFiles) {
       const existing = await db.select({ id: kycDocumentsTable.id })
         .from(kycDocumentsTable)
         .where(and(eq(kycDocumentsTable.userId, req.userId!), eq(kycDocumentsTable.type, docTypeKey)))
@@ -109,11 +138,11 @@ router.post("/identity", authMiddleware, async (req: AuthRequest, res) => {
 
       if (existing.length > 0) {
         await db.update(kycDocumentsTable)
-          .set({ fileName: file.name, fileData: file.data, status: "PENDING", updatedAt: new Date() })
+          .set({ fileName: file.fileName, fileData: file.dataUrl, status: "PENDING", updatedAt: new Date() })
           .where(eq(kycDocumentsTable.id, existing[0].id));
       } else {
         await db.insert(kycDocumentsTable)
-          .values({ userId: req.userId!, type: docTypeKey, fileName: file.name, fileData: file.data, status: "PENDING" });
+          .values({ userId: req.userId!, type: docTypeKey, fileName: file.fileName, fileData: file.dataUrl, status: "PENDING" });
       }
     }
 
@@ -147,16 +176,21 @@ router.post("/kyb/document", authMiddleware, async (req: AuthRequest, res) => {
   }
 
   const { docType, name, data } = parse.data;
-  const dataUrlMatch = /^data:[^,]*;base64,([A-Za-z0-9+/]*={0,2})$/.exec(data);
-  if (!dataUrlMatch) {
-    res.status(400).json({ error: "ValidationError", message: "Format de fichier invalide" });
-    return;
-  }
-  const base64 = dataUrlMatch[1];
-  const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
-  const fileSize = Math.floor((base64.length * 3) / 4) - padding;
-  if (fileSize > 50 * 1024 * 1024) {
-    res.status(413).json({ error: "FileTooLarge", message: "La taille maximale est de 50 Mo par document." });
+  const pdfOnly = docType === "KYB_STATUTS" || docType === "KYB_RCCM";
+  const allowedTypes = pdfOnly
+    ? [KYC_UPLOAD_MIME_TYPES.pdf]
+    : [
+        KYC_UPLOAD_MIME_TYPES.pdf,
+        KYC_UPLOAD_MIME_TYPES.jpeg,
+        KYC_UPLOAD_MIME_TYPES.png,
+        KYC_UPLOAD_MIME_TYPES.webp,
+      ];
+  const validatedFile = validateKycUpload(name, data, allowedTypes, 50 * 1024 * 1024);
+  if (!validatedFile) {
+    res.status(400).json({
+      error: "ValidationError",
+      message: "Fichier refusé : type non autorisé, contenu invalide ou taille supérieure à 50 Mo.",
+    });
     return;
   }
 
@@ -168,11 +202,11 @@ router.post("/kyb/document", authMiddleware, async (req: AuthRequest, res) => {
 
     if (existing.length > 0) {
       await db.update(kycDocumentsTable)
-        .set({ fileName: name, fileData: data, status: "PENDING", updatedAt: new Date() })
+        .set({ fileName: validatedFile.fileName, fileData: validatedFile.dataUrl, status: "PENDING", updatedAt: new Date() })
         .where(eq(kycDocumentsTable.id, existing[0].id));
     } else {
       await db.insert(kycDocumentsTable)
-        .values({ userId: req.userId!, type: docType, fileName: name, fileData: data, status: "PENDING" });
+        .values({ userId: req.userId!, type: docType, fileName: validatedFile.fileName, fileData: validatedFile.dataUrl, status: "PENDING" });
     }
 
     res.json({ success: true, type: docType });

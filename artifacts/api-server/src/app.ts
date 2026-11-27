@@ -1,9 +1,12 @@
 import express, { type Express } from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import pinoHttp from "pino-http";
 import path from "path";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { createCsrfCookie } from "./lib/authCookies";
+import { csrfMiddleware } from "./middlewares/csrfMiddleware";
 import { globalRateLimit } from "./middlewares/rateLimitMiddleware";
 
 // __dirname is natively available in CJS (esbuild output format)
@@ -13,13 +16,52 @@ const app: Express = express();
 
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
+const HTTPS_HOSTNAMES = new Set([
+  "yookpay.com",
+  "www.yookpay.com",
+  "api.yookpay.com",
+  "backoffice-ashtech.yookpay.com",
+  "ashtech-backadmin.yookpay.com",
+]);
 app.use((req, res, next) => {
+  const hostname = req.hostname.toLowerCase().replace(/\.$/, "");
+  const forwardedProtocol = req.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (
+    process.env.NODE_ENV === "production" &&
+    HTTPS_HOSTNAMES.has(hostname) &&
+    !req.secure &&
+    forwardedProtocol !== "https" &&
+    req.path !== "/healthz" &&
+    req.path !== "/api/healthz"
+  ) {
+    res.redirect(308, `https://${hostname}${req.originalUrl}`);
+    return;
+  }
+
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("X-DNS-Prefetch-Control", "off");
   res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  if (req.secure || req.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https") {
+  res.setHeader(
+    "Content-Security-Policy",
+    [
+      "default-src 'self'",
+      "base-uri 'self'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "form-action 'self'",
+      "script-src 'self' https://challenges.cloudflare.com",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' data: https://fonts.gstatic.com",
+      "img-src 'self' data: blob: https:",
+      "connect-src 'self' https://api.yookpay.com https://challenges.cloudflare.com wss://api.yookpay.com",
+      "frame-src 'self' https://challenges.cloudflare.com",
+      "upgrade-insecure-requests",
+    ].join("; "),
+  );
+  if (req.secure || forwardedProtocol === "https") {
     res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
   next();
@@ -80,23 +122,36 @@ app.use(cors({
   ],
   maxAge: 600,
   optionsSuccessStatus: 204,
+  credentials: true,
 }));
-app.use(express.json({
-  limit: "75mb",
-  verify: (req, _res, body) => {
-    const request = req as express.Request & { rawBody?: Buffer };
-    if (
-      request.originalUrl?.startsWith("/api/izipay/webhook") ||
-      request.originalUrl?.startsWith("/api/ipn/accountpe")
-    ) {
-      request.rawBody = body;
-    }
-  },
-}));
-app.use(express.urlencoded({ extended: true, limit: "75mb" }));
+const preserveSignedWebhookBody: express.VerifyFunction = (req, _res, body) => {
+  const request = req as express.Request & { rawBody?: Buffer };
+  if (
+    request.originalUrl?.startsWith("/api/izipay/webhook") ||
+    request.originalUrl?.startsWith("/api/ipn/accountpe")
+  ) {
+    request.rawBody = body;
+  }
+};
+
+app.use("/api/kyc/identity", express.json({ limit: "50mb", verify: preserveSignedWebhookBody }));
+app.use("/api/kyc/kyb/document", express.json({ limit: "70mb", verify: preserveSignedWebhookBody }));
+app.use(express.json({ limit: "1mb", verify: preserveSignedWebhookBody }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+app.use(cookieParser());
+app.use(csrfMiddleware);
 
 app.get("/healthz", (_req, res) => {
   res.status(200).json({ status: "ok" });
+});
+
+app.get("/api/auth/csrf", (req, res) => {
+  try {
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ csrfToken: createCsrfCookie(req, res) });
+  } catch {
+    res.status(503).json({ error: "AuthUnavailable", message: "La protection de session n’est pas configurée." });
+  }
 });
 
 app.use("/api", router);

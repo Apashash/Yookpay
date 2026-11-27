@@ -5,6 +5,7 @@ import { usersTable, walletsTable, transactionsTable, kycDocumentsTable, userFee
 import { eq, desc, sql, and, count } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { adminMiddleware } from "../middlewares/adminMiddleware";
+import { adminAuditMiddleware } from "../middlewares/adminAuditMiddleware";
 import { z } from "zod";
 import { FEE_TABLE, CURRENCY_MAP, type Country, type Operator } from "../services/feeService";
 import { getServiceList, getPayItems } from "../lib/maviance";
@@ -37,6 +38,7 @@ const router = Router();
 
 router.use(authMiddleware);
 router.use(adminMiddleware);
+router.use(adminAuditMiddleware);
 router.use(adminUserDeletionRouter);
 
 router.post("/database/hostinger/migrate", async (req: AuthRequest, res) => {

@@ -13,12 +13,14 @@ export const usersTable = mysqlTable("users", {
   role: varchar("role", { length: 20 }).notNull().default("USER"),
   status: varchar("status", { length: 20 }).notNull().default("ACTIVE"),
   webhookUrl: text("webhook_url"),
+  emailVerifiedAt: datetime("email_verified_at", { fsp: 6 }),
   createdAt: datetime("created_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
   updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
 });
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({
   id: true,
+  emailVerifiedAt: true,
   createdAt: true,
   updatedAt: true,
 });

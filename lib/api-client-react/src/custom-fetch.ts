@@ -17,6 +17,50 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _csrfToken: string | null = null;
+let _csrfTokenPromise: Promise<string> | null = null;
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+function resolveCsrfUrl(input: RequestInfo | URL): string {
+  const requestUrl = resolveUrl(input);
+  if (typeof window === "undefined") return "/api/auth/csrf";
+  try {
+    return new URL("/api/auth/csrf", new URL(requestUrl, window.location.href)).toString();
+  } catch {
+    return new URL("/api/auth/csrf", window.location.origin).toString();
+  }
+}
+
+async function ensureCsrfToken(input: RequestInfo | URL): Promise<string> {
+  if (_csrfToken) return _csrfToken;
+  if (!_csrfTokenPromise) {
+    _csrfTokenPromise = (async () => {
+      const response = await fetch(resolveCsrfUrl(input), {
+        method: "GET",
+        credentials: "include",
+        headers: { accept: "application/json" },
+      });
+      if (!response.ok) throw new Error("Unable to initialize the security token.");
+      const payload = (await response.json()) as { csrfToken?: unknown };
+      if (typeof payload.csrfToken !== "string" || payload.csrfToken.length < 40) {
+        throw new Error("The server returned an invalid security token.");
+      }
+      _csrfToken = payload.csrfToken;
+      return payload.csrfToken;
+    })();
+  }
+  try {
+    return await _csrfTokenPromise;
+  } finally {
+    _csrfTokenPromise = null;
+  }
+}
+
+export function resetCsrfToken(): void {
+  _csrfToken = null;
+  _csrfTokenPromise = null;
+}
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -349,6 +393,10 @@ export async function customFetch<T = unknown>(
     headers.set("accept", DEFAULT_JSON_ACCEPT);
   }
 
+  if (!SAFE_METHODS.has(method)) {
+    headers.set("x-csrf-token", await ensureCsrfToken(input));
+  }
+
   // Attach bearer token when an auth getter is configured and no
   // Authorization header has been explicitly provided.
   if (_authTokenGetter && !headers.has("authorization")) {
@@ -360,7 +408,12 @@ export async function customFetch<T = unknown>(
 
   const requestInfo = { method, url: resolveUrl(input) };
 
-  const response = await fetch(input, { ...init, method, headers });
+  const response = await fetch(input, {
+    ...init,
+    method,
+    headers,
+    credentials: init.credentials ?? "include",
+  });
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);
@@ -378,5 +431,9 @@ export async function customFetch<T = unknown>(
     throw new ApiError(response, errorData, requestInfo);
   }
 
-  return (await parseSuccessBody(response, responseType, requestInfo)) as T;
+  const result = (await parseSuccessBody(response, responseType, requestInfo)) as T;
+  if (method === "POST" && /\/auth\/(logout|password)$/.test(requestInfo.url)) {
+    resetCsrfToken();
+  }
+  return result;
 }

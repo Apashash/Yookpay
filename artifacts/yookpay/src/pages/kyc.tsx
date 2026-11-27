@@ -764,7 +764,7 @@ export default function Kyc() {
               <CardContent className="space-y-3">
                 <FileSlot
                   label="Recto de la pièce d'identité"
-                  accept="image/*,.pdf"
+                  accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
                   example="identity-front"
                   file={frontFile}
                   onChange={setFrontFile}
@@ -772,7 +772,7 @@ export default function Kyc() {
                 />
                 <FileSlot
                   label="Verso de la pièce d'identité"
-                  accept="image/*,.pdf"
+                  accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
                   example="identity-back"
                   file={backFile}
                   onChange={setBackFile}
@@ -780,13 +780,13 @@ export default function Kyc() {
                 />
                 <FileSlot
                   label="Selfie avec la pièce d'identité"
-                  accept="image/*"
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                   example="selfie"
                   file={selfieFile}
                   onChange={setSelfieFile}
                   required
                 />
-                <p className="text-xs text-muted-foreground">Formats acceptés : JPG, PNG, PDF · Max 10 Mo par fichier</p>
+                <p className="text-xs text-muted-foreground">Formats acceptés : JPG, PNG, WebP, PDF · Max 10 Mo par fichier</p>
                 <p className="flex items-start gap-2 text-xs text-muted-foreground bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded p-2">
                   <Camera className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                   <span>Le selfie doit vous montrer tenant votre pièce d'identité ouverte, lisible, face caméra.</span>
@@ -923,8 +923,8 @@ export default function Kyc() {
               <CardContent className="space-y-3">
                 <FileSlot label="Statuts de l'entreprise" accept=".pdf,application/pdf" example="company-statutes" file={statutsFile} onChange={(file) => { setStatutsFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
                 <FileSlot label="RCCM (Registre du Commerce)" accept=".pdf,application/pdf" example="company-registration" file={rccmFile} onChange={(file) => { setRccmFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
-                <FileSlot label="NIU (Numéro d'Identification Unique)" accept=".pdf,image/*" example="tax-number" file={niuFile} onChange={(file) => { setNiuFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
-                <FileSlot label="Plan de localisation" accept=".pdf,image/*" example="location" file={planLocFile} onChange={(file) => { setPlanLocFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="NIU (Numéro d'Identification Unique)" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" example="tax-number" file={niuFile} onChange={(file) => { setNiuFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="Plan de localisation" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" example="location" file={planLocFile} onChange={(file) => { setPlanLocFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
                 <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
                   <p className="text-sm font-semibold">Contrat YookPay <span className="text-destructive">*</span></p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -945,7 +945,7 @@ export default function Kyc() {
                     </Button>
                   </div>
                 </div>
-                <FileSlot label="Contrat YookPay rempli, signé et cacheté" accept=".pdf,image/*" example="contract" file={contractFile} onChange={(file) => { setContractFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="Contrat YookPay rempli, signé et cacheté" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" example="contract" file={contractFile} onChange={(file) => { setContractFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
                 <div className="rounded-xl border border-border bg-muted/20 p-3">
                   <p className="text-sm font-semibold">Déclaration sur l’honneur <span className="text-destructive">*</span></p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -966,7 +966,7 @@ export default function Kyc() {
                     </Button>
                   </div>
                 </div>
-                <FileSlot label="Déclaration sur l’honneur remplie, signée et cachetée" accept=".pdf,image/*" example="declaration" file={declarationFile} onChange={(file) => { setDeclarationFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="Déclaration sur l’honneur remplie, signée et cachetée" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" example="declaration" file={declarationFile} onChange={(file) => { setDeclarationFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
                 <p className="text-xs text-muted-foreground">PDF ou image · Max 50 Mo par document d’entreprise</p>
                 {kybUploadError && (
                   <p role="alert" className="text-sm text-destructive">{kybUploadError}</p>

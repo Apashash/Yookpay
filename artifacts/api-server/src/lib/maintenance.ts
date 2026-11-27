@@ -1,9 +1,10 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { db } from "@workspace/db";
-import { platformConfigTable, usersTable } from "@workspace/db/schema";
+import { adminMfaTable, platformConfigTable, usersTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { getJwtSecret, isSessionBoundToPassword } from "../middlewares/authMiddleware";
+import { getRequestSessionToken } from "./authCookies";
 
 const MAINTENANCE_CONFIG_KEY = "maintenance_mode";
 
@@ -48,8 +49,7 @@ export async function maintenanceMiddleware(
       return;
     }
 
-    const authorization = req.headers.authorization;
-    const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : null;
+    const token = getRequestSessionToken(req);
     const secret = getJwtSecret();
     if (token && secret) {
       try {
@@ -69,8 +69,15 @@ export async function maintenanceMiddleware(
             user.status === "ACTIVE" &&
             isSessionBoundToPassword(payload.session, user.passwordHash, secret)
           ) {
-            next();
-            return;
+            const [mfa] = await db
+              .select({ enabledAt: adminMfaTable.enabledAt })
+              .from(adminMfaTable)
+              .where(eq(adminMfaTable.userId, payload.userId!))
+              .limit(1);
+            if (mfa?.enabledAt) {
+              next();
+              return;
+            }
           }
         }
       } catch {
