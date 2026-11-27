@@ -77743,6 +77743,34 @@ function startExpiryWorker() {
   setInterval(() => void expireStaleTransactions(), WORKER_INTERVAL_MS);
 }
 
+// src/lib/pixpay-env.ts
+var YOOKPAY_PRODUCTION_DOMAIN = /(^|\.)yookpay\.com$/i;
+function isYookPayProductionUrl(value) {
+  if (!value) return false;
+  try {
+    const url2 = new URL(value);
+    return url2.protocol === "https:" && YOOKPAY_PRODUCTION_DOMAIN.test(url2.hostname);
+  } catch {
+    return false;
+  }
+}
+function initializePixPayEnvironment(env) {
+  const configuredEnvironment = env.PIXPAY_ENV?.trim();
+  if (configuredEnvironment) {
+    env.PIXPAY_ENV = configuredEnvironment;
+    return configuredEnvironment === "production" ? "explicit-production" : "disabled";
+  }
+  const nodeEnvironment = env.NODE_ENV?.trim().toLowerCase();
+  const isYookPayHostingerProduction = !env.REPLIT_DEV_DOMAIN && (!nodeEnvironment || nodeEnvironment === "production") && isYookPayProductionUrl(env.APP_URL) && env.YOOKPAY_DATABASE_DRIVER?.trim().toLowerCase() === "mysql" && Boolean(env.HOSTINGER_MYSQL_DATABASE_URL?.trim()) && ["XAF", "XOF", "CDF"].some(
+    (currency) => Boolean(env[`PIXPAY_API_KEY_${currency}`]?.trim())
+  );
+  if (!isYookPayHostingerProduction) {
+    return "disabled";
+  }
+  env.PIXPAY_ENV = "production";
+  return "hostinger-production-fallback";
+}
+
 // src/index.ts
 var import_node_fs = __toESM(require("node:fs"), 1);
 var import_node_path = __toESM(require("node:path"), 1);
@@ -77841,6 +77869,12 @@ async function startServer() {
   });
 }
 loadDotEnv();
+var pixPayEnvironmentSource = initializePixPayEnvironment(process.env);
+if (pixPayEnvironmentSource === "hostinger-production-fallback") {
+  logger.warn(
+    "PIXPAY_ENV was missing; enabled PixPay production from the verified YookPay Hostinger configuration."
+  );
+}
 void startServer();
 /*! Bundled license information:
 

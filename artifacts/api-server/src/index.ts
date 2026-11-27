@@ -2,6 +2,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { startExpiryWorker } from "./lib/expiryWorker";
 import { pgQuery, pool } from "@workspace/db";
+import { initializePixPayEnvironment } from "./lib/pixpay-env";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -130,4 +131,10 @@ async function startServer(): Promise<void> {
 }
 
 loadDotEnv();
+const pixPayEnvironmentSource = initializePixPayEnvironment(process.env);
+if (pixPayEnvironmentSource === "hostinger-production-fallback") {
+  logger.warn(
+    "PIXPAY_ENV was missing; enabled PixPay production from the verified YookPay Hostinger configuration.",
+  );
+}
 void startServer();
