@@ -347,13 +347,6 @@ export default function Landing() {
       <section className="yp-hero" id="accueil">
         <div className="yp-hero-inner">
           <div className="yp-hero-copy-wrap" data-yp-reveal>
-            <div className="yp-kicker">
-              <b>YOOKPAY</b>
-              <span>{t("landing.hero.tagline")}</span>
-            </div>
-            <h1 className="yp-headline">
-              {t("landing.hero.headline")} <em>{t("landing.hero.headlineAccent")}</em>
-            </h1>
             <figure className="yp-hero-map">
               <img
                 src={heroPaymentMap}
@@ -362,6 +355,13 @@ export default function Landing() {
                 decoding="async"
               />
             </figure>
+            <div className="yp-kicker">
+              <b>YOOKPAY</b>
+              <span>{t("landing.hero.tagline")}</span>
+            </div>
+            <h1 className="yp-headline">
+              {t("landing.hero.headline")} <em>{t("landing.hero.headlineAccent")}</em>
+            </h1>
             <p className="yp-hero-copy">{t("landing.hero.copy")}</p>
             <div className="yp-hero-buttons">
               <a className="yp-cta" href={userRegisterUrl}>
