@@ -27,11 +27,13 @@ const RESET_EMAIL_STORAGE_KEY = "yookpay-password-reset-email";
 const RESET_CODE_STORAGE_KEY = "yookpay-password-reset-code";
 const RESET_CODE_VERIFIED_STORAGE_KEY = "yookpay-password-reset-code-verified";
 const RESET_TOKEN_STORAGE_KEY = "yookpay-password-reset-token";
+const RESET_REQUEST_CONFIRMED_STORAGE_KEY = "yookpay-password-reset-request-confirmed";
 const RESET_REQUEST_NOTICE_STORAGE_KEY = "yookpay-password-reset-notice";
 
 export default function ResetPassword() {
   const { t } = useLanguage();
   const [formError, setFormError] = useState("");
+  const [ready, setReady] = useState(false);
   const [, setLocation] = useLocation();
   const [showRequestNotice] = useState(
     () => window.sessionStorage.getItem(RESET_REQUEST_NOTICE_STORAGE_KEY) === "sent",
@@ -69,6 +71,14 @@ export default function ResetPassword() {
     const urlCode =
       new URLSearchParams(window.location.hash.replace(/^#/, "")).get("code") ??
       searchParams.get("code");
+    const hasValidUrlCode = Boolean(urlCode && /^\d{6}$/.test(urlCode));
+    const hasConfirmedRequest =
+      window.sessionStorage.getItem(RESET_REQUEST_CONFIRMED_STORAGE_KEY) === "yes";
+    if (!urlToken && !hasValidUrlCode && !hasConfirmedRequest) {
+      setLocation("/forgot-password");
+      return;
+    }
+    setReady(true);
     if (!urlToken) {
       window.sessionStorage.removeItem(RESET_CODE_VERIFIED_STORAGE_KEY);
     }
@@ -111,6 +121,8 @@ export default function ResetPassword() {
       },
     );
   };
+
+  if (!ready) return null;
 
   return (
     <AuthPageShell

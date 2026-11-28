@@ -28,6 +28,7 @@ const RESET_TOKEN_STORAGE_KEY = "yookpay-password-reset-token";
 const RESET_EMAIL_STORAGE_KEY = "yookpay-password-reset-email";
 const RESET_CODE_STORAGE_KEY = "yookpay-password-reset-code";
 const RESET_CODE_VERIFIED_STORAGE_KEY = "yookpay-password-reset-code-verified";
+const RESET_REQUEST_CONFIRMED_STORAGE_KEY = "yookpay-password-reset-request-confirmed";
 const RESET_REQUEST_NOTICE_STORAGE_KEY = "yookpay-password-reset-notice";
 
 export default function ResetPasswordNew() {
@@ -98,6 +99,7 @@ export default function ResetPasswordNew() {
           window.sessionStorage.removeItem(RESET_EMAIL_STORAGE_KEY);
           window.sessionStorage.removeItem(RESET_CODE_STORAGE_KEY);
           window.sessionStorage.removeItem(RESET_CODE_VERIFIED_STORAGE_KEY);
+          window.sessionStorage.removeItem(RESET_REQUEST_CONFIRMED_STORAGE_KEY);
           window.sessionStorage.removeItem(RESET_REQUEST_NOTICE_STORAGE_KEY);
           setCompleted(true);
         },

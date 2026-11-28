@@ -19,6 +19,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/components/language-provider";
 
+const RESET_EMAIL_STORAGE_KEY = "yookpay-password-reset-email";
+const RESET_CODE_STORAGE_KEY = "yookpay-password-reset-code";
+const RESET_CODE_VERIFIED_STORAGE_KEY = "yookpay-password-reset-code-verified";
+const RESET_TOKEN_STORAGE_KEY = "yookpay-password-reset-token";
+const RESET_REQUEST_CONFIRMED_STORAGE_KEY = "yookpay-password-reset-request-confirmed";
+const RESET_REQUEST_NOTICE_STORAGE_KEY = "yookpay-password-reset-notice";
+
 export default function ForgotPassword() {
   const { t } = useLanguage();
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -39,18 +46,23 @@ export default function ForgotPassword() {
       return;
     }
 
+    window.sessionStorage.removeItem(RESET_EMAIL_STORAGE_KEY);
+    window.sessionStorage.removeItem(RESET_CODE_STORAGE_KEY);
+    window.sessionStorage.removeItem(RESET_CODE_VERIFIED_STORAGE_KEY);
+    window.sessionStorage.removeItem(RESET_TOKEN_STORAGE_KEY);
+    window.sessionStorage.removeItem(RESET_REQUEST_CONFIRMED_STORAGE_KEY);
+    window.sessionStorage.removeItem(RESET_REQUEST_NOTICE_STORAGE_KEY);
+
     mutation.mutate(
       { data: { email: data.email.trim(), turnstileToken } },
       {
         onSuccess: () => {
-          window.sessionStorage.removeItem("yookpay-password-reset-token");
-          window.sessionStorage.removeItem("yookpay-password-reset-code");
-          window.sessionStorage.removeItem("yookpay-password-reset-code-verified");
+          window.sessionStorage.setItem(RESET_REQUEST_CONFIRMED_STORAGE_KEY, "yes");
           window.sessionStorage.setItem(
-            "yookpay-password-reset-email",
+            RESET_EMAIL_STORAGE_KEY,
             data.email.trim().toLowerCase(),
           );
-          window.sessionStorage.setItem("yookpay-password-reset-notice", "sent");
+          window.sessionStorage.setItem(RESET_REQUEST_NOTICE_STORAGE_KEY, "sent");
           setLocation("/reset-password");
         },
         onError: (error) => {

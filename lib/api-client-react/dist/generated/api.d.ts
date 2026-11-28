@@ -1,5 +1,5 @@
 import type { QueryKey, UseMutationOptions, UseMutationResult, UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
-import type { ActionMessage, AdminMfaEnableBody, AdminMfaEnabledResponse, AuthSuccessResponse, CsrfResponse, DashboardSummary, DeleteAdminUser200, DeleteAdminUserBody, DepositBody, ErrorResponse, FeeBreakdown, FeePreviewBody, GetAdminKycSubmissions200, GetAdminKycSubmissionsParams, GetTransactionsParams, HealthStatus, LoginBody, LoginResponse, PasswordResetCompleteBody, PasswordResetRequestBody, RegisterBody, SuccessResponse, Transaction, TransactionListResponse, TransactionResponse, TransferBody, User, VolumeDataPoint, Wallet, WithdrawBody } from './api.schemas.ts';
+import type { ActionMessage, AdminMfaEnableBody, AdminMfaEnabledResponse, AuthSuccessResponse, CsrfResponse, DashboardSummary, DeleteAdminUser200, DeleteAdminUserBody, DepositBody, ErrorResponse, FeeBreakdown, FeePreviewBody, GetAdminKycSubmissions200, GetAdminKycSubmissionsParams, GetTransactionsParams, HealthStatus, LoginBody, LoginResponse, PasswordResetCompleteBody, PasswordResetRequestBody, PasswordResetVerifyBody, RegisterBody, SuccessResponse, Transaction, TransactionListResponse, TransactionResponse, TransferBody, User, VolumeDataPoint, Wallet, WithdrawBody } from './api.schemas.ts';
 import { customFetch } from '../custom-fetch.ts';
 import type { ErrorType, BodyType } from '../custom-fetch.ts';
 type AwaitedInput<T> = PromiseLike<T> | T;
@@ -157,6 +157,27 @@ export declare const useRequestPasswordReset: <TError = ErrorType<ErrorResponse>
     mutation?: UseMutationOptions<Awaited<ReturnType<typeof requestPasswordReset>>, TError, RequestPasswordResetMutationVariables, TContext>;
     request?: SecondParameter<typeof customFetch>;
 }) => UseMutationResult<Awaited<ReturnType<typeof requestPasswordReset>>, TError, RequestPasswordResetMutationVariables, TContext>;
+export declare const getVerifyPasswordResetCodeUrl: () => string;
+/**
+ * @summary Verify a six-digit reset code before choosing a new password
+ */
+export declare const verifyPasswordResetCode: (passwordResetVerifyBody: PasswordResetVerifyBody, options?: Parameters<typeof customFetch>[1]) => Promise<SuccessResponse>;
+export declare const getVerifyPasswordResetCodeMutationKey: () => readonly ["verifyPasswordResetCode"];
+export declare const getVerifyPasswordResetCodeMutationOptions: <TError = ErrorType<ErrorResponse>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof verifyPasswordResetCode>>, TError, VerifyPasswordResetCodeMutationVariables, TContext>;
+    request?: SecondParameter<typeof customFetch>;
+}) => UseMutationOptions<Awaited<ReturnType<typeof verifyPasswordResetCode>>, TError, VerifyPasswordResetCodeMutationVariables, TContext>;
+export type VerifyPasswordResetCodeMutationResult = NonNullable<Awaited<ReturnType<typeof verifyPasswordResetCode>>>;
+export type VerifyPasswordResetCodeMutationBody = BodyType<PasswordResetVerifyBody>;
+export type VerifyPasswordResetCodeMutationError = ErrorType<ErrorResponse>;
+export type VerifyPasswordResetCodeMutationVariables = {
+    data: BodyType<PasswordResetVerifyBody>;
+};
+/** @summary Verify a six-digit reset code before choosing a new password */
+export declare const useVerifyPasswordResetCode: <TError = ErrorType<ErrorResponse>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof verifyPasswordResetCode>>, TError, VerifyPasswordResetCodeMutationVariables, TContext>;
+    request?: SecondParameter<typeof customFetch>;
+}) => UseMutationResult<Awaited<ReturnType<typeof verifyPasswordResetCode>>, TError, VerifyPasswordResetCodeMutationVariables, TContext>;
 export declare const getCompletePasswordResetUrl: () => string;
 /**
  * @summary Set a new password using a six-digit reset code or a legacy reset token
