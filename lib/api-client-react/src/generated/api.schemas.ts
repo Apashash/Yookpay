@@ -34,7 +34,7 @@ export interface AdminMfaEnableBody {
 
 export interface RegisterBody {
   email: string;
-  /** @minLength 12 */
+  /** @minLength 6 */
   password: string;
   name: string;
   phone: string;
@@ -63,6 +63,21 @@ export interface PasswordResetRequestBody {
   turnstileToken: string;
 }
 
+export interface PasswordResetVerifyBody {
+  /**
+     * Account email used with the six-digit code.
+     * @maxLength 254
+     */
+  email: string;
+  /**
+     * Single-use verification code sent by email.
+     * @minLength 6
+     * @maxLength 6
+     * @pattern ^[0-9]{6}$
+     */
+  code: string;
+}
+
 /**
  * Use email and code for the six-digit flow, or token for a previously issued reset link.
  */
@@ -86,7 +101,7 @@ export interface PasswordResetCompleteBody {
      */
   code?: string;
   /**
-     * @minLength 12
+     * @minLength 6
      * @maxLength 72
      */
   newPassword: string;

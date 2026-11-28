@@ -65,7 +65,7 @@ export const GetCsrfTokenResponse = zod.object({
 /**
  * @summary Register a new user
  */
-export const registerBodyPasswordMin = 12;
+export const registerBodyPasswordMin = 6;
 
 export const registerBodyCountryMin = 2;
 export const registerBodyCountryMax = 2;
@@ -140,6 +140,29 @@ export const RequestPasswordResetResponse = zod.object({
 
 
 /**
+ * @summary Verify a six-digit reset code before choosing a new password
+ */
+export const verifyPasswordResetCodeBodyEmailMax = 254;
+
+export const verifyPasswordResetCodeBodyCodeMin = 6;
+export const verifyPasswordResetCodeBodyCodeMax = 6;
+
+
+export const verifyPasswordResetCodeBodyCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const VerifyPasswordResetCodeBody = zod.object({
+  "email": zod.string().email().max(verifyPasswordResetCodeBodyEmailMax).describe('Account email used with the six-digit code.'),
+  "code": zod.string().min(verifyPasswordResetCodeBodyCodeMin).max(verifyPasswordResetCodeBodyCodeMax).regex(verifyPasswordResetCodeBodyCodeRegExp).describe('Single-use verification code sent by email.')
+})
+
+export const VerifyPasswordResetCodeResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().optional()
+})
+
+
+/**
  * @summary Set a new password using a six-digit reset code or a legacy reset token
  */
 export const completePasswordResetBodyTokenMin = 32;
@@ -152,7 +175,7 @@ export const completePasswordResetBodyCodeMax = 6;
 
 
 export const completePasswordResetBodyCodeRegExp = new RegExp('^[0-9]{6}$');
-export const completePasswordResetBodyNewPasswordMin = 12;
+export const completePasswordResetBodyNewPasswordMin = 6;
 export const completePasswordResetBodyNewPasswordMax = 72;
 
 

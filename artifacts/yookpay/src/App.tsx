@@ -17,7 +17,12 @@ import Maintenance from "@/pages/maintenance";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
-const PUBLIC_AUTH_PATHS = new Set(["/login", "/forgot-password", "/reset-password"]);
+const PUBLIC_AUTH_PATHS = new Set([
+  "/login",
+  "/forgot-password",
+  "/reset-password",
+  "/reset-password/new-password",
+]);
 
 type RoutePage = React.ComponentType<any>;
 
@@ -32,6 +37,7 @@ const Login = lazyPage(() => import("@/pages/login"));
 const Register = lazyPage(() => import("@/pages/register"));
 const ForgotPassword = lazyPage(() => import("@/pages/forgot-password"));
 const ResetPassword = lazyPage(() => import("@/pages/reset-password"));
+const ResetPasswordNew = lazyPage(() => import("@/pages/reset-password-new"));
 const Dashboard = lazyPage(() => import("@/pages/dashboard"));
 const Wallets = lazyPage(() => import("@/pages/wallets"));
 const WalletDetail = lazyPage(() => import("@/pages/wallet-detail"));
@@ -247,6 +253,7 @@ function Router() {
       <Route path="/register" component={Register} />
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
+      <Route path="/reset-password/new-password" component={ResetPasswordNew} />
       <Route path="/admin-recovery" component={() => <ProtectedRoute component={AdminRecovery} />} />
       
       {/* Protected Routes */}

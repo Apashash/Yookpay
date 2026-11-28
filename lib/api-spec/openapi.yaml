@@ -212,6 +212,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /auth/password/verify:
+    post:
+      operationId: verifyPasswordResetCode
+      tags: [auth]
+      summary: Verify a six-digit reset code before choosing a new password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetVerifyBody"
+      responses:
+        "200":
+          description: Reset code is valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Invalid or expired reset code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /auth/password/reset:
     post:
       operationId: completePasswordReset
@@ -604,7 +629,7 @@ components:
           format: email
         password:
           type: string
-          minLength: 12
+          minLength: 6
         name:
           type: string
         phone:
@@ -655,6 +680,22 @@ components:
           description: Cloudflare Turnstile response token
       required: [email, turnstileToken]
 
+    PasswordResetVerifyBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Account email used with the six-digit code.
+        code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          pattern: "^[0-9]{6}$"
+          description: Single-use verification code sent by email.
+      required: [email, code]
+
     PasswordResetCompleteBody:
       type: object
       description: Use email and code for the six-digit flow, or token for a previously issued reset link.
@@ -677,7 +718,7 @@ components:
           description: Single-use verification code sent by email.
         newPassword:
           type: string
-          minLength: 12
+          minLength: 6
           maxLength: 72
       required: [newPassword]
 

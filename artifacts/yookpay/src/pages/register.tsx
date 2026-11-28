@@ -32,7 +32,7 @@ const createRegisterSchema = (t: (key: TranslationKey) => string) => z
     email:           z.string().email(t("auth.email.invalid")),
     country:         z.string().min(2, t("auth.register.countryRequired")),
     phone:           z.string().min(6, t("auth.register.phoneInvalid")),
-    password:        z.string().min(12, t("auth.register.passwordShort")),
+    password:        z.string().min(6, t("auth.register.passwordShort")),
     confirmPassword: z.string(),
   })
   .refine((d) => d.password === d.confirmPassword, {

@@ -8,7 +8,7 @@
 
 export interface RegisterBody {
   email: string;
-  /** @minLength 12 */
+  /** @minLength 6 */
   password: string;
   name: string;
   phone: string;

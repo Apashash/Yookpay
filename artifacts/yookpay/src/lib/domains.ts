@@ -40,6 +40,7 @@ export function getDomainRedirect(
       pathname === "/register" ||
       pathname === "/forgot-password" ||
       pathname === "/reset-password" ||
+      pathname === "/reset-password/new-password" ||
       USER_ROUTE.test(pathname)
     ) {
       return { target: "user", path: pathname };

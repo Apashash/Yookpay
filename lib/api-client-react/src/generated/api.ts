@@ -40,6 +40,7 @@ import type {
   LoginResponse,
   PasswordResetCompleteBody,
   PasswordResetRequestBody,
+  PasswordResetVerifyBody,
   RegisterBody,
   SuccessResponse,
   Transaction,
@@ -619,6 +620,78 @@ export const useRequestPasswordReset = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getRequestPasswordResetMutationOptions(options));
+    }
+
+export const getVerifyPasswordResetCodeUrl = () => {
+
+
+
+
+  return `/api/auth/password/verify`
+}
+
+/**
+ * @summary Verify a six-digit reset code before choosing a new password
+ */
+export const verifyPasswordResetCode = async (passwordResetVerifyBody: PasswordResetVerifyBody, options?: Parameters<typeof customFetch>[1]): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getVerifyPasswordResetCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(passwordResetVerifyBody)
+  }
+);}
+
+
+
+
+
+export const getVerifyPasswordResetCodeMutationKey = () => ['verifyPasswordResetCode'] as const;
+
+export const getVerifyPasswordResetCodeMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyPasswordResetCode>>, TError,VerifyPasswordResetCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyPasswordResetCode>>, TError,VerifyPasswordResetCodeMutationVariables, TContext> => {
+
+const mutationKey = getVerifyPasswordResetCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyPasswordResetCode>>, VerifyPasswordResetCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  verifyPasswordResetCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyPasswordResetCodeMutationResult = NonNullable<Awaited<ReturnType<typeof verifyPasswordResetCode>>>
+    export type VerifyPasswordResetCodeMutationBody = BodyType<PasswordResetVerifyBody>
+    export type VerifyPasswordResetCodeMutationError = ErrorType<ErrorResponse>
+    export type VerifyPasswordResetCodeMutationVariables = {data: BodyType<PasswordResetVerifyBody>}
+
+    /** @summary Verify a six-digit reset code before choosing a new password */
+export const useVerifyPasswordResetCode = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyPasswordResetCode>>, TError,VerifyPasswordResetCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof verifyPasswordResetCode>>,
+        TError,
+        VerifyPasswordResetCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyPasswordResetCodeMutationOptions(options));
     }
 
 export const getCompletePasswordResetUrl = () => {

@@ -43,6 +43,9 @@ export default function ForgotPassword() {
       { data: { email: data.email.trim(), turnstileToken } },
       {
         onSuccess: () => {
+          window.sessionStorage.removeItem("yookpay-password-reset-token");
+          window.sessionStorage.removeItem("yookpay-password-reset-code");
+          window.sessionStorage.removeItem("yookpay-password-reset-code-verified");
           window.sessionStorage.setItem(
             "yookpay-password-reset-email",
             data.email.trim().toLowerCase(),

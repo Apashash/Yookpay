@@ -29,7 +29,7 @@ export interface PasswordResetCompleteBody {
      */
   code?: string;
   /**
-     * @minLength 12
+     * @minLength 6
      * @maxLength 72
      */
   newPassword: string;

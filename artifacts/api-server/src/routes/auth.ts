@@ -54,7 +54,7 @@ const router = Router();
 
 const registerSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(12, "Le mot de passe doit comporter au moins 12 caractères"),
+  password: z.string().min(6, "Le mot de passe doit comporter au moins 6 caractères"),
   name: z.string().min(1),
   phone: z.string().min(6, "Numéro invalide"),
   country: z.enum(["CM", "SN", "CD", "BJ", "BF", "CG", "CI", "GA", "GM", "GN", "ML", "TG"]),
@@ -73,13 +73,18 @@ const passwordResetRequestSchema = z.object({
   turnstileToken: z.string().min(1).max(2048),
 });
 
+const passwordResetVerifySchema = z.object({
+  email: z.string().email().max(254),
+  code: z.string().regex(/^\d{6}$/),
+});
+
 const passwordResetCompleteSchema = z.object({
   token: z.string().min(32).max(128).optional(),
   email: z.string().email().max(254).optional(),
   code: z.string().regex(/^\d{6}$/).optional(),
   newPassword: z
     .string()
-    .min(12, "Le mot de passe doit comporter au moins 12 caractères")
+    .min(6, "Le mot de passe doit comporter au moins 6 caractères")
     .max(72, "Le mot de passe ne peut pas dépasser 72 caractères")
     .refine((password) => Buffer.byteLength(password, "utf8") <= 72, {
       message: "Le mot de passe ne peut pas dépasser 72 octets.",
@@ -591,6 +596,91 @@ router.post(
   },
 );
 
+router.post("/password/verify", passwordResetCompleteRateLimit, async (req, res) => {
+  const parse = passwordResetVerifySchema.safeParse(req.body);
+  if (!parse.success) {
+    res.status(400).json({
+      error: "InvalidResetCode",
+      message: "Ce code est invalide, expiré ou a déjà été utilisé. Vérifiez le code ou demandez-en un nouveau.",
+    });
+    return;
+  }
+
+  try {
+    const email = parse.data.email.trim().toLowerCase();
+    const valid = await db.transaction(async (tx) => {
+      const [user] = await tx.select({
+        id: usersTable.id,
+        status: usersTable.status,
+      })
+        .from(usersTable)
+        .where(eq(usersTable.email, email))
+        .limit(1)
+        .for("update");
+      if (!user || user.status !== "ACTIVE") return false;
+
+      const now = new Date();
+      const [resetToken] = await tx.select()
+        .from(authTokensTable)
+        .where(and(
+          eq(authTokensTable.userId, user.id),
+          eq(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+          gt(authTokensTable.expiresAt, now),
+        ))
+        .orderBy(desc(authTokensTable.createdAt))
+        .limit(1)
+        .for("update");
+      if (!resetToken) return false;
+
+      if (verifyPasswordResetCode(parse.data.code, user.id, resetToken.tokenHash)) {
+        return true;
+      }
+
+      const previousAttempts = await tx.select({ id: authTokensTable.id })
+        .from(authTokensTable)
+        .where(and(
+          eq(authTokensTable.userId, user.id),
+          eq(authTokensTable.purpose, PASSWORD_RESET_ATTEMPT_PURPOSE),
+          gte(authTokensTable.createdAt, resetToken.createdAt),
+          gt(authTokensTable.expiresAt, now),
+        ))
+        .limit(5);
+
+      if (previousAttempts.length < 5) {
+        await tx.insert(authTokensTable).values({
+          userId: user.id,
+          purpose: PASSWORD_RESET_ATTEMPT_PURPOSE,
+          tokenHash: hashPasswordResetToken(createPasswordResetToken()),
+          expiresAt: resetToken.expiresAt,
+        });
+        if (previousAttempts.length + 1 >= 5) {
+          await tx.update(authTokensTable)
+            .set({ purpose: "PASSWORD_RESET_FAILED" })
+            .where(eq(authTokensTable.id, resetToken.id));
+        }
+      }
+
+      return false;
+    });
+
+    if (!valid) {
+      res.status(400).json({
+        error: "InvalidResetCode",
+        message: "Ce code est invalide, expiré ou a déjà été utilisé. Vérifiez le code ou demandez-en un nouveau.",
+      });
+      return;
+    }
+
+    res.json({ success: true, message: "Code vérifié. Vous pouvez choisir un nouveau mot de passe." });
+  } catch (err) {
+    req.log.error({ err }, "Password reset code verification failed");
+    res.status(500).json({
+      error: "InternalError",
+      message: "La vérification du code a échoué. Réessayez plus tard.",
+    });
+  }
+});
+
 router.post("/password/reset", passwordResetCompleteRateLimit, async (req, res) => {
   const parse = passwordResetCompleteSchema.safeParse(req.body);
   if (!parse.success) {
@@ -902,7 +992,7 @@ router.get("/me", authMiddleware, async (req: AuthRequest, res) => {
 router.put("/password", authRateLimit, authMiddleware, async (req: AuthRequest, res) => {
   const schema = z.object({
     currentPassword: z.string().min(1),
-    newPassword: z.string().min(12, "Le nouveau mot de passe doit comporter au moins 12 caractères"),
+    newPassword: z.string().min(6, "Le nouveau mot de passe doit comporter au moins 6 caractères"),
   });
 
   const parse = schema.safeParse(req.body);
