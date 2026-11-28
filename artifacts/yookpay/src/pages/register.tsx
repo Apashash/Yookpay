@@ -1,6 +1,5 @@
 import { useAuth } from "@/lib/auth";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, type FieldErrors } from "react-hook-form";
+import { useForm, type FieldErrors, type Resolver } from "react-hook-form";
 import { z } from "zod";
 import { useRegister } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -16,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Link, useLocation } from "wouter";
 import { Eye, EyeOff } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 import { COUNTRIES, type CountryCode } from "@/lib/countries";
@@ -56,8 +55,31 @@ export default function Register() {
   const [registrationComplete, setRegistrationComplete] = useState(false);
   const [formError, setFormError] = useState("");
 
+  const registerSchema = useMemo(() => createRegisterSchema(t), [t]);
+  const registerResolver = useMemo<Resolver<RegisterFormValues>>(
+    () => async (values) => {
+      const result = await registerSchema.safeParseAsync(values);
+      if (result.success) {
+        return { values: result.data, errors: {} };
+      }
+
+      const errors: FieldErrors<RegisterFormValues> = {};
+      for (const issue of result.error.issues) {
+        const fieldName = issue.path[0];
+        if (typeof fieldName !== "string") continue;
+
+        const name = fieldName as keyof RegisterFormValues;
+        if (!errors[name]) {
+          errors[name] = { type: issue.code, message: issue.message };
+        }
+      }
+      return { values: {}, errors };
+    },
+    [registerSchema],
+  );
+
   const form = useForm<RegisterFormValues>({
-    resolver: zodResolver(createRegisterSchema(t)),
+    resolver: registerResolver,
     shouldFocusError: true,
     defaultValues: {
       name: "",
