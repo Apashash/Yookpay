@@ -25,6 +25,7 @@ import {
   createTotpUri,
   decryptTotpSecret,
   encryptTotpSecret,
+  getAdminMfaLoginMode,
   getTotpEncryptionKey,
   hashRecoveryCode,
   verifyTotpCode,
@@ -338,7 +339,13 @@ router.post("/login", authRateLimit, requireTurnstile("login"), async (req, res)
     }
 
     if (user.role === "ADMIN") {
-      if (!getTotpEncryptionKey()) {
+      const [mfa] = await db.select().from(adminMfaTable)
+        .where(eq(adminMfaTable.userId, user.id))
+        .limit(1);
+      const encryptionKeyConfigured = Boolean(getTotpEncryptionKey());
+      const mfaMode = getAdminMfaLoginMode(Boolean(mfa?.enabledAt), encryptionKeyConfigured);
+
+      if (mfaMode === "verify" && !encryptionKeyConfigured) {
         res.status(503).json({
           error: "AdminMfaUnavailable",
           message: "La clé de chiffrement de la 2FA administrateur n’est pas configurée.",
@@ -346,10 +353,7 @@ router.post("/login", authRateLimit, requireTurnstile("login"), async (req, res)
         return;
       }
 
-      const [mfa] = await db.select().from(adminMfaTable)
-        .where(eq(adminMfaTable.userId, user.id))
-        .limit(1);
-      if (!mfa?.enabledAt) {
+      if (mfaMode === "setup") {
         const secret = await getOrCreateAdminTotpSecret(user.id);
         res.json({
           mfaSetupRequired: true,
@@ -361,28 +365,30 @@ router.post("/login", authRateLimit, requireTurnstile("login"), async (req, res)
         return;
       }
 
-      if (!totpCode) {
+      if (mfaMode === "verify" && !totpCode) {
         res.json({ mfaRequired: true });
         return;
       }
 
-      let mfaValid = false;
-      try {
-        mfaValid = Boolean(
-          mfa.secretEncrypted &&
-          verifyTotpCode(decryptTotpSecret(mfa.secretEncrypted), totpCode),
-        );
-      } catch (err) {
-        req.log.error({ err, userId: user.id }, "Admin MFA secret could not be verified");
-        res.status(503).json({ error: "AdminMfaUnavailable", message: "La 2FA administrateur est indisponible." });
-        return;
-      }
-      if (!mfaValid && totpCode.length <= 64) {
-        mfaValid = await consumeAdminRecoveryCode(user.id, totpCode);
-      }
-      if (!mfaValid) {
-        res.status(401).json({ error: "InvalidMfaCode", message: "Code de validation invalide." });
-        return;
+      if (mfaMode === "verify") {
+        let mfaValid = false;
+        try {
+          mfaValid = Boolean(
+            mfa?.secretEncrypted &&
+            verifyTotpCode(decryptTotpSecret(mfa.secretEncrypted), totpCode!),
+          );
+        } catch (err) {
+          req.log.error({ err, userId: user.id }, "Admin MFA secret could not be verified");
+          res.status(503).json({ error: "AdminMfaUnavailable", message: "La 2FA administrateur est indisponible." });
+          return;
+        }
+        if (!mfaValid && totpCode!.length <= 64) {
+          mfaValid = await consumeAdminRecoveryCode(user.id, totpCode!);
+        }
+        if (!mfaValid) {
+          res.status(401).json({ error: "InvalidMfaCode", message: "Code de validation invalide." });
+          return;
+        }
       }
     }
 

@@ -51,6 +51,14 @@ export function getTotpEncryptionKey(): Buffer | null {
   }
 }
 
+export function getAdminMfaLoginMode(
+  isEnabled: boolean,
+  encryptionKeyConfigured: boolean,
+): "verify" | "setup" | "skip" {
+  if (isEnabled) return "verify";
+  return encryptionKeyConfigured ? "setup" : "skip";
+}
+
 export function encryptTotpSecret(secret: string, key = getTotpEncryptionKey()): string {
   if (!key || key.length !== 32) throw new Error("Admin TOTP encryption key is not configured");
   const iv = randomBytes(12);

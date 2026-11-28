@@ -6,10 +6,18 @@ import {
   createTotpUri,
   decryptTotpSecret,
   encryptTotpSecret,
+  getAdminMfaLoginMode,
   generateTotpCode,
   hashRecoveryCode,
   verifyTotpCode,
 } from "./adminTotp";
+
+test("does not block admin login on an unconfigured MFA encryption key", () => {
+  assert.equal(getAdminMfaLoginMode(false, false), "skip");
+  assert.equal(getAdminMfaLoginMode(false, true), "setup");
+  assert.equal(getAdminMfaLoginMode(true, false), "verify");
+  assert.equal(getAdminMfaLoginMode(true, true), "verify");
+});
 
 test("generates and validates a time-based authenticator code", () => {
   const secret = createTotpSecret();
