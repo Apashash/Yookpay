@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import { timingSafeEqual } from "node:crypto";
 import { db, insertAndSelect, insertIfAbsent } from "@workspace/db";
 import { adminMfaTable, authTokensTable, platformConfigTable, usersTable, walletsTable } from "@workspace/db/schema";
-import { and, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
   authMiddleware,
   getJwtSecret,
@@ -37,12 +37,16 @@ import {
 } from "../lib/adminTotp";
 import {
   buildPasswordResetUrl,
+  createPasswordResetCode,
   createPasswordResetToken,
+  hashPasswordResetCode,
   hashPasswordResetToken,
   isPasswordResetEmailConfigured,
+  PASSWORD_RESET_ATTEMPT_PURPOSE,
   PASSWORD_RESET_PURPOSE,
   PASSWORD_RESET_TOKEN_TTL_MS,
   sendPasswordResetEmail,
+  verifyPasswordResetCode,
 } from "../lib/passwordReset";
 import { z } from "zod";
 
@@ -70,7 +74,9 @@ const passwordResetRequestSchema = z.object({
 });
 
 const passwordResetCompleteSchema = z.object({
-  token: z.string().min(32).max(128),
+  token: z.string().min(32).max(128).optional(),
+  email: z.string().email().max(254).optional(),
+  code: z.string().regex(/^\d{6}$/).optional(),
   newPassword: z
     .string()
     .min(12, "Le mot de passe doit comporter au moins 12 caractères")
@@ -78,16 +84,25 @@ const passwordResetCompleteSchema = z.object({
     .refine((password) => Buffer.byteLength(password, "utf8") <= 72, {
       message: "Le mot de passe ne peut pas dépasser 72 octets.",
     }),
-});
+}).refine(
+  ({ token, email, code }) =>
+    token ? !email && !code : Boolean(email && code),
+  { message: "Fournissez un lien valide ou une adresse email et un code à 6 chiffres." },
+);
 
-const passwordResetHistoryPurposes = [
+const passwordResetRequestHistoryPurposes = [
   PASSWORD_RESET_PURPOSE,
   "PASSWORD_RESET_OLD",
   "PASSWORD_RESET_USED",
   "PASSWORD_RESET_FAILED",
 ] as const;
+const passwordResetCleanupPurposes = [
+  ...passwordResetRequestHistoryPurposes,
+  PASSWORD_RESET_ATTEMPT_PURPOSE,
+] as const;
+
 const passwordResetGenericMessage =
-  "Si cette adresse est associée à un compte, un lien de réinitialisation sera envoyé.";
+  "Si cette adresse est associée à un compte, un code à 6 chiffres et un lien seront envoyés.";
 
 const adminBootstrapSchema = z.object({
   secret: z.string().min(32).max(256),
@@ -472,7 +487,7 @@ router.post(
         return;
       }
       try {
-        buildPasswordResetUrl("configuration-check");
+        buildPasswordResetUrl("000000");
       } catch {
         req.log.error("Password reset base URL is invalid");
         res.status(503).json({
@@ -508,7 +523,7 @@ router.post(
         const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
         await tx.delete(authTokensTable).where(and(
           eq(authTokensTable.userId, user.id),
-          inArray(authTokensTable.purpose, passwordResetHistoryPurposes),
+          inArray(authTokensTable.purpose, passwordResetCleanupPurposes),
           lt(authTokensTable.createdAt, oneHourAgo),
         ));
 
@@ -519,7 +534,7 @@ router.post(
           .from(authTokensTable)
           .where(and(
             eq(authTokensTable.userId, user.id),
-            inArray(authTokensTable.purpose, passwordResetHistoryPurposes),
+            inArray(authTokensTable.purpose, passwordResetRequestHistoryPurposes),
             gt(authTokensTable.createdAt, oneHourAgo),
           ))
           .orderBy(desc(authTokensTable.createdAt))
@@ -529,8 +544,8 @@ router.post(
         );
         if (recentRequests.length >= 5 || hasRecentRequest) return null;
 
-        const token = createPasswordResetToken();
-        const tokenHash = hashPasswordResetToken(token);
+        const code = createPasswordResetCode();
+        const tokenHash = hashPasswordResetCode(code, user.id);
         await tx.update(authTokensTable)
           .set({ purpose: "PASSWORD_RESET_OLD" })
           .where(and(
@@ -543,14 +558,15 @@ router.post(
           tokenHash,
           expiresAt: new Date(now.getTime() + PASSWORD_RESET_TOKEN_TTL_MS),
         });
-        return { email: user.email, token, tokenHash };
+        return { email: user.email, code, tokenHash };
       });
 
       if (issuance) {
         try {
           await sendPasswordResetEmail(
             issuance.email,
-            buildPasswordResetUrl(issuance.token),
+            buildPasswordResetUrl(issuance.code),
+            issuance.code,
           );
         } catch (error) {
           const mailError = error as { code?: string; status?: number };
@@ -580,48 +596,123 @@ router.post("/password/reset", passwordResetCompleteRateLimit, async (req, res) 
   if (!parse.success) {
     res.status(400).json({
       error: "ValidationError",
-      message: "Le lien est invalide ou le nouveau mot de passe ne respecte pas les exigences.",
+      message: "Le code ou le lien est invalide, ou le nouveau mot de passe ne respecte pas les exigences.",
     });
     return;
   }
 
   try {
-    const tokenHash = hashPasswordResetToken(parse.data.token);
     const passwordHash = await bcrypt.hash(parse.data.newPassword, 10);
+    const legacyToken = parse.data.token;
+    const email = parse.data.email?.trim().toLowerCase();
+    const code = parse.data.code;
     const changed = await db.transaction(async (tx) => {
-      const [resetToken] = await tx.select()
-        .from(authTokensTable)
-        .where(and(
-          eq(authTokensTable.tokenHash, tokenHash),
-          eq(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
-          gt(authTokensTable.expiresAt, new Date()),
-        ))
-        .limit(1)
-        .for("update");
-      if (!resetToken) return false;
+      let userId: number;
 
-      const [user] = await tx.select({ id: usersTable.id })
-        .from(usersTable)
-        .where(eq(usersTable.id, resetToken.userId))
-        .limit(1);
-      if (!user) return false;
+      if (legacyToken) {
+        const tokenHash = hashPasswordResetToken(legacyToken);
+        const [candidateToken] = await tx.select({ userId: authTokensTable.userId })
+          .from(authTokensTable)
+          .where(and(
+            eq(authTokensTable.tokenHash, tokenHash),
+            eq(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+            gt(authTokensTable.expiresAt, new Date()),
+          ))
+          .limit(1);
+        if (!candidateToken) return false;
+
+        const [user] = await tx.select({ id: usersTable.id })
+          .from(usersTable)
+          .where(eq(usersTable.id, candidateToken.userId))
+          .limit(1)
+          .for("update");
+        if (!user) return false;
+
+        const [resetToken] = await tx.select({ id: authTokensTable.id })
+          .from(authTokensTable)
+          .where(and(
+            eq(authTokensTable.tokenHash, tokenHash),
+            eq(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+            gt(authTokensTable.expiresAt, new Date()),
+          ))
+          .limit(1)
+          .for("update");
+        if (!resetToken) return false;
+        userId = user.id;
+      } else {
+        if (!email || !code) return false;
+        const [user] = await tx.select({
+          id: usersTable.id,
+          status: usersTable.status,
+        })
+          .from(usersTable)
+          .where(eq(usersTable.email, email))
+          .limit(1)
+          .for("update");
+        if (!user || user.status !== "ACTIVE") return false;
+
+        const now = new Date();
+        const [resetToken] = await tx.select()
+          .from(authTokensTable)
+          .where(and(
+            eq(authTokensTable.userId, user.id),
+            eq(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+            gt(authTokensTable.expiresAt, now),
+          ))
+          .orderBy(desc(authTokensTable.createdAt))
+          .limit(1)
+          .for("update");
+        if (!resetToken) return false;
+
+        if (!verifyPasswordResetCode(code, user.id, resetToken.tokenHash)) {
+          const previousAttempts = await tx.select({ id: authTokensTable.id })
+            .from(authTokensTable)
+            .where(and(
+              eq(authTokensTable.userId, user.id),
+              eq(authTokensTable.purpose, PASSWORD_RESET_ATTEMPT_PURPOSE),
+              gte(authTokensTable.createdAt, resetToken.createdAt),
+              gt(authTokensTable.expiresAt, now),
+            ))
+            .limit(5);
+
+          if (previousAttempts.length < 5) {
+            await tx.insert(authTokensTable).values({
+              userId: user.id,
+              purpose: PASSWORD_RESET_ATTEMPT_PURPOSE,
+              tokenHash: hashPasswordResetToken(createPasswordResetToken()),
+              expiresAt: resetToken.expiresAt,
+            });
+            if (previousAttempts.length + 1 >= 5) {
+              await tx.update(authTokensTable)
+                .set({ purpose: "PASSWORD_RESET_FAILED" })
+                .where(eq(authTokensTable.id, resetToken.id));
+            }
+          }
+          return false;
+        }
+
+        userId = user.id;
+      }
 
       await tx.update(usersTable)
         .set({ passwordHash })
-        .where(eq(usersTable.id, user.id));
+        .where(eq(usersTable.id, userId));
       await tx.update(authTokensTable)
         .set({ purpose: "PASSWORD_RESET_USED" })
         .where(and(
-          eq(authTokensTable.userId, user.id),
+          eq(authTokensTable.userId, userId),
           inArray(authTokensTable.purpose, [PASSWORD_RESET_PURPOSE, "PASSWORD_RESET_OLD"]),
         ));
       return true;
     });
 
     if (!changed) {
+      const isLegacyLink = Boolean(legacyToken);
       res.status(400).json({
-        error: "InvalidResetToken",
-        message: "Ce lien est invalide ou expiré. Demandez un nouveau lien.",
+        error: isLegacyLink ? "InvalidResetToken" : "InvalidResetCode",
+        message: isLegacyLink
+          ? "Ce lien est invalide ou expiré. Demandez un nouveau lien."
+          : "Ce code est invalide, expiré ou a déjà été utilisé. Vérifiez le code ou demandez-en un nouveau.",
       });
       return;
     }
@@ -632,7 +723,7 @@ router.post("/password/reset", passwordResetCompleteRateLimit, async (req, res) 
     req.log.error({ err }, "Password reset completion failed");
     res.status(500).json({
       error: "InternalError",
-      message: "La réinitialisation a échoué. Demandez un nouveau lien.",
+      message: "La réinitialisation a échoué. Demandez un nouveau code.",
     });
   }
 });

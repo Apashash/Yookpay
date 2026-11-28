@@ -18,8 +18,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/components/language-provider";
 
-type ResetPasswordValues = { newPassword: string; confirmPassword: string };
+type ResetPasswordValues = {
+  email: string;
+  code: string;
+  newPassword: string;
+  confirmPassword: string;
+};
 const RESET_TOKEN_STORAGE_KEY = "yookpay-password-reset-token";
+const RESET_EMAIL_STORAGE_KEY = "yookpay-password-reset-email";
 
 export default function ResetPassword() {
   const { t } = useLanguage();
@@ -32,17 +38,17 @@ export default function ResetPassword() {
     },
     [],
   );
-  useEffect(() => {
-    const urlToken = new URLSearchParams(window.location.search).get("token")?.trim();
-    if (urlToken) {
-      window.sessionStorage.setItem(RESET_TOKEN_STORAGE_KEY, urlToken);
-      window.history.replaceState(null, "", window.location.pathname);
-    }
-  }, []);
-  const mutation = useCompletePasswordReset();
+  const initialEmail = useMemo(
+    () => window.sessionStorage.getItem(RESET_EMAIL_STORAGE_KEY) ?? "",
+    [],
+  );
   const schema = useMemo(
     () =>
       z.object({
+        email: token ? z.string() : z.string().email(t("auth.email.invalid")),
+        code: token
+          ? z.string()
+          : z.string().regex(/^\d{6}$/, t("auth.reset.complete.codeInvalid")),
         newPassword: z
           .string()
           .min(12, t("auth.reset.passwordMin"))
@@ -55,24 +61,55 @@ export default function ResetPassword() {
         path: ["confirmPassword"],
         message: t("auth.reset.passwordMismatch"),
       }),
-    [t],
+    [t, token],
   );
   const form = useForm<ResetPasswordValues>({
     resolver: zodResolver(schema),
-    defaultValues: { newPassword: "", confirmPassword: "" },
+    defaultValues: {
+      email: initialEmail,
+      code: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
   });
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const urlToken = searchParams.get("token")?.trim();
+    const urlCode =
+      new URLSearchParams(window.location.hash.replace(/^#/, "")).get("code") ??
+      searchParams.get("code");
+    if (urlToken) {
+      window.sessionStorage.setItem(RESET_TOKEN_STORAGE_KEY, urlToken);
+    }
+    const savedEmail = window.sessionStorage.getItem(RESET_EMAIL_STORAGE_KEY);
+    if (savedEmail && !form.getValues("email")) {
+      form.setValue("email", savedEmail);
+    }
+    if (urlCode && /^\d{6}$/.test(urlCode)) {
+      form.setValue("code", urlCode);
+    }
+    if (urlToken || urlCode) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
+  const mutation = useCompletePasswordReset();
 
   const onSubmit = (data: ResetPasswordValues) => {
-    if (!token) {
-      setFormError(t("auth.reset.complete.missingToken"));
-      return;
-    }
     setFormError("");
     mutation.mutate(
-      { data: { token, newPassword: data.newPassword } },
+      {
+        data: token
+          ? { token, newPassword: data.newPassword }
+          : {
+              email: data.email.trim(),
+              code: data.code,
+              newPassword: data.newPassword,
+            },
+      },
       {
         onSuccess: () => {
           window.sessionStorage.removeItem(RESET_TOKEN_STORAGE_KEY);
+          window.sessionStorage.removeItem(RESET_EMAIL_STORAGE_KEY);
           setCompleted(true);
         },
         onError: (error) => {
@@ -97,18 +134,56 @@ export default function ResetPassword() {
             <Link href="/login">{t("auth.reset.request.back")}</Link>
           </Button>
         </div>
-      ) : !token ? (
-        <div className="space-y-4">
-          <Alert variant="destructive" role="alert">
-            <AlertDescription>{t("auth.reset.complete.missingToken")}</AlertDescription>
-          </Alert>
-          <Button asChild className="w-full">
-            <Link href="/forgot-password">{t("auth.reset.request.submit")}</Link>
-          </Button>
-        </div>
       ) : (
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {!token && (
+              <>
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t("auth.reset.complete.email")}</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="email"
+                          autoComplete="email"
+                          {...field}
+                          data-testid="input-reset-account-email"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="code"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t("auth.reset.complete.code")}</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          pattern="[0-9]{6}"
+                          maxLength={6}
+                          placeholder={t("auth.reset.complete.codePlaceholder")}
+                          {...field}
+                          onChange={(event) =>
+                            field.onChange(event.target.value.replace(/\D/g, "").slice(0, 6))
+                          }
+                          data-testid="input-reset-code"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
+            )}
             <FormField
               control={form.control}
               name="newPassword"

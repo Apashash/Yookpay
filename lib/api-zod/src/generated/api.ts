@@ -123,7 +123,7 @@ export const LoginResponse = zod.union([zod.object({
 
 
 /**
- * @summary Request a single-use password reset email
+ * @summary Request a single-use six-digit password reset code and autofill link
  */
 export const requestPasswordResetBodyEmailMax = 254;
 
@@ -140,20 +140,29 @@ export const RequestPasswordResetResponse = zod.object({
 
 
 /**
- * @summary Set a new password using a single-use reset token
+ * @summary Set a new password using a six-digit reset code or a legacy reset token
  */
 export const completePasswordResetBodyTokenMin = 32;
 export const completePasswordResetBodyTokenMax = 128;
 
+export const completePasswordResetBodyEmailMax = 254;
+
+export const completePasswordResetBodyCodeMin = 6;
+export const completePasswordResetBodyCodeMax = 6;
+
+
+export const completePasswordResetBodyCodeRegExp = new RegExp('^[0-9]{6}$');
 export const completePasswordResetBodyNewPasswordMin = 12;
 export const completePasswordResetBodyNewPasswordMax = 72;
 
 
 
 export const CompletePasswordResetBody = zod.object({
-  "token": zod.string().min(completePasswordResetBodyTokenMin).max(completePasswordResetBodyTokenMax),
+  "token": zod.string().min(completePasswordResetBodyTokenMin).max(completePasswordResetBodyTokenMax).optional().describe('Legacy single-use reset token.'),
+  "email": zod.string().email().max(completePasswordResetBodyEmailMax).optional().describe('Account email used with the six-digit code.'),
+  "code": zod.string().min(completePasswordResetBodyCodeMin).max(completePasswordResetBodyCodeMax).regex(completePasswordResetBodyCodeRegExp).optional().describe('Single-use verification code sent by email.'),
   "newPassword": zod.string().min(completePasswordResetBodyNewPasswordMin).max(completePasswordResetBodyNewPasswordMax)
-})
+}).describe('Use email and code for the six-digit flow, or token for a previously issued reset link.')
 
 export const CompletePasswordResetResponse = zod.object({
   "success": zod.boolean(),

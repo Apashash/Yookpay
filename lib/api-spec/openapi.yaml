@@ -185,7 +185,7 @@ paths:
     post:
       operationId: requestPasswordReset
       tags: [auth]
-      summary: Request a single-use password reset email
+      summary: Request a single-use six-digit password reset code and autofill link
       requestBody:
         required: true
         content:
@@ -216,7 +216,7 @@ paths:
     post:
       operationId: completePasswordReset
       tags: [auth]
-      summary: Set a new password using a single-use reset token
+      summary: Set a new password using a six-digit reset code or a legacy reset token
       requestBody:
         required: true
         content:
@@ -231,7 +231,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
         "400":
-          description: Invalid or expired reset link
+          description: Invalid or expired reset code or link
           content:
             application/json:
               schema:
@@ -657,16 +657,29 @@ components:
 
     PasswordResetCompleteBody:
       type: object
+      description: Use email and code for the six-digit flow, or token for a previously issued reset link.
       properties:
         token:
           type: string
           minLength: 32
           maxLength: 128
+          description: Legacy single-use reset token.
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Account email used with the six-digit code.
+        code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          pattern: "^[0-9]{6}$"
+          description: Single-use verification code sent by email.
         newPassword:
           type: string
           minLength: 12
           maxLength: 72
-      required: [token, newPassword]
+      required: [newPassword]
 
     User:
       type: object

@@ -558,7 +558,7 @@ export const getRequestPasswordResetUrl = () => {
 }
 
 /**
- * @summary Request a single-use password reset email
+ * @summary Request a single-use six-digit password reset code and autofill link
  */
 export const requestPasswordReset = async (passwordResetRequestBody: PasswordResetRequestBody, options?: Parameters<typeof customFetch>[1]): Promise<ActionMessage> => {
 
@@ -609,7 +609,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RequestPasswordResetMutationError = ErrorType<ErrorResponse>
     export type RequestPasswordResetMutationVariables = {data: BodyType<PasswordResetRequestBody>}
 
-    /** @summary Request a single-use password reset email */
+    /** @summary Request a single-use six-digit password reset code and autofill link */
 export const useRequestPasswordReset = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestPasswordReset>>, TError,RequestPasswordResetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
@@ -630,7 +630,7 @@ export const getCompletePasswordResetUrl = () => {
 }
 
 /**
- * @summary Set a new password using a single-use reset token
+ * @summary Set a new password using a six-digit reset code or a legacy reset token
  */
 export const completePasswordReset = async (passwordResetCompleteBody: PasswordResetCompleteBody, options?: Parameters<typeof customFetch>[1]): Promise<SuccessResponse> => {
 
@@ -681,7 +681,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CompletePasswordResetMutationError = ErrorType<ErrorResponse>
     export type CompletePasswordResetMutationVariables = {data: BodyType<PasswordResetCompleteBody>}
 
-    /** @summary Set a new password using a single-use reset token */
+    /** @summary Set a new password using a six-digit reset code or a legacy reset token */
 export const useCompletePasswordReset = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completePasswordReset>>, TError,CompletePasswordResetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<

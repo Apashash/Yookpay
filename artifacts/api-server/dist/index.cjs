@@ -49875,12 +49875,12 @@ var require_jwa = __commonJS({
       };
     }
     var bufferEqual;
-    var timingSafeEqual8 = "timingSafeEqual" in crypto4 ? function timingSafeEqual9(a, b) {
+    var timingSafeEqual9 = "timingSafeEqual" in crypto4 ? function timingSafeEqual10(a, b) {
       if (a.byteLength !== b.byteLength) {
         return false;
       }
       return crypto4.timingSafeEqual(a, b);
-    } : function timingSafeEqual9(a, b) {
+    } : function timingSafeEqual10(a, b) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
       }
@@ -49889,7 +49889,7 @@ var require_jwa = __commonJS({
     function createHmacVerifier(bits) {
       return function verify(thing, signature, secret) {
         var computedSig = createHmacSigner(bits)(thing, secret);
-        return timingSafeEqual8(Buffer3.from(signature), Buffer3.from(computedSig));
+        return timingSafeEqual9(Buffer3.from(signature), Buffer3.from(computedSig));
       };
     }
     function createKeySigner(bits) {
@@ -51051,8 +51051,8 @@ var require_gte = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/gte.js"(exports2, module2) {
     "use strict";
     var compare2 = require_compare();
-    var gte2 = (a, b, loose) => compare2(a, b, loose) >= 0;
-    module2.exports = gte2;
+    var gte3 = (a, b, loose) => compare2(a, b, loose) >= 0;
+    module2.exports = gte3;
   }
 });
 
@@ -51073,7 +51073,7 @@ var require_cmp = __commonJS({
     var eq23 = require_eq();
     var neq = require_neq();
     var gt2 = require_gt();
-    var gte2 = require_gte();
+    var gte3 = require_gte();
     var lt3 = require_lt();
     var lte2 = require_lte();
     var cmp = (a, op, b, loose) => {
@@ -51103,7 +51103,7 @@ var require_cmp = __commonJS({
         case ">":
           return gt2(a, b, loose);
         case ">=":
-          return gte2(a, b, loose);
+          return gte3(a, b, loose);
         case "<":
           return lt3(a, b, loose);
         case "<=":
@@ -51862,7 +51862,7 @@ var require_outside = __commonJS({
     var gt2 = require_gt();
     var lt3 = require_lt();
     var lte2 = require_lte();
-    var gte2 = require_gte();
+    var gte3 = require_gte();
     var outside = (version2, range, hilo, options) => {
       version2 = new SemVer(version2, options);
       range = new Range(range, options);
@@ -51877,7 +51877,7 @@ var require_outside = __commonJS({
           break;
         case "<":
           gtfn = lt3;
-          ltefn = gte2;
+          ltefn = gte3;
           ltfn = gt2;
           comp = "<";
           ecomp = "<=";
@@ -52192,7 +52192,7 @@ var require_semver2 = __commonJS({
     var lt3 = require_lt();
     var eq23 = require_eq();
     var neq = require_neq();
-    var gte2 = require_gte();
+    var gte3 = require_gte();
     var lte2 = require_lte();
     var cmp = require_cmp();
     var coerce = require_coerce();
@@ -52230,7 +52230,7 @@ var require_semver2 = __commonJS({
       lt: lt3,
       eq: eq23,
       neq,
-      gte: gte2,
+      gte: gte3,
       lte: lte2,
       cmp,
       coerce,
@@ -61730,12 +61730,18 @@ var RequestPasswordResetResponse = object({
 });
 var completePasswordResetBodyTokenMin = 32;
 var completePasswordResetBodyTokenMax = 128;
+var completePasswordResetBodyEmailMax = 254;
+var completePasswordResetBodyCodeMin = 6;
+var completePasswordResetBodyCodeMax = 6;
+var completePasswordResetBodyCodeRegExp = new RegExp("^[0-9]{6}$");
 var completePasswordResetBodyNewPasswordMin = 12;
 var completePasswordResetBodyNewPasswordMax = 72;
 var CompletePasswordResetBody = object({
-  "token": string2().min(completePasswordResetBodyTokenMin).max(completePasswordResetBodyTokenMax),
+  "token": string2().min(completePasswordResetBodyTokenMin).max(completePasswordResetBodyTokenMax).optional().describe("Legacy single-use reset token."),
+  "email": string2().email().max(completePasswordResetBodyEmailMax).optional().describe("Account email used with the six-digit code."),
+  "code": string2().min(completePasswordResetBodyCodeMin).max(completePasswordResetBodyCodeMax).regex(completePasswordResetBodyCodeRegExp).optional().describe("Single-use verification code sent by email."),
   "newPassword": string2().min(completePasswordResetBodyNewPasswordMin).max(completePasswordResetBodyNewPasswordMax)
-});
+}).describe("Use email and code for the six-digit flow, or token for a previously issued reset link.");
 var CompletePasswordResetResponse = object({
   "success": boolean2(),
   "message": string2().optional()
@@ -65959,18 +65965,45 @@ var import_node_crypto8 = require("node:crypto");
 var RESEND_EMAILS_URL = "https://api.resend.com/emails";
 var PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1e3;
 var PASSWORD_RESET_PURPOSE = "PASSWORD_RESET";
+var PASSWORD_RESET_ATTEMPT_PURPOSE = "PASSWORD_RESET_ATTEMPT";
 function createPasswordResetToken() {
   return (0, import_node_crypto8.randomBytes)(32).toString("base64url");
 }
+function createPasswordResetCode() {
+  return (0, import_node_crypto8.randomInt)(0, 1e6).toString().padStart(6, "0");
+}
 function hashPasswordResetToken(token) {
   return (0, import_node_crypto8.createHash)("sha256").update(token).digest("hex");
+}
+function hashPasswordResetCode(code, userId, secret = process.env.SESSION_SECRET) {
+  if (!/^\d{6}$/.test(code) || !Number.isSafeInteger(userId) || userId < 1) {
+    throw new Error("Invalid password reset code input.");
+  }
+  if (!secret) {
+    throw new Error("The password reset code signing key is not configured.");
+  }
+  const salt = (0, import_node_crypto8.randomBytes)(8).toString("hex");
+  const digest = (0, import_node_crypto8.createHmac)("sha256", secret).update(`${PASSWORD_RESET_PURPOSE}:${userId}:${code}:${salt}`).digest("hex").slice(0, 48);
+  return `${salt}${digest}`;
+}
+function verifyPasswordResetCode(code, userId, storedHash, secret = process.env.SESSION_SECRET) {
+  if (!/^\d{6}$/.test(code) || !Number.isSafeInteger(userId) || userId < 1 || !/^[a-f0-9]{64}$/.test(storedHash) || !secret) {
+    return false;
+  }
+  const salt = storedHash.slice(0, 16);
+  const expected = (0, import_node_crypto8.createHmac)("sha256", secret).update(`${PASSWORD_RESET_PURPOSE}:${userId}:${code}:${salt}`).digest().subarray(0, 24);
+  const actual = Buffer.from(storedHash.slice(16), "hex");
+  return actual.length === expected.length && (0, import_node_crypto8.timingSafeEqual)(actual, expected);
 }
 function isPasswordResetEmailConfigured(env = process.env) {
   return Boolean(
     env.RESEND_API_KEY?.trim() && env.RESEND_FROM_EMAIL?.trim() && env.PASSWORD_RESET_BASE_URL?.trim()
   );
 }
-function buildPasswordResetUrl(token, baseUrl2 = process.env.PASSWORD_RESET_BASE_URL, isProduction2 = process.env.NODE_ENV === "production") {
+function buildPasswordResetUrl(code, baseUrl2 = process.env.PASSWORD_RESET_BASE_URL, isProduction2 = process.env.NODE_ENV === "production") {
+  if (!/^\d{6}$/.test(code)) {
+    throw new Error("Password reset codes must contain six digits.");
+  }
   if (!baseUrl2?.trim()) {
     throw new Error("Password reset base URL is not configured.");
   }
@@ -65978,13 +66011,16 @@ function buildPasswordResetUrl(token, baseUrl2 = process.env.PASSWORD_RESET_BASE
   if (isProduction2 && (url2.protocol !== "https:" || url2.hostname !== "yookpay.com" && !url2.hostname.endsWith(".yookpay.com") || url2.port !== "")) {
     throw new Error("Password reset URLs must use a YookPay HTTPS origin in production.");
   }
-  url2.searchParams.set("token", token);
+  url2.hash = new URLSearchParams({ code }).toString();
   return url2.toString();
 }
 function escapeHtml(value) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
-async function sendPasswordResetEmail(email3, resetUrl, options = {}) {
+async function sendPasswordResetEmail(email3, resetUrl, code, options = {}) {
+  if (!/^\d{6}$/.test(code)) {
+    throw new Error("Password reset emails require a six-digit code.");
+  }
   const apiKey2 = options.apiKey ?? process.env.RESEND_API_KEY?.trim();
   const fromEmail = options.fromEmail ?? process.env.RESEND_FROM_EMAIL?.trim();
   if (!apiKey2 || !fromEmail) {
@@ -65992,6 +66028,7 @@ async function sendPasswordResetEmail(email3, resetUrl, options = {}) {
   }
   const fetcher = options.fetcher ?? fetch;
   const safeUrl = escapeHtml(resetUrl);
+  const safeCode = escapeHtml(code);
   const response = await fetcher(RESEND_EMAILS_URL, {
     method: "POST",
     headers: {
@@ -66002,12 +66039,14 @@ async function sendPasswordResetEmail(email3, resetUrl, options = {}) {
       from: fromEmail,
       to: [email3],
       subject: "R\xE9initialisation de votre mot de passe YookPay",
-      html: `<p>Vous avez demand\xE9 \xE0 r\xE9initialiser le mot de passe de votre compte YookPay.</p><p><a href="${safeUrl}">Choisir un nouveau mot de passe</a></p><p>Ce lien expire dans 30 minutes et ne peut \xEAtre utilis\xE9 qu\u2019une seule fois. Si vous n\u2019avez pas fait cette demande, ignorez cet email.</p>`,
+      html: `<p>Vous avez demand\xE9 \xE0 r\xE9initialiser le mot de passe de votre compte YookPay.</p><p>Votre code de v\xE9rification \xE0 6 chiffres :</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${safeCode}</p><p>Vous pouvez saisir ce code manuellement ou ouvrir le lien ci-dessous pour le pr\xE9remplir.</p><p><a href="${safeUrl}">R\xE9initialiser mon mot de passe</a></p><p>Le code expire dans 30 minutes et ne peut \xEAtre utilis\xE9 qu\u2019une seule fois. Si vous n\u2019avez pas fait cette demande, ignorez cet email.</p>`,
       text: `Vous avez demand\xE9 \xE0 r\xE9initialiser le mot de passe de votre compte YookPay.
 
-Choisir un nouveau mot de passe : ${resetUrl}
+Votre code de v\xE9rification \xE0 6 chiffres : ${code}
 
-Ce lien expire dans 30 minutes et ne peut \xEAtre utilis\xE9 qu\u2019une seule fois. Si vous n\u2019avez pas fait cette demande, ignorez cet email.`
+Saisissez-le sur la page de r\xE9initialisation, ou ouvrez ce lien pour pr\xE9remplir le code : ${resetUrl}
+
+Le code expire dans 30 minutes et ne peut \xEAtre utilis\xE9 qu\u2019une seule fois. Si vous n\u2019avez pas fait cette demande, ignorez cet email.`
     }),
     signal: AbortSignal.timeout(1e4)
   });
@@ -66040,18 +66079,27 @@ var passwordResetRequestSchema = external_exports.object({
   turnstileToken: external_exports.string().min(1).max(2048)
 });
 var passwordResetCompleteSchema = external_exports.object({
-  token: external_exports.string().min(32).max(128),
+  token: external_exports.string().min(32).max(128).optional(),
+  email: external_exports.string().email().max(254).optional(),
+  code: external_exports.string().regex(/^\d{6}$/).optional(),
   newPassword: external_exports.string().min(12, "Le mot de passe doit comporter au moins 12 caract\xE8res").max(72, "Le mot de passe ne peut pas d\xE9passer 72 caract\xE8res").refine((password) => Buffer.byteLength(password, "utf8") <= 72, {
     message: "Le mot de passe ne peut pas d\xE9passer 72 octets."
   })
-});
-var passwordResetHistoryPurposes = [
+}).refine(
+  ({ token, email: email3, code }) => token ? !email3 && !code : Boolean(email3 && code),
+  { message: "Fournissez un lien valide ou une adresse email et un code \xE0 6 chiffres." }
+);
+var passwordResetRequestHistoryPurposes = [
   PASSWORD_RESET_PURPOSE,
   "PASSWORD_RESET_OLD",
   "PASSWORD_RESET_USED",
   "PASSWORD_RESET_FAILED"
 ];
-var passwordResetGenericMessage = "Si cette adresse est associ\xE9e \xE0 un compte, un lien de r\xE9initialisation sera envoy\xE9.";
+var passwordResetCleanupPurposes = [
+  ...passwordResetRequestHistoryPurposes,
+  PASSWORD_RESET_ATTEMPT_PURPOSE
+];
+var passwordResetGenericMessage = "Si cette adresse est associ\xE9e \xE0 un compte, un code \xE0 6 chiffres et un lien seront envoy\xE9s.";
 var adminBootstrapSchema = external_exports.object({
   secret: external_exports.string().min(32).max(256)
 });
@@ -66351,7 +66399,7 @@ router2.post(
         return;
       }
       try {
-        buildPasswordResetUrl("configuration-check");
+        buildPasswordResetUrl("000000");
       } catch {
         req.log.error("Password reset base URL is invalid");
         res.status(503).json({
@@ -66377,7 +66425,7 @@ router2.post(
         const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1e3);
         await tx.delete(authTokensTable).where((0, import_drizzle_orm30.and)(
           (0, import_drizzle_orm30.eq)(authTokensTable.userId, user.id),
-          (0, import_drizzle_orm30.inArray)(authTokensTable.purpose, passwordResetHistoryPurposes),
+          (0, import_drizzle_orm30.inArray)(authTokensTable.purpose, passwordResetCleanupPurposes),
           (0, import_drizzle_orm30.lt)(authTokensTable.createdAt, oneHourAgo)
         ));
         const recentRequests = await tx.select({
@@ -66385,15 +66433,15 @@ router2.post(
           createdAt: authTokensTable.createdAt
         }).from(authTokensTable).where((0, import_drizzle_orm30.and)(
           (0, import_drizzle_orm30.eq)(authTokensTable.userId, user.id),
-          (0, import_drizzle_orm30.inArray)(authTokensTable.purpose, passwordResetHistoryPurposes),
+          (0, import_drizzle_orm30.inArray)(authTokensTable.purpose, passwordResetRequestHistoryPurposes),
           (0, import_drizzle_orm30.gt)(authTokensTable.createdAt, oneHourAgo)
         )).orderBy((0, import_drizzle_orm30.desc)(authTokensTable.createdAt)).limit(5);
         const hasRecentRequest = recentRequests.some(
           (request3) => now.getTime() - request3.createdAt.getTime() < 60 * 1e3
         );
         if (recentRequests.length >= 5 || hasRecentRequest) return null;
-        const token = createPasswordResetToken();
-        const tokenHash = hashPasswordResetToken(token);
+        const code = createPasswordResetCode();
+        const tokenHash = hashPasswordResetCode(code, user.id);
         await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_OLD" }).where((0, import_drizzle_orm30.and)(
           (0, import_drizzle_orm30.eq)(authTokensTable.userId, user.id),
           (0, import_drizzle_orm30.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE)
@@ -66404,13 +66452,14 @@ router2.post(
           tokenHash,
           expiresAt: new Date(now.getTime() + PASSWORD_RESET_TOKEN_TTL_MS)
         });
-        return { email: user.email, token, tokenHash };
+        return { email: user.email, code, tokenHash };
       });
       if (issuance) {
         try {
           await sendPasswordResetEmail(
             issuance.email,
-            buildPasswordResetUrl(issuance.token)
+            buildPasswordResetUrl(issuance.code),
+            issuance.code
           );
         } catch (error62) {
           const mailError = error62;
@@ -66436,33 +66485,82 @@ router2.post("/password/reset", passwordResetCompleteRateLimit, async (req, res)
   if (!parse3.success) {
     res.status(400).json({
       error: "ValidationError",
-      message: "Le lien est invalide ou le nouveau mot de passe ne respecte pas les exigences."
+      message: "Le code ou le lien est invalide, ou le nouveau mot de passe ne respecte pas les exigences."
     });
     return;
   }
   try {
-    const tokenHash = hashPasswordResetToken(parse3.data.token);
     const passwordHash = await bcryptjs_default.hash(parse3.data.newPassword, 10);
+    const legacyToken = parse3.data.token;
+    const email3 = parse3.data.email?.trim().toLowerCase();
+    const code = parse3.data.code;
     const changed = await db.transaction(async (tx) => {
-      const [resetToken] = await tx.select().from(authTokensTable).where((0, import_drizzle_orm30.and)(
-        (0, import_drizzle_orm30.eq)(authTokensTable.tokenHash, tokenHash),
-        (0, import_drizzle_orm30.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
-        (0, import_drizzle_orm30.gt)(authTokensTable.expiresAt, /* @__PURE__ */ new Date())
-      )).limit(1).for("update");
-      if (!resetToken) return false;
-      const [user] = await tx.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm30.eq)(usersTable.id, resetToken.userId)).limit(1);
-      if (!user) return false;
-      await tx.update(usersTable).set({ passwordHash }).where((0, import_drizzle_orm30.eq)(usersTable.id, user.id));
+      let userId;
+      if (legacyToken) {
+        const tokenHash = hashPasswordResetToken(legacyToken);
+        const [candidateToken] = await tx.select({ userId: authTokensTable.userId }).from(authTokensTable).where((0, import_drizzle_orm30.and)(
+          (0, import_drizzle_orm30.eq)(authTokensTable.tokenHash, tokenHash),
+          (0, import_drizzle_orm30.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+          (0, import_drizzle_orm30.gt)(authTokensTable.expiresAt, /* @__PURE__ */ new Date())
+        )).limit(1);
+        if (!candidateToken) return false;
+        const [user] = await tx.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm30.eq)(usersTable.id, candidateToken.userId)).limit(1).for("update");
+        if (!user) return false;
+        const [resetToken] = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm30.and)(
+          (0, import_drizzle_orm30.eq)(authTokensTable.tokenHash, tokenHash),
+          (0, import_drizzle_orm30.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+          (0, import_drizzle_orm30.gt)(authTokensTable.expiresAt, /* @__PURE__ */ new Date())
+        )).limit(1).for("update");
+        if (!resetToken) return false;
+        userId = user.id;
+      } else {
+        if (!email3 || !code) return false;
+        const [user] = await tx.select({
+          id: usersTable.id,
+          status: usersTable.status
+        }).from(usersTable).where((0, import_drizzle_orm30.eq)(usersTable.email, email3)).limit(1).for("update");
+        if (!user || user.status !== "ACTIVE") return false;
+        const now = /* @__PURE__ */ new Date();
+        const [resetToken] = await tx.select().from(authTokensTable).where((0, import_drizzle_orm30.and)(
+          (0, import_drizzle_orm30.eq)(authTokensTable.userId, user.id),
+          (0, import_drizzle_orm30.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+          (0, import_drizzle_orm30.gt)(authTokensTable.expiresAt, now)
+        )).orderBy((0, import_drizzle_orm30.desc)(authTokensTable.createdAt)).limit(1).for("update");
+        if (!resetToken) return false;
+        if (!verifyPasswordResetCode(code, user.id, resetToken.tokenHash)) {
+          const previousAttempts = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm30.and)(
+            (0, import_drizzle_orm30.eq)(authTokensTable.userId, user.id),
+            (0, import_drizzle_orm30.eq)(authTokensTable.purpose, PASSWORD_RESET_ATTEMPT_PURPOSE),
+            (0, import_drizzle_orm30.gte)(authTokensTable.createdAt, resetToken.createdAt),
+            (0, import_drizzle_orm30.gt)(authTokensTable.expiresAt, now)
+          )).limit(5);
+          if (previousAttempts.length < 5) {
+            await tx.insert(authTokensTable).values({
+              userId: user.id,
+              purpose: PASSWORD_RESET_ATTEMPT_PURPOSE,
+              tokenHash: hashPasswordResetToken(createPasswordResetToken()),
+              expiresAt: resetToken.expiresAt
+            });
+            if (previousAttempts.length + 1 >= 5) {
+              await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_FAILED" }).where((0, import_drizzle_orm30.eq)(authTokensTable.id, resetToken.id));
+            }
+          }
+          return false;
+        }
+        userId = user.id;
+      }
+      await tx.update(usersTable).set({ passwordHash }).where((0, import_drizzle_orm30.eq)(usersTable.id, userId));
       await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_USED" }).where((0, import_drizzle_orm30.and)(
-        (0, import_drizzle_orm30.eq)(authTokensTable.userId, user.id),
+        (0, import_drizzle_orm30.eq)(authTokensTable.userId, userId),
         (0, import_drizzle_orm30.inArray)(authTokensTable.purpose, [PASSWORD_RESET_PURPOSE, "PASSWORD_RESET_OLD"])
       ));
       return true;
     });
     if (!changed) {
+      const isLegacyLink = Boolean(legacyToken);
       res.status(400).json({
-        error: "InvalidResetToken",
-        message: "Ce lien est invalide ou expir\xE9. Demandez un nouveau lien."
+        error: isLegacyLink ? "InvalidResetToken" : "InvalidResetCode",
+        message: isLegacyLink ? "Ce lien est invalide ou expir\xE9. Demandez un nouveau lien." : "Ce code est invalide, expir\xE9 ou a d\xE9j\xE0 \xE9t\xE9 utilis\xE9. V\xE9rifiez le code ou demandez-en un nouveau."
       });
       return;
     }
@@ -66472,7 +66570,7 @@ router2.post("/password/reset", passwordResetCompleteRateLimit, async (req, res)
     req.log.error({ err }, "Password reset completion failed");
     res.status(500).json({
       error: "InternalError",
-      message: "La r\xE9initialisation a \xE9chou\xE9. Demandez un nouveau lien."
+      message: "La r\xE9initialisation a \xE9chou\xE9. Demandez un nouveau code."
     });
   }
 });

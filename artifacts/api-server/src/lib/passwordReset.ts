@@ -1,16 +1,72 @@
-import { createHash, randomBytes } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  randomInt,
+  timingSafeEqual,
+} from "node:crypto";
 
 const RESEND_EMAILS_URL = "https://api.resend.com/emails";
 
 export const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 export const PASSWORD_RESET_PURPOSE = "PASSWORD_RESET";
+export const PASSWORD_RESET_ATTEMPT_PURPOSE = "PASSWORD_RESET_ATTEMPT";
 
 export function createPasswordResetToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
+export function createPasswordResetCode(): string {
+  return randomInt(0, 1_000_000).toString().padStart(6, "0");
+}
+
 export function hashPasswordResetToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+export function hashPasswordResetCode(
+  code: string,
+  userId: number,
+  secret = process.env.SESSION_SECRET,
+): string {
+  if (!/^\d{6}$/.test(code) || !Number.isSafeInteger(userId) || userId < 1) {
+    throw new Error("Invalid password reset code input.");
+  }
+  if (!secret) {
+    throw new Error("The password reset code signing key is not configured.");
+  }
+
+  const salt = randomBytes(8).toString("hex");
+  const digest = createHmac("sha256", secret)
+    .update(`${PASSWORD_RESET_PURPOSE}:${userId}:${code}:${salt}`)
+    .digest("hex")
+    .slice(0, 48);
+  return `${salt}${digest}`;
+}
+
+export function verifyPasswordResetCode(
+  code: string,
+  userId: number,
+  storedHash: string,
+  secret = process.env.SESSION_SECRET,
+): boolean {
+  if (
+    !/^\d{6}$/.test(code) ||
+    !Number.isSafeInteger(userId) ||
+    userId < 1 ||
+    !/^[a-f0-9]{64}$/.test(storedHash) ||
+    !secret
+  ) {
+    return false;
+  }
+
+  const salt = storedHash.slice(0, 16);
+  const expected = createHmac("sha256", secret)
+    .update(`${PASSWORD_RESET_PURPOSE}:${userId}:${code}:${salt}`)
+    .digest()
+    .subarray(0, 24);
+  const actual = Buffer.from(storedHash.slice(16), "hex");
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
 export function isPasswordResetEmailConfigured(
@@ -24,10 +80,13 @@ export function isPasswordResetEmailConfigured(
 }
 
 export function buildPasswordResetUrl(
-  token: string,
+  code: string,
   baseUrl = process.env.PASSWORD_RESET_BASE_URL,
   isProduction = process.env.NODE_ENV === "production",
 ): string {
+  if (!/^\d{6}$/.test(code)) {
+    throw new Error("Password reset codes must contain six digits.");
+  }
   if (!baseUrl?.trim()) {
     throw new Error("Password reset base URL is not configured.");
   }
@@ -41,7 +100,7 @@ export function buildPasswordResetUrl(
   ) {
     throw new Error("Password reset URLs must use a YookPay HTTPS origin in production.");
   }
-  url.searchParams.set("token", token);
+  url.hash = new URLSearchParams({ code }).toString();
   return url.toString();
 }
 
@@ -57,12 +116,16 @@ function escapeHtml(value: string): string {
 export async function sendPasswordResetEmail(
   email: string,
   resetUrl: string,
+  code: string,
   options: {
     apiKey?: string;
     fromEmail?: string;
     fetcher?: typeof fetch;
   } = {},
 ): Promise<void> {
+  if (!/^\d{6}$/.test(code)) {
+    throw new Error("Password reset emails require a six-digit code.");
+  }
   const apiKey = options.apiKey ?? process.env.RESEND_API_KEY?.trim();
   const fromEmail = options.fromEmail ?? process.env.RESEND_FROM_EMAIL?.trim();
   if (!apiKey || !fromEmail) {
@@ -71,6 +134,7 @@ export async function sendPasswordResetEmail(
 
   const fetcher = options.fetcher ?? fetch;
   const safeUrl = escapeHtml(resetUrl);
+  const safeCode = escapeHtml(code);
   const response = await fetcher(RESEND_EMAILS_URL, {
     method: "POST",
     headers: {
@@ -81,8 +145,8 @@ export async function sendPasswordResetEmail(
       from: fromEmail,
       to: [email],
       subject: "Réinitialisation de votre mot de passe YookPay",
-      html: `<p>Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.</p><p><a href="${safeUrl}">Choisir un nouveau mot de passe</a></p><p>Ce lien expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.</p>`,
-      text: `Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.\n\nChoisir un nouveau mot de passe : ${resetUrl}\n\nCe lien expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.`,
+      html: `<p>Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.</p><p>Votre code de vérification à 6 chiffres :</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${safeCode}</p><p>Vous pouvez saisir ce code manuellement ou ouvrir le lien ci-dessous pour le préremplir.</p><p><a href="${safeUrl}">Réinitialiser mon mot de passe</a></p><p>Le code expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.</p>`,
+      text: `Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.\n\nVotre code de vérification à 6 chiffres : ${code}\n\nSaisissez-le sur la page de réinitialisation, ou ouvrez ce lien pour préremplir le code : ${resetUrl}\n\nLe code expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.`,
     }),
     signal: AbortSignal.timeout(10_000),
   });

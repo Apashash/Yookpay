@@ -138,7 +138,7 @@ export declare const useLogin: <TError = ErrorType<ErrorResponse>, TContext = un
 }) => UseMutationResult<Awaited<ReturnType<typeof login>>, TError, LoginMutationVariables, TContext>;
 export declare const getRequestPasswordResetUrl: () => string;
 /**
- * @summary Request a single-use password reset email
+ * @summary Request a single-use six-digit password reset code and autofill link
  */
 export declare const requestPasswordReset: (passwordResetRequestBody: PasswordResetRequestBody, options?: Parameters<typeof customFetch>[1]) => Promise<ActionMessage>;
 export declare const getRequestPasswordResetMutationKey: () => readonly ["requestPasswordReset"];
@@ -152,14 +152,14 @@ export type RequestPasswordResetMutationError = ErrorType<ErrorResponse>;
 export type RequestPasswordResetMutationVariables = {
     data: BodyType<PasswordResetRequestBody>;
 };
-/** @summary Request a single-use password reset email */
+/** @summary Request a single-use six-digit password reset code and autofill link */
 export declare const useRequestPasswordReset: <TError = ErrorType<ErrorResponse>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<Awaited<ReturnType<typeof requestPasswordReset>>, TError, RequestPasswordResetMutationVariables, TContext>;
     request?: SecondParameter<typeof customFetch>;
 }) => UseMutationResult<Awaited<ReturnType<typeof requestPasswordReset>>, TError, RequestPasswordResetMutationVariables, TContext>;
 export declare const getCompletePasswordResetUrl: () => string;
 /**
- * @summary Set a new password using a single-use reset token
+ * @summary Set a new password using a six-digit reset code or a legacy reset token
  */
 export declare const completePasswordReset: (passwordResetCompleteBody: PasswordResetCompleteBody, options?: Parameters<typeof customFetch>[1]) => Promise<SuccessResponse>;
 export declare const getCompletePasswordResetMutationKey: () => readonly ["completePasswordReset"];
@@ -173,7 +173,7 @@ export type CompletePasswordResetMutationError = ErrorType<ErrorResponse>;
 export type CompletePasswordResetMutationVariables = {
     data: BodyType<PasswordResetCompleteBody>;
 };
-/** @summary Set a new password using a single-use reset token */
+/** @summary Set a new password using a six-digit reset code or a legacy reset token */
 export declare const useCompletePasswordReset: <TError = ErrorType<ErrorResponse>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<Awaited<ReturnType<typeof completePasswordReset>>, TError, CompletePasswordResetMutationVariables, TContext>;
     request?: SecondParameter<typeof customFetch>;

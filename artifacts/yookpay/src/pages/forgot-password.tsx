@@ -41,7 +41,13 @@ export default function ForgotPassword() {
     mutation.mutate(
       { data: { email: data.email.trim(), turnstileToken } },
       {
-        onSuccess: () => setRequestSent(true),
+        onSuccess: () => {
+          window.sessionStorage.setItem(
+            "yookpay-password-reset-email",
+            data.email.trim().toLowerCase(),
+          );
+          setRequestSent(true);
+        },
         onError: (error) => {
           const apiError = error as { data?: { message?: string }; message?: string };
           setFormError(apiError.data?.message ?? apiError.message ?? t("auth.reset.request.failed"));
@@ -102,7 +108,7 @@ export default function ForgotPassword() {
               type="submit"
               className="w-full"
               disabled={mutation.isPending || !turnstileToken}
-              data-testid="button-send-reset-link"
+              data-testid="button-send-reset-code"
             >
               {mutation.isPending ? t("auth.reset.request.loading") : t("auth.reset.request.submit")}
             </Button>

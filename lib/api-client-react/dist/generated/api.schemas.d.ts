@@ -54,12 +54,28 @@ export interface PasswordResetRequestBody {
     /** Cloudflare Turnstile response token */
     turnstileToken: string;
 }
+/**
+ * Use email and code for the six-digit flow, or token for a previously issued reset link.
+ */
 export interface PasswordResetCompleteBody {
     /**
+       * Legacy single-use reset token.
        * @minLength 32
        * @maxLength 128
        */
-    token: string;
+    token?: string;
+    /**
+       * Account email used with the six-digit code.
+       * @maxLength 254
+       */
+    email?: string;
+    /**
+       * Single-use verification code sent by email.
+       * @minLength 6
+       * @maxLength 6
+       * @pattern ^[0-9]{6}$
+       */
+    code?: string;
     /**
        * @minLength 12
        * @maxLength 72
