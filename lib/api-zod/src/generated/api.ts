@@ -142,62 +142,6 @@ export const EnableAdminMfaResponse = zod.object({
 
 
 /**
- * @summary Verify an email address with a one-time link
- */
-export const VerifyEmailBody = zod.object({
-  "token": zod.string()
-})
-
-export const VerifyEmailResponse = zod.object({
-  "message": zod.string()
-})
-
-
-/**
- * @summary Resend an email verification link
- */
-export const ResendEmailVerificationBody = zod.object({
-  "email": zod.string().email(),
-  "turnstileToken": zod.string()
-})
-
-export const ResendEmailVerificationResponse = zod.object({
-  "message": zod.string()
-})
-
-
-/**
- * @summary Request a password reset link
- */
-export const RequestPasswordResetBody = zod.object({
-  "email": zod.string().email(),
-  "turnstileToken": zod.string()
-})
-
-export const RequestPasswordResetResponse = zod.object({
-  "message": zod.string()
-})
-
-
-/**
- * @summary Set a new password using a one-time token
- */
-export const confirmPasswordResetBodyPasswordMin = 12;
-
-
-
-export const ConfirmPasswordResetBody = zod.object({
-  "token": zod.string(),
-  "password": zod.string().min(confirmPasswordResetBodyPasswordMin),
-  "turnstileToken": zod.string()
-})
-
-export const ConfirmPasswordResetResponse = zod.object({
-  "message": zod.string()
-})
-
-
-/**
  * @summary Exchange a legacy bearer session for a secure cookie
  */
 export const MigrateSessionResponse = zod.object({

@@ -53,7 +53,7 @@ export default function Register() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
-  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+  const [registrationComplete, setRegistrationComplete] = useState(false);
 
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(createRegisterSchema(t)),
@@ -88,7 +88,7 @@ export default function Register() {
       { data: { name: data.name, email: data.email, country: data.country, phone: fullPhone, password: data.password, turnstileToken } as any },
       {
         onSuccess: (res) => {
-          setSubmittedEmail(data.email.trim());
+          setRegistrationComplete(true);
           toast({ title: t("auth.register.created"), description: res.message });
         },
         onError: (err: unknown) => {
@@ -113,17 +113,17 @@ export default function Register() {
 
   if (isLoading) return null;
 
-  if (submittedEmail) {
+  if (registrationComplete) {
     return (
       <div className="min-h-screen flex flex-col justify-center bg-background px-4 sm:px-6 lg:px-8">
         <div className="mx-auto w-full max-w-md rounded-[14px] border border-border bg-card px-6 py-8 text-center shadow">
           <div className="mb-5 flex justify-center"><YookPayLogo size="lg" /></div>
           <h1 className="text-2xl font-bold">{t("auth.register.created")}</h1>
           <p className="mt-3 text-muted-foreground">
-            Vérifiez <strong>{submittedEmail}</strong> et ouvrez le lien de confirmation pour activer votre compte.
+            {t("auth.register.createdCopy")}
           </p>
           <Link href="/login" className="mt-6 inline-block font-medium text-primary hover:underline">
-            Retour à la connexion
+            {t("landing.login")}
           </Link>
         </div>
       </div>

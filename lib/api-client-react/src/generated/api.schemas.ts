@@ -27,22 +27,6 @@ export interface CsrfResponse {
   csrfToken: string;
 }
 
-export interface EmailBody {
-  email: string;
-  turnstileToken: string;
-}
-
-export interface TokenBody {
-  token: string;
-}
-
-export interface PasswordResetBody {
-  token: string;
-  /** @minLength 12 */
-  password: string;
-  turnstileToken: string;
-}
-
 export interface AdminMfaEnableBody {
   setupToken: string;
   code: string;

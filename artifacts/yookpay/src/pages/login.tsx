@@ -56,7 +56,6 @@ export default function Login() {
   const [adminMfaCode, setAdminMfaCode] = useState("");
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [enrolledAdmin, setEnrolledAdmin] = useState<User | null>(null);
-  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const { data: maintenance } = useQuery<MaintenanceStatus>({
     queryKey: ["maintenance-status"],
     queryFn: () => customFetch<MaintenanceStatus>("/api/maintenance/status"),
@@ -88,7 +87,6 @@ export default function Login() {
   }, [token, userRole, isLoading, setLocation]);
 
   const onSubmit = (data: LoginFormValues) => {
-    setUnverifiedEmail(null);
     if (!turnstileToken) {
       toast({
         variant: "destructive",
@@ -140,9 +138,6 @@ export default function Login() {
           const errorCode = apiError.data?.error;
           const errorMessage = apiError.data?.message ?? apiError.message;
           const isBanned = errorCode === "Banned";
-          if (errorCode === "EmailNotVerified") {
-            setUnverifiedEmail(data.email);
-          }
           toast({
             variant: "destructive",
             title: isBanned ? t("auth.login.banned") : t("auth.login.failed"),
@@ -301,10 +296,6 @@ export default function Login() {
                 </div>
               )}
 
-              <div className="text-right text-sm">
-                <Link href="/forgot-password" className="text-primary hover:underline">Mot de passe oublié ?</Link>
-              </div>
-
               <TurnstileWidget
                 action="login"
                 onToken={setTurnstileToken}
@@ -321,14 +312,6 @@ export default function Login() {
               </Button>
             </form>
           </Form>
-          )}
-          {unverifiedEmail && (
-            <p className="mt-4 text-sm text-muted-foreground">
-              Adresse non confirmée ?{" "}
-              <Link href={`/verify-email?email=${encodeURIComponent(unverifiedEmail)}`} className="text-primary hover:underline">
-                Renvoyer le lien de vérification
-              </Link>
-            </p>
           )}
         </div>
       </div>

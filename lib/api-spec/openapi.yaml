@@ -143,8 +143,8 @@ paths:
             schema:
               $ref: "#/components/schemas/RegisterBody"
       responses:
-        "202":
-          description: Verification email sent
+        "201":
+          description: Account created and active
           content:
             application/json:
               schema:
@@ -205,88 +205,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-
-  /auth/verify-email:
-    post:
-      operationId: verifyEmail
-      tags: [auth]
-      summary: Verify an email address with a one-time link
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TokenBody"
-      responses:
-        "200":
-          description: Email verified
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ActionMessage"
-        "400":
-          description: Invalid or expired token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
-  /auth/email-verification/resend:
-    post:
-      operationId: resendEmailVerification
-      tags: [auth]
-      summary: Resend an email verification link
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/EmailBody"
-      responses:
-        "202":
-          description: Request accepted
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ActionMessage"
-
-  /auth/password-reset/request:
-    post:
-      operationId: requestPasswordReset
-      tags: [auth]
-      summary: Request a password reset link
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/EmailBody"
-      responses:
-        "202":
-          description: Request accepted
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ActionMessage"
-
-  /auth/password-reset/confirm:
-    post:
-      operationId: confirmPasswordReset
-      tags: [auth]
-      summary: Set a new password using a one-time token
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PasswordResetBody"
-      responses:
-        "200":
-          description: Password changed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ActionMessage"
 
   /auth/session/migrate:
     post:
@@ -612,35 +530,6 @@ components:
         csrfToken:
           type: string
       required: [csrfToken]
-
-    EmailBody:
-      type: object
-      properties:
-        email:
-          type: string
-          format: email
-        turnstileToken:
-          type: string
-      required: [email, turnstileToken]
-
-    TokenBody:
-      type: object
-      properties:
-        token:
-          type: string
-      required: [token]
-
-    PasswordResetBody:
-      type: object
-      properties:
-        token:
-          type: string
-        password:
-          type: string
-          minLength: 12
-        turnstileToken:
-          type: string
-      required: [token, password, turnstileToken]
 
     AdminMfaEnableBody:
       type: object

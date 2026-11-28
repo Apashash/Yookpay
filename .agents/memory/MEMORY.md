@@ -12,3 +12,4 @@
 - [YookPay API domain](yookpay-api-domain.md) — API-only on `api.yookpay.com`; landing, backoffice, and admin stay on their separate portal domains.
 - [YookPay endpoint security](yookpay-endpoint-security.md) — protect each route according to its role; use Turnstile and limits for public browser forms.
 - [YookPay legal positioning](yookpay-legal-positioning.md) — ASHTECH SARL operates the Cameroon-registered technology platform; payment execution belongs to third-party providers.
+- [Account email policy](account-email-policy.md) — YookPay signup does not verify email; email-based password recovery is intentionally unavailable.

@@ -53,7 +53,7 @@ export function TurnstileWidget({
   onToken,
   resetKey = 0,
 }: {
-  action: "login" | "register" | "payment" | "email" | "password-reset";
+  action: "login" | "register" | "payment";
   onToken: (token: string) => void;
   resetKey?: number;
 }) {

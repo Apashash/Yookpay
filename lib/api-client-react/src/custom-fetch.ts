@@ -432,7 +432,7 @@ export async function customFetch<T = unknown>(
   }
 
   const result = (await parseSuccessBody(response, responseType, requestInfo)) as T;
-  if (/\/auth\/(logout|password|password-reset\/confirm|bootstrap-admin)$/.test(requestInfo.url)) {
+  if (/\/auth\/(logout|password|bootstrap-admin)$/.test(requestInfo.url)) {
     resetCsrfToken();
   }
   return result;

@@ -1,10 +1,10 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { db, insertAndSelect, insertIfAbsent } from "@workspace/db";
-import { adminMfaTable, authTokensTable, platformConfigTable, usersTable, walletsTable } from "@workspace/db/schema";
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { adminMfaTable, platformConfigTable, usersTable, walletsTable } from "@workspace/db/schema";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import {
   authMiddleware,
   getJwtSecret,
@@ -19,7 +19,6 @@ import { requireTurnstile } from "../middlewares/turnstileMiddleware";
 import { isMaintenanceEnabled, MAINTENANCE_MESSAGE } from "../lib/maintenance";
 import { createAdminNotification } from "../lib/notify";
 import { isSafeWebhookTarget } from "../lib/secureWebhookTarget";
-import { isEmailConfigured, sendAuthEmail } from "../lib/email";
 import {
   createRecoveryCodes,
   createTotpSecret,
@@ -55,16 +54,6 @@ const adminBootstrapSchema = z.object({
 });
 
 const adminBootstrapMarker = "admin_bootstrap_used";
-const EMAIL_VERIFICATION_TTL_MS = 30 * 60 * 1000;
-const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
-
-function hashAuthToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-function createAuthToken(): string {
-  return randomBytes(32).toString("base64url");
-}
 
 function publicUser(user: typeof usersTable.$inferSelect) {
   return {
@@ -77,20 +66,6 @@ function publicUser(user: typeof usersTable.$inferSelect) {
     status: user.status,
     createdAt: user.createdAt,
   };
-}
-
-async function issueEmailToken(userId: number, purpose: "EMAIL_VERIFY" | "PASSWORD_RESET"): Promise<string> {
-  const token = createAuthToken();
-  const expiresAt = new Date(Date.now() + (purpose === "EMAIL_VERIFY" ? EMAIL_VERIFICATION_TTL_MS : PASSWORD_RESET_TTL_MS));
-  await db.delete(authTokensTable)
-    .where(and(eq(authTokensTable.userId, userId), eq(authTokensTable.purpose, purpose)));
-  await db.insert(authTokensTable).values({
-    userId,
-    purpose,
-    tokenHash: hashAuthToken(token),
-    expiresAt,
-  });
-  return token;
 }
 
 function readRecoveryHashes(raw: string | null): string[] {
@@ -171,10 +146,6 @@ router.post("/register", authRateLimit, requireTurnstile("register"), async (req
       res.status(503).json({ error: "AuthUnavailable", message: "L’authentification n’est pas configurée de façon sécurisée." });
       return;
     }
-    if (!isEmailConfigured()) {
-      res.status(503).json({ error: "EmailUnavailable", message: "L’envoi des emails de vérification n’est pas configuré." });
-      return;
-    }
     if (await isMaintenanceEnabled()) {
       res.status(503).json({
         error: "MaintenanceMode",
@@ -195,7 +166,7 @@ router.post("/register", authRateLimit, requireTurnstile("register"), async (req
       const createdUser = await insertAndSelect<typeof usersTable.$inferSelect>(
         tx,
         usersTable,
-        { email, passwordHash, name, phone, country, emailVerifiedAt: null },
+        { email, passwordHash, name, phone, country },
       );
 
       // Wallet identity includes country, so every supported fiat jurisdiction
@@ -218,24 +189,14 @@ router.post("/register", authRateLimit, requireTurnstile("register"), async (req
       return createdUser;
     });
 
-    const verificationToken = await issueEmailToken(user.id, "EMAIL_VERIFY");
-    try {
-      await sendAuthEmail(user.email, "verify", verificationToken);
-    } catch (err) {
-      req.log.error({ err, userId: user.id }, "Verification email delivery failed");
-      res.status(503).json({ error: "EmailUnavailable", message: "L’email n’a pas pu être envoyé. Réessayez plus tard." });
-      return;
-    }
-    req.log.info({ userId: user.id }, "User registered; email verification pending");
+    req.log.info({ userId: user.id }, "User registered");
     await createAdminNotification(
       "USER_REGISTERED",
       "Nouvel utilisateur inscrit",
       `${user.name ?? "Utilisateur"} · ${user.email} · ${user.country ?? country}`,
     );
 
-    res.status(202).json({
-      message: "Vérifiez votre adresse email pour activer votre compte.",
-    });
+    res.status(201).json({ message: "Votre compte est actif. Vous pouvez vous connecter." });
   } catch (err) {
     req.log.error({ err }, "Registration error");
     res.status(500).json({ error: "InternalError", message: "L’inscription a échoué." });
@@ -367,14 +328,6 @@ router.post("/login", authRateLimit, requireTurnstile("login"), async (req, res)
       return;
     }
 
-    if (!user.emailVerifiedAt) {
-      res.status(403).json({
-        error: "EmailNotVerified",
-        message: "Confirmez votre adresse email avant de vous connecter.",
-      });
-      return;
-    }
-
     if (user.role !== "ADMIN" && await isMaintenanceEnabled()) {
       res.status(503).json({
         error: "MaintenanceMode",
@@ -480,7 +433,6 @@ router.post("/admin-mfa/enable", authRateLimit, async (req, res) => {
       !user ||
       user.role !== "ADMIN" ||
       user.status !== "ACTIVE" ||
-      !user.emailVerifiedAt ||
       !isSessionBoundToPassword(payload.session, user.passwordHash, secret)
     ) {
       res.status(401).json({ error: "Unauthorized", message: "Session d’activation 2FA expirée." });
@@ -556,7 +508,6 @@ router.post("/session/migrate", authRateLimit, async (req, res) => {
     if (
       !user ||
       user.status !== "ACTIVE" ||
-      !user.emailVerifiedAt ||
       !isSessionBoundToPassword(payload.session, user.passwordHash, secret) ||
       user.role === "ADMIN"
     ) {
@@ -576,143 +527,6 @@ router.post("/session/migrate", authRateLimit, async (req, res) => {
 router.post("/logout", (_req, res) => {
   clearAuthCookies(_req, res);
   res.json({ success: true });
-});
-
-router.post("/verify-email", authRateLimit, async (req, res) => {
-  const parse = z.object({ token: z.string().min(32).max(128) }).safeParse(req.body);
-  if (!parse.success) {
-    res.status(400).json({ error: "InvalidToken", message: "Lien de vérification invalide ou expiré." });
-    return;
-  }
-
-  try {
-    const now = new Date();
-    const verified = await db.transaction(async (tx) => {
-      const [record] = await tx.select().from(authTokensTable)
-        .where(and(
-          eq(authTokensTable.tokenHash, hashAuthToken(parse.data.token)),
-          eq(authTokensTable.purpose, "EMAIL_VERIFY"),
-          gt(authTokensTable.expiresAt, now),
-        ))
-        .limit(1)
-        .for("update");
-      if (!record) return false;
-      await tx.update(usersTable)
-        .set({ emailVerifiedAt: now, updatedAt: now })
-        .where(eq(usersTable.id, record.userId));
-      await tx.delete(authTokensTable).where(eq(authTokensTable.id, record.id));
-      return true;
-    });
-    if (!verified) {
-      res.status(400).json({ error: "InvalidToken", message: "Lien de vérification invalide ou expiré." });
-      return;
-    }
-    res.json({ success: true, message: "Adresse email confirmée. Vous pouvez vous connecter." });
-  } catch (err) {
-    req.log.error({ err }, "Email verification failed");
-    res.status(500).json({ error: "InternalError", message: "La vérification de l’email a échoué." });
-  }
-});
-
-router.post("/email-verification/resend", authRateLimit, requireTurnstile("email"), async (req, res) => {
-  const parse = z.object({ email: z.string().email() }).safeParse(req.body);
-  if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: "Adresse email invalide." });
-    return;
-  }
-  if (!isEmailConfigured()) {
-    res.status(503).json({ error: "EmailUnavailable", message: "L’envoi des emails n’est pas configuré." });
-    return;
-  }
-
-  try {
-    const [user] = await db.select().from(usersTable)
-      .where(eq(usersTable.email, parse.data.email.trim().toLowerCase()))
-      .limit(1);
-    if (user && !user.emailVerifiedAt && user.status === "ACTIVE") {
-      const token = await issueEmailToken(user.id, "EMAIL_VERIFY");
-      try {
-        await sendAuthEmail(user.email, "verify", token);
-      } catch (err) {
-        req.log.error({ err, userId: user.id }, "Verification email resend failed");
-      }
-    }
-    res.status(202).json({ message: "Si le compte doit être vérifié, un email sera envoyé." });
-  } catch (err) {
-    req.log.error({ err }, "Verification email resend request failed");
-    res.status(202).json({ message: "Si le compte doit être vérifié, un email sera envoyé." });
-  }
-});
-
-router.post("/password-reset/request", authRateLimit, requireTurnstile("password-reset"), async (req, res) => {
-  const parse = z.object({ email: z.string().email() }).safeParse(req.body);
-  if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: "Adresse email invalide." });
-    return;
-  }
-  if (!isEmailConfigured()) {
-    res.status(503).json({ error: "EmailUnavailable", message: "L’envoi des emails n’est pas configuré." });
-    return;
-  }
-
-  try {
-    const [user] = await db.select().from(usersTable)
-      .where(eq(usersTable.email, parse.data.email.trim().toLowerCase()))
-      .limit(1);
-    if (user && user.status === "ACTIVE") {
-      const token = await issueEmailToken(user.id, "PASSWORD_RESET");
-      try {
-        await sendAuthEmail(user.email, "password-reset", token);
-      } catch (err) {
-        req.log.error({ err, userId: user.id }, "Password reset email delivery failed");
-      }
-    }
-    res.status(202).json({ message: "Si cette adresse correspond à un compte, un email de réinitialisation sera envoyé." });
-  } catch (err) {
-    req.log.error({ err }, "Password reset request failed");
-    res.status(202).json({ message: "Si cette adresse correspond à un compte, un email de réinitialisation sera envoyé." });
-  }
-});
-
-router.post("/password-reset/confirm", authRateLimit, requireTurnstile("password-reset"), async (req, res) => {
-  const parse = z.object({
-    token: z.string().min(32).max(128),
-    password: z.string().min(12, "Le mot de passe doit comporter au moins 12 caractères").max(128),
-  }).safeParse(req.body);
-  if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message ?? "Données invalides." });
-    return;
-  }
-
-  try {
-    const passwordHash = await bcrypt.hash(parse.data.password, 10);
-    const now = new Date();
-    const reset = await db.transaction(async (tx) => {
-      const [record] = await tx.select().from(authTokensTable)
-        .where(and(
-          eq(authTokensTable.tokenHash, hashAuthToken(parse.data.token)),
-          eq(authTokensTable.purpose, "PASSWORD_RESET"),
-          gt(authTokensTable.expiresAt, now),
-        ))
-        .limit(1)
-        .for("update");
-      if (!record) return false;
-      await tx.update(usersTable)
-        .set({ passwordHash, updatedAt: now })
-        .where(eq(usersTable.id, record.userId));
-      await tx.delete(authTokensTable).where(eq(authTokensTable.userId, record.userId));
-      return true;
-    });
-    if (!reset) {
-      res.status(400).json({ error: "InvalidToken", message: "Lien de réinitialisation invalide ou expiré." });
-      return;
-    }
-    clearAuthCookies(req, res);
-    res.json({ success: true, message: "Mot de passe modifié. Reconnectez-vous." });
-  } catch (err) {
-    req.log.error({ err }, "Password reset confirmation failed");
-    res.status(500).json({ error: "InternalError", message: "La réinitialisation a échoué." });
-  }
 });
 
 router.get("/me", authMiddleware, async (req: AuthRequest, res) => {
