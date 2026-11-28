@@ -181,6 +181,62 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /auth/password/forgot:
+    post:
+      operationId: requestPasswordReset
+      tags: [auth]
+      summary: Request a single-use password reset email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequestBody"
+      responses:
+        "202":
+          description: A generic response that does not reveal whether the email exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionMessage"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Email delivery is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/password/reset:
+    post:
+      operationId: completePasswordReset
+      tags: [auth]
+      summary: Set a new password using a single-use reset token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetCompleteBody"
+      responses:
+        "200":
+          description: Password changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Invalid or expired reset link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /auth/admin-mfa/enable:
     post:
       operationId: enableAdminMfa
@@ -586,6 +642,31 @@ components:
         - email
         - password
         - turnstileToken
+
+    PasswordResetRequestBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        turnstileToken:
+          type: string
+          description: Cloudflare Turnstile response token
+      required: [email, turnstileToken]
+
+    PasswordResetCompleteBody:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 32
+          maxLength: 128
+        newPassword:
+          type: string
+          minLength: 12
+          maxLength: 72
+      required: [token, newPassword]
 
     User:
       type: object

@@ -123,6 +123,45 @@ export const LoginResponse = zod.union([zod.object({
 
 
 /**
+ * @summary Request a single-use password reset email
+ */
+export const requestPasswordResetBodyEmailMax = 254;
+
+
+
+export const RequestPasswordResetBody = zod.object({
+  "email": zod.string().email().max(requestPasswordResetBodyEmailMax),
+  "turnstileToken": zod.string().describe('Cloudflare Turnstile response token')
+})
+
+export const RequestPasswordResetResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Set a new password using a single-use reset token
+ */
+export const completePasswordResetBodyTokenMin = 32;
+export const completePasswordResetBodyTokenMax = 128;
+
+export const completePasswordResetBodyNewPasswordMin = 12;
+export const completePasswordResetBodyNewPasswordMax = 72;
+
+
+
+export const CompletePasswordResetBody = zod.object({
+  "token": zod.string().min(completePasswordResetBodyTokenMin).max(completePasswordResetBodyTokenMax),
+  "newPassword": zod.string().min(completePasswordResetBodyNewPasswordMin).max(completePasswordResetBodyNewPasswordMax)
+})
+
+export const CompletePasswordResetResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().optional()
+})
+
+
+/**
  * @summary Enable administrator authenticator verification
  */
 export const EnableAdminMfaBody = zod.object({

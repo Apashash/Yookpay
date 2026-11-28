@@ -35,7 +35,13 @@ export function getDomainRedirect(
   if (surface === "development") return null;
 
   if (surface === "public") {
-    if (pathname === "/login" || pathname === "/register" || USER_ROUTE.test(pathname)) {
+    if (
+      pathname === "/login" ||
+      pathname === "/register" ||
+      pathname === "/forgot-password" ||
+      pathname === "/reset-password" ||
+      USER_ROUTE.test(pathname)
+    ) {
       return { target: "user", path: pathname };
     }
     if (ADMIN_ROUTE.test(pathname) || pathname === "/admin-recovery") {

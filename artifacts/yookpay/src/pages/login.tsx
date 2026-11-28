@@ -48,7 +48,6 @@ export default function Login() {
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
-  const [showForgotPasswordHelp, setShowForgotPasswordHelp] = useState(false);
   const [adminMfaRequired, setAdminMfaRequired] = useState(false);
   const [adminMfaSetup, setAdminMfaSetup] = useState<{
     setupToken: string;
@@ -306,26 +305,13 @@ export default function Login() {
 
               {!adminMfaRequired && (
                 <div className="-mt-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => setShowForgotPasswordHelp((visible) => !visible)}
+                  <Link
+                    href="/forgot-password"
                     className="text-sm font-medium text-primary transition-colors hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-expanded={showForgotPasswordHelp}
-                    aria-controls="forgot-password-help"
                     data-testid="button-forgot-password"
                   >
                     {t("auth.login.forgotPassword")}
-                  </button>
-                  {showForgotPasswordHelp && (
-                    <p
-                      id="forgot-password-help"
-                      role="status"
-                      className="mt-2 text-left text-sm text-muted-foreground"
-                      data-testid="text-forgot-password-help"
-                    >
-                      {t("auth.login.forgotPasswordHelp")}
-                    </p>
-                  )}
+                  </Link>
                 </div>
               )}
 

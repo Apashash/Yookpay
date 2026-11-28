@@ -20,6 +20,23 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
+        accountNumber: import("drizzle-orm/mysql-core").MySqlColumn<{
+            name: "account_number";
+            tableName: "users";
+            dataType: "string";
+            columnType: "MySqlVarChar";
+            data: string;
+            driverParam: string | number;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
         email: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "email";
             tableName: "users";
@@ -194,6 +211,7 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
     dialect: "mysql";
 }>;
 export declare const insertUserSchema: z.ZodObject<{
+    accountNumber: z.ZodString;
     email: z.ZodString;
     passwordHash: z.ZodString;
     name: z.ZodString;

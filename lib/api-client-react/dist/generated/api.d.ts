@@ -1,5 +1,5 @@
 import type { QueryKey, UseMutationOptions, UseMutationResult, UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
-import type { ActionMessage, AdminMfaEnableBody, AdminMfaEnabledResponse, AuthSuccessResponse, CsrfResponse, DashboardSummary, DeleteAdminUser200, DeleteAdminUserBody, DepositBody, ErrorResponse, FeeBreakdown, FeePreviewBody, GetAdminKycSubmissions200, GetAdminKycSubmissionsParams, GetTransactionsParams, HealthStatus, LoginBody, LoginResponse, RegisterBody, SuccessResponse, Transaction, TransactionListResponse, TransactionResponse, TransferBody, User, VolumeDataPoint, Wallet, WithdrawBody } from './api.schemas.ts';
+import type { ActionMessage, AdminMfaEnableBody, AdminMfaEnabledResponse, AuthSuccessResponse, CsrfResponse, DashboardSummary, DeleteAdminUser200, DeleteAdminUserBody, DepositBody, ErrorResponse, FeeBreakdown, FeePreviewBody, GetAdminKycSubmissions200, GetAdminKycSubmissionsParams, GetTransactionsParams, HealthStatus, LoginBody, LoginResponse, PasswordResetCompleteBody, PasswordResetRequestBody, RegisterBody, SuccessResponse, Transaction, TransactionListResponse, TransactionResponse, TransferBody, User, VolumeDataPoint, Wallet, WithdrawBody } from './api.schemas.ts';
 import { customFetch } from '../custom-fetch.ts';
 import type { ErrorType, BodyType } from '../custom-fetch.ts';
 type AwaitedInput<T> = PromiseLike<T> | T;
@@ -136,6 +136,48 @@ export declare const useLogin: <TError = ErrorType<ErrorResponse>, TContext = un
     mutation?: UseMutationOptions<Awaited<ReturnType<typeof login>>, TError, LoginMutationVariables, TContext>;
     request?: SecondParameter<typeof customFetch>;
 }) => UseMutationResult<Awaited<ReturnType<typeof login>>, TError, LoginMutationVariables, TContext>;
+export declare const getRequestPasswordResetUrl: () => string;
+/**
+ * @summary Request a single-use password reset email
+ */
+export declare const requestPasswordReset: (passwordResetRequestBody: PasswordResetRequestBody, options?: Parameters<typeof customFetch>[1]) => Promise<ActionMessage>;
+export declare const getRequestPasswordResetMutationKey: () => readonly ["requestPasswordReset"];
+export declare const getRequestPasswordResetMutationOptions: <TError = ErrorType<ErrorResponse>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof requestPasswordReset>>, TError, RequestPasswordResetMutationVariables, TContext>;
+    request?: SecondParameter<typeof customFetch>;
+}) => UseMutationOptions<Awaited<ReturnType<typeof requestPasswordReset>>, TError, RequestPasswordResetMutationVariables, TContext>;
+export type RequestPasswordResetMutationResult = NonNullable<Awaited<ReturnType<typeof requestPasswordReset>>>;
+export type RequestPasswordResetMutationBody = BodyType<PasswordResetRequestBody>;
+export type RequestPasswordResetMutationError = ErrorType<ErrorResponse>;
+export type RequestPasswordResetMutationVariables = {
+    data: BodyType<PasswordResetRequestBody>;
+};
+/** @summary Request a single-use password reset email */
+export declare const useRequestPasswordReset: <TError = ErrorType<ErrorResponse>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof requestPasswordReset>>, TError, RequestPasswordResetMutationVariables, TContext>;
+    request?: SecondParameter<typeof customFetch>;
+}) => UseMutationResult<Awaited<ReturnType<typeof requestPasswordReset>>, TError, RequestPasswordResetMutationVariables, TContext>;
+export declare const getCompletePasswordResetUrl: () => string;
+/**
+ * @summary Set a new password using a single-use reset token
+ */
+export declare const completePasswordReset: (passwordResetCompleteBody: PasswordResetCompleteBody, options?: Parameters<typeof customFetch>[1]) => Promise<SuccessResponse>;
+export declare const getCompletePasswordResetMutationKey: () => readonly ["completePasswordReset"];
+export declare const getCompletePasswordResetMutationOptions: <TError = ErrorType<ErrorResponse>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof completePasswordReset>>, TError, CompletePasswordResetMutationVariables, TContext>;
+    request?: SecondParameter<typeof customFetch>;
+}) => UseMutationOptions<Awaited<ReturnType<typeof completePasswordReset>>, TError, CompletePasswordResetMutationVariables, TContext>;
+export type CompletePasswordResetMutationResult = NonNullable<Awaited<ReturnType<typeof completePasswordReset>>>;
+export type CompletePasswordResetMutationBody = BodyType<PasswordResetCompleteBody>;
+export type CompletePasswordResetMutationError = ErrorType<ErrorResponse>;
+export type CompletePasswordResetMutationVariables = {
+    data: BodyType<PasswordResetCompleteBody>;
+};
+/** @summary Set a new password using a single-use reset token */
+export declare const useCompletePasswordReset: <TError = ErrorType<ErrorResponse>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof completePasswordReset>>, TError, CompletePasswordResetMutationVariables, TContext>;
+    request?: SecondParameter<typeof customFetch>;
+}) => UseMutationResult<Awaited<ReturnType<typeof completePasswordReset>>, TError, CompletePasswordResetMutationVariables, TContext>;
 export declare const getEnableAdminMfaUrl: () => string;
 /**
  * @summary Enable administrator authenticator verification

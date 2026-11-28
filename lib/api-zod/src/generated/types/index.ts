@@ -33,6 +33,8 @@ export * from './getTransactionsStatus';
 export * from './healthStatus';
 export * from './loginBody';
 export * from './loginResponse';
+export * from './passwordResetCompleteBody';
+export * from './passwordResetRequestBody';
 export * from './registerBody';
 export * from './successResponse';
 export * from './transaction';

@@ -23,6 +23,26 @@ export const authRateLimit = rateLimit({
   keyGenerator: (req) => ipKeyGenerator(req.ip ?? ""),
 });
 
+export const passwordResetRequestRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === "OPTIONS",
+  message: { error: "TooManyRequests", message: "Trop de demandes. Réessayez dans 15 minutes." },
+  keyGenerator: (req) => ipKeyGenerator(req.ip ?? ""),
+});
+
+export const passwordResetCompleteRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === "OPTIONS",
+  message: { error: "TooManyRequests", message: "Trop de tentatives. Réessayez dans 15 minutes." },
+  keyGenerator: (req) => ipKeyGenerator(req.ip ?? ""),
+});
+
 export const transactionRateLimit = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 5,

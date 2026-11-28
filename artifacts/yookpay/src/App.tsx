@@ -17,6 +17,7 @@ import Maintenance from "@/pages/maintenance";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
+const PUBLIC_AUTH_PATHS = new Set(["/login", "/forgot-password", "/reset-password"]);
 
 type RoutePage = React.ComponentType<any>;
 
@@ -29,6 +30,8 @@ function lazyPage(load: () => Promise<{ default: RoutePage }>): RoutePage {
 
 const Login = lazyPage(() => import("@/pages/login"));
 const Register = lazyPage(() => import("@/pages/register"));
+const ForgotPassword = lazyPage(() => import("@/pages/forgot-password"));
+const ResetPassword = lazyPage(() => import("@/pages/reset-password"));
 const Dashboard = lazyPage(() => import("@/pages/dashboard"));
 const Wallets = lazyPage(() => import("@/pages/wallets"));
 const WalletDetail = lazyPage(() => import("@/pages/wallet-detail"));
@@ -155,7 +158,7 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
       } else if (
         !user &&
         location !== "/maintenance" &&
-        location !== "/login"
+        !PUBLIC_AUTH_PATHS.has(location)
       ) {
         setLocation("/maintenance");
       }
@@ -176,7 +179,7 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
     }
   }, [data, user, role, location, setLocation]);
 
-  if (data?.enabled && role !== "ADMIN" && location !== "/login") {
+  if (data?.enabled && role !== "ADMIN" && !PUBLIC_AUTH_PATHS.has(location)) {
     return <Maintenance />;
   }
 
@@ -242,6 +245,8 @@ function Router() {
       <Route path="/maintenance" component={Maintenance} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+      <Route path="/forgot-password" component={ForgotPassword} />
+      <Route path="/reset-password" component={ResetPassword} />
       <Route path="/admin-recovery" component={() => <ProtectedRoute component={AdminRecovery} />} />
       
       {/* Protected Routes */}

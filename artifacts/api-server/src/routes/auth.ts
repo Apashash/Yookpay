@@ -3,8 +3,8 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { timingSafeEqual } from "node:crypto";
 import { db, insertAndSelect, insertIfAbsent } from "@workspace/db";
-import { adminMfaTable, platformConfigTable, usersTable, walletsTable } from "@workspace/db/schema";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { adminMfaTable, authTokensTable, platformConfigTable, usersTable, walletsTable } from "@workspace/db/schema";
+import { and, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
   authMiddleware,
   getJwtSecret,
@@ -14,7 +14,11 @@ import {
   type AuthRequest,
 } from "../middlewares/authMiddleware";
 import { clearAuthCookies, setAuthSessionCookie } from "../lib/authCookies";
-import { authRateLimit } from "../middlewares/rateLimitMiddleware";
+import {
+  authRateLimit,
+  passwordResetCompleteRateLimit,
+  passwordResetRequestRateLimit,
+} from "../middlewares/rateLimitMiddleware";
 import { requireTurnstile } from "../middlewares/turnstileMiddleware";
 import { isMaintenanceEnabled, MAINTENANCE_MESSAGE } from "../lib/maintenance";
 import { createAdminNotification } from "../lib/notify";
@@ -31,6 +35,15 @@ import {
   hashRecoveryCode,
   verifyTotpCode,
 } from "../lib/adminTotp";
+import {
+  buildPasswordResetUrl,
+  createPasswordResetToken,
+  hashPasswordResetToken,
+  isPasswordResetEmailConfigured,
+  PASSWORD_RESET_PURPOSE,
+  PASSWORD_RESET_TOKEN_TTL_MS,
+  sendPasswordResetEmail,
+} from "../lib/passwordReset";
 import { z } from "zod";
 
 const router = Router();
@@ -50,6 +63,31 @@ const loginSchema = z.object({
   turnstileToken: z.string().min(1).max(2048),
   totpCode: z.string().max(32).optional(),
 });
+
+const passwordResetRequestSchema = z.object({
+  email: z.string().email().max(254),
+  turnstileToken: z.string().min(1).max(2048),
+});
+
+const passwordResetCompleteSchema = z.object({
+  token: z.string().min(32).max(128),
+  newPassword: z
+    .string()
+    .min(12, "Le mot de passe doit comporter au moins 12 caractères")
+    .max(72, "Le mot de passe ne peut pas dépasser 72 caractères")
+    .refine((password) => Buffer.byteLength(password, "utf8") <= 72, {
+      message: "Le mot de passe ne peut pas dépasser 72 octets.",
+    }),
+});
+
+const passwordResetHistoryPurposes = [
+  PASSWORD_RESET_PURPOSE,
+  "PASSWORD_RESET_OLD",
+  "PASSWORD_RESET_USED",
+  "PASSWORD_RESET_FAILED",
+] as const;
+const passwordResetGenericMessage =
+  "Si cette adresse est associée à un compte, un lien de réinitialisation sera envoyé.";
 
 const adminBootstrapSchema = z.object({
   secret: z.string().min(32).max(256),
@@ -410,6 +448,192 @@ router.post("/login", authRateLimit, requireTurnstile("login"), async (req, res)
   } catch (err) {
     req.log.error({ err }, "Login error");
     res.status(500).json({ error: "InternalError", message: "La connexion a échoué." });
+  }
+});
+
+router.post(
+  "/password/forgot",
+  passwordResetRequestRateLimit,
+  requireTurnstile("password-reset"),
+  async (req, res) => {
+    const parse = passwordResetRequestSchema.safeParse(req.body);
+    if (!parse.success) {
+      res.status(400).json({ error: "ValidationError", message: "Adresse email invalide." });
+      return;
+    }
+
+    try {
+      if (!isPasswordResetEmailConfigured()) {
+        req.log.error("Password reset email is not configured");
+        res.status(503).json({
+          error: "PasswordResetUnavailable",
+          message: "La récupération par email n’est pas encore configurée. Contactez le support.",
+        });
+        return;
+      }
+      try {
+        buildPasswordResetUrl("configuration-check");
+      } catch {
+        req.log.error("Password reset base URL is invalid");
+        res.status(503).json({
+          error: "PasswordResetUnavailable",
+          message: "La récupération par email n’est pas encore configurée. Contactez le support.",
+        });
+        return;
+      }
+
+      const email = parse.data.email.trim().toLowerCase();
+      const [candidate] = await db.select({ id: usersTable.id })
+        .from(usersTable)
+        .where(eq(usersTable.email, email))
+        .limit(1);
+      if (!candidate) {
+        res.status(202).json({ message: passwordResetGenericMessage });
+        return;
+      }
+
+      const issuance = await db.transaction(async (tx) => {
+        const [user] = await tx.select({
+          id: usersTable.id,
+          email: usersTable.email,
+          status: usersTable.status,
+        })
+          .from(usersTable)
+          .where(eq(usersTable.id, candidate.id))
+          .limit(1)
+          .for("update");
+        if (!user || user.status !== "ACTIVE") return null;
+
+        const now = new Date();
+        const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+        await tx.delete(authTokensTable).where(and(
+          eq(authTokensTable.userId, user.id),
+          inArray(authTokensTable.purpose, passwordResetHistoryPurposes),
+          lt(authTokensTable.createdAt, oneHourAgo),
+        ));
+
+        const recentRequests = await tx.select({
+          id: authTokensTable.id,
+          createdAt: authTokensTable.createdAt,
+        })
+          .from(authTokensTable)
+          .where(and(
+            eq(authTokensTable.userId, user.id),
+            inArray(authTokensTable.purpose, passwordResetHistoryPurposes),
+            gt(authTokensTable.createdAt, oneHourAgo),
+          ))
+          .orderBy(desc(authTokensTable.createdAt))
+          .limit(5);
+        const hasRecentRequest = recentRequests.some(
+          (request) => now.getTime() - request.createdAt.getTime() < 60 * 1000,
+        );
+        if (recentRequests.length >= 5 || hasRecentRequest) return null;
+
+        const token = createPasswordResetToken();
+        const tokenHash = hashPasswordResetToken(token);
+        await tx.update(authTokensTable)
+          .set({ purpose: "PASSWORD_RESET_OLD" })
+          .where(and(
+            eq(authTokensTable.userId, user.id),
+            eq(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+          ));
+        await tx.insert(authTokensTable).values({
+          userId: user.id,
+          purpose: PASSWORD_RESET_PURPOSE,
+          tokenHash,
+          expiresAt: new Date(now.getTime() + PASSWORD_RESET_TOKEN_TTL_MS),
+        });
+        return { email: user.email, token, tokenHash };
+      });
+
+      if (issuance) {
+        try {
+          await sendPasswordResetEmail(
+            issuance.email,
+            buildPasswordResetUrl(issuance.token),
+          );
+        } catch (error) {
+          const mailError = error as { code?: string; status?: number };
+          req.log.error(
+            { code: mailError.code, status: mailError.status },
+            "Password reset email delivery failed",
+          );
+          await db.update(authTokensTable)
+            .set({ purpose: "PASSWORD_RESET_FAILED", expiresAt: new Date() })
+            .where(eq(authTokensTable.tokenHash, issuance.tokenHash));
+        }
+      }
+
+      res.status(202).json({ message: passwordResetGenericMessage });
+    } catch (err) {
+      req.log.error({ err }, "Password reset request failed");
+      res.status(500).json({
+        error: "InternalError",
+        message: "La demande de réinitialisation a échoué. Réessayez plus tard.",
+      });
+    }
+  },
+);
+
+router.post("/password/reset", passwordResetCompleteRateLimit, async (req, res) => {
+  const parse = passwordResetCompleteSchema.safeParse(req.body);
+  if (!parse.success) {
+    res.status(400).json({
+      error: "ValidationError",
+      message: "Le lien est invalide ou le nouveau mot de passe ne respecte pas les exigences.",
+    });
+    return;
+  }
+
+  try {
+    const tokenHash = hashPasswordResetToken(parse.data.token);
+    const passwordHash = await bcrypt.hash(parse.data.newPassword, 10);
+    const changed = await db.transaction(async (tx) => {
+      const [resetToken] = await tx.select()
+        .from(authTokensTable)
+        .where(and(
+          eq(authTokensTable.tokenHash, tokenHash),
+          eq(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+          gt(authTokensTable.expiresAt, new Date()),
+        ))
+        .limit(1)
+        .for("update");
+      if (!resetToken) return false;
+
+      const [user] = await tx.select({ id: usersTable.id })
+        .from(usersTable)
+        .where(eq(usersTable.id, resetToken.userId))
+        .limit(1);
+      if (!user) return false;
+
+      await tx.update(usersTable)
+        .set({ passwordHash })
+        .where(eq(usersTable.id, user.id));
+      await tx.update(authTokensTable)
+        .set({ purpose: "PASSWORD_RESET_USED" })
+        .where(and(
+          eq(authTokensTable.userId, user.id),
+          inArray(authTokensTable.purpose, [PASSWORD_RESET_PURPOSE, "PASSWORD_RESET_OLD"]),
+        ));
+      return true;
+    });
+
+    if (!changed) {
+      res.status(400).json({
+        error: "InvalidResetToken",
+        message: "Ce lien est invalide ou expiré. Demandez un nouveau lien.",
+      });
+      return;
+    }
+
+    clearAuthCookies(req, res);
+    res.json({ success: true, message: "Mot de passe modifié. Vous pouvez vous connecter." });
+  } catch (err) {
+    req.log.error({ err }, "Password reset completion failed");
+    res.status(500).json({
+      error: "InternalError",
+      message: "La réinitialisation a échoué. Demandez un nouveau lien.",
+    });
   }
 });
 

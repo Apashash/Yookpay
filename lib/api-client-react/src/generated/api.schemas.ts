@@ -56,6 +56,26 @@ export interface LoginBody {
   totpCode?: string;
 }
 
+export interface PasswordResetRequestBody {
+  /** @maxLength 254 */
+  email: string;
+  /** Cloudflare Turnstile response token */
+  turnstileToken: string;
+}
+
+export interface PasswordResetCompleteBody {
+  /**
+     * @minLength 32
+     * @maxLength 128
+     */
+  token: string;
+  /**
+     * @minLength 12
+     * @maxLength 72
+     */
+  newPassword: string;
+}
+
 export interface User {
   id: number;
   /** @pattern ^[0-9]{9}$ */

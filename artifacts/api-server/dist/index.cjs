@@ -24,11 +24,11 @@ var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
-var __copyProps = (to, from, except, desc4) => {
+var __copyProps = (to, from, except, desc5) => {
   if (from && typeof from === "object" || typeof from === "function") {
     for (let key of __getOwnPropNames(from))
       if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc4 = __getOwnPropDesc(from, key)) || desc4.enumerable });
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc5 = __getOwnPropDesc(from, key)) || desc5.enumerable });
   }
   return to;
 };
@@ -1350,10 +1350,10 @@ var require_http_errors = __commonJS({
       return ServerError;
     }
     function nameFunc(func, name) {
-      var desc4 = Object.getOwnPropertyDescriptor(func, "name");
-      if (desc4 && desc4.configurable) {
-        desc4.value = name;
-        Object.defineProperty(func, "name", desc4);
+      var desc5 = Object.getOwnPropertyDescriptor(func, "name");
+      if (desc5 && desc5.configurable) {
+        desc5.value = name;
+        Object.defineProperty(func, "name", desc5);
       }
     }
     function populateConstructorExports(exports3, codes, HttpError) {
@@ -16861,14 +16861,14 @@ var require_get = __commonJS({
         throw e;
       }
     }
-    var desc4 = !!hasProtoAccessor && gOPD && gOPD(
+    var desc5 = !!hasProtoAccessor && gOPD && gOPD(
       Object.prototype,
       /** @type {keyof typeof Object.prototype} */
       "__proto__"
     );
     var $Object = Object;
     var $getPrototypeOf = $Object.getPrototypeOf;
-    module2.exports = desc4 && typeof desc4.get === "function" ? callBind([desc4.get]) : typeof $getPrototypeOf === "function" ? (
+    module2.exports = desc5 && typeof desc5.get === "function" ? callBind([desc5.get]) : typeof $getPrototypeOf === "function" ? (
       /** @type {import('./get')} */
       function getDunder(value) {
         return $getPrototypeOf(value == null ? value : $Object(value));
@@ -17218,10 +17218,10 @@ var require_get_intrinsic = __commonJS({
             return void undefined2;
           }
           if ($gOPD && i + 1 >= parts.length) {
-            var desc4 = $gOPD(value, part);
-            isOwn = !!desc4;
-            if (isOwn && "get" in desc4 && !("originalValue" in desc4.get)) {
-              value = desc4.get;
+            var desc5 = $gOPD(value, part);
+            isOwn = !!desc5;
+            if (isOwn && "get" in desc5 && !("originalValue" in desc5.get)) {
+              value = desc5.get;
             } else {
               value = value[part];
             }
@@ -18749,8 +18749,8 @@ var require_escape_html = __commonJS({
   "../../node_modules/.pnpm/escape-html@1.0.3/node_modules/escape-html/index.js"(exports2, module2) {
     "use strict";
     var matchHtmlRegExp = /["'&<>]/;
-    module2.exports = escapeHtml;
-    function escapeHtml(string4) {
+    module2.exports = escapeHtml2;
+    function escapeHtml2(string4) {
       var str = "" + string4;
       var match = matchHtmlRegExp.exec(str);
       if (!match) {
@@ -18881,13 +18881,13 @@ var require_finalhandler = __commonJS({
     "use strict";
     var debug = require_src()("finalhandler");
     var encodeUrl = require_encodeurl();
-    var escapeHtml = require_escape_html();
+    var escapeHtml2 = require_escape_html();
     var onFinished = require_on_finished();
     var parseUrl = require_parseurl();
     var statuses = require_statuses();
     var isFinished = onFinished.isFinished;
     function createHtmlDocument(message) {
-      var body = escapeHtml(message).replaceAll("\n", "<br>").replaceAll("  ", " &nbsp;");
+      var body = escapeHtml2(message).replaceAll("\n", "<br>").replaceAll("  ", " &nbsp;");
       return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Error</title>\n</head>\n<body>\n<pre>' + body + "</pre>\n</body>\n</html>\n";
     }
     module2.exports = finalhandler;
@@ -22939,7 +22939,7 @@ var require_send = __commonJS({
     var createError = require_http_errors();
     var debug = require_src()("send");
     var encodeUrl = require_encodeurl();
-    var escapeHtml = require_escape_html();
+    var escapeHtml2 = require_escape_html();
     var etag = require_etag();
     var fresh = require_fresh();
     var fs2 = require("fs");
@@ -22992,7 +22992,7 @@ var require_send = __commonJS({
       }
       var res = this.res;
       var msg = statuses.message[status] || String(status);
-      var doc = createHtmlDocument("Error", escapeHtml(msg));
+      var doc = createHtmlDocument("Error", escapeHtml2(msg));
       clearHeaders(res);
       if (err && err.headers) {
         setHeaders(res, err.headers);
@@ -23092,7 +23092,7 @@ var require_send = __commonJS({
         return;
       }
       var loc = encodeUrl(collapseLeadingSlashes(this.path + "/"));
-      var doc = createHtmlDocument("Redirecting", "Redirecting to " + escapeHtml(loc));
+      var doc = createHtmlDocument("Redirecting", "Redirecting to " + escapeHtml2(loc));
       res.statusCode = 301;
       res.setHeader("Content-Type", "text/html; charset=UTF-8");
       res.setHeader("Content-Length", Buffer.byteLength(doc));
@@ -23496,7 +23496,7 @@ var require_response = __commonJS({
     var createError = require_http_errors();
     var deprecate = require_depd()("express");
     var encodeUrl = require_encodeurl();
-    var escapeHtml = require_escape_html();
+    var escapeHtml2 = require_escape_html();
     var http = require("node:http");
     var onFinished = require_on_finished();
     var mime = require_mime_types();
@@ -23835,7 +23835,7 @@ var require_response = __commonJS({
           body = statuses.message[status] + ". Redirecting to " + address;
         },
         html: function() {
-          var u = escapeHtml(address);
+          var u = escapeHtml2(address);
           body = "<p>" + statuses.message[status] + ". Redirecting to " + u + "</p>";
         },
         default: function() {
@@ -23963,7 +23963,7 @@ var require_serve_static = __commonJS({
   "../../node_modules/.pnpm/serve-static@2.2.1/node_modules/serve-static/index.js"(exports2, module2) {
     "use strict";
     var encodeUrl = require_encodeurl();
-    var escapeHtml = require_escape_html();
+    var escapeHtml2 = require_escape_html();
     var parseUrl = require_parseurl();
     var resolve = require("path").resolve;
     var send = require_send();
@@ -24049,7 +24049,7 @@ var require_serve_static = __commonJS({
         originalUrl.path = null;
         originalUrl.pathname = collapseLeadingSlashes(originalUrl.pathname + "/");
         var loc = encodeUrl(url2.format(originalUrl));
-        var doc = createHtmlDocument("Redirecting", "Redirecting to " + escapeHtml(loc));
+        var doc = createHtmlDocument("Redirecting", "Redirecting to " + escapeHtml2(loc));
         res.statusCode = 301;
         res.setHeader("Content-Type", "text/html; charset=UTF-8");
         res.setHeader("Content-Length", Buffer.byteLength(doc));
@@ -29226,8 +29226,8 @@ function assignProp(target, prop, value) {
   });
 }
 function rawShape(def) {
-  const desc4 = Object.getOwnPropertyDescriptor(def, "shape");
-  return desc4?.get ? desc4.get.raw : desc4?.value;
+  const desc5 = Object.getOwnPropertyDescriptor(def, "shape");
+  return desc5?.get ? desc5.get.raw : desc5?.value;
 }
 function sourceShape(schema) {
   return rawShape(schema._zod.def) ?? schema._zod.def.shape;
@@ -29252,27 +29252,27 @@ function putProp(target, key, value) {
 function mirrorShape(target, source, keys, wrap) {
   const raw = sourceShape(source);
   for (const key of keys) {
-    const desc4 = Object.getOwnPropertyDescriptor(raw, key);
-    if (!desc4.enumerable)
+    const desc5 = Object.getOwnPropertyDescriptor(raw, key);
+    if (!desc5.enumerable)
       continue;
-    if (desc4.get) {
+    if (desc5.get) {
       deferProp(target, key, () => {
         const value = source._zod.def.shape[key];
         return wrap ? wrap(value, key) : value;
       });
     } else
-      putProp(target, key, wrap ? wrap(desc4.value, key) : desc4.value);
+      putProp(target, key, wrap ? wrap(desc5.value, key) : desc5.value);
   }
 }
 function mirrorProps(target, source) {
   for (const key of Reflect.ownKeys(source)) {
-    const desc4 = Object.getOwnPropertyDescriptor(source, key);
-    if (!desc4.enumerable)
+    const desc5 = Object.getOwnPropertyDescriptor(source, key);
+    if (!desc5.enumerable)
       continue;
-    if (desc4.get)
+    if (desc5.get)
       deferProp(target, key, () => source[key]);
     else
-      putProp(target, key, desc4.value);
+      putProp(target, key, desc5.value);
   }
 }
 function mergeDefs(...defs) {
@@ -29707,11 +29707,11 @@ function uint8ArrayToHex(bytes) {
 }
 function members(proto, table) {
   for (const key in table) {
-    const desc4 = Object.getOwnPropertyDescriptor(table, key);
-    if (desc4.get)
-      Object.defineProperty(proto, key, { ...desc4, enumerable: false });
+    const desc5 = Object.getOwnPropertyDescriptor(table, key);
+    if (desc5.get)
+      Object.defineProperty(proto, key, { ...desc5, enumerable: false });
     else
-      defineBound(proto, key, desc4.value);
+      defineBound(proto, key, desc5.value);
   }
 }
 function own(inst, key, value, enumerable = true) {
@@ -29792,11 +29792,11 @@ function installLazyProp(inst, key, make, enumerable) {
   Object.defineProperty(proto, key, {
     configurable: true,
     get() {
-      const desc4 = { configurable: true, writable: true, enumerable, value: void 0 };
-      Object.defineProperty(this, key, desc4);
-      desc4.value = make(this);
-      Object.defineProperty(this, key, desc4);
-      return desc4.value;
+      const desc5 = { configurable: true, writable: true, enumerable, value: void 0 };
+      Object.defineProperty(this, key, desc5);
+      desc5.value = make(this);
+      Object.defineProperty(this, key, desc5);
+      return desc5.value;
     },
     set(value) {
       Object.defineProperty(this, key, { configurable: true, writable: true, enumerable, value });
@@ -32470,8 +32470,8 @@ var init_schemas = __esm({
     NO_SYMBOL_KEYS = [];
     $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
       $ZodType.init(inst, def);
-      const desc4 = Object.getOwnPropertyDescriptor(def, "shape");
-      const sh = desc4?.get ? desc4.get.raw : def.shape ?? {};
+      const desc5 = Object.getOwnPropertyDescriptor(def, "shape");
+      const sh = desc5?.get ? desc5.get.raw : def.shape ?? {};
       if (sh) {
         const get = () => {
           const newSh = { ...sh };
@@ -33619,10 +33619,10 @@ function isRecursive(inst, stack, resolve) {
   const shape = (sh, spread) => {
     let answer = NONE;
     for (const key of Reflect.ownKeys(sh)) {
-      const desc4 = Object.getOwnPropertyDescriptor(sh, key);
-      if (spread && !desc4.enumerable)
+      const desc5 = Object.getOwnPropertyDescriptor(sh, key);
+      if (spread && !desc5.enumerable)
         continue;
-      const child = desc4.get ? ASSUMED : desc4.value?._zod ? isRecursive(desc4.value, stack, resolve) : NONE;
+      const child = desc5.get ? ASSUMED : desc5.value?._zod ? isRecursive(desc5.value, stack, resolve) : NONE;
       if (child > answer)
         answer = child;
     }
@@ -33716,10 +33716,10 @@ function isRecursive(inst, stack, resolve) {
     default: {
       kind;
       for (const key in def) {
-        const desc4 = Object.getOwnPropertyDescriptor(def, key);
-        if (!desc4 || desc4.get)
+        const desc5 = Object.getOwnPropertyDescriptor(def, key);
+        if (!desc5 || desc5.get)
           continue;
-        const value = desc4.value;
+        const value = desc5.value;
         if (!value || typeof value !== "object")
           continue;
         if (value._zod)
@@ -51011,8 +51011,8 @@ var require_gt = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/gt.js"(exports2, module2) {
     "use strict";
     var compare2 = require_compare();
-    var gt = (a, b, loose) => compare2(a, b, loose) > 0;
-    module2.exports = gt;
+    var gt2 = (a, b, loose) => compare2(a, b, loose) > 0;
+    module2.exports = gt2;
   }
 });
 
@@ -51021,8 +51021,8 @@ var require_lt = __commonJS({
   "../../node_modules/.pnpm/semver@7.7.4/node_modules/semver/functions/lt.js"(exports2, module2) {
     "use strict";
     var compare2 = require_compare();
-    var lt2 = (a, b, loose) => compare2(a, b, loose) < 0;
-    module2.exports = lt2;
+    var lt3 = (a, b, loose) => compare2(a, b, loose) < 0;
+    module2.exports = lt3;
   }
 });
 
@@ -51072,9 +51072,9 @@ var require_cmp = __commonJS({
     "use strict";
     var eq23 = require_eq();
     var neq = require_neq();
-    var gt = require_gt();
+    var gt2 = require_gt();
     var gte2 = require_gte();
-    var lt2 = require_lt();
+    var lt3 = require_lt();
     var lte2 = require_lte();
     var cmp = (a, op, b, loose) => {
       switch (op) {
@@ -51101,11 +51101,11 @@ var require_cmp = __commonJS({
         case "!=":
           return neq(a, b, loose);
         case ">":
-          return gt(a, b, loose);
+          return gt2(a, b, loose);
         case ">=":
           return gte2(a, b, loose);
         case "<":
-          return lt2(a, b, loose);
+          return lt3(a, b, loose);
         case "<=":
           return lte2(a, b, loose);
         default:
@@ -51781,7 +51781,7 @@ var require_min_version = __commonJS({
     "use strict";
     var SemVer = require_semver();
     var Range = require_range2();
-    var gt = require_gt();
+    var gt2 = require_gt();
     var minVersion = (range, loose) => {
       range = new Range(range, loose);
       let minver = new SemVer("0.0.0");
@@ -51809,7 +51809,7 @@ var require_min_version = __commonJS({
             /* fallthrough */
             case "":
             case ">=":
-              if (!setMin || gt(compver, setMin)) {
+              if (!setMin || gt2(compver, setMin)) {
                 setMin = compver;
               }
               break;
@@ -51821,7 +51821,7 @@ var require_min_version = __commonJS({
               throw new Error(`Unexpected operation: ${comparator.operator}`);
           }
         });
-        if (setMin && (!minver || gt(minver, setMin))) {
+        if (setMin && (!minver || gt2(minver, setMin))) {
           minver = setMin;
         }
       }
@@ -51859,8 +51859,8 @@ var require_outside = __commonJS({
     var { ANY } = Comparator;
     var Range = require_range2();
     var satisfies = require_satisfies();
-    var gt = require_gt();
-    var lt2 = require_lt();
+    var gt2 = require_gt();
+    var lt3 = require_lt();
     var lte2 = require_lte();
     var gte2 = require_gte();
     var outside = (version2, range, hilo, options) => {
@@ -51869,16 +51869,16 @@ var require_outside = __commonJS({
       let gtfn, ltefn, ltfn, comp, ecomp;
       switch (hilo) {
         case ">":
-          gtfn = gt;
+          gtfn = gt2;
           ltefn = lte2;
-          ltfn = lt2;
+          ltfn = lt3;
           comp = ">";
           ecomp = ">=";
           break;
         case "<":
-          gtfn = lt2;
+          gtfn = lt3;
           ltefn = gte2;
-          ltfn = gt;
+          ltfn = gt2;
           comp = "<";
           ecomp = "<=";
           break;
@@ -52056,12 +52056,12 @@ var require_subset = __commonJS({
         }
       }
       const eqSet = /* @__PURE__ */ new Set();
-      let gt, lt2;
+      let gt2, lt3;
       for (const c of sub) {
         if (c.operator === ">" || c.operator === ">=") {
-          gt = higherGT(gt, c, options);
+          gt2 = higherGT(gt2, c, options);
         } else if (c.operator === "<" || c.operator === "<=") {
-          lt2 = lowerLT(lt2, c, options);
+          lt3 = lowerLT(lt3, c, options);
         } else {
           eqSet.add(c.semver);
         }
@@ -52070,19 +52070,19 @@ var require_subset = __commonJS({
         return null;
       }
       let gtltComp;
-      if (gt && lt2) {
-        gtltComp = compare2(gt.semver, lt2.semver, options);
+      if (gt2 && lt3) {
+        gtltComp = compare2(gt2.semver, lt3.semver, options);
         if (gtltComp > 0) {
           return null;
-        } else if (gtltComp === 0 && (gt.operator !== ">=" || lt2.operator !== "<=")) {
+        } else if (gtltComp === 0 && (gt2.operator !== ">=" || lt3.operator !== "<=")) {
           return null;
         }
       }
       for (const eq23 of eqSet) {
-        if (gt && !satisfies(eq23, String(gt), options)) {
+        if (gt2 && !satisfies(eq23, String(gt2), options)) {
           return null;
         }
-        if (lt2 && !satisfies(eq23, String(lt2), options)) {
+        if (lt3 && !satisfies(eq23, String(lt3), options)) {
           return null;
         }
         for (const c of dom) {
@@ -52094,52 +52094,52 @@ var require_subset = __commonJS({
       }
       let higher, lower;
       let hasDomLT, hasDomGT;
-      let needDomLTPre = lt2 && !options.includePrerelease && lt2.semver.prerelease.length ? lt2.semver : false;
-      let needDomGTPre = gt && !options.includePrerelease && gt.semver.prerelease.length ? gt.semver : false;
-      if (needDomLTPre && needDomLTPre.prerelease.length === 1 && lt2.operator === "<" && needDomLTPre.prerelease[0] === 0) {
+      let needDomLTPre = lt3 && !options.includePrerelease && lt3.semver.prerelease.length ? lt3.semver : false;
+      let needDomGTPre = gt2 && !options.includePrerelease && gt2.semver.prerelease.length ? gt2.semver : false;
+      if (needDomLTPre && needDomLTPre.prerelease.length === 1 && lt3.operator === "<" && needDomLTPre.prerelease[0] === 0) {
         needDomLTPre = false;
       }
       for (const c of dom) {
         hasDomGT = hasDomGT || c.operator === ">" || c.operator === ">=";
         hasDomLT = hasDomLT || c.operator === "<" || c.operator === "<=";
-        if (gt) {
+        if (gt2) {
           if (needDomGTPre) {
             if (c.semver.prerelease && c.semver.prerelease.length && c.semver.major === needDomGTPre.major && c.semver.minor === needDomGTPre.minor && c.semver.patch === needDomGTPre.patch) {
               needDomGTPre = false;
             }
           }
           if (c.operator === ">" || c.operator === ">=") {
-            higher = higherGT(gt, c, options);
-            if (higher === c && higher !== gt) {
+            higher = higherGT(gt2, c, options);
+            if (higher === c && higher !== gt2) {
               return false;
             }
-          } else if (gt.operator === ">=" && !satisfies(gt.semver, String(c), options)) {
+          } else if (gt2.operator === ">=" && !satisfies(gt2.semver, String(c), options)) {
             return false;
           }
         }
-        if (lt2) {
+        if (lt3) {
           if (needDomLTPre) {
             if (c.semver.prerelease && c.semver.prerelease.length && c.semver.major === needDomLTPre.major && c.semver.minor === needDomLTPre.minor && c.semver.patch === needDomLTPre.patch) {
               needDomLTPre = false;
             }
           }
           if (c.operator === "<" || c.operator === "<=") {
-            lower = lowerLT(lt2, c, options);
-            if (lower === c && lower !== lt2) {
+            lower = lowerLT(lt3, c, options);
+            if (lower === c && lower !== lt3) {
               return false;
             }
-          } else if (lt2.operator === "<=" && !satisfies(lt2.semver, String(c), options)) {
+          } else if (lt3.operator === "<=" && !satisfies(lt3.semver, String(c), options)) {
             return false;
           }
         }
-        if (!c.operator && (lt2 || gt) && gtltComp !== 0) {
+        if (!c.operator && (lt3 || gt2) && gtltComp !== 0) {
           return false;
         }
       }
-      if (gt && hasDomLT && !lt2 && gtltComp !== 0) {
+      if (gt2 && hasDomLT && !lt3 && gtltComp !== 0) {
         return false;
       }
-      if (lt2 && hasDomGT && !gt && gtltComp !== 0) {
+      if (lt3 && hasDomGT && !gt2 && gtltComp !== 0) {
         return false;
       }
       if (needDomGTPre || needDomLTPre) {
@@ -52188,8 +52188,8 @@ var require_semver2 = __commonJS({
     var compareBuild = require_compare_build();
     var sort = require_sort();
     var rsort = require_rsort();
-    var gt = require_gt();
-    var lt2 = require_lt();
+    var gt2 = require_gt();
+    var lt3 = require_lt();
     var eq23 = require_eq();
     var neq = require_neq();
     var gte2 = require_gte();
@@ -52226,8 +52226,8 @@ var require_semver2 = __commonJS({
       compareBuild,
       sort,
       rsort,
-      gt,
-      lt: lt2,
+      gt: gt2,
+      lt: lt3,
       eq: eq23,
       neq,
       gte: gte2,
@@ -54414,7 +54414,7 @@ var require_utils_webcrypto = __commonJS({
     var nodeCrypto2 = require("crypto");
     module2.exports = {
       postgresMd5PasswordHash,
-      randomBytes: randomBytes5,
+      randomBytes: randomBytes6,
       deriveKey,
       sha256,
       hashByName,
@@ -54424,7 +54424,7 @@ var require_utils_webcrypto = __commonJS({
     var webCrypto = nodeCrypto2.webcrypto || globalThis.crypto;
     var subtleCrypto = webCrypto.subtle;
     var textEncoder = new TextEncoder();
-    function randomBytes5(length) {
+    function randomBytes6(length) {
       return webCrypto.getRandomValues(Buffer.alloc(length));
     }
     async function md5(string4) {
@@ -55189,12 +55189,12 @@ var require_result = __commonJS({
         }
         const row = {};
         for (let i = 0; i < fieldDescriptions.length; i++) {
-          const desc4 = fieldDescriptions[i];
-          row[desc4.name] = null;
+          const desc5 = fieldDescriptions[i];
+          row[desc5.name] = null;
           if (this._types) {
-            this._parsers[i] = this._types.getTypeParser(desc4.dataTypeID, desc4.format || "text");
+            this._parsers[i] = this._types.getTypeParser(desc5.dataTypeID, desc5.format || "text");
           } else {
-            this._parsers[i] = types2.getTypeParser(desc4.dataTypeID, desc4.format || "text");
+            this._parsers[i] = types2.getTypeParser(desc5.dataTypeID, desc5.format || "text");
           }
         }
         this._prebuiltEmptyResultObject = { ...row };
@@ -59469,13 +59469,13 @@ var require_ipv4 = __commonJS({
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc4 = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc4 || ("get" in desc4 ? !m.__esModule : desc4.writable || desc4.configurable)) {
-        desc4 = { enumerable: true, get: function() {
+      var desc5 = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc5 || ("get" in desc5 ? !m.__esModule : desc5.writable || desc5.configurable)) {
+        desc5 = { enumerable: true, get: function() {
           return m[k];
         } };
       }
-      Object.defineProperty(o, k2, desc4);
+      Object.defineProperty(o, k2, desc5);
     }) : (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
       o[k2] = m[k];
@@ -60127,23 +60127,23 @@ var require_helpers = __commonJS({
   "../../node_modules/.pnpm/ip-address@10.7.6/node_modules/ip-address/dist/v6/helpers.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.escapeHtml = escapeHtml;
+    exports2.escapeHtml = escapeHtml2;
     exports2.spanAllZeroes = spanAllZeroes;
     exports2.spanAll = spanAll;
     exports2.spanLeadingZeroes = spanLeadingZeroes;
     exports2.simpleGroup = simpleGroup;
-    function escapeHtml(s) {
+    function escapeHtml2(s) {
       return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
     function spanAllZeroes(s) {
-      return escapeHtml(s).replace(/(0+)/g, '<span class="zero">$1</span>');
+      return escapeHtml2(s).replace(/(0+)/g, '<span class="zero">$1</span>');
     }
     function spanAll(s, offset = 0) {
       const letters = s.split("");
-      return letters.map((n, i) => `<span class="digit value-${escapeHtml(n)} position-${i + offset}">${spanAllZeroes(n)}</span>`).join("");
+      return letters.map((n, i) => `<span class="digit value-${escapeHtml2(n)} position-${i + offset}">${spanAllZeroes(n)}</span>`).join("");
     }
     function spanLeadingZeroesSimple(group) {
-      return escapeHtml(group).replace(/^(0+)/, '<span class="zero">$1</span>');
+      return escapeHtml2(group).replace(/^(0+)/, '<span class="zero">$1</span>');
     }
     function spanLeadingZeroes(address) {
       const groups = address.split(":");
@@ -60167,13 +60167,13 @@ var require_regular_expressions = __commonJS({
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc4 = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc4 || ("get" in desc4 ? !m.__esModule : desc4.writable || desc4.configurable)) {
-        desc4 = { enumerable: true, get: function() {
+      var desc5 = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc5 || ("get" in desc5 ? !m.__esModule : desc5.writable || desc5.configurable)) {
+        desc5 = { enumerable: true, get: function() {
           return m[k];
         } };
       }
-      Object.defineProperty(o, k2, desc4);
+      Object.defineProperty(o, k2, desc5);
     }) : (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
       o[k2] = m[k];
@@ -60259,13 +60259,13 @@ var require_ipv6 = __commonJS({
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc4 = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc4 || ("get" in desc4 ? !m.__esModule : desc4.writable || desc4.configurable)) {
-        desc4 = { enumerable: true, get: function() {
+      var desc5 = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc5 || ("get" in desc5 ? !m.__esModule : desc5.writable || desc5.configurable)) {
+        desc5 = { enumerable: true, get: function() {
           return m[k];
         } };
       }
-      Object.defineProperty(o, k2, desc4);
+      Object.defineProperty(o, k2, desc5);
     }) : (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
       o[k2] = m[k];
@@ -61592,13 +61592,13 @@ var require_ip_address = __commonJS({
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc4 = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc4 || ("get" in desc4 ? !m.__esModule : desc4.writable || desc4.configurable)) {
-        desc4 = { enumerable: true, get: function() {
+      var desc5 = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc5 || ("get" in desc5 ? !m.__esModule : desc5.writable || desc5.configurable)) {
+        desc5 = { enumerable: true, get: function() {
           return m[k];
         } };
       }
-      Object.defineProperty(o, k2, desc4);
+      Object.defineProperty(o, k2, desc5);
     }) : (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
       o[k2] = m[k];
@@ -61720,6 +61720,26 @@ var LoginResponse = union([object({
   "otpauthUri": string2(),
   "email": string2().email()
 })]);
+var requestPasswordResetBodyEmailMax = 254;
+var RequestPasswordResetBody = object({
+  "email": string2().email().max(requestPasswordResetBodyEmailMax),
+  "turnstileToken": string2().describe("Cloudflare Turnstile response token")
+});
+var RequestPasswordResetResponse = object({
+  "message": string2()
+});
+var completePasswordResetBodyTokenMin = 32;
+var completePasswordResetBodyTokenMax = 128;
+var completePasswordResetBodyNewPasswordMin = 12;
+var completePasswordResetBodyNewPasswordMax = 72;
+var CompletePasswordResetBody = object({
+  "token": string2().min(completePasswordResetBodyTokenMin).max(completePasswordResetBodyTokenMax),
+  "newPassword": string2().min(completePasswordResetBodyNewPasswordMin).max(completePasswordResetBodyNewPasswordMax)
+});
+var CompletePasswordResetResponse = object({
+  "success": boolean2(),
+  "message": string2().optional()
+});
 var EnableAdminMfaBody = object({
   "setupToken": string2(),
   "code": string2()
@@ -64510,7 +64530,7 @@ var bcryptjs_default = {
 
 // src/routes/auth.ts
 var import_jsonwebtoken3 = __toESM(require_jsonwebtoken(), 1);
-var import_node_crypto8 = require("node:crypto");
+var import_node_crypto9 = require("node:crypto");
 init_schema();
 var import_drizzle_orm30 = require("drizzle-orm");
 
@@ -65576,6 +65596,24 @@ var authRateLimit = rate_limit_default({
   message: { error: "TooManyRequests", message: "Too many authentication attempts. Please wait 15 minutes." },
   keyGenerator: (req) => ipKeyGenerator(req.ip ?? "")
 });
+var passwordResetRequestRateLimit = rate_limit_default({
+  windowMs: 15 * 60 * 1e3,
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === "OPTIONS",
+  message: { error: "TooManyRequests", message: "Trop de demandes. R\xE9essayez dans 15 minutes." },
+  keyGenerator: (req) => ipKeyGenerator(req.ip ?? "")
+});
+var passwordResetCompleteRateLimit = rate_limit_default({
+  windowMs: 15 * 60 * 1e3,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === "OPTIONS",
+  message: { error: "TooManyRequests", message: "Trop de tentatives. R\xE9essayez dans 15 minutes." },
+  keyGenerator: (req) => ipKeyGenerator(req.ip ?? "")
+});
 var transactionRateLimit = rate_limit_default({
   windowMs: 60 * 1e3,
   // 1 minute
@@ -65916,6 +65954,71 @@ function createRecoveryCodes(count4 = 8) {
   return { codes, hashes: codes.map(hashRecoveryCode) };
 }
 
+// src/lib/passwordReset.ts
+var import_node_crypto8 = require("node:crypto");
+var RESEND_EMAILS_URL = "https://api.resend.com/emails";
+var PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1e3;
+var PASSWORD_RESET_PURPOSE = "PASSWORD_RESET";
+function createPasswordResetToken() {
+  return (0, import_node_crypto8.randomBytes)(32).toString("base64url");
+}
+function hashPasswordResetToken(token) {
+  return (0, import_node_crypto8.createHash)("sha256").update(token).digest("hex");
+}
+function isPasswordResetEmailConfigured(env = process.env) {
+  return Boolean(
+    env.RESEND_API_KEY?.trim() && env.RESEND_FROM_EMAIL?.trim() && env.PASSWORD_RESET_BASE_URL?.trim()
+  );
+}
+function buildPasswordResetUrl(token, baseUrl2 = process.env.PASSWORD_RESET_BASE_URL, isProduction2 = process.env.NODE_ENV === "production") {
+  if (!baseUrl2?.trim()) {
+    throw new Error("Password reset base URL is not configured.");
+  }
+  const url2 = new URL("/reset-password", baseUrl2);
+  if (isProduction2 && (url2.protocol !== "https:" || url2.hostname !== "yookpay.com" && !url2.hostname.endsWith(".yookpay.com") || url2.port !== "")) {
+    throw new Error("Password reset URLs must use a YookPay HTTPS origin in production.");
+  }
+  url2.searchParams.set("token", token);
+  return url2.toString();
+}
+function escapeHtml(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+async function sendPasswordResetEmail(email3, resetUrl, options = {}) {
+  const apiKey2 = options.apiKey ?? process.env.RESEND_API_KEY?.trim();
+  const fromEmail = options.fromEmail ?? process.env.RESEND_FROM_EMAIL?.trim();
+  if (!apiKey2 || !fromEmail) {
+    throw new Error("Password reset email provider is not configured.");
+  }
+  const fetcher = options.fetcher ?? fetch;
+  const safeUrl = escapeHtml(resetUrl);
+  const response = await fetcher(RESEND_EMAILS_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey2}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      from: fromEmail,
+      to: [email3],
+      subject: "R\xE9initialisation de votre mot de passe YookPay",
+      html: `<p>Vous avez demand\xE9 \xE0 r\xE9initialiser le mot de passe de votre compte YookPay.</p><p><a href="${safeUrl}">Choisir un nouveau mot de passe</a></p><p>Ce lien expire dans 30 minutes et ne peut \xEAtre utilis\xE9 qu\u2019une seule fois. Si vous n\u2019avez pas fait cette demande, ignorez cet email.</p>`,
+      text: `Vous avez demand\xE9 \xE0 r\xE9initialiser le mot de passe de votre compte YookPay.
+
+Choisir un nouveau mot de passe : ${resetUrl}
+
+Ce lien expire dans 30 minutes et ne peut \xEAtre utilis\xE9 qu\u2019une seule fois. Si vous n\u2019avez pas fait cette demande, ignorez cet email.`
+    }),
+    signal: AbortSignal.timeout(1e4)
+  });
+  if (!response.ok) {
+    throw Object.assign(new Error("Resend rejected a password reset email."), {
+      code: "RESEND_EMAIL_FAILED",
+      status: response.status
+    });
+  }
+}
+
 // src/routes/auth.ts
 var router2 = (0, import_express2.Router)();
 var registerSchema = external_exports.object({
@@ -65932,6 +66035,23 @@ var loginSchema = external_exports.object({
   turnstileToken: external_exports.string().min(1).max(2048),
   totpCode: external_exports.string().max(32).optional()
 });
+var passwordResetRequestSchema = external_exports.object({
+  email: external_exports.string().email().max(254),
+  turnstileToken: external_exports.string().min(1).max(2048)
+});
+var passwordResetCompleteSchema = external_exports.object({
+  token: external_exports.string().min(32).max(128),
+  newPassword: external_exports.string().min(12, "Le mot de passe doit comporter au moins 12 caract\xE8res").max(72, "Le mot de passe ne peut pas d\xE9passer 72 caract\xE8res").refine((password) => Buffer.byteLength(password, "utf8") <= 72, {
+    message: "Le mot de passe ne peut pas d\xE9passer 72 octets."
+  })
+});
+var passwordResetHistoryPurposes = [
+  PASSWORD_RESET_PURPOSE,
+  "PASSWORD_RESET_OLD",
+  "PASSWORD_RESET_USED",
+  "PASSWORD_RESET_FAILED"
+];
+var passwordResetGenericMessage = "Si cette adresse est associ\xE9e \xE0 un compte, un lien de r\xE9initialisation sera envoy\xE9.";
 var adminBootstrapSchema = external_exports.object({
   secret: external_exports.string().min(32).max(256)
 });
@@ -65987,7 +66107,7 @@ async function getOrCreateAdminTotpSecret(userId) {
 function matchesAdminBootstrapSecret(supplied, expected) {
   const suppliedBytes = Buffer.from(supplied, "utf8");
   const expectedBytes = Buffer.from(expected, "utf8");
-  return suppliedBytes.length === expectedBytes.length && (0, import_node_crypto8.timingSafeEqual)(suppliedBytes, expectedBytes);
+  return suppliedBytes.length === expectedBytes.length && (0, import_node_crypto9.timingSafeEqual)(suppliedBytes, expectedBytes);
 }
 router2.post("/register", authRateLimit, requireTurnstile("register"), async (req, res) => {
   const parse3 = registerSchema.safeParse(req.body);
@@ -66209,6 +66329,151 @@ router2.post("/login", authRateLimit, requireTurnstile("login"), async (req, res
   } catch (err) {
     req.log.error({ err }, "Login error");
     res.status(500).json({ error: "InternalError", message: "La connexion a \xE9chou\xE9." });
+  }
+});
+router2.post(
+  "/password/forgot",
+  passwordResetRequestRateLimit,
+  requireTurnstile("password-reset"),
+  async (req, res) => {
+    const parse3 = passwordResetRequestSchema.safeParse(req.body);
+    if (!parse3.success) {
+      res.status(400).json({ error: "ValidationError", message: "Adresse email invalide." });
+      return;
+    }
+    try {
+      if (!isPasswordResetEmailConfigured()) {
+        req.log.error("Password reset email is not configured");
+        res.status(503).json({
+          error: "PasswordResetUnavailable",
+          message: "La r\xE9cup\xE9ration par email n\u2019est pas encore configur\xE9e. Contactez le support."
+        });
+        return;
+      }
+      try {
+        buildPasswordResetUrl("configuration-check");
+      } catch {
+        req.log.error("Password reset base URL is invalid");
+        res.status(503).json({
+          error: "PasswordResetUnavailable",
+          message: "La r\xE9cup\xE9ration par email n\u2019est pas encore configur\xE9e. Contactez le support."
+        });
+        return;
+      }
+      const email3 = parse3.data.email.trim().toLowerCase();
+      const [candidate] = await db.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm30.eq)(usersTable.email, email3)).limit(1);
+      if (!candidate) {
+        res.status(202).json({ message: passwordResetGenericMessage });
+        return;
+      }
+      const issuance = await db.transaction(async (tx) => {
+        const [user] = await tx.select({
+          id: usersTable.id,
+          email: usersTable.email,
+          status: usersTable.status
+        }).from(usersTable).where((0, import_drizzle_orm30.eq)(usersTable.id, candidate.id)).limit(1).for("update");
+        if (!user || user.status !== "ACTIVE") return null;
+        const now = /* @__PURE__ */ new Date();
+        const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1e3);
+        await tx.delete(authTokensTable).where((0, import_drizzle_orm30.and)(
+          (0, import_drizzle_orm30.eq)(authTokensTable.userId, user.id),
+          (0, import_drizzle_orm30.inArray)(authTokensTable.purpose, passwordResetHistoryPurposes),
+          (0, import_drizzle_orm30.lt)(authTokensTable.createdAt, oneHourAgo)
+        ));
+        const recentRequests = await tx.select({
+          id: authTokensTable.id,
+          createdAt: authTokensTable.createdAt
+        }).from(authTokensTable).where((0, import_drizzle_orm30.and)(
+          (0, import_drizzle_orm30.eq)(authTokensTable.userId, user.id),
+          (0, import_drizzle_orm30.inArray)(authTokensTable.purpose, passwordResetHistoryPurposes),
+          (0, import_drizzle_orm30.gt)(authTokensTable.createdAt, oneHourAgo)
+        )).orderBy((0, import_drizzle_orm30.desc)(authTokensTable.createdAt)).limit(5);
+        const hasRecentRequest = recentRequests.some(
+          (request3) => now.getTime() - request3.createdAt.getTime() < 60 * 1e3
+        );
+        if (recentRequests.length >= 5 || hasRecentRequest) return null;
+        const token = createPasswordResetToken();
+        const tokenHash = hashPasswordResetToken(token);
+        await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_OLD" }).where((0, import_drizzle_orm30.and)(
+          (0, import_drizzle_orm30.eq)(authTokensTable.userId, user.id),
+          (0, import_drizzle_orm30.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE)
+        ));
+        await tx.insert(authTokensTable).values({
+          userId: user.id,
+          purpose: PASSWORD_RESET_PURPOSE,
+          tokenHash,
+          expiresAt: new Date(now.getTime() + PASSWORD_RESET_TOKEN_TTL_MS)
+        });
+        return { email: user.email, token, tokenHash };
+      });
+      if (issuance) {
+        try {
+          await sendPasswordResetEmail(
+            issuance.email,
+            buildPasswordResetUrl(issuance.token)
+          );
+        } catch (error62) {
+          const mailError = error62;
+          req.log.error(
+            { code: mailError.code, status: mailError.status },
+            "Password reset email delivery failed"
+          );
+          await db.update(authTokensTable).set({ purpose: "PASSWORD_RESET_FAILED", expiresAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm30.eq)(authTokensTable.tokenHash, issuance.tokenHash));
+        }
+      }
+      res.status(202).json({ message: passwordResetGenericMessage });
+    } catch (err) {
+      req.log.error({ err }, "Password reset request failed");
+      res.status(500).json({
+        error: "InternalError",
+        message: "La demande de r\xE9initialisation a \xE9chou\xE9. R\xE9essayez plus tard."
+      });
+    }
+  }
+);
+router2.post("/password/reset", passwordResetCompleteRateLimit, async (req, res) => {
+  const parse3 = passwordResetCompleteSchema.safeParse(req.body);
+  if (!parse3.success) {
+    res.status(400).json({
+      error: "ValidationError",
+      message: "Le lien est invalide ou le nouveau mot de passe ne respecte pas les exigences."
+    });
+    return;
+  }
+  try {
+    const tokenHash = hashPasswordResetToken(parse3.data.token);
+    const passwordHash = await bcryptjs_default.hash(parse3.data.newPassword, 10);
+    const changed = await db.transaction(async (tx) => {
+      const [resetToken] = await tx.select().from(authTokensTable).where((0, import_drizzle_orm30.and)(
+        (0, import_drizzle_orm30.eq)(authTokensTable.tokenHash, tokenHash),
+        (0, import_drizzle_orm30.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+        (0, import_drizzle_orm30.gt)(authTokensTable.expiresAt, /* @__PURE__ */ new Date())
+      )).limit(1).for("update");
+      if (!resetToken) return false;
+      const [user] = await tx.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm30.eq)(usersTable.id, resetToken.userId)).limit(1);
+      if (!user) return false;
+      await tx.update(usersTable).set({ passwordHash }).where((0, import_drizzle_orm30.eq)(usersTable.id, user.id));
+      await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_USED" }).where((0, import_drizzle_orm30.and)(
+        (0, import_drizzle_orm30.eq)(authTokensTable.userId, user.id),
+        (0, import_drizzle_orm30.inArray)(authTokensTable.purpose, [PASSWORD_RESET_PURPOSE, "PASSWORD_RESET_OLD"])
+      ));
+      return true;
+    });
+    if (!changed) {
+      res.status(400).json({
+        error: "InvalidResetToken",
+        message: "Ce lien est invalide ou expir\xE9. Demandez un nouveau lien."
+      });
+      return;
+    }
+    clearAuthCookies(req, res);
+    res.json({ success: true, message: "Mot de passe modifi\xE9. Vous pouvez vous connecter." });
+  } catch (err) {
+    req.log.error({ err }, "Password reset completion failed");
+    res.status(500).json({
+      error: "InternalError",
+      message: "La r\xE9initialisation a \xE9chou\xE9. Demandez un nouveau lien."
+    });
   }
 });
 router2.post("/admin-mfa/enable", authRateLimit, async (req, res) => {
@@ -66518,7 +66783,7 @@ function requireVerification(level) {
 }
 
 // src/lib/izichangepay.ts
-var import_node_crypto9 = require("node:crypto");
+var import_node_crypto10 = require("node:crypto");
 var PRODUCTION_API_URL = "https://api.pay.izichange.com";
 var SANDBOX_API_URL = "https://api.sandbox-pay.izichange.com";
 var REQUEST_TIMEOUT_MS = 2e4;
@@ -66659,9 +66924,9 @@ function verifyIziPayWebhook(rawBody, signatureHeader, timestampHeader) {
   }
   const match = /^sha256=([a-f0-9]{64})$/i.exec(signatureHeader);
   if (!match) throw new IziPayApiError("Format de signature du webhook invalide.", 400, "INVALID_WEBHOOK");
-  const expected = (0, import_node_crypto9.createHmac)("sha256", secret).update(rawBody).digest();
+  const expected = (0, import_node_crypto10.createHmac)("sha256", secret).update(rawBody).digest();
   const provided = Buffer.from(match[1], "hex");
-  if (provided.length !== expected.length || !(0, import_node_crypto9.timingSafeEqual)(provided, expected)) {
+  if (provided.length !== expected.length || !(0, import_node_crypto10.timingSafeEqual)(provided, expected)) {
     throw new IziPayApiError("Signature du webhook invalide.", 403, "INVALID_SIGNATURE");
   }
   let payload;
@@ -68813,7 +69078,7 @@ function accountPePayoutFinalStatus(result) {
 }
 
 // src/lib/paydunya.ts
-var import_node_crypto10 = require("node:crypto");
+var import_node_crypto11 = require("node:crypto");
 var DEPOSIT_CHANNELS = {
   BJ: { MTN: "mtn-benin", MOOV: "moov-benin" },
   BF: { ORANGE: "orange-money-burkina", MOOV: "moov-burkina-faso" },
@@ -68913,9 +69178,9 @@ function normalizePaydunyaPhone(phone, country) {
 }
 function verifyPaydunyaHash(hash3, masterKey = process.env["PAYDUNYA_MASTER_KEY"]) {
   if (typeof hash3 !== "string" || !masterKey?.trim() || !/^[a-f0-9]{128}$/i.test(hash3)) return false;
-  const expected = (0, import_node_crypto10.createHash)("sha512").update(masterKey).digest();
+  const expected = (0, import_node_crypto11.createHash)("sha512").update(masterKey).digest();
   const provided = Buffer.from(hash3, "hex");
-  return provided.length === expected.length && (0, import_node_crypto10.timingSafeEqual)(provided, expected);
+  return provided.length === expected.length && (0, import_node_crypto11.timingSafeEqual)(provided, expected);
 }
 function paydunyaFinalStatus(status) {
   const normalized = String(status ?? "").trim().toLowerCase();
