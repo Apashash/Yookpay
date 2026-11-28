@@ -1,6 +1,6 @@
 import { useAuth } from "@/lib/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { z } from "zod";
 import { useRegister } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Link, useLocation } from "wouter";
 import { Eye, EyeOff } from "lucide-react";
 import { YookPayLogo } from "@/components/yookpay-logo";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 import { COUNTRIES, type CountryCode } from "@/lib/countries";
@@ -54,9 +54,11 @@ export default function Register() {
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [registrationComplete, setRegistrationComplete] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(createRegisterSchema(t)),
+    shouldFocusError: true,
     defaultValues: {
       name: "",
       email: "",
@@ -74,12 +76,41 @@ export default function Register() {
     if (!isLoading && token) setLocation("/dashboard");
   }, [token, isLoading, setLocation]);
 
+  const syncAutofilledValues = (event: FormEvent<HTMLFormElement>) => {
+    const submittedFields = new FormData(event.currentTarget);
+    const fieldNames = ["name", "email", "phone", "password", "confirmPassword"] as const;
+
+    for (const fieldName of fieldNames) {
+      const value = submittedFields.get(fieldName);
+      if (typeof value === "string") {
+        form.setValue(fieldName, value, { shouldDirty: true, shouldValidate: false });
+      }
+    }
+  };
+
+  const handleInvalidSubmit = (errors: FieldErrors<RegisterFormValues>) => {
+    const firstMessage = Object.values(errors)
+      .map((error) => error?.message)
+      .find((message): message is string => typeof message === "string");
+    const message = firstMessage || t("auth.register.validationFailedCopy");
+
+    setFormError(message);
+    toast({
+      variant: "destructive",
+      title: t("auth.register.failed"),
+      description: message,
+    });
+  };
+
   const onSubmit = (data: RegisterFormValues) => {
+    setFormError("");
     if (!turnstileToken) {
+      const message = t("auth.register.turnstileRequired");
+      setFormError(message);
       toast({
         variant: "destructive",
         title: t("auth.register.failed"),
-        description: "Validez la vérification anti-robot avant de continuer.",
+        description: message,
       });
       return;
     }
@@ -88,6 +119,7 @@ export default function Register() {
       { data: { name: data.name, email: data.email, country: data.country, phone: fullPhone, password: data.password, turnstileToken } as any },
       {
         onSuccess: (res) => {
+          setFormError("");
           setRegistrationComplete(true);
           toast({ title: t("auth.register.created"), description: res.message });
         },
@@ -95,12 +127,14 @@ export default function Register() {
           const apiErr = err as { data?: { error?: string; message?: string }; status?: number };
           const serverMsg = apiErr.data?.message ?? "";
           const isEmailTaken = apiErr.data?.error === "Conflict" || serverMsg === "Email already registered";
+          const message = isEmailTaken
+            ? t("auth.register.emailTakenCopy")
+            : serverMsg || t("auth.register.failedCopy");
+          setFormError(message);
           toast({
             variant: "destructive",
             title: isEmailTaken ? t("auth.register.emailTaken") : t("auth.register.failed"),
-            description: isEmailTaken
-              ? t("auth.register.emailTakenCopy")
-              : serverMsg || t("auth.register.failedCopy"),
+            description: message,
           });
         },
         onSettled: () => {
@@ -160,7 +194,15 @@ export default function Register() {
       <div className="mt-6 mx-4 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="rounded-[14px] border border-border bg-card px-4 py-8 shadow sm:px-8">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+            <form
+              noValidate
+              onSubmitCapture={syncAutofilledValues}
+              onChangeCapture={() => {
+                if (formError) setFormError("");
+              }}
+              onSubmit={form.handleSubmit(onSubmit, handleInvalidSubmit)}
+              className="space-y-5"
+            >
 
               {/* Nom complet */}
               <FormField
@@ -323,10 +365,23 @@ export default function Register() {
                 resetKey={turnstileResetKey}
               />
 
+              {formError && (
+                <div
+                  id="register-form-error"
+                  role="alert"
+                  aria-live="assertive"
+                  aria-atomic="true"
+                  className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                >
+                  {formError}
+                </div>
+              )}
+
               <Button
                 type="submit"
                 className="w-full mt-2"
-                disabled={registerMutation.isPending || !turnstileToken}
+                disabled={registerMutation.isPending}
+                aria-describedby={formError ? "register-form-error" : undefined}
                 data-testid="button-submit"
               >
                 {registerMutation.isPending ? t("auth.register.loading") : t("auth.register.submit")}
