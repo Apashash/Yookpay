@@ -58,6 +58,8 @@ export interface LoginBody {
 
 export interface User {
   id: number;
+  /** @pattern ^[0-9]{9}$ */
+  accountNumber: string;
   email: string;
   name: string;
   /** @nullable */

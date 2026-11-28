@@ -19,6 +19,7 @@ import { requireTurnstile } from "../middlewares/turnstileMiddleware";
 import { isMaintenanceEnabled, MAINTENANCE_MESSAGE } from "../lib/maintenance";
 import { createAdminNotification } from "../lib/notify";
 import { isSafeWebhookTarget } from "../lib/secureWebhookTarget";
+import { generateAccountNumber, isAccountNumberDuplicateError } from "../lib/accountNumber";
 import {
   createRecoveryCodes,
   createTotpSecret,
@@ -59,6 +60,7 @@ const adminBootstrapMarker = "admin_bootstrap_used";
 function publicUser(user: typeof usersTable.$inferSelect) {
   return {
     id: user.id,
+    accountNumber: user.accountNumber,
     email: user.email,
     name: user.name,
     phone: user.phone ?? null,
@@ -164,11 +166,21 @@ router.post("/register", authRateLimit, requireTurnstile("register"), async (req
 
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await db.transaction(async (tx) => {
-      const createdUser = await insertAndSelect<typeof usersTable.$inferSelect>(
-        tx,
-        usersTable,
-        { email, passwordHash, name, phone, country },
-      );
+      let createdUser: typeof usersTable.$inferSelect | null = null;
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const accountNumber = generateAccountNumber();
+        try {
+          createdUser = await insertAndSelect<typeof usersTable.$inferSelect>(
+            tx,
+            usersTable,
+            { accountNumber, email, passwordHash, name, phone, country },
+          );
+          break;
+        } catch (err) {
+          if (!isAccountNumberDuplicateError(err)) throw err;
+        }
+      }
+      if (!createdUser) throw new Error("Could not issue a unique account number");
 
       // Wallet identity includes country, so every supported fiat jurisdiction
       // gets its own balance; USDT remains the global ZZ wallet.
@@ -555,6 +567,7 @@ router.get("/me", authMiddleware, async (req: AuthRequest, res) => {
 
     res.json({
       id: user.id,
+      accountNumber: user.accountNumber,
       email: user.email,
       name: user.name,
       phone: user.phone ?? null,

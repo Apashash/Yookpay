@@ -592,6 +592,9 @@ components:
       properties:
         id:
           type: number
+        accountNumber:
+          type: string
+          pattern: '^[0-9]{9}$'
         email:
           type: string
         name:
@@ -611,6 +614,7 @@ components:
           format: date-time
       required:
         - id
+        - accountNumber
         - email
         - name
         - role

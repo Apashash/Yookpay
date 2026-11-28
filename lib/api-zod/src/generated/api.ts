@@ -96,9 +96,13 @@ export const LoginBody = zod.object({
   "totpCode": zod.string().optional().describe('Authenticator or single-use recovery code for administrators')
 })
 
+export const loginResponseOneUserAccountNumberRegExp = new RegExp('^[0-9]{9}$');
+
+
 export const LoginResponse = zod.union([zod.object({
   "user": zod.object({
   "id": zod.number(),
+  "accountNumber": zod.string().regex(loginResponseOneUserAccountNumberRegExp),
   "email": zod.string(),
   "name": zod.string(),
   "phone": zod.string().nullish(),
@@ -126,9 +130,13 @@ export const EnableAdminMfaBody = zod.object({
   "code": zod.string()
 })
 
+export const enableAdminMfaResponseUserAccountNumberRegExp = new RegExp('^[0-9]{9}$');
+
+
 export const EnableAdminMfaResponse = zod.object({
   "user": zod.object({
   "id": zod.number(),
+  "accountNumber": zod.string().regex(enableAdminMfaResponseUserAccountNumberRegExp),
   "email": zod.string(),
   "name": zod.string(),
   "phone": zod.string().nullish(),
@@ -144,9 +152,13 @@ export const EnableAdminMfaResponse = zod.object({
 /**
  * @summary Exchange a legacy bearer session for a secure cookie
  */
+export const migrateSessionResponseUserAccountNumberRegExp = new RegExp('^[0-9]{9}$');
+
+
 export const MigrateSessionResponse = zod.object({
   "user": zod.object({
   "id": zod.number(),
+  "accountNumber": zod.string().regex(migrateSessionResponseUserAccountNumberRegExp),
   "email": zod.string(),
   "name": zod.string(),
   "phone": zod.string().nullish(),
@@ -170,8 +182,12 @@ export const LogoutResponse = zod.object({
 /**
  * @summary Get current user
  */
+export const getMeResponseAccountNumberRegExp = new RegExp('^[0-9]{9}$');
+
+
 export const GetMeResponse = zod.object({
   "id": zod.number(),
+  "accountNumber": zod.string().regex(getMeResponseAccountNumberRegExp),
   "email": zod.string(),
   "name": zod.string(),
   "phone": zod.string().nullish(),

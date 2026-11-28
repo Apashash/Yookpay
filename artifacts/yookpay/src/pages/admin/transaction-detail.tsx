@@ -36,6 +36,7 @@ interface AdminTxDetail {
   createdAt: string;
   updatedAt: string;
   userId: number;
+  userAccountNumber: string;
   userEmail: string;
   userName: string;
 }
@@ -258,7 +259,9 @@ export default function AdminTransactionDetail() {
               </div>
               <div>
                 <p className="text-lg font-bold">{typeLabel(tx.type)}</p>
-                <p className="text-sm text-muted-foreground">#{tx.id}</p>
+                {tx.type !== "DEPOSIT" && (
+                  <p className="text-sm text-muted-foreground">#{tx.id}</p>
+                )}
               </div>
             </div>
             <StatusBadge status={tx.status} />
@@ -340,7 +343,7 @@ export default function AdminTransactionDetail() {
             <div className="min-w-0">
               <p className="break-words font-semibold">{tx.userName || tx.userEmail}</p>
               <p className="break-all text-sm text-muted-foreground">{tx.userEmail}</p>
-              <p className="text-xs text-muted-foreground">ID #{tx.userId}</p>
+              <p className="text-xs text-muted-foreground">ID du compte · {tx.userAccountNumber}</p>
             </div>
             <Link href={`/admin/users/${tx.userId}`} className="w-full shrink-0 sm:w-auto">
               <Button size="sm" variant="outline" className="w-full justify-center gap-1.5 sm:w-auto">

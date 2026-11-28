@@ -2662,7 +2662,8 @@ router.get("/transactions/:id", async (req: AuthRequest, res) => {
 
   try {
     const result = await pgQuery<any>(
-      `SELECT t.*, u.id AS user_id, u.email AS user_email, u.name AS user_name
+      `SELECT t.*, u.id AS user_id, u.account_number AS user_account_number,
+              u.email AS user_email, u.name AS user_name
        FROM transactions t
        JOIN users u ON t.user_id = u.id
        WHERE t.id = $1 LIMIT 1`,
@@ -2688,6 +2689,7 @@ router.get("/transactions/:id", async (req: AuthRequest, res) => {
       createdAt:         r.created_at,
       updatedAt:         r.updated_at,
       userId:            r.user_id,
+      userAccountNumber: r.user_account_number,
       userEmail:         r.user_email,
       userName:          r.user_name,
     });

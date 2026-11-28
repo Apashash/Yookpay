@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   User,
+  Hash,
   Mail,
   Phone,
   MapPin,
@@ -149,6 +150,7 @@ export default function Settings() {
           <CardTitle className="text-base">Informations du profil</CardTitle>
         </CardHeader>
         <CardContent className="divide-y divide-border">
+          <ProfileField icon={Hash} label="ID du compte" value={user?.accountNumber ?? "—"} />
           <ProfileField icon={User}     label="Nom complet"   value={user?.name ?? "—"} />
           <ProfileField icon={Mail}     label="Adresse e-mail" value={user?.email ?? "—"} />
           <ProfileField icon={Phone}    label="Téléphone"      value={(user as { phone?: string })?.phone ?? "—"} />

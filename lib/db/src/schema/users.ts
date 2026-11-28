@@ -1,10 +1,11 @@
 import { sql } from "drizzle-orm";
-import { int, mysqlTable, text, datetime, varchar } from "drizzle-orm/mysql-core";
+import { int, mysqlTable, text, datetime, varchar, uniqueIndex } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const usersTable = mysqlTable("users", {
   id: int("id").autoincrement().primaryKey(),
+  accountNumber: varchar("account_number", { length: 9 }).notNull(),
   email: varchar("email", { length: 255 }).notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   name: varchar("name", { length: 255 }).notNull(),
@@ -15,7 +16,9 @@ export const usersTable = mysqlTable("users", {
   webhookUrl: text("webhook_url"),
   createdAt: datetime("created_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
   updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
-});
+}, (table) => [
+  uniqueIndex("users_account_number_uq").on(table.accountNumber),
+]);
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({
   id: true,
