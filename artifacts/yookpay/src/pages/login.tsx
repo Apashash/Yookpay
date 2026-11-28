@@ -24,6 +24,7 @@ import { useLanguage, type TranslationKey } from "@/components/language-provider
 import { getAppSurface, getSurfaceUrl } from "@/lib/domains";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { QRCodeSVG } from "qrcode.react";
+import { Eye, EyeOff } from "lucide-react";
 
 const createLoginSchema = (t: (key: TranslationKey) => string) => z.object({
   email: z.string().email(t("auth.email.invalid")),
@@ -46,6 +47,8 @@ export default function Login() {
   const { toast } = useToast();
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showForgotPasswordHelp, setShowForgotPasswordHelp] = useState(false);
   const [adminMfaRequired, setAdminMfaRequired] = useState(false);
   const [adminMfaSetup, setAdminMfaSetup] = useState<{
     setupToken: string;
@@ -275,12 +278,56 @@ export default function Login() {
                   <FormItem>
                     <FormLabel>{t("auth.password")}</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" autoComplete="current-password" {...field} data-testid="input-password" />
+                      <div className="relative">
+                        <Input
+                          type={showPassword ? "text" : "password"}
+                          placeholder="••••••••"
+                          autoComplete="current-password"
+                          className="pr-10"
+                          {...field}
+                          data-testid="input-password"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((visible) => !visible)}
+                          className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          aria-label={t(showPassword ? "auth.password.hide" : "auth.password.show")}
+                          aria-pressed={showPassword}
+                          data-testid="button-toggle-password"
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
+              {!adminMfaRequired && (
+                <div className="-mt-3 text-right">
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotPasswordHelp((visible) => !visible)}
+                    className="text-sm font-medium text-primary transition-colors hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-expanded={showForgotPasswordHelp}
+                    aria-controls="forgot-password-help"
+                    data-testid="button-forgot-password"
+                  >
+                    {t("auth.login.forgotPassword")}
+                  </button>
+                  {showForgotPasswordHelp && (
+                    <p
+                      id="forgot-password-help"
+                      role="status"
+                      className="mt-2 text-left text-sm text-muted-foreground"
+                      data-testid="text-forgot-password-help"
+                    >
+                      {t("auth.login.forgotPasswordHelp")}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {adminMfaRequired && (
                 <div className="space-y-2">
