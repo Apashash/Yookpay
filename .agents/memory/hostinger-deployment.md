@@ -7,6 +7,6 @@ YookPay production is a Hostinger Node.js app built from the GitHub `main` branc
 
 Production is managed in Hostinger hPanel, not Plesk. Use Hostinger's Node.js and GitHub deployment settings for production instructions.
 
-**Why:** The workspace can be checked out on a task branch while local `main` is stale; `git push origin main` may target an outdated commit instead of the approved changes.
+**Why:** The workspace can be checked out on a task branch while local `main` is stale; `git push origin main` may target an outdated commit instead of the approved changes. Hostinger's automatic clone can also fail even when the repository and branch are valid, while an explicit Node.js Git build can succeed.
 
-**How to apply:** Before publishing, verify Hostinger's source branch and deployed commit, confirm the intended commit fast-forwards the remote production branch, push the exact approved commit as `HEAD:main`, then verify the completed build and live HTTP responses. Avoid starting a second Hostinger deployment if the push already triggered one.
+**How to apply:** Before publishing, verify Hostinger's source branch and deployed commit, confirm the intended commit fast-forwards the remote production branch, push the exact approved commit as `HEAD:main`, then verify the completed build and live HTTP responses. Avoid starting a second Hostinger deployment if the push already triggered one. If cloning fails repeatedly, verify the repository access and use an explicit Node.js Git build with the verified installation rather than force-pushing.
