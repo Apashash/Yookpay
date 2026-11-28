@@ -90,6 +90,13 @@ test("Resend receives the six-digit code and autofill link", async () => {
   assert.match(String(requestBody?.text), /012345/);
   assert.match(String(requestBody?.text), /#code=012345&link=/);
   assert.match(String(requestBody?.text), /préremplir votre adresse email et le code/);
+  assert.match(String(requestBody?.text), /Lien à copier si le bouton ne s’ouvre pas/);
+  assert.match(String(requestBody?.text), /Lien à copier si le bouton ne s’ouvre pas\s*:[\s\S]*#code=012345&link=/);
+  const html = String(requestBody?.html);
+  assert.match(html, /role="button"/);
+  assert.match(html, /background-color:#d7ee81/);
+  assert.match(html, /Si le bouton ne s’ouvre pas, copiez le lien complet/);
+  assert.match(html, /https:\/\/example\.test\/reset-password#code=012345&amp;link=/);
   assert.equal(requestBody?.from, "YookPay <reset@example.test>");
 });
 

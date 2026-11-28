@@ -145,6 +145,23 @@ export async function sendPasswordResetEmail(
   const fetcher = options.fetcher ?? fetch;
   const safeUrl = escapeHtml(resetUrl);
   const safeCode = escapeHtml(code);
+  const htmlBody = [
+    "<p>Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.</p>",
+    "<p>Votre code de vérification à 6 chiffres :</p>",
+    `<p style="font-size:28px;font-weight:700;letter-spacing:6px">${safeCode}</p>`,
+    "<p>Cliquez sur le bouton : votre adresse email et le code seront préremplis. Cliquez ensuite sur « Continuer ».</p>",
+    `<p style="margin:24px 0"><a href="${safeUrl}" role="button" style="display:inline-block;background-color:#d7ee81;border:1px solid #c5df65;border-radius:9999px;color:#111;text-decoration:none;font-weight:700;padding:14px 24px">Réinitialiser mon mot de passe</a></p>`,
+    "<p>Si le bouton ne s’ouvre pas, copiez le lien complet ci-dessous dans votre navigateur :</p>",
+    `<p style="word-break:break-all;overflow-wrap:anywhere"><a href="${safeUrl}" style="color:#2563eb">${safeUrl}</a></p>`,
+    "<p>Le code expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.</p>",
+  ].join("");
+  const textBody = [
+    "Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.",
+    `Votre code de vérification à 6 chiffres : ${code}`,
+    `Cliquez sur le bouton/lien pour préremplir votre adresse email et le code, puis cliquez sur « Continuer » : ${resetUrl}`,
+    `Lien à copier si le bouton ne s’ouvre pas : ${resetUrl}`,
+    "Le code expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.",
+  ].join("\n\n");
   const response = await fetcher(RESEND_EMAILS_URL, {
     method: "POST",
     headers: {
@@ -155,8 +172,8 @@ export async function sendPasswordResetEmail(
       from: fromEmail,
       to: [email],
       subject: "Réinitialisation de votre mot de passe YookPay",
-      html: `<p>Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.</p><p>Votre code de vérification à 6 chiffres :</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${safeCode}</p><p>Cliquez sur le lien ci-dessous : votre adresse email et le code seront préremplis. Cliquez ensuite sur « Continuer ».</p><p><a href="${safeUrl}">Réinitialiser mon mot de passe</a></p><p>Le code expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.</p>`,
-      text: `Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.\n\nVotre code de vérification à 6 chiffres : ${code}\n\nCliquez sur le lien pour préremplir votre adresse email et le code, puis cliquez sur « Continuer » : ${resetUrl}\n\nLe code expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.`,
+      html: htmlBody,
+      text: textBody,
     }),
     signal: AbortSignal.timeout(10_000),
   });
