@@ -2,6 +2,7 @@
 - [Maviance test phone fields](maviance-test-phone-fields.md) — customer test numbers and operator serviceNumber are distinct fields; never send the scenario phone as both.
 - [Hostinger MySQL migration](hostinger-mysql-migration.md) — the user wants YookPay moved from Replit PostgreSQL to Hostinger MySQL, with the source retained until cutover is verified.
 - [Hostinger deployment](hostinger-deployment.md) — YookPay production builds from GitHub `main`; verify the remote commit and live site after an approved push.
+- [Hostinger runtime dependencies](hostinger-runtime-dependencies.md) — Node packages externalized from the API bundle must also be dependencies of the workspace root for Hostinger runtime resolution.
 - [PixPay on Hostinger](pixpay-hostinger-env.md) — Hostinger may omit `PIXPAY_ENV` on a worker restart; infer production only from verified Hostinger MySQL and PixPay configuration.
 - [pawaPay direct production](pawapay-direct-production.md) — use pawaPay’s direct production deposit/payout API; do not route customers through hosted Checkout.
 - [Visual reference](visual-reference.md) — match YookPay's colors and responsive references; preserve existing landing structure, typography, and logos on copy-only edits.
