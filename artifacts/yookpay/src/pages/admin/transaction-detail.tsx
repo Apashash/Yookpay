@@ -336,14 +336,14 @@ export default function AdminTransactionDetail() {
         {/* User info */}
         <div className="bg-card border rounded-2xl p-5">
           <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Utilisateur</p>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="font-semibold">{tx.userName || tx.userEmail}</p>
-              <p className="text-sm text-muted-foreground">{tx.userEmail}</p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="min-w-0">
+              <p className="break-words font-semibold">{tx.userName || tx.userEmail}</p>
+              <p className="break-all text-sm text-muted-foreground">{tx.userEmail}</p>
               <p className="text-xs text-muted-foreground">ID #{tx.userId}</p>
             </div>
-            <Link href={`/admin/users/${tx.userId}`}>
-              <Button size="sm" variant="outline" className="gap-1.5">
+            <Link href={`/admin/users/${tx.userId}`} className="w-full shrink-0 sm:w-auto">
+              <Button size="sm" variant="outline" className="w-full justify-center gap-1.5 sm:w-auto">
                 <ExternalLink className="h-3.5 w-3.5" /> Voir le profil
               </Button>
             </Link>
