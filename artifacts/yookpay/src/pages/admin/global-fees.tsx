@@ -25,6 +25,7 @@ import { UsdtRateSettings } from "@/components/admin/usdt-rate-settings";
 import { OperatorLogo } from "@/components/operator-logo";
 import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
+import { AdminQueryErrorDetail } from "@/components/admin/admin-query-error-detail";
 
 type Provider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA";
 type TransactionType = "DEPOSIT" | "WITHDRAWAL";
@@ -287,6 +288,7 @@ export default function AdminFees() {
         <Card className="flex flex-col items-center gap-3 p-8 text-center">
           <AlertTriangle className="h-6 w-6 text-destructive" />
           <p className="text-sm text-muted-foreground">Impossible de charger la grille des frais.</p>
+          <AdminQueryErrorDetail error={feesQuery.error} endpoint="/api/admin/operator-fees" />
           <Button variant="outline" onClick={() => feesQuery.refetch()}>
             <RotateCw className="mr-2 h-4 w-4" />
             Réessayer
