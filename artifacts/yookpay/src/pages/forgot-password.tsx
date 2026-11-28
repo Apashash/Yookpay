@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useLocation } from "wouter";
 import { z } from "zod";
 import { useRequestPasswordReset } from "@workspace/api-client-react";
 import { AuthPageShell } from "@/components/auth-page-shell";
@@ -23,7 +24,7 @@ export default function ForgotPassword() {
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [formError, setFormError] = useState("");
-  const [requestSent, setRequestSent] = useState(false);
+  const [, setLocation] = useLocation();
   const mutation = useRequestPasswordReset();
 
   const form = useForm<{ email: string }>({
@@ -46,7 +47,8 @@ export default function ForgotPassword() {
             "yookpay-password-reset-email",
             data.email.trim().toLowerCase(),
           );
-          setRequestSent(true);
+          window.sessionStorage.setItem("yookpay-password-reset-notice", "sent");
+          setLocation("/reset-password");
         },
         onError: (error) => {
           const apiError = error as { data?: { message?: string }; message?: string };
@@ -65,56 +67,50 @@ export default function ForgotPassword() {
       title={t("auth.reset.request.title")}
       description={t("auth.reset.request.copy")}
     >
-      {requestSent ? (
-        <Alert role="status" className="border-primary/30">
-          <AlertDescription>{t("auth.reset.request.sent")}</AlertDescription>
-        </Alert>
-      ) : (
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("auth.email")}</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="email"
-                      autoComplete="email"
-                      placeholder={t("auth.email.placeholder")}
-                      {...field}
-                      data-testid="input-reset-email"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <TurnstileWidget
-              action="password-reset"
-              onToken={setTurnstileToken}
-              resetKey={turnstileResetKey}
-            />
-
-            {formError && (
-              <Alert variant="destructive" role="alert">
-                <AlertDescription>{formError}</AlertDescription>
-              </Alert>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("auth.email")}</FormLabel>
+                <FormControl>
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    placeholder={t("auth.email.placeholder")}
+                    {...field}
+                    data-testid="input-reset-email"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
             )}
+          />
 
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={mutation.isPending || !turnstileToken}
-              data-testid="button-send-reset-code"
-            >
-              {mutation.isPending ? t("auth.reset.request.loading") : t("auth.reset.request.submit")}
-            </Button>
-          </form>
-        </Form>
-      )}
+          <TurnstileWidget
+            action="password-reset"
+            onToken={setTurnstileToken}
+            resetKey={turnstileResetKey}
+          />
+
+          {formError && (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription>{formError}</AlertDescription>
+            </Alert>
+          )}
+
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={mutation.isPending || !turnstileToken}
+            data-testid="button-send-reset-code"
+          >
+            {mutation.isPending ? t("auth.reset.request.loading") : t("auth.reset.request.submit")}
+          </Button>
+        </form>
+      </Form>
     </AuthPageShell>
   );
 }

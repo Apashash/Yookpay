@@ -26,11 +26,15 @@ type ResetPasswordValues = {
 };
 const RESET_TOKEN_STORAGE_KEY = "yookpay-password-reset-token";
 const RESET_EMAIL_STORAGE_KEY = "yookpay-password-reset-email";
+const RESET_REQUEST_NOTICE_STORAGE_KEY = "yookpay-password-reset-notice";
 
 export default function ResetPassword() {
   const { t } = useLanguage();
   const [formError, setFormError] = useState("");
   const [completed, setCompleted] = useState(false);
+  const [showRequestNotice] = useState(
+    () => window.sessionStorage.getItem(RESET_REQUEST_NOTICE_STORAGE_KEY) === "sent",
+  );
   const token = useMemo(
     () => {
       const urlToken = new URLSearchParams(window.location.search).get("token")?.trim() ?? "";
@@ -91,6 +95,7 @@ export default function ResetPassword() {
     if (urlToken || urlCode) {
       window.history.replaceState(null, "", window.location.pathname);
     }
+    window.sessionStorage.removeItem(RESET_REQUEST_NOTICE_STORAGE_KEY);
   }, []);
   const mutation = useCompletePasswordReset();
 
@@ -110,6 +115,7 @@ export default function ResetPassword() {
         onSuccess: () => {
           window.sessionStorage.removeItem(RESET_TOKEN_STORAGE_KEY);
           window.sessionStorage.removeItem(RESET_EMAIL_STORAGE_KEY);
+          window.sessionStorage.removeItem(RESET_REQUEST_NOTICE_STORAGE_KEY);
           setCompleted(true);
         },
         onError: (error) => {
@@ -137,6 +143,11 @@ export default function ResetPassword() {
       ) : (
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {showRequestNotice && (
+              <Alert role="status" className="border-primary/30" data-testid="status-reset-code-sent">
+                <AlertDescription>{t("auth.reset.request.sent")}</AlertDescription>
+              </Alert>
+            )}
             {!token && (
               <>
                 <FormField
