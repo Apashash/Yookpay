@@ -4,7 +4,10 @@ import { useForm } from "react-hook-form";
 import { Link } from "wouter";
 import { z } from "zod";
 import { useLocation } from "wouter";
-import { useVerifyPasswordResetCode } from "@workspace/api-client-react";
+import {
+  useResolvePasswordResetLink,
+  useVerifyPasswordResetCode,
+} from "@workspace/api-client-react";
 import { AuthPageShell } from "@/components/auth-page-shell";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -34,6 +37,7 @@ export default function ResetPassword() {
   const { t } = useLanguage();
   const [formError, setFormError] = useState("");
   const [ready, setReady] = useState(false);
+  const [linkResolveFailed, setLinkResolveFailed] = useState(false);
   const [, setLocation] = useLocation();
   const [showRequestNotice] = useState(
     () => window.sessionStorage.getItem(RESET_REQUEST_NOTICE_STORAGE_KEY) === "sent",
@@ -65,27 +69,57 @@ export default function ResetPassword() {
       code: initialCode,
     },
   });
+  const linkResolveMutation = useResolvePasswordResetLink();
+  const mutation = useVerifyPasswordResetCode();
+
   useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search);
+    const fragmentParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const urlToken = searchParams.get("token")?.trim();
-    const urlCode =
-      new URLSearchParams(window.location.hash.replace(/^#/, "")).get("code") ??
-      searchParams.get("code");
+    const urlCode = fragmentParams.get("code") ?? searchParams.get("code");
+    const urlLinkToken = fragmentParams.get("link") ?? searchParams.get("link");
     const hasValidUrlCode = Boolean(urlCode && /^\d{6}$/.test(urlCode));
+    const hasValidLinkToken = Boolean(urlLinkToken && /^[A-Za-z0-9_-]{40,128}$/.test(urlLinkToken));
     const hasConfirmedRequest =
       window.sessionStorage.getItem(RESET_REQUEST_CONFIRMED_STORAGE_KEY) === "yes";
-    if (!urlToken && !hasValidUrlCode && !hasConfirmedRequest) {
+    if (!urlToken && !hasValidUrlCode && !hasValidLinkToken && !hasConfirmedRequest) {
       setLocation("/forgot-password");
       return;
     }
-    setReady(true);
     if (!urlToken) {
       window.sessionStorage.removeItem(RESET_CODE_VERIFIED_STORAGE_KEY);
     }
     if (urlToken) {
       window.sessionStorage.setItem(RESET_TOKEN_STORAGE_KEY, urlToken);
       setLocation("/reset-password/new-password");
+      return;
     }
+    if (urlLinkToken && hasValidLinkToken) {
+      if (urlCode && /^\d{6}$/.test(urlCode)) {
+        form.setValue("code", urlCode);
+        window.sessionStorage.setItem(RESET_CODE_STORAGE_KEY, urlCode);
+      }
+      linkResolveMutation.mutate(
+        { data: { linkToken: urlLinkToken } },
+        {
+          onSuccess: ({ email }) => {
+            const normalizedEmail = email.trim().toLowerCase();
+            form.setValue("email", normalizedEmail);
+            window.sessionStorage.setItem(RESET_EMAIL_STORAGE_KEY, normalizedEmail);
+            window.sessionStorage.setItem(RESET_REQUEST_CONFIRMED_STORAGE_KEY, "yes");
+            window.history.replaceState(null, "", window.location.pathname);
+            setReady(true);
+          },
+          onError: () => {
+            window.history.replaceState(null, "", window.location.pathname);
+            setLinkResolveFailed(true);
+            setReady(true);
+          },
+        },
+      );
+      return;
+    }
+    setReady(true);
     const savedEmail = window.sessionStorage.getItem(RESET_EMAIL_STORAGE_KEY);
     if (savedEmail && !form.getValues("email")) {
       form.setValue("email", savedEmail);
@@ -99,7 +133,6 @@ export default function ResetPassword() {
     }
     window.sessionStorage.removeItem(RESET_REQUEST_NOTICE_STORAGE_KEY);
   }, []);
-  const mutation = useVerifyPasswordResetCode();
 
   const onSubmit = (data: ResetPasswordValues) => {
     setFormError("");
@@ -129,6 +162,19 @@ export default function ResetPassword() {
       title={t("auth.reset.verify.title")}
       description={t("auth.reset.verify.copy")}
     >
+      {linkResolveFailed ? (
+        <div className="space-y-4">
+          <Alert variant="destructive" role="alert">
+            <AlertDescription>{t("auth.reset.verify.linkInvalid")}</AlertDescription>
+          </Alert>
+          <Link
+            href="/forgot-password"
+            className="inline-flex text-sm font-medium text-primary hover:text-primary/80"
+          >
+            {t("auth.reset.request.newLink")}
+          </Link>
+        </div>
+      ) : (
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {showRequestNotice && (
@@ -202,6 +248,7 @@ export default function ResetPassword() {
           </Button>
         </form>
       </Form>
+      )}
     </AuthPageShell>
   );
 }

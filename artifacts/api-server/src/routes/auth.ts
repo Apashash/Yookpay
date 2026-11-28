@@ -43,6 +43,10 @@ import {
   hashPasswordResetToken,
   isPasswordResetEmailConfigured,
   PASSWORD_RESET_ATTEMPT_PURPOSE,
+  PASSWORD_RESET_LINK_FAILED_PURPOSE,
+  PASSWORD_RESET_LINK_OLD_PURPOSE,
+  PASSWORD_RESET_LINK_PURPOSE,
+  PASSWORD_RESET_LINK_USED_PURPOSE,
   PASSWORD_RESET_PURPOSE,
   PASSWORD_RESET_TOKEN_TTL_MS,
   sendPasswordResetEmail,
@@ -78,6 +82,10 @@ const passwordResetVerifySchema = z.object({
   code: z.string().regex(/^\d{6}$/),
 });
 
+const passwordResetLinkResolveSchema = z.object({
+  linkToken: z.string().regex(/^[A-Za-z0-9_-]{40,128}$/),
+});
+
 const passwordResetCompleteSchema = z.object({
   token: z.string().min(32).max(128).optional(),
   email: z.string().email().max(254).optional(),
@@ -104,6 +112,10 @@ const passwordResetRequestHistoryPurposes = [
 const passwordResetCleanupPurposes = [
   ...passwordResetRequestHistoryPurposes,
   PASSWORD_RESET_ATTEMPT_PURPOSE,
+  PASSWORD_RESET_LINK_PURPOSE,
+  PASSWORD_RESET_LINK_OLD_PURPOSE,
+  PASSWORD_RESET_LINK_USED_PURPOSE,
+  PASSWORD_RESET_LINK_FAILED_PURPOSE,
 ] as const;
 
 const passwordResetGenericMessage =
@@ -551,11 +563,19 @@ router.post(
 
         const code = createPasswordResetCode();
         const tokenHash = hashPasswordResetCode(code, user.id);
+        const linkToken = createPasswordResetToken();
+        const linkTokenHash = hashPasswordResetToken(linkToken);
         await tx.update(authTokensTable)
           .set({ purpose: "PASSWORD_RESET_OLD" })
           .where(and(
             eq(authTokensTable.userId, user.id),
             eq(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+          ));
+        await tx.update(authTokensTable)
+          .set({ purpose: PASSWORD_RESET_LINK_OLD_PURPOSE })
+          .where(and(
+            eq(authTokensTable.userId, user.id),
+            eq(authTokensTable.purpose, PASSWORD_RESET_LINK_PURPOSE),
           ));
         await tx.insert(authTokensTable).values({
           userId: user.id,
@@ -563,14 +583,20 @@ router.post(
           tokenHash,
           expiresAt: new Date(now.getTime() + PASSWORD_RESET_TOKEN_TTL_MS),
         });
-        return { email: user.email, code, tokenHash };
+        await tx.insert(authTokensTable).values({
+          userId: user.id,
+          purpose: PASSWORD_RESET_LINK_PURPOSE,
+          tokenHash: linkTokenHash,
+          expiresAt: new Date(now.getTime() + PASSWORD_RESET_TOKEN_TTL_MS),
+        });
+        return { email: user.email, code, tokenHash, linkToken, linkTokenHash };
       });
 
       if (issuance) {
         try {
           await sendPasswordResetEmail(
             issuance.email,
-            buildPasswordResetUrl(issuance.code),
+            buildPasswordResetUrl(issuance.code, undefined, undefined, issuance.linkToken),
             issuance.code,
           );
         } catch (error) {
@@ -582,6 +608,9 @@ router.post(
           await db.update(authTokensTable)
             .set({ purpose: "PASSWORD_RESET_FAILED", expiresAt: new Date() })
             .where(eq(authTokensTable.tokenHash, issuance.tokenHash));
+          await db.update(authTokensTable)
+            .set({ purpose: PASSWORD_RESET_LINK_FAILED_PURPOSE, expiresAt: new Date() })
+            .where(eq(authTokensTable.tokenHash, issuance.linkTokenHash));
         }
       }
 
@@ -677,6 +706,70 @@ router.post("/password/verify", passwordResetCompleteRateLimit, async (req, res)
     res.status(500).json({
       error: "InternalError",
       message: "La vérification du code a échoué. Réessayez plus tard.",
+    });
+  }
+});
+
+router.post("/password/link/resolve", passwordResetCompleteRateLimit, async (req, res) => {
+  const parse = passwordResetLinkResolveSchema.safeParse(req.body);
+  if (!parse.success) {
+    res.status(400).json({
+      error: "InvalidResetLink",
+      message: "Ce lien est invalide ou expiré. Demandez un nouveau code.",
+    });
+    return;
+  }
+
+  try {
+    const linkTokenHash = hashPasswordResetToken(parse.data.linkToken);
+    const email = await db.transaction(async (tx) => {
+      const now = new Date();
+      const [link] = await tx.select({ userId: authTokensTable.userId })
+        .from(authTokensTable)
+        .where(and(
+          eq(authTokensTable.tokenHash, linkTokenHash),
+          eq(authTokensTable.purpose, PASSWORD_RESET_LINK_PURPOSE),
+          gt(authTokensTable.expiresAt, now),
+        ))
+        .limit(1)
+        .for("update");
+      if (!link) return null;
+
+      const [user] = await tx.select({
+        email: usersTable.email,
+        status: usersTable.status,
+      })
+        .from(usersTable)
+        .where(eq(usersTable.id, link.userId))
+        .limit(1)
+        .for("update");
+      if (!user || user.status !== "ACTIVE") return null;
+
+      const [activeCode] = await tx.select({ id: authTokensTable.id })
+        .from(authTokensTable)
+        .where(and(
+          eq(authTokensTable.userId, link.userId),
+          eq(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+          gt(authTokensTable.expiresAt, now),
+        ))
+        .limit(1);
+      return activeCode ? user.email : null;
+    });
+
+    if (!email) {
+      res.status(400).json({
+        error: "InvalidResetLink",
+        message: "Ce lien est invalide ou expiré. Demandez un nouveau code.",
+      });
+      return;
+    }
+
+    res.json({ email });
+  } catch (err) {
+    req.log.error({ err }, "Password reset link resolution failed");
+    res.status(500).json({
+      error: "InternalError",
+      message: "Le lien de réinitialisation n’a pas pu être vérifié. Demandez un nouveau code.",
     });
   }
 });
@@ -792,6 +885,12 @@ router.post("/password/reset", passwordResetCompleteRateLimit, async (req, res) 
         .where(and(
           eq(authTokensTable.userId, userId),
           inArray(authTokensTable.purpose, [PASSWORD_RESET_PURPOSE, "PASSWORD_RESET_OLD"]),
+        ));
+      await tx.update(authTokensTable)
+        .set({ purpose: PASSWORD_RESET_LINK_USED_PURPOSE })
+        .where(and(
+          eq(authTokensTable.userId, userId),
+          inArray(authTokensTable.purpose, [PASSWORD_RESET_LINK_PURPOSE, PASSWORD_RESET_LINK_OLD_PURPOSE]),
         ));
       return true;
     });

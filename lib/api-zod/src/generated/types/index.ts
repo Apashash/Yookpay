@@ -34,6 +34,8 @@ export * from './healthStatus';
 export * from './loginBody';
 export * from './loginResponse';
 export * from './passwordResetCompleteBody';
+export * from './passwordResetLinkResolveBody';
+export * from './passwordResetLinkResolveResponse';
 export * from './passwordResetRequestBody';
 export * from './passwordResetVerifyBody';
 export * from './registerBody';

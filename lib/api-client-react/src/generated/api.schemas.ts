@@ -78,6 +78,21 @@ export interface PasswordResetVerifyBody {
   code: string;
 }
 
+export interface PasswordResetLinkResolveBody {
+  /**
+     * Opaque link token sent in the URL fragment and valid only while the reset code is active.
+     * @minLength 40
+     * @maxLength 128
+     * @pattern ^[A-Za-z0-9_-]+$
+     */
+  linkToken: string;
+}
+
+export interface PasswordResetLinkResolveResponse {
+  /** @maxLength 254 */
+  email: string;
+}
+
 /**
  * Use email and code for the six-digit flow, or token for a previously issued reset link.
  */

@@ -139,7 +139,7 @@ export default function ResetPasswordNew() {
                 <FormItem>
                   <FormLabel>{t("auth.reset.complete.password")}</FormLabel>
                   <FormControl>
-                    <div className="relative">
+                    <div className="relative" style={{ position: "relative" }}>
                       <Input
                         type={showPassword ? "text" : "password"}
                         autoComplete="new-password"
@@ -151,7 +151,14 @@ export default function ResetPasswordNew() {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="absolute right-1 top-1/2 -translate-y-1/2"
+                        className="text-muted-foreground hover:bg-muted"
+                        style={{
+                          position: "absolute",
+                          right: "0.5rem",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          zIndex: 1,
+                        }}
                         aria-label={showPassword ? t("auth.password.hide") : t("auth.password.show")}
                         onClick={() => setShowPassword((visible) => !visible)}
                         data-testid="button-toggle-new-password"
@@ -171,7 +178,7 @@ export default function ResetPasswordNew() {
                 <FormItem>
                   <FormLabel>{t("auth.reset.complete.confirm")}</FormLabel>
                   <FormControl>
-                    <div className="relative">
+                    <div className="relative" style={{ position: "relative" }}>
                       <Input
                         type={showConfirmation ? "text" : "password"}
                         autoComplete="new-password"
@@ -183,7 +190,14 @@ export default function ResetPasswordNew() {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="absolute right-1 top-1/2 -translate-y-1/2"
+                        className="text-muted-foreground hover:bg-muted"
+                        style={{
+                          position: "absolute",
+                          right: "0.5rem",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          zIndex: 1,
+                        }}
                         aria-label={showConfirmation ? t("auth.password.hide") : t("auth.password.show")}
                         onClick={() => setShowConfirmation((visible) => !visible)}
                         data-testid="button-toggle-confirm-password"

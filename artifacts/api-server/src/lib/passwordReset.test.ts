@@ -37,13 +37,17 @@ test("password reset codes are six digits and stored as salted keyed hashes", ()
 });
 
 test("password reset URLs place the code in the fragment for autofill", () => {
-  const url = new URL(buildPasswordResetUrl("012345", "https://backoffice.yookpay.com"));
+  const linkToken = "a".repeat(43);
+  const url = new URL(buildPasswordResetUrl("012345", "https://backoffice.yookpay.com", false, linkToken));
 
   assert.equal(url.origin, "https://backoffice.yookpay.com");
   assert.equal(url.pathname, "/reset-password");
   assert.equal(url.search, "");
-  assert.equal(new URLSearchParams(url.hash.slice(1)).get("code"), "012345");
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  assert.equal(fragment.get("code"), "012345");
+  assert.equal(fragment.get("link"), linkToken);
   assert.throws(() => buildPasswordResetUrl("123", "https://backoffice.yookpay.com"));
+  assert.throws(() => buildPasswordResetUrl("012345", "https://backoffice.yookpay.com", false, "not-a-token"));
 });
 
 test("production reset links reject non-HTTPS origins", () => {
@@ -68,18 +72,24 @@ test("email provider readiness checks require key, sender, and base URL", () => 
 
 test("Resend receives the six-digit code and autofill link", async () => {
   let requestBody: Record<string, unknown> | undefined;
-  await sendPasswordResetEmail("user@example.test", "https://example.test/reset-password#code=012345", "012345", {
+  await sendPasswordResetEmail(
+    "user@example.test",
+    "https://example.test/reset-password#code=012345&link=abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG",
+    "012345",
+    {
     apiKey: "test-key",
     fromEmail: "YookPay <reset@example.test>",
     fetcher: async (_input, init) => {
       requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
       return new Response(null, { status: 200 });
     },
-  });
+    },
+  );
 
   assert.deepEqual(requestBody?.to, ["user@example.test"]);
   assert.match(String(requestBody?.text), /012345/);
-  assert.match(String(requestBody?.text), /#code=012345/);
+  assert.match(String(requestBody?.text), /#code=012345&link=/);
+  assert.match(String(requestBody?.text), /préremplir votre adresse email et le code/);
   assert.equal(requestBody?.from, "YookPay <reset@example.test>");
 });
 

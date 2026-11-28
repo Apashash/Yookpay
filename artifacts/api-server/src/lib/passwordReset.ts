@@ -11,6 +11,10 @@ const RESEND_EMAILS_URL = "https://api.resend.com/emails";
 export const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 export const PASSWORD_RESET_PURPOSE = "PASSWORD_RESET";
 export const PASSWORD_RESET_ATTEMPT_PURPOSE = "PASSWORD_RESET_ATTEMPT";
+export const PASSWORD_RESET_LINK_PURPOSE = "PASSWORD_RESET_LINK";
+export const PASSWORD_RESET_LINK_OLD_PURPOSE = "RESET_LINK_OLD";
+export const PASSWORD_RESET_LINK_USED_PURPOSE = "RESET_LINK_USED";
+export const PASSWORD_RESET_LINK_FAILED_PURPOSE = "RESET_LINK_FAILED";
 
 export function createPasswordResetToken(): string {
   return randomBytes(32).toString("base64url");
@@ -83,9 +87,13 @@ export function buildPasswordResetUrl(
   code: string,
   baseUrl = process.env.PASSWORD_RESET_BASE_URL,
   isProduction = process.env.NODE_ENV === "production",
+  linkToken?: string,
 ): string {
   if (!/^\d{6}$/.test(code)) {
     throw new Error("Password reset codes must contain six digits.");
+  }
+  if (linkToken !== undefined && !/^[A-Za-z0-9_-]{40,128}$/.test(linkToken)) {
+    throw new Error("Password reset link tokens must be URL-safe.");
   }
   if (!baseUrl?.trim()) {
     throw new Error("Password reset base URL is not configured.");
@@ -100,7 +108,9 @@ export function buildPasswordResetUrl(
   ) {
     throw new Error("Password reset URLs must use a YookPay HTTPS origin in production.");
   }
-  url.hash = new URLSearchParams({ code }).toString();
+  const fragment = new URLSearchParams({ code });
+  if (linkToken) fragment.set("link", linkToken);
+  url.hash = fragment.toString();
   return url.toString();
 }
 
@@ -145,8 +155,8 @@ export async function sendPasswordResetEmail(
       from: fromEmail,
       to: [email],
       subject: "Réinitialisation de votre mot de passe YookPay",
-      html: `<p>Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.</p><p>Votre code de vérification à 6 chiffres :</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${safeCode}</p><p>Vous pouvez saisir ce code manuellement ou ouvrir le lien ci-dessous pour le préremplir.</p><p><a href="${safeUrl}">Réinitialiser mon mot de passe</a></p><p>Le code expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.</p>`,
-      text: `Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.\n\nVotre code de vérification à 6 chiffres : ${code}\n\nSaisissez-le sur la page de réinitialisation, ou ouvrez ce lien pour préremplir le code : ${resetUrl}\n\nLe code expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.`,
+      html: `<p>Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.</p><p>Votre code de vérification à 6 chiffres :</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${safeCode}</p><p>Cliquez sur le lien ci-dessous : votre adresse email et le code seront préremplis. Cliquez ensuite sur « Continuer ».</p><p><a href="${safeUrl}">Réinitialiser mon mot de passe</a></p><p>Le code expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.</p>`,
+      text: `Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.\n\nVotre code de vérification à 6 chiffres : ${code}\n\nCliquez sur le lien pour préremplir votre adresse email et le code, puis cliquez sur « Continuer » : ${resetUrl}\n\nLe code expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.`,
     }),
     signal: AbortSignal.timeout(10_000),
   });

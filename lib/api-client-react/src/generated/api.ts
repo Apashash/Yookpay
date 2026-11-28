@@ -39,6 +39,8 @@ import type {
   LoginBody,
   LoginResponse,
   PasswordResetCompleteBody,
+  PasswordResetLinkResolveBody,
+  PasswordResetLinkResolveResponse,
   PasswordResetRequestBody,
   PasswordResetVerifyBody,
   RegisterBody,
@@ -692,6 +694,78 @@ export const useVerifyPasswordResetCode = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getVerifyPasswordResetCodeMutationOptions(options));
+    }
+
+export const getResolvePasswordResetLinkUrl = () => {
+
+
+
+
+  return `/api/auth/password/link/resolve`
+}
+
+/**
+ * @summary Resolve the email address for a temporary password reset link
+ */
+export const resolvePasswordResetLink = async (passwordResetLinkResolveBody: PasswordResetLinkResolveBody, options?: Parameters<typeof customFetch>[1]): Promise<PasswordResetLinkResolveResponse> => {
+
+  return customFetch<PasswordResetLinkResolveResponse>(getResolvePasswordResetLinkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(passwordResetLinkResolveBody)
+  }
+);}
+
+
+
+
+
+export const getResolvePasswordResetLinkMutationKey = () => ['resolvePasswordResetLink'] as const;
+
+export const getResolvePasswordResetLinkMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolvePasswordResetLink>>, TError,ResolvePasswordResetLinkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolvePasswordResetLink>>, TError,ResolvePasswordResetLinkMutationVariables, TContext> => {
+
+const mutationKey = getResolvePasswordResetLinkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolvePasswordResetLink>>, ResolvePasswordResetLinkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  resolvePasswordResetLink(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolvePasswordResetLinkMutationResult = NonNullable<Awaited<ReturnType<typeof resolvePasswordResetLink>>>
+    export type ResolvePasswordResetLinkMutationBody = BodyType<PasswordResetLinkResolveBody>
+    export type ResolvePasswordResetLinkMutationError = ErrorType<ErrorResponse>
+    export type ResolvePasswordResetLinkMutationVariables = {data: BodyType<PasswordResetLinkResolveBody>}
+
+    /** @summary Resolve the email address for a temporary password reset link */
+export const useResolvePasswordResetLink = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolvePasswordResetLink>>, TError,ResolvePasswordResetLinkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resolvePasswordResetLink>>,
+        TError,
+        ResolvePasswordResetLinkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolvePasswordResetLinkMutationOptions(options));
     }
 
 export const getCompletePasswordResetUrl = () => {

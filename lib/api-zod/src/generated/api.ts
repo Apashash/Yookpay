@@ -163,6 +163,29 @@ export const VerifyPasswordResetCodeResponse = zod.object({
 
 
 /**
+ * @summary Resolve the email address for a temporary password reset link
+ */
+export const resolvePasswordResetLinkBodyLinkTokenMin = 40;
+export const resolvePasswordResetLinkBodyLinkTokenMax = 128;
+
+
+export const resolvePasswordResetLinkBodyLinkTokenRegExp = new RegExp('^[A-Za-z0-9_-]+$');
+
+
+export const ResolvePasswordResetLinkBody = zod.object({
+  "linkToken": zod.string().min(resolvePasswordResetLinkBodyLinkTokenMin).max(resolvePasswordResetLinkBodyLinkTokenMax).regex(resolvePasswordResetLinkBodyLinkTokenRegExp).describe('Opaque link token sent in the URL fragment and valid only while the reset code is active.')
+})
+
+export const resolvePasswordResetLinkResponseEmailMax = 254;
+
+
+
+export const ResolvePasswordResetLinkResponse = zod.object({
+  "email": zod.string().email().max(resolvePasswordResetLinkResponseEmailMax)
+})
+
+
+/**
  * @summary Set a new password using a six-digit reset code or a legacy reset token
  */
 export const completePasswordResetBodyTokenMin = 32;
