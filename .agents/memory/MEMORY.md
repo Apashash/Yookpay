@@ -14,4 +14,4 @@
 - [YookPay endpoint security](yookpay-endpoint-security.md) — protect each route according to its role; use Turnstile and limits for public browser forms.
 - [Admin MFA availability](admin-mfa-availability.md) — an unconfigured TOTP key must not block an unenrolled admin; keep MFA enforced for enrolled admins.
 - [YookPay legal positioning](yookpay-legal-positioning.md) — ASHTECH SARL operates the Cameroon-registered technology platform; payment execution belongs to third-party providers.
-- [Account email policy](account-email-policy.md) — YookPay signup does not verify email; email-based password recovery is intentionally unavailable.
+- [Account email policy](account-email-policy.md) — signup remains unverified; password recovery should send a one-use, expiring email link.

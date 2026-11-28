@@ -1,10 +1,10 @@
 ---
 name: Account email policy
-description: User's decision to remove SMTP-backed email verification and password recovery from YookPay.
+description: YookPay signup verification and the user's requested password-reset-by-email flow.
 ---
 
-YookPay accounts are active immediately after signup and do not require email verification. Email-based password recovery is unavailable; users who cannot sign in must contact support/admin. SMTP is not part of the application.
+YookPay accounts remain active immediately after signup and do not require email verification. The user wants “Mot de passe oublié ?” to open a page that collects the account email, sends a password-reset email, and lets the recipient set a new password.
 
-**Why:** The user explicitly chose to remove account verification and password-recovery email flows rather than configure SMTP.
+**Why:** The user clarified that a forgotten-password button should start a real email reset flow, not only display support instructions.
 
-**How to apply:** Keep Turnstile and rate limiting on public signup/login. Do not reintroduce email verification, password-reset email, or an SMTP dependency without the user's approval. Keep unrelated payment-provider email fields and administrator recovery flows intact.
+**How to apply:** Implement reset links as single-use, expiring tokens stored only as hashes, respond identically whether an email exists, and rate-limit requests. Use a connected transactional-email provider; keep provider credentials in secrets. Do not add signup email verification unless separately requested. Keep unrelated payment-provider email fields and administrator MFA recovery intact.
