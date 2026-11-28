@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { Link, useLocation } from "wouter";
 import { z } from "zod";
 import { useCompletePasswordReset } from "@workspace/api-client-react";
@@ -17,6 +17,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/components/language-provider";
 
 type NewPasswordValues = {
@@ -39,6 +40,7 @@ export default function ResetPasswordNew() {
   const [ready, setReady] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const { toast } = useToast();
   const token = useMemo(
     () => window.sessionStorage.getItem(RESET_TOKEN_STORAGE_KEY) ?? "",
     [],
@@ -111,6 +113,16 @@ export default function ResetPasswordNew() {
     );
   };
 
+  const onInvalidSubmit = (errors: FieldErrors<NewPasswordValues>) => {
+    const mismatchMessage = errors.confirmPassword?.message;
+    if (typeof mismatchMessage === "string") {
+      toast({
+        variant: "destructive",
+        title: mismatchMessage,
+      });
+    }
+  };
+
   if (!ready) {
     return <div className="p-6 text-center text-muted-foreground" role="status">{t("auth.reset.complete.loading")}</div>;
   }
@@ -131,7 +143,7 @@ export default function ResetPasswordNew() {
         </div>
       ) : (
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit, onInvalidSubmit)} className="space-y-6">
             <FormField
               control={form.control}
               name="newPassword"
