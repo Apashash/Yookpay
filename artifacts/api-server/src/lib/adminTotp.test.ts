@@ -7,6 +7,7 @@ import {
   decryptTotpSecret,
   encryptTotpSecret,
   getAdminMfaLoginMode,
+  isAdminMfaSetupRequired,
   generateTotpCode,
   hashRecoveryCode,
   verifyTotpCode,
@@ -17,6 +18,13 @@ test("does not block admin login on an unconfigured MFA encryption key", () => {
   assert.equal(getAdminMfaLoginMode(false, true), "setup");
   assert.equal(getAdminMfaLoginMode(true, false), "verify");
   assert.equal(getAdminMfaLoginMode(true, true), "verify");
+});
+
+test("requires MFA setup only when encryption is available and MFA is not enrolled", () => {
+  assert.equal(isAdminMfaSetupRequired(false, false), false);
+  assert.equal(isAdminMfaSetupRequired(false, true), true);
+  assert.equal(isAdminMfaSetupRequired(true, false), false);
+  assert.equal(isAdminMfaSetupRequired(true, true), false);
 });
 
 test("generates and validates a time-based authenticator code", () => {

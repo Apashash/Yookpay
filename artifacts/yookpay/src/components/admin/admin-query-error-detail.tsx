@@ -20,7 +20,20 @@ function readErrorName(error: unknown): string | null {
   return typeof name === "string" ? name : null;
 }
 
-function explainFailure(status: number | null, errorName: string | null, language: "fr" | "en") {
+function readApiErrorCode(error: unknown): string | null {
+  if (!error || typeof error !== "object") return null;
+  const data = (error as { data?: unknown }).data;
+  if (!data || typeof data !== "object") return null;
+  const code = (data as { error?: unknown }).error;
+  return typeof code === "string" ? code : null;
+}
+
+function explainFailure(
+  status: number | null,
+  errorName: string | null,
+  errorCode: string | null,
+  language: "fr" | "en",
+) {
   if (errorName === "ResponseParseError") {
     return language === "fr"
       ? "L’API a répondu, mais son format de réponse est invalide."
@@ -39,6 +52,11 @@ function explainFailure(status: number | null, errorName: string | null, languag
       : "Session not recognized or expired. Sign out and sign in again.";
   }
   if (status === 403) {
+    if (errorCode === "AdminMfaRequired") {
+      return language === "fr"
+        ? "La validation en deux étapes est requise pour ce compte administrateur."
+        : "Two-step verification is required for this administrator account.";
+    }
     return language === "fr"
       ? "Accès refusé pour cette session."
       : "Access denied for this session.";
@@ -68,6 +86,7 @@ export function AdminQueryErrorDetail({ error, endpoint }: AdminQueryErrorDetail
   const { language } = useLanguage();
   const status = readHttpStatus(error);
   const errorName = readErrorName(error);
+  const errorCode = readApiErrorCode(error);
   const fr = language === "fr";
 
   return (
@@ -76,7 +95,7 @@ export function AdminQueryErrorDetail({ error, endpoint }: AdminQueryErrorDetail
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
         <div className="min-w-0">
           <p className="text-sm text-foreground">
-            {explainFailure(status, errorName, language)}
+            {explainFailure(status, errorName, errorCode, language)}
           </p>
           <p className="mt-1 break-all font-mono text-xs text-muted-foreground" aria-label={fr ? "Diagnostic de la requête" : "Request diagnostic"}>
             GET {endpoint} · {status === null ? (fr ? "Aucune réponse HTTP" : "No HTTP response") : `HTTP ${status}`}

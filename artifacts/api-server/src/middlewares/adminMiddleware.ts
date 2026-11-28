@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { adminMfaTable, usersTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import type { AuthRequest } from "./authMiddleware";
+import { getTotpEncryptionKey, isAdminMfaSetupRequired } from "../lib/adminTotp";
 
 export async function adminMiddleware(req: AuthRequest, res: Response, next: NextFunction) {
   if (!req.userId) {
@@ -39,7 +40,7 @@ export async function adminMiddleware(req: AuthRequest, res: Response, next: Nex
       .from(adminMfaTable)
       .where(eq(adminMfaTable.userId, req.userId))
       .limit(1);
-    if (!mfa?.enabledAt) {
+    if (isAdminMfaSetupRequired(Boolean(mfa?.enabledAt), Boolean(getTotpEncryptionKey()))) {
       res.status(403).json({
         error: "AdminMfaRequired",
         message: "Configurez la validation en deux étapes avant d’utiliser le panneau administrateur.",
