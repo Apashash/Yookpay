@@ -190,42 +190,43 @@ export default function Login() {
   if (isLoading) return null;
 
   return (
-    <div className="min-h-screen flex flex-col justify-center bg-background sm:px-6 lg:px-8">
-      <div className="absolute right-4 top-4 flex items-center gap-2">
+    <div className="min-h-screen flex flex-col bg-background sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-md items-center justify-end gap-2 px-4 pt-4 sm:px-0">
         <LanguagePicker />
         <ThemeToggle />
       </div>
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center mb-6">
-          <YookPayLogo size="lg" />
-        </div>
-        <h2 className="text-center text-2xl font-bold tracking-tight text-foreground">
-          {getAppSurface(window.location.hostname) === "admin"
-            ? t("auth.login.admin")
-            : t("auth.login.title")}
-        </h2>
-        <p className="mt-2 text-center text-sm text-muted-foreground">
-          {t("auth.login.noAccount")}{" "}
-          <Link href="/register" className="font-medium text-primary hover:text-primary/80 transition-colors" data-testid="link-register">
-            {t("auth.login.register")}
-          </Link>
-        </p>
-      </div>
-
-      <div className="mt-8 mx-4 sm:mx-auto sm:w-full sm:max-w-md">
-        {maintenance?.enabled && (
-          <div
-            role="status"
-            className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
-          >
-            <p className="font-semibold">{t("auth.login.maintenance")}</p>
-            <p className="mt-1">
-              {maintenance.message ?? t("auth.login.maintenanceDefault")}
-            </p>
+      <main className="my-auto w-full py-6">
+        <div className="sm:mx-auto sm:w-full sm:max-w-md">
+          <div className="flex justify-center mb-6">
+            <YookPayLogo size="lg" />
           </div>
-        )}
-        <div className="rounded-[14px] border border-border bg-card px-4 py-8 shadow sm:px-10">
-          {recoveryCodes ? (
+          <h2 className="text-center text-2xl font-bold tracking-tight text-foreground">
+            {getAppSurface(window.location.hostname) === "admin"
+              ? t("auth.login.admin")
+              : t("auth.login.title")}
+          </h2>
+          <p className="mt-2 text-center text-sm text-muted-foreground">
+            {t("auth.login.noAccount")}{" "}
+            <Link href="/register" className="font-medium text-primary hover:text-primary/80 transition-colors" data-testid="link-register">
+              {t("auth.login.register")}
+            </Link>
+          </p>
+        </div>
+
+        <div className="mt-8 mx-4 sm:mx-auto sm:w-full sm:max-w-md">
+          {maintenance?.enabled && (
+            <div
+              role="status"
+              className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+            >
+              <p className="font-semibold">{t("auth.login.maintenance")}</p>
+              <p className="mt-1">
+                {maintenance.message ?? t("auth.login.maintenanceDefault")}
+              </p>
+            </div>
+          )}
+          <div className="rounded-[14px] border border-border bg-card px-4 py-8 shadow sm:px-10">
+            {recoveryCodes ? (
             <div className="space-y-5">
               <h3 className="text-lg font-semibold">Codes de récupération administrateur</h3>
               <p className="text-sm text-muted-foreground">Enregistrez ces codes maintenant. Chacun ne peut servir qu’une seule fois.</p>
@@ -234,7 +235,7 @@ export default function Login() {
               </ul>
               <Button className="w-full" onClick={finishAdminMfaSetup}>J’ai enregistré mes codes</Button>
             </div>
-          ) : adminMfaSetup ? (
+            ) : adminMfaSetup ? (
             <form onSubmit={enableAdminMfa} className="space-y-5">
               <h3 className="text-lg font-semibold">Activez la 2FA administrateur</h3>
               <p className="text-sm text-muted-foreground">Scannez le QR code avec votre application d’authentification, puis saisissez le code à 6 chiffres.</p>
@@ -253,9 +254,9 @@ export default function Login() {
               />
               <Button className="w-full" type="submit" disabled={adminMfaCode.length !== 6}>Activer la 2FA</Button>
             </form>
-          ) : (
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            ) : (
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
                 control={form.control}
                 name="email"
@@ -343,20 +344,21 @@ export default function Login() {
               >
                 {loginMutation.isPending ? t("auth.login.loading") : t("auth.login.submit")}
               </Button>
-            </form>
-          </Form>
-          )}
+              </form>
+            </Form>
+            )}
+          </div>
         </div>
-      </div>
 
-      <div className="mt-6 text-center">
-        <a
-          href={getSurfaceUrl("public", "/", window.location.hostname, window.location.origin)}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          ← {t("auth.login.backHome")}
-        </a>
-      </div>
+        <div className="mt-6 text-center">
+          <a
+            href={getSurfaceUrl("public", "/", window.location.hostname, window.location.origin)}
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
+            ← {t("auth.login.backHome")}
+          </a>
+        </div>
+      </main>
     </div>
   );
 }

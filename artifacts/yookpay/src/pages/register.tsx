@@ -187,34 +187,35 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-center bg-background py-8 sm:px-6 lg:px-8">
-      <div className="absolute right-4 top-4 flex items-center gap-2">
+    <div className="min-h-screen flex flex-col bg-background py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-md items-center justify-end gap-2 px-4 sm:px-0">
         <LanguagePicker />
         <ThemeToggle />
       </div>
-      {/* Header */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center mb-4">
-          <YookPayLogo size="lg" />
+      <main className="my-auto w-full py-6">
+        {/* Header */}
+        <div className="sm:mx-auto sm:w-full sm:max-w-md">
+          <div className="flex justify-center mb-4">
+            <YookPayLogo size="lg" />
+          </div>
+          <h2 className="text-center text-2xl font-bold tracking-tight text-foreground">
+            {t("auth.register.title")}
+          </h2>
+          <p className="mt-2 text-center text-sm text-muted-foreground">
+            {t("auth.register.haveAccount")}{" "}
+            <Link
+              href="/login"
+              className="font-medium text-primary hover:text-primary/80 transition-colors"
+              data-testid="link-login"
+            >
+              {t("landing.login")}
+            </Link>
+          </p>
         </div>
-        <h2 className="text-center text-2xl font-bold tracking-tight text-foreground">
-          {t("auth.register.title")}
-        </h2>
-        <p className="mt-2 text-center text-sm text-muted-foreground">
-          {t("auth.register.haveAccount")}{" "}
-          <Link
-            href="/login"
-            className="font-medium text-primary hover:text-primary/80 transition-colors"
-            data-testid="link-login"
-          >
-            {t("landing.login")}
-          </Link>
-        </p>
-      </div>
 
-      {/* Card */}
-      <div className="mt-6 mx-4 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="rounded-[14px] border border-border bg-card px-4 py-8 shadow sm:px-8">
+        {/* Card */}
+        <div className="mt-6 mx-4 sm:mx-auto sm:w-full sm:max-w-md">
+          <div className="rounded-[14px] border border-border bg-card px-4 py-8 shadow sm:px-8">
           <Form {...form}>
             <form
               noValidate
@@ -410,17 +411,18 @@ export default function Register() {
               </Button>
             </form>
           </Form>
+          </div>
         </div>
-      </div>
 
-      <div className="mt-6 text-center">
-        <a
-          href={getSurfaceUrl("public", "/", window.location.hostname, window.location.origin)}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          ← {t("auth.login.backHome")}
-        </a>
-      </div>
+        <div className="mt-6 text-center">
+          <a
+            href={getSurfaceUrl("public", "/", window.location.hostname, window.location.origin)}
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
+            ← {t("auth.login.backHome")}
+          </a>
+        </div>
+      </main>
     </div>
   );
 }
