@@ -862,6 +862,10 @@ components:
           enum: [XAF, XOF, CDF, GMD, GNF, USDT]
         balance:
           type: number
+        lockedBalance:
+          type: number
+        pendingBalance:
+          type: number
         country:
           type: string
         updatedAt:

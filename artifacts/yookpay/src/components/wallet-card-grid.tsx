@@ -35,7 +35,12 @@ export function WalletCardGrid({
       {visibleWallets.map((wallet) => {
         const balance = Number(wallet.balance);
         const lockedBalance = Number(wallet.lockedBalance ?? 0);
-        const { pending } = getWalletBalances(balance, lockedBalance);
+        const pendingDepositBalance = Number(wallet.pendingBalance ?? 0);
+        const { available, pending } = getWalletBalances(
+          balance,
+          lockedBalance,
+          pendingDepositBalance,
+        );
         const label = walletLabels[wallet.currency] ??
           (wallet.country ? `${wallet.country} · ${wallet.currency}` : wallet.currency);
 
@@ -74,7 +79,7 @@ export function WalletCardGrid({
                   <div className="flex items-center justify-between">
                     <span className="opacity-70">Disponible</span>
                     <span className="font-medium">
-                      {formatCurrency(balance - lockedBalance, "USDT")}
+                      {formatCurrency(available, "USDT")}
                     </span>
                   </div>
                 </div>

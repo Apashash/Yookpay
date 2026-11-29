@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { transactionsTable, walletsTable } from "@workspace/db/schema";
 import { eq, and, desc, sql, gte, lte, count, sum } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
+import { getPendingDepositBalances, walletBalanceKey } from "../lib/wallets";
 
 const router = Router();
 
@@ -21,7 +22,7 @@ router.get("/summary", authMiddleware, async (req: AuthRequest, res) => {
       toDate   ? lte(transactionsTable.createdAt, toDate)   : undefined,
     );
 
-    const [wallets, statsRows, recentTxs] = await Promise.all([
+    const [wallets, statsRows, recentTxs, pendingBalances] = await Promise.all([
       db.select().from(walletsTable).where(eq(walletsTable.userId, userId)),
       db
         .select({
@@ -40,6 +41,7 @@ router.get("/summary", authMiddleware, async (req: AuthRequest, res) => {
         .where(dateFilter)
         .orderBy(desc(transactionsTable.createdAt))
         .limit(200),
+      getPendingDepositBalances(userId),
     ]);
 
     let totalDeposited = 0;
@@ -70,7 +72,8 @@ router.get("/summary", authMiddleware, async (req: AuthRequest, res) => {
         userId: w.userId,
         currency: w.currency,
         balance: parseFloat(w.balance),
-        lockedBalance: parseFloat((w as any).locked_balance ?? "0"),
+        lockedBalance: parseFloat(w.lockedBalance ?? "0"),
+        pendingBalance: pendingBalances.get(walletBalanceKey(w.currency, w.country)) ?? 0,
         country: w.country,
         updatedAt: w.updatedAt,
       })),

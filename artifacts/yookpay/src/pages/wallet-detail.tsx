@@ -15,6 +15,7 @@ interface Wallet {
   currency: string;
   balance: number;
   lockedBalance: number;
+  pendingBalance: number;
   country: string;
   updatedAt: string;
 }
@@ -55,6 +56,7 @@ export default function WalletDetail() {
   const { total, available, pending } = getWalletBalances(
     Number(wallet.balance),
     Number(wallet.lockedBalance),
+    Number(wallet.pendingBalance),
   );
   const label = wallet.country === "ZZ"
     ? "Portefeuille global"

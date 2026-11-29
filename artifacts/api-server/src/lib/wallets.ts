@@ -1,6 +1,6 @@
 import { db } from "@workspace/db";
-import { walletsTable } from "@workspace/db/schema";
-import { and, eq } from "drizzle-orm";
+import { transactionsTable, walletsTable } from "@workspace/db/schema";
+import { and, eq, inArray, sum } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 
 /**
@@ -9,6 +9,37 @@ import { sql } from "drizzle-orm";
  */
 export function walletCountry(currency: string, country?: string | null): string {
   return currency.toUpperCase() === "USDT" ? "ZZ" : (country ?? "").toUpperCase();
+}
+
+export function walletBalanceKey(currency: string, country?: string | null): string {
+  return `${currency.toUpperCase()}:${walletCountry(currency, country)}`;
+}
+
+export async function getPendingDepositBalances(userId: number): Promise<Map<string, number>> {
+  const rows = await db
+    .select({
+      currency: transactionsTable.currency,
+      country: transactionsTable.country,
+      amount: sum(transactionsTable.amount),
+    })
+    .from(transactionsTable)
+    .where(and(
+      eq(transactionsTable.userId, userId),
+      inArray(transactionsTable.type, ["DEPOSIT", "CARD_DEPOSIT"]),
+      eq(transactionsTable.status, "PENDING"),
+    ))
+    .groupBy(transactionsTable.currency, transactionsTable.country);
+
+  const balances = new Map<string, number>();
+  for (const row of rows) {
+    // Fiat deposits must retain their country wallet; only USDT has a global wallet.
+    if (row.currency.toUpperCase() !== "USDT" && !row.country) continue;
+    balances.set(
+      walletBalanceKey(row.currency, row.country),
+      Number(row.amount ?? 0),
+    );
+  }
+  return balances;
 }
 
 export async function getOrCreateWallet(userId: number, currency: string, country?: string | null) {

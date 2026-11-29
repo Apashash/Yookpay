@@ -12,6 +12,8 @@ export interface Wallet {
   userId: number;
   currency: WalletCurrency;
   balance: number;
+  lockedBalance?: number;
+  pendingBalance?: number;
   country: string;
   updatedAt: Date;
 }

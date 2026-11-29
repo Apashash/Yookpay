@@ -300,6 +300,8 @@ export const GetWalletsResponseItem = zod.object({
   "userId": zod.number(),
   "currency": zod.enum(['XAF', 'XOF', 'CDF', 'GMD', 'GNF', 'USDT']),
   "balance": zod.number(),
+  "lockedBalance": zod.number().optional(),
+  "pendingBalance": zod.number().optional(),
   "country": zod.string(),
   "updatedAt": zod.coerce.date()
 })
@@ -524,6 +526,8 @@ export const GetDashboardSummaryResponse = zod.object({
   "userId": zod.number(),
   "currency": zod.enum(['XAF', 'XOF', 'CDF', 'GMD', 'GNF', 'USDT']),
   "balance": zod.number(),
+  "lockedBalance": zod.number().optional(),
+  "pendingBalance": zod.number().optional(),
   "country": zod.string(),
   "updatedAt": zod.coerce.date()
 })),
