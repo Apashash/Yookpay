@@ -5,6 +5,8 @@ export const modules: ModuleMap = {
   "./components/mockups/admin-mobile/CurrentUsers.tsx": () => import("../components/mockups/admin-mobile/CurrentUsers.tsx"),
   "./components/mockups/admin-mobile/ImprovedOverview.tsx": () => import("../components/mockups/admin-mobile/ImprovedOverview.tsx"),
   "./components/mockups/admin-mobile/ImprovedUsers.tsx": () => import("../components/mockups/admin-mobile/ImprovedUsers.tsx"),
+  "./components/mockups/deposit-confirmation/Current.tsx": () => import("../components/mockups/deposit-confirmation/Current.tsx"),
+  "./components/mockups/deposit-confirmation/Proposed.tsx": () => import("../components/mockups/deposit-confirmation/Proposed.tsx"),
   "./components/mockups/yookpay-landing/Current.tsx": () => import("../components/mockups/yookpay-landing/Current.tsx"),
   "./components/mockups/yookpay-landing/PaydunyaInspired.tsx": () => import("../components/mockups/yookpay-landing/PaydunyaInspired.tsx")
 };

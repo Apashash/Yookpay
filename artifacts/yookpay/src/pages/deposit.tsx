@@ -25,6 +25,7 @@ import { YookPayLogo } from "@/components/yookpay-logo";
 import { OperatorPicker } from "@/components/operator-picker";
 import { NetworkPicker } from "@/components/network-picker";
 import { getDepositContinuation } from "@/lib/deposit-flow";
+import { DepositConfirmation } from "@/components/deposit-confirmation";
 
 import {
   Card,
@@ -54,7 +55,7 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { ExternalLink, Clock, Info, Copy, Check } from "lucide-react";
+import { ExternalLink, Info, Copy, Check } from "lucide-react";
 
 type FeeBearer = "SENDER" | "RECIPIENT";
 
@@ -89,21 +90,7 @@ type DepositResult = {
 
 type PollStatus = "PENDING" | "SUCCESS" | "FAILED";
 
-function isInsufficientBalance(msg: string): boolean {
-  const lower = msg.toLowerCase();
-  return lower.includes("insufficient") || lower.includes("solde") ||
-         lower.includes("balance") || lower.includes("fonds") || lower.includes("funds");
-}
-
 const COUNTDOWN_SECONDS = 8 * 60; // 8 minutes
-const CIRCLE_RADIUS = 52;
-const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * CIRCLE_RADIUS;
-
-function formatMMSS(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
 
 export default function Deposit() {
   const { toast } = useToast();
@@ -535,242 +522,20 @@ export default function Deposit() {
 
   // Show pending / Wave result screen
   if (pendingResult) {
-    const dashOffset = CIRCLE_CIRCUMFERENCE * (1 - timeLeft / COUNTDOWN_SECONDS);
-    const circleColor =
-      pollStatus === "SUCCESS" ? "#22c55e"
-      : pollStatus === "FAILED" ? "#ef4444"
-      : timeLeft > 240 ? "#22c55e"   // > 4 min → vert
-      : timeLeft > 60  ? "#f59e0b"   // > 1 min → orange
-      : "#ef4444";                    // ≤ 1 min → rouge
-
     return (
-      <div className="max-w-2xl mx-auto">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              {pollStatus === "SUCCESS" ? (
-                <span className="text-emerald-500">✓</span>
-              ) : pollStatus === "FAILED" ? (
-                <span className="text-rose-500">✗</span>
-              ) : (
-                <Clock className="h-5 w-5 text-amber-500" />
-              )}
-              {pollStatus === "SUCCESS"
-                ? "Dépôt confirmé !"
-                : pollStatus === "FAILED"
-                ? "Dépôt échoué"
-                : "Confirmation en attente"}
-            </CardTitle>
-            {pollStatus !== "PENDING" && (
-              <CardDescription>
-                {pollStatus === "SUCCESS"
-                  ? "Votre wallet a été crédité avec succès."
-                  : failureReason && isInsufficientBalance(failureReason)
-                    ? "Solde insuffisant sur votre compte Mobile Money. Rechargez votre compte et réessayez."
-                    : failureReason
-                      ? `Transaction refusée par l'opérateur : ${failureReason}. Votre wallet n'a pas été débité.`
-                      : "La transaction a été refusée par l'opérateur. Votre wallet n'a pas été débité."}
-              </CardDescription>
-            )}
-          </CardHeader>
-          <CardContent className="space-y-4">
-
-            {/* The countdown appears only while the transaction is pending. */}
-            {pollStatus === "PENDING" && (
-              <div className="flex flex-col items-center gap-1 my-2">
-                <svg width="140" height="140" viewBox="0 0 140 140">
-                  <circle cx="70" cy="70" r={CIRCLE_RADIUS} fill="none" stroke="#e5e7eb" strokeWidth="8" />
-                  <circle
-                    cx="70" cy="70" r={CIRCLE_RADIUS}
-                    fill="none"
-                    stroke={circleColor}
-                    strokeWidth="8"
-                    strokeDasharray={CIRCLE_CIRCUMFERENCE}
-                    strokeDashoffset={dashOffset}
-                    strokeLinecap="round"
-                    transform="rotate(-90 70 70)"
-                    style={{ transition: "stroke-dashoffset 1s linear, stroke 0.5s ease" }}
-                  />
-                  <text x="70" y="66" textAnchor="middle" fontSize="22" fontWeight="bold" fill="currentColor">
-                    {formatMMSS(timeLeft)}
-                  </text>
-                  <text x="70" y="84" textAnchor="middle" fontSize="10" fill="#9ca3af">restantes</text>
-                </svg>
-              </div>
-            )}
-
-            {/* Safe navigation notice */}
-            {pollStatus === "PENDING" && (
-              <Alert className="border-emerald-200 bg-emerald-50 dark:bg-emerald-900/20">
-                <Info className="h-4 w-4 text-emerald-600" />
-                <AlertTitle className="text-emerald-700 dark:text-emerald-300 text-sm">Vous pouvez quitter cette page</AlertTitle>
-                <AlertDescription className="text-emerald-600 dark:text-emerald-400 text-xs mt-0.5">
-                  Votre paiement continuera d'être traité en arrière-plan. Consultez vos transactions pour suivre l'état.
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {/* PixPay redirect / operator link */}
-            {pollStatus === "PENDING" && pendingResult.smsLink && (
-              <Alert className="border-border bg-muted/40">
-                <ExternalLink className="h-4 w-4 text-primary-ink" />
-                <AlertTitle className="text-foreground">
-                  {pendingResult.flow === "WAVE" ? "Paiement Wave requis" : "Continuer avec l’opérateur"}
-                </AlertTitle>
-                <AlertDescription className="text-muted-foreground mt-2">
-                  <p className="mb-3">
-                    {pendingResult.flow === "WAVE"
-                      ? "Ouvrez le lien ci-dessous pour finaliser votre paiement Wave."
-                      : "Ouvrez le lien ci-dessous pour finaliser votre paiement."}
-                  </p>
-                  <a
-                    href={pendingResult.smsLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                    {pendingResult.flow === "WAVE" ? "Payer avec Wave" : "Continuer le paiement"}
-                  </a>
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {pollStatus === "PENDING" && pendingResult.qrCodeDataUrl && (
-              <Alert className="border-border bg-muted/40">
-                <Info className="h-4 w-4 text-primary" />
-                <AlertTitle>Scannez le QR code de paiement</AlertTitle>
-                <AlertDescription className="mt-3 flex justify-center">
-                  <img
-                    src={pendingResult.qrCodeDataUrl}
-                    alt="QR code de paiement Mobile Money"
-                    className="h-48 w-48 rounded-lg bg-white p-2"
-                  />
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {pollStatus === "PENDING" && Boolean(pendingResult.actionLinks?.length) && (
-              <Alert className="border-border bg-muted/40">
-                <ExternalLink className="h-4 w-4 text-primary" />
-                <AlertTitle>Continuer avec l’opérateur</AlertTitle>
-                <AlertDescription className="mt-2 flex flex-wrap gap-2">
-                  {pendingResult.actionLinks?.map((link) => (
-                    <a
-                      key={link.url}
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                      {link.label}
-                    </a>
-                  ))}
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {pollStatus === "PENDING" && pendingResult.flow === "SOFTPAY" && (
-              <Alert className="border-amber-200 bg-amber-50 dark:bg-amber-900/20">
-                <Info className="h-4 w-4 text-amber-600" />
-                <AlertTitle className="text-amber-700 dark:text-amber-300">Paiement Mobile Money en cours</AlertTitle>
-                <AlertDescription className="text-amber-600 dark:text-amber-400">
-                  {pendingResult.message ?? "Confirmez la demande sur votre téléphone. Le statut se met à jour automatiquement."}
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {pollStatus === "PENDING" && pendingResult.flow === "QMONEY" && (
-              <Alert className="border-amber-200 bg-amber-50 dark:bg-amber-900/20">
-                <Info className="h-4 w-4 text-amber-600" />
-                <AlertTitle className="text-amber-700 dark:text-amber-300">Confirmez avec le code QMoney</AlertTitle>
-                <AlertDescription className="space-y-3 text-amber-700 dark:text-amber-300">
-                  {qmoneyConfirmed ? (
-                    <p>Code transmis. La page vérifie le résultat auprès de l’opérateur.</p>
-                  ) : (
-                    <>
-                      <p>Saisissez le code reçu de QMoney pour confirmer cette transaction.</p>
-                      <div className="flex flex-col gap-2 sm:flex-row">
-                        <Input
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                          value={qmoneyOtp}
-                          onChange={(event) => setQmoneyOtp(event.target.value)}
-                          placeholder="Code QMoney"
-                          aria-label="Code de confirmation QMoney"
-                          className="bg-background"
-                        />
-                        <Button
-                          type="button"
-                          onClick={confirmQmoneyOtp}
-                          disabled={!qmoneyOtp.trim() || qmoneyConfirming}
-                          className="shrink-0"
-                        >
-                          {qmoneyConfirming ? "Confirmation…" : "Confirmer"}
-                        </Button>
-                      </div>
-                    </>
-                  )}
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {/* Standard / OTP instructions */}
-            {pollStatus === "PENDING" && !pendingResult.smsLink && pendingResult.flow === "STANDARD" && (
-              <Alert className="border-amber-200 bg-amber-50 dark:bg-amber-900/20">
-                <Info className="h-4 w-4 text-amber-600" />
-                <AlertTitle className="text-amber-700 dark:text-amber-300">Confirmation Mobile Money requise</AlertTitle>
-                <AlertDescription className="text-amber-600 dark:text-amber-400">
-                  Vous allez recevoir une invitation SMS ou USSD de votre opérateur. Confirmez pour finaliser le dépôt.
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {pollStatus === "PENDING" && !pendingResult.smsLink && pendingResult.flow === "OTP" && (
-              <Alert className="border-amber-200 bg-amber-50 dark:bg-amber-900/20">
-                <Info className="h-4 w-4 text-amber-600" />
-                <AlertTitle className="text-amber-700 dark:text-amber-300">Transaction Orange Money en attente</AlertTitle>
-                <AlertDescription className="text-amber-600 dark:text-amber-400 space-y-1">
-                  <p>Vous recevrez une notification sur votre téléphone. Entrez votre code PIN pour confirmer la transaction.</p>
-                  <p className="text-xs opacity-80">Si vous ne recevez pas la notification, composez le code USSD de votre opérateur pour confirmer manuellement.</p>
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {/* Transaction summary */}
-            <div className="bg-muted rounded-lg p-4 space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Statut</span>
-                <span className={`font-medium ${
-                  pollStatus === "SUCCESS" ? "text-emerald-600"
-                  : pollStatus === "FAILED" ? "text-rose-600"
-                  : "text-amber-600"
-                }`}>
-                  {pollStatus === "SUCCESS" ? "Confirmé" : pollStatus === "FAILED" ? "Échoué" : "En attente"}
-                </span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Opérateur</span>
-                <span className="font-medium">{OPERATOR_LABELS[operator] ?? operator}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Montant</span>
-                <span className="font-medium">{formatCurrency(pendingResult.transaction.amount, pendingResult.transaction.currency)}</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2 pt-2">
-              <Button variant="outline" className="w-full" onClick={() => setLocation("/dashboard")}>
-                Retour au dashboard
-              </Button>
-              <Button variant="outline" className="w-full" onClick={() => setLocation("/transactions")}>
-                Voir mes transactions
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <DepositConfirmation
+        pendingResult={pendingResult}
+        pollStatus={pollStatus}
+        failureReason={failureReason}
+        timeLeft={timeLeft}
+        operator={OPERATOR_LABELS[operator] ?? operator}
+        qmoneyOtp={qmoneyOtp}
+        qmoneyConfirming={qmoneyConfirming}
+        qmoneyConfirmed={qmoneyConfirmed}
+        onQmoneyOtpChange={setQmoneyOtp}
+        onConfirmQmoneyOtp={confirmQmoneyOtp}
+        onNavigate={setLocation}
+      />
     );
   }
 
