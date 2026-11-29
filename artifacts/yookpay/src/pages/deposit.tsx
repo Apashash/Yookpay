@@ -7,6 +7,7 @@ import {
   customFetch,
   getGetWalletsQueryKey,
   getGetDashboardSummaryQueryKey,
+  getGetTransactionsQueryKey,
   type FeePreviewBodyCountry,
   type FeePreviewBodyOperator,
 } from "@workspace/api-client-react";
@@ -23,6 +24,7 @@ import { CountryPicker } from "@/components/country-picker";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { OperatorPicker } from "@/components/operator-picker";
 import { NetworkPicker } from "@/components/network-picker";
+import { PENDING_DEPOSIT_ACTIONS_KEY } from "@/components/pending-deposit-action";
 
 import {
   Card,
@@ -466,27 +468,56 @@ export default function Deposit() {
             return;
           }
           if (result.pending) {
-            setPendingResult(result);
+            const toastMessage =
+              "Votre dépôt est en cours. Veuillez le valider avant son annulation par l’opérateur.";
+            const hasOperatorAction = Boolean(
+              result.smsLink ||
+              result.actionLinks?.length ||
+              result.qrCodeDataUrl ||
+              result.flow === "QMONEY",
+            );
+            if (hasOperatorAction) {
+              try {
+                window.sessionStorage.setItem(
+                  PENDING_DEPOSIT_ACTIONS_KEY,
+                  JSON.stringify({
+                    transactionId: result.transaction.id,
+                    flow: result.flow,
+                    smsLink: result.smsLink,
+                    actionLinks: result.actionLinks,
+                    qrCodeDataUrl: result.qrCodeDataUrl,
+                  }),
+                );
+              } catch {
+                setPendingResult(result);
+                toast({ title: "Dépôt en cours", description: toastMessage });
+                return;
+              }
+            }
             toast({
-              title: "Dépôt initié",
-              description: result.message ??
-                (result.smsLink || result.actionLinks?.length
-                  ? "Ouvrez le lien de l’opérateur pour finaliser votre paiement."
-                  : "Transaction en attente. Confirmez le paiement sur votre téléphone."),
+              title: "Dépôt en cours",
+              description: toastMessage,
             });
+            refreshWallet();
+            void qc.invalidateQueries({ queryKey: getGetTransactionsQueryKey() });
+            setLocation("/transactions");
           } else if (result.transaction.status === "FAILED") {
             toast({
               title: "Dépôt refusé",
               description: result.message ?? "L’opérateur a refusé le paiement.",
               variant: "destructive",
             });
+            refreshWallet();
+            void qc.invalidateQueries({ queryKey: getGetTransactionsQueryKey() });
+            setLocation("/transactions");
           } else {
             toast({
               title: "Dépôt envoyé",
               description: `Dépôt de ${formatCurrency(result.transaction.amount, result.transaction.currency)} soumis.`,
-              variant: result.transaction.status === "FAILED" ? "destructive" : "default",
             });
-            setLocation("/dashboard");
+            refreshWallet();
+            void qc.invalidateQueries({ queryKey: getGetTransactionsQueryKey() });
+            setLocation("/transactions");
           }
         },
         onError: (err: unknown) => {

@@ -9,6 +9,7 @@ import {
   customFetch,
   getGetWalletsQueryKey,
   getGetDashboardSummaryQueryKey,
+  getGetTransactionsQueryKey,
   type FeePreviewBodyCountry,
   type FeePreviewBodyOperator,
 } from "@workspace/api-client-react";
@@ -52,6 +53,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ExternalLink, Clock, Info, Copy, Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CountryPicker } from "@/components/country-picker";
+import { ToastAction } from "@/components/ui/toast";
 
 type FeeBearer = "SENDER" | "RECIPIENT";
 
@@ -83,6 +85,16 @@ type WithdrawResult = {
   pending?: boolean;
   message?: string;
 };
+
+function getSafeOperatorUrl(value?: string | null): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 type PollStatus = "PENDING" | "SUCCESS" | "FAILED";
 
@@ -149,7 +161,8 @@ export default function Withdraw() {
       );
       toast({ title: "Retrait initié ✓", description: res.message });
       refreshWallet();
-      setLocation("/dashboard");
+      void qc.invalidateQueries({ queryKey: getGetTransactionsQueryKey() });
+      setLocation("/transactions");
     } catch (err: any) {
       const raw = err?.error?.message || err?.message || "Erreur";
       toast({ variant: "destructive", title: "Échec du retrait", description: raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "") });
@@ -340,22 +353,42 @@ export default function Withdraw() {
           setConfirmationOpen(false);
           setConfirmation(null);
           const result = res as WithdrawResult;
-          if (result.pending) {
-            setPendingResult(result);
+          const operatorUrl = getSafeOperatorUrl(result.smsLink);
+          const isPending = result.pending || result.transaction.status === "PENDING";
+          if (isPending) {
             toast({
               title: "Retrait initié",
-              description: result.smsLink
-                ? "Cliquez sur le lien Wave pour finaliser votre retrait."
-                : "Transaction en attente. Votre opérateur va traiter le retrait.",
+              description: operatorUrl
+                ? "Votre retrait est en cours. Confirmez-le auprès de l’opérateur."
+                : "Votre retrait est en cours. Consultez son statut dans l’historique.",
+              action: operatorUrl ? (
+                <ToastAction altText="Confirmer le retrait" asChild>
+                  <a
+                    href={operatorUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="link-confirm-pending-withdrawal"
+                  >
+                    Confirmer
+                  </a>
+                </ToastAction>
+              ) : undefined,
+            });
+          } else if (result.transaction.status === "FAILED") {
+            toast({
+              title: "Retrait refusé",
+              description: "L’opérateur n’a pas accepté le retrait. Consultez l’historique.",
+              variant: "destructive",
             });
           } else {
             toast({
               title: "Retrait soumis",
               description: `Retrait de ${formatCurrency(result.transaction.amount, result.transaction.currency)} soumis.`,
-              variant: result.transaction.status === "FAILED" ? "destructive" : "default",
             });
-            setLocation("/dashboard");
           }
+          refreshWallet();
+          void qc.invalidateQueries({ queryKey: getGetTransactionsQueryKey() });
+          setLocation("/transactions");
         },
         onError: (err: unknown) => {
           setConfirmationOpen(false);

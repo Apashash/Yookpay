@@ -22,3 +22,17 @@ test("admin notification routes stay on the admin panel", () => {
     path: "/admin/notifications",
   });
 });
+
+test("admin accounts on the user portal open the admin notification inbox", () => {
+  assert.deepEqual(getDomainRedirect("user", "/notifications", "ADMIN"), {
+    target: "admin",
+    path: "/admin/notifications",
+  });
+});
+
+test("admin accounts on the user portal open the admin panel instead of the user dashboard", () => {
+  assert.deepEqual(getDomainRedirect("user", "/dashboard", "ADMIN"), {
+    target: "admin",
+    path: "/admin",
+  });
+});

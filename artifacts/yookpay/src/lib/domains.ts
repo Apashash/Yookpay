@@ -31,6 +31,7 @@ export function getAppSurface(hostname: string): AppSurface {
 export function getDomainRedirect(
   surface: AppSurface,
   pathname: string,
+  role?: string | null,
 ): { target: PortalSurface; path: string } | null {
   if (surface === "development") return null;
 
@@ -57,6 +58,12 @@ export function getDomainRedirect(
     }
     if (PUBLIC_ROUTE.test(pathname)) {
       return { target: "public", path: pathname };
+    }
+    if (role === "ADMIN") {
+      return {
+        target: "admin",
+        path: pathname === "/notifications" ? "/admin/notifications" : "/admin",
+      };
     }
     return null;
   }

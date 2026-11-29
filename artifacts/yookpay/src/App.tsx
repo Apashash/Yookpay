@@ -221,7 +221,8 @@ function HostDomainPolicy({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const surface = getAppSurface(window.location.hostname);
   const pathname = window.location.pathname;
-  const redirect = getDomainRedirect(surface, pathname);
+  const role = (user as (typeof user & { role?: string }) | null)?.role;
+  const redirect = getDomainRedirect(surface, pathname, role);
 
   if (redirect) {
     return <DomainRedirect target={redirect.target} path={redirect.path} />;
@@ -232,7 +233,6 @@ function HostDomainPolicy({ children }: { children: React.ReactNode }) {
       return <div className="min-h-screen bg-background flex items-center justify-center">Loading...</div>;
     }
 
-    const role = (user as (typeof user & { role?: string }) | null)?.role;
     if (surface === "admin" && user && role !== "ADMIN") {
       return <DomainRedirect target="user" path="/login" />;
     }
