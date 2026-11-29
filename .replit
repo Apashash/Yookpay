@@ -86,3 +86,5 @@ ADMIN_BOOTSTRAP_EMAIL = "apashash3@gmail.com"
 
 [userenv.development]
 IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT = "true"
+HOSTINGER_MYSQL_DATABASE_URL = "mysql://root@localhost/yookpay_dev?socketPath=%2Fhome%2Frunner%2Fworkspace%2F.local%2Fmysql%2Fmysql.sock"
+YOOKPAY_DATABASE_DRIVER = "mysql"

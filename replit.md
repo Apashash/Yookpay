@@ -99,6 +99,20 @@ vite.config.ts    ← Vite config → dist/public/
 
 ## Key Commands
 
+### Running in Replit
+
+Use the **Run** button (`Project`) to start these services together:
+
+- `Start application`: React/Vite on port 5000, with same-origin `/api` requests proxied to port 8080.
+- `Local development database`: MariaDB using a private Unix socket in `.local/mysql`; initializes `yookpay_dev` from `yookpay_mysql.sql` on first run.
+- `artifacts/api-server: API Server`: waits for the local database, builds the existing API, then starts it on port 8080.
+
+Install dependencies with `pnpm install --frozen-lockfile`. Development environment settings select the existing MySQL driver and the local socket database, not the production database. `SESSION_SECRET` is supplied through Replit Secrets. Local data is excluded from Git and deployment.
+
+The local database starts without customer accounts; register a new account to test. Payment-provider credentials are not included in the import, so real payment processing requires separately configured provider secrets. No production data was copied.
+
+The separate `artifacts/yookpay: web` workflow is not needed while `Start application` is running; do not start both frontend workflows.
+
 ```bash
 npm run build:frontend   # Vite → dist/public/
 npm run build:backend    # esbuild → dist/index.cjs
