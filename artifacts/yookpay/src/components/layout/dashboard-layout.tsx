@@ -196,7 +196,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           {isAdminPanel && (
             <div className="pt-4 mt-4 border-t border-border">
               <Button asChild variant="outline" className="w-full justify-start">
-                <a href={getSurfaceUrl("user", "/dashboard", window.location.hostname, window.location.origin)}>
+                <a
+                  href={getSurfaceUrl("user", "/dashboard?portal=user", window.location.hostname, window.location.origin)}
+                  data-testid="link-user-space"
+                >
                   <LayoutDashboard className="h-4 w-4 mr-2" />
                   {t("nav.userSpace")}
                 </a>

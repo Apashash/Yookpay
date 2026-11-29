@@ -5,6 +5,7 @@ export const YOOKPAY_DOMAINS = {
 } as const;
 
 export const YOOKPAY_API_ORIGIN = "https://api.yookpay.com";
+export const ADMIN_USER_PORTAL_SESSION_KEY = "yookpay-admin-user-portal-user-id";
 
 export type PortalSurface = keyof typeof YOOKPAY_DOMAINS;
 export type AppSurface = PortalSurface | "development";
@@ -32,6 +33,7 @@ export function getDomainRedirect(
   surface: AppSurface,
   pathname: string,
   role?: string | null,
+  allowAdminUserPortal = false,
 ): { target: PortalSurface; path: string } | null {
   if (surface === "development") return null;
 
@@ -59,7 +61,7 @@ export function getDomainRedirect(
     if (PUBLIC_ROUTE.test(pathname)) {
       return { target: "public", path: pathname };
     }
-    if (role === "ADMIN") {
+    if (role === "ADMIN" && !allowAdminUserPortal) {
       return {
         target: "admin",
         path: pathname === "/notifications" ? "/admin/notifications" : "/admin",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getDomainRedirect } from "./domains";
+import { getDomainRedirect, getSurfaceUrl } from "./domains";
 
 test("notifications route opens on the user panel from the public domain", () => {
   assert.deepEqual(getDomainRedirect("public", "/notifications"), {
@@ -35,4 +35,28 @@ test("admin accounts on the user portal open the admin panel instead of the user
     target: "admin",
     path: "/admin",
   });
+});
+
+test("admins can explicitly switch to the user portal", () => {
+  assert.equal(getDomainRedirect("user", "/dashboard", "ADMIN", true), null);
+  assert.equal(getDomainRedirect("user", "/transactions", "ADMIN", true), null);
+});
+
+test("explicit user portal selection does not expose admin routes on the user host", () => {
+  assert.deepEqual(getDomainRedirect("user", "/admin", "ADMIN", true), {
+    target: "admin",
+    path: "/admin",
+  });
+});
+
+test("admin user-space link opens the user portal with an explicit selection", () => {
+  assert.equal(
+    getSurfaceUrl(
+      "user",
+      "/dashboard?portal=user",
+      "ashtech-backadmin.yookpay.com",
+      "https://ashtech-backadmin.yookpay.com",
+    ),
+    "https://backoffice-ashtech.yookpay.com/dashboard?portal=user",
+  );
 });

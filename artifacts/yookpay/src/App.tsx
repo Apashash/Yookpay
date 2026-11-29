@@ -9,7 +9,12 @@ import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LanguageProvider } from "@/components/language-provider";
 import { DocumentTranslator } from "@/components/document-translator";
-import { getAppSurface, getDomainRedirect, getSurfaceUrl } from "@/lib/domains";
+import {
+  ADMIN_USER_PORTAL_SESSION_KEY,
+  getAppSurface,
+  getDomainRedirect,
+  getSurfaceUrl,
+} from "@/lib/domains";
 
 import Landing from "@/pages/landing";
 import Health from "@/pages/health";
@@ -222,7 +227,35 @@ function HostDomainPolicy({ children }: { children: React.ReactNode }) {
   const surface = getAppSurface(window.location.hostname);
   const pathname = window.location.pathname;
   const role = (user as (typeof user & { role?: string }) | null)?.role;
-  const redirect = getDomainRedirect(surface, pathname, role);
+  const adminUserPortalRequested =
+    surface === "user" &&
+    role === "ADMIN" &&
+    new URLSearchParams(window.location.search).get("portal") === "user";
+  let adminUserPortalSelected = false;
+  if (surface === "user" && role === "ADMIN" && user?.id != null) {
+    try {
+      adminUserPortalSelected =
+        window.sessionStorage.getItem(ADMIN_USER_PORTAL_SESSION_KEY) === String(user.id);
+    } catch {
+      adminUserPortalSelected = false;
+    }
+  }
+
+  useEffect(() => {
+    if (!adminUserPortalRequested || user?.id == null) return;
+    try {
+      window.sessionStorage.setItem(ADMIN_USER_PORTAL_SESSION_KEY, String(user.id));
+    } catch {
+      // The explicit URL flag still allows this initial navigation.
+    }
+  }, [adminUserPortalRequested, user?.id]);
+
+  const redirect = getDomainRedirect(
+    surface,
+    pathname,
+    role,
+    adminUserPortalRequested || adminUserPortalSelected,
+  );
 
   if (redirect) {
     return <DomainRedirect target={redirect.target} path={redirect.path} />;
