@@ -528,7 +528,6 @@ export default function Deposit() {
         pollStatus={pollStatus}
         failureReason={failureReason}
         timeLeft={timeLeft}
-        operator={OPERATOR_LABELS[operator] ?? operator}
         qmoneyOtp={qmoneyOtp}
         qmoneyConfirming={qmoneyConfirming}
         qmoneyConfirmed={qmoneyConfirmed}

@@ -6,13 +6,11 @@ import {
   LockKeyhole,
   QrCode,
   ShieldCheck,
-  Smartphone,
   XCircle,
   CircleCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatCurrency } from "@/lib/format";
 
 type DepositStatus = "PENDING" | "SUCCESS" | "FAILED";
 
@@ -31,7 +29,6 @@ interface DepositConfirmationProps {
   pollStatus: DepositStatus;
   failureReason: string | null;
   timeLeft: number;
-  operator: string;
   qmoneyOtp: string;
   qmoneyConfirming: boolean;
   qmoneyConfirmed: boolean;
@@ -51,7 +48,6 @@ export function DepositConfirmation({
   pollStatus,
   failureReason,
   timeLeft,
-  operator,
   qmoneyOtp,
   qmoneyConfirming,
   qmoneyConfirmed,
@@ -82,9 +78,17 @@ export function DepositConfirmation({
       : "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300";
   const StatusIcon = isSuccess ? CircleCheck : pollStatus === "FAILED" ? XCircle : Clock3;
   const phoneInstructions = pendingResult.flow === "OTP";
+  const hasPaymentContent = Boolean(
+    pendingResult.smsLink ||
+    pendingResult.flow === "SOFTPAY" ||
+    pendingResult.flow === "QMONEY" ||
+    phoneInstructions ||
+    pendingResult.qrCodeDataUrl ||
+    pendingResult.actionLinks?.length,
+  );
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5">
+    <div className="mx-auto w-full max-w-3xl space-y-5">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-ink">Votre dépôt</p>
         <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
@@ -93,8 +97,7 @@ export function DepositConfirmation({
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       </div>
 
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(270px,0.85fr)]">
-        <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
           <div className={`border-b px-5 py-5 sm:px-7 sm:py-6 ${isPending ? "border-amber-200/70 bg-primary-soft/35 dark:border-amber-900/70" : statusClasses}`}>
             <div className="flex items-start gap-4">
               <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border bg-card ${statusClasses}`}>
@@ -151,15 +154,8 @@ export function DepositConfirmation({
             )}
           </div>
 
-          {isPending && (
+          {isPending && hasPaymentContent && (
             <div className="space-y-4 p-5 sm:p-7">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Prochaine étape</p>
-                <h3 className="mt-1 text-base font-semibold">
-                  {pendingResult.flow === "WAVE" ? "Finalisez avec Wave" : pendingResult.flow === "QMONEY" ? "Confirmez avec QMoney" : `Confirmez avec ${operator || "votre opérateur"}`}
-                </h3>
-              </div>
-
               {pendingResult.smsLink && (
                 <div className="rounded-xl border border-border bg-background p-4 sm:p-5">
                   <div className="flex items-start gap-3">
@@ -241,16 +237,6 @@ export function DepositConfirmation({
                 </div>
               )}
 
-              {!pendingResult.smsLink && pendingResult.flow === "STANDARD" && (
-                <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
-                  <Smartphone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <div>
-                    <p className="text-sm font-semibold">Confirmation Mobile Money requise</p>
-                    <p className="mt-1 text-sm leading-relaxed">Vous allez recevoir une invitation SMS ou USSD de votre opérateur. Confirmez pour finaliser le dépôt.</p>
-                  </div>
-                </div>
-              )}
-
               {!pendingResult.smsLink && phoneInstructions && (
                 <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                   <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -313,48 +299,6 @@ export function DepositConfirmation({
             </div>
           )}
         </section>
-
-        <aside className="space-y-4">
-          <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Récapitulatif</p>
-                <p className="mt-2 text-2xl font-semibold leading-none tracking-tight tabular-nums" data-testid="text-deposit-amount">
-                  {formatCurrency(pendingResult.transaction.amount, pendingResult.transaction.currency)}
-                </p>
-              </div>
-              <span className="rounded-lg bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-ink">Dépôt</span>
-            </div>
-            <div className="my-5 border-t border-dashed border-border" />
-            <dl className="space-y-3.5 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Statut</dt>
-                <dd className="font-medium">{isSuccess ? "Confirmé" : pollStatus === "FAILED" ? "Échoué" : "En attente"}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Opérateur</dt>
-                <dd className="text-right font-medium">{operator || "—"}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Montant</dt>
-                <dd className="font-medium tabular-nums">{formatCurrency(pendingResult.transaction.amount, pendingResult.transaction.currency)}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section className="rounded-xl border border-border/80 bg-muted/35 p-4">
-            <div className="flex gap-3">
-              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-card text-primary-ink">
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold">Paiement protégé</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Ne partagez jamais votre code secret. YookPay ne vous le demandera pas.</p>
-              </div>
-            </div>
-          </section>
-        </aside>
-      </div>
 
       <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
         <LockKeyhole className="h-3 w-3" aria-hidden="true" />
