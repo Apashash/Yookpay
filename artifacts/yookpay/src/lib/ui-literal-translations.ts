@@ -761,8 +761,6 @@ export const uiLiteralTranslations: Readonly<Record<string, string>> = {
   "Impossible de mettre les notifications à jour.": "Unable to update notifications.",
   "Impossible de supprimer cette notification.": "Unable to delete this notification.",
   "Impossible de vider la boîte de réception.": "Unable to clear inbox.",
-  "Boîte de réception YookPay": "YookPay Inbox",
-  "ÉQUIPE": "TEAM",
   "Suivez les vérifications de compte et les demandes de retrait.": "Track account verifications and withdrawal requests.",
   "Non lues": "Unread",
   "Liste des notifications": "List of notifications",
