@@ -1077,7 +1077,6 @@ export const uiLiteralTranslations: Readonly<Record<string, string>> = {
   "Dépôt confirmé !": "Deposit confirmed!",
   "Votre wallet a été crédité avec succès.": "Your wallet has been successfully credited.",
   "La transaction a été refusée par l'opérateur. Votre wallet n'a pas été débité.": "The transaction was declined by the operator. Your wallet was not charged.",
-  "Confirmez le paiement sur votre téléphone. Le statut se met à jour automatiquement.": "Confirm the payment on your phone. The status will update automatically.",
   "Confirmez la demande sur votre téléphone. Le statut se met à jour automatiquement.": "Confirm the request on your phone. The status will update automatically.",
   "Confirmé": "Confirmed",
   "Redirection en cours...": "Redirecting...",

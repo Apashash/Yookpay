@@ -561,17 +561,17 @@ export default function Deposit() {
                 ? "Dépôt échoué"
                 : "Confirmation en attente"}
             </CardTitle>
-            <CardDescription>
-              {pollStatus === "SUCCESS"
-                ? "Votre wallet a été crédité avec succès."
-                : pollStatus === "FAILED"
-                ? failureReason && isInsufficientBalance(failureReason)
-                  ? "Solde insuffisant sur votre compte Mobile Money. Rechargez votre compte et réessayez."
-                  : failureReason
-                  ? `Transaction refusée par l'opérateur : ${failureReason}. Votre wallet n'a pas été débité.`
-                  : "La transaction a été refusée par l'opérateur. Votre wallet n'a pas été débité."
-                : "Confirmez le paiement sur votre téléphone. Le statut se met à jour automatiquement."}
-            </CardDescription>
+            {pollStatus !== "PENDING" && (
+              <CardDescription>
+                {pollStatus === "SUCCESS"
+                  ? "Votre wallet a été crédité avec succès."
+                  : failureReason && isInsufficientBalance(failureReason)
+                    ? "Solde insuffisant sur votre compte Mobile Money. Rechargez votre compte et réessayez."
+                    : failureReason
+                      ? `Transaction refusée par l'opérateur : ${failureReason}. Votre wallet n'a pas été débité.`
+                      : "La transaction a été refusée par l'opérateur. Votre wallet n'a pas été débité."}
+              </CardDescription>
+            )}
           </CardHeader>
           <CardContent className="space-y-4">
 
@@ -596,7 +596,6 @@ export default function Deposit() {
                   </text>
                   <text x="70" y="84" textAnchor="middle" fontSize="10" fill="#9ca3af">restantes</text>
                 </svg>
-                <p className="text-xs text-muted-foreground text-center">Vérification automatique toutes les 10s</p>
               </div>
             )}
 
