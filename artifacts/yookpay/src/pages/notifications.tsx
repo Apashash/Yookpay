@@ -306,9 +306,9 @@ export function NotificationsPage({ isAdmin }: { isAdmin: boolean }) {
             <AlertDialogTitle>Vider votre boîte de réception ?</AlertDialogTitle>
             <AlertDialogDescription>Cette action supprimera définitivement {notifications.length} notification{notifications.length > 1 ? "s" : ""}. Elle est irréversible.</AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-clear-notifications">Conserver les notifications</AlertDialogCancel>
-            <AlertDialogAction onClick={(event) => { event.preventDefault(); deleteAll.mutate(); }} disabled={deleteAll.isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" data-testid="button-confirm-clear-notifications">
+          <AlertDialogFooter className="flex-col sm:flex-row [&>*]:w-full [&>*]:flex-none sm:[&>*]:w-auto">
+            <AlertDialogCancel className="whitespace-normal px-3 leading-tight sm:whitespace-nowrap sm:px-6" data-testid="button-cancel-clear-notifications">Conserver les notifications</AlertDialogCancel>
+            <AlertDialogAction onClick={(event) => { event.preventDefault(); deleteAll.mutate(); }} disabled={deleteAll.isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 whitespace-normal px-3 leading-tight sm:whitespace-nowrap sm:px-6" data-testid="button-confirm-clear-notifications">
               {deleteAll.isPending ? "Suppression…" : "Vider la boîte"}
             </AlertDialogAction>
           </AlertDialogFooter>
