@@ -24,7 +24,7 @@ import { CountryPicker } from "@/components/country-picker";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { OperatorPicker } from "@/components/operator-picker";
 import { NetworkPicker } from "@/components/network-picker";
-import { PENDING_DEPOSIT_ACTIONS_KEY } from "@/components/pending-deposit-action";
+import { getDepositContinuation } from "@/lib/deposit-flow";
 
 import {
   Card,
@@ -292,7 +292,7 @@ export default function Deposit() {
     setQmoneyConfirmed(false);
   }, [pendingResult?.transaction.id]);
 
-  // Polling: check status every 3s until resolved
+  // Polling: check status every 10s until resolved
   useEffect(() => {
     if (!pendingResult) return;
     const txId = pendingResult.transaction.id;
@@ -315,6 +315,22 @@ export default function Deposit() {
     }, 10_000);
     return () => clearInterval(interval);
   }, [pendingResult, refreshWallet]);
+
+  useEffect(() => {
+    if (!pendingResult || pollStatus === "PENDING") return;
+
+    const isSuccess = pollStatus === "SUCCESS";
+    toast({
+      title: isSuccess ? "Dépôt confirmé" : "Dépôt échoué",
+      description: isSuccess
+        ? "Votre dépôt a été confirmé par l’opérateur."
+        : failureReason ?? "L’opérateur n’a pas validé le dépôt.",
+      variant: isSuccess ? "default" : "destructive",
+    });
+    refreshWallet();
+    void qc.invalidateQueries({ queryKey: getGetTransactionsQueryKey() });
+    setLocation("/transactions");
+  }, [pendingResult, pollStatus, failureReason, refreshWallet, qc, setLocation, toast]);
 
   const confirmQmoneyOtp = useCallback(async () => {
     if (!pendingResult || !qmoneyOtp.trim() || qmoneyConfirming) return;
@@ -463,44 +479,21 @@ export default function Deposit() {
           setConfirmationOpen(false);
           setConfirmationBody(null);
           const result = res as DepositResult;
-          if (result.paymentLink) {
-            window.location.assign(result.paymentLink);
+          const continuation = getDepositContinuation(result);
+          if (continuation.kind === "external") {
+            window.location.assign(continuation.url);
             return;
           }
-          if (result.pending) {
+          if (continuation.kind === "confirmation") {
             const toastMessage =
               "Votre dépôt est en cours. Veuillez le valider avant son annulation par l’opérateur.";
-            const hasOperatorAction = Boolean(
-              result.smsLink ||
-              result.actionLinks?.length ||
-              result.qrCodeDataUrl ||
-              result.flow === "QMONEY",
-            );
-            if (hasOperatorAction) {
-              try {
-                window.sessionStorage.setItem(
-                  PENDING_DEPOSIT_ACTIONS_KEY,
-                  JSON.stringify({
-                    transactionId: result.transaction.id,
-                    flow: result.flow,
-                    smsLink: result.smsLink,
-                    actionLinks: result.actionLinks,
-                    qrCodeDataUrl: result.qrCodeDataUrl,
-                  }),
-                );
-              } catch {
-                setPendingResult(result);
-                toast({ title: "Dépôt en cours", description: toastMessage });
-                return;
-              }
-            }
+            setPendingResult(result);
             toast({
-              title: "Dépôt en cours",
-              description: toastMessage,
+              title: result.flow === "QMONEY" ? "Code QMoney requis" : "Dépôt en cours",
+              description: result.flow === "QMONEY"
+                ? "Saisissez le code reçu sur la page de confirmation."
+                : toastMessage,
             });
-            refreshWallet();
-            void qc.invalidateQueries({ queryKey: getGetTransactionsQueryKey() });
-            setLocation("/transactions");
           } else if (result.transaction.status === "FAILED") {
             toast({
               title: "Dépôt refusé",
@@ -603,7 +596,7 @@ export default function Deposit() {
                   </text>
                   <text x="70" y="84" textAnchor="middle" fontSize="10" fill="#9ca3af">restantes</text>
                 </svg>
-                <p className="text-xs text-muted-foreground text-center">Vérification automatique toutes les 3s</p>
+                <p className="text-xs text-muted-foreground text-center">Vérification automatique toutes les 10s</p>
               </div>
             )}
 

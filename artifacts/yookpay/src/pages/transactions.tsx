@@ -11,7 +11,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { OPERATOR_LABELS } from "@/lib/countries";
-import { PendingDepositActionDialog } from "@/components/pending-deposit-action";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OperatorLogo } from "@/components/operator-logo";
 import { Badge } from "@/components/ui/badge";
@@ -670,7 +669,6 @@ export default function Transactions() {
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
       />
-      <PendingDepositActionDialog />
     </div>
   );
 }
