@@ -15,3 +15,4 @@
 - [Admin MFA availability](admin-mfa-availability.md) — an unconfigured TOTP key must not block an unenrolled admin; keep MFA enforced for enrolled admins.
 - [YookPay legal positioning](yookpay-legal-positioning.md) — ASHTECH SARL operates the Cameroon-registered technology platform; payment execution belongs to third-party providers.
 - [Account email policy](account-email-policy.md) — signup remains unverified; Resend emails a one-use six-digit reset code and auto-fill link.
+- [Pending wallet balances](pending-wallet-balances.md) — show pending deposits separately from settled funds and match each deposit to its currency and country wallet.
