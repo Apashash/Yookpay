@@ -24,6 +24,7 @@
   --color-primary-border: var(--primary-border);
   --color-primary-ink: hsl(var(--primary-ink));
   --color-primary-soft: hsl(var(--primary-soft));
+  --color-brand-lime: var(--brand-lime-logo);
 
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
@@ -132,6 +133,7 @@
 
   --primary-ink: 76 62% 30%;
   --primary-soft: 74 70% 90%;
+  --brand-lime-logo: #d9eb97;
 
   --app-font-sans: 'Poppins', sans-serif;
   --app-font-serif: Georgia, serif;
@@ -279,6 +281,10 @@ html.dark {
    against light surfaces, including screens that predate the theme update. */
 .text-primary {
   color: hsl(var(--primary-ink));
+}
+
+.deposit-pending-panel {
+  color: #151a0d;
 }
 
 .hover\:text-primary:hover {

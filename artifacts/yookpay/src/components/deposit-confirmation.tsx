@@ -1,7 +1,8 @@
 import {
   Check,
-  Clock3,
+  CircleDashed,
   ExternalLink,
+  Hourglass,
   Info,
   LockKeyhole,
   QrCode,
@@ -76,7 +77,10 @@ export function DepositConfirmation({
     : pollStatus === "FAILED"
       ? "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
       : "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300";
-  const StatusIcon = isSuccess ? CircleCheck : pollStatus === "FAILED" ? XCircle : Clock3;
+  const statusIconClasses = isPending
+    ? "border-[#becd83] bg-[#f3f8df] text-[#596b31] dark:border-[#697a42] dark:bg-[#2d351e] dark:text-[#d9eb97]"
+    : statusClasses;
+  const StatusIcon = isSuccess ? CircleCheck : pollStatus === "FAILED" ? XCircle : CircleDashed;
   const phoneInstructions = pendingResult.flow === "OTP";
   const hasPaymentContent = Boolean(
     pendingResult.smsLink ||
@@ -98,9 +102,9 @@ export function DepositConfirmation({
       </div>
 
       <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
-          <div className={`border-b px-5 py-5 sm:px-7 sm:py-6 ${isPending ? "border-amber-200/70 bg-primary-soft/35 dark:border-amber-900/70" : statusClasses}`}>
+          <div className={`border-b px-5 py-5 sm:px-7 sm:py-6 ${isPending ? "deposit-pending-panel border-brand-lime/70" : statusClasses}`}>
             <div className="flex items-start gap-4">
-              <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border bg-card ${statusClasses}`}>
+              <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border bg-card ${statusIconClasses}`}>
                 <StatusIcon className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
@@ -113,22 +117,21 @@ export function DepositConfirmation({
                     <span className="h-1.5 w-1.5 rounded-full bg-current" />
                     {isSuccess ? "Confirmé" : pollStatus === "FAILED" ? "Échoué" : "En attente"}
                   </span>
-                  {isPending && <span className="text-xs text-muted-foreground">Mise à jour automatique active</span>}
                 </div>
-                <h2 className="mt-2 text-lg font-semibold leading-snug tracking-tight sm:text-xl">
+                <h2 className={`mt-2 text-lg font-semibold leading-snug tracking-tight sm:text-xl ${isPending ? "text-[#151a0d]" : ""}`}>
                   {isPending ? "Suivez la demande de votre opérateur" : heading}
                 </h2>
-                <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                <p className={`mt-1 max-w-xl text-sm leading-relaxed ${isPending ? "text-[#384326]" : "text-muted-foreground"}`}>
                   {isPending ? "Confirmez la demande sur votre téléphone pour créditer votre wallet." : description}
                 </p>
               </div>
             </div>
 
             {isPending ? (
-              <div className="mt-5 flex flex-col gap-3 rounded-xl border border-border/70 bg-card/85 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+              <div className="mt-5 flex flex-col gap-3 rounded-xl border border-border/70 bg-card/85 p-3.5 text-foreground sm:flex-row sm:items-center sm:justify-between sm:px-4">
                 <div className="flex items-center gap-3">
                   <div className="grid h-10 w-10 place-items-center rounded-full bg-primary-soft text-primary-ink">
-                    <Clock3 className="h-[18px] w-[18px]" aria-hidden="true" />
+                    <Hourglass className="h-[18px] w-[18px]" aria-hidden="true" />
                   </div>
                   <div>
                     <p className="text-xs font-medium text-muted-foreground">Temps restant pour confirmer</p>

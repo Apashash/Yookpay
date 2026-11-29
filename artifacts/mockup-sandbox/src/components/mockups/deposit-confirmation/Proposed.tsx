@@ -5,10 +5,11 @@ import {
   ArrowUpRight,
   Check,
   CheckCircle2,
-  Clock3,
+  CircleDashed,
   Copy,
   ExternalLink,
   Headphones,
+  Hourglass,
   Info,
   LockKeyhole,
   QrCode,
@@ -59,6 +60,7 @@ function MiniQr() {
 }
 
 export function Proposed() {
+  const isDarkPreview = new URLSearchParams(window.location.search).get("theme") === "dark";
   const [status, setStatus] = useState<TxStatus>("pending");
   const [provider, setProvider] = useState<Provider>("Orange Money");
   const [secondsLeft, setSecondsLeft] = useState(342);
@@ -82,11 +84,11 @@ export function Proposed() {
     : status === "failed"
       ? "border-rose-200 bg-rose-50 text-rose-800"
       : "border-amber-200 bg-amber-50 text-amber-900";
-  const StatusIcon = status === "success" ? CheckCircle2 : status === "failed" ? XCircle : Clock3;
+  const StatusIcon = status === "success" ? CheckCircle2 : status === "failed" ? XCircle : CircleDashed;
   const timerLabel = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
 
   return (
-    <main className="yp-deposit min-h-[100dvh] bg-background px-4 py-5 text-foreground sm:px-7 sm:py-8">
+    <main className={`yp-deposit min-h-[100dvh] bg-background px-4 py-5 text-foreground sm:px-7 sm:py-8 ${isDarkPreview ? "dark" : ""}`}>
       <div className="mx-auto max-w-[1060px]">
         <header className="mb-6 flex items-center justify-between gap-3 border-b border-border/70 pb-4">
           <div className="flex min-w-0 items-center gap-3">
@@ -128,9 +130,9 @@ export function Proposed() {
 
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(285px,0.85fr)]">
           <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_8px_22px_hsl(0_0%_0%/0.035)]">
-            <div className={`border-b px-5 py-5 sm:px-7 sm:py-6 ${status === "pending" ? "border-amber-200/70 bg-[linear-gradient(110deg,hsl(74_70%_90%/0.55),hsl(44_100%_97%/0.55))]" : status === "success" ? "border-emerald-100 bg-emerald-50/60" : "border-rose-100 bg-rose-50/60"}`}>
+            <div className={`border-b px-5 py-5 sm:px-7 sm:py-6 ${status === "pending" ? "border-[#becd83] bg-[#d9eb97] text-[#151a0d]" : status === "success" ? "border-emerald-100 bg-emerald-50/60" : "border-rose-100 bg-rose-50/60"}`}>
               <div className="flex items-start gap-4">
-                <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border bg-card ${statusTone}`}>
+                <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border ${status === "pending" ? "border-[#becd83] bg-[#f3f8df] text-[#596b31] dark:border-[#697a42] dark:bg-[#2d351e] dark:text-[#d9eb97]" : statusTone}`}>
                   <StatusIcon className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -139,17 +141,16 @@ export function Proposed() {
                       <span className={`h-1.5 w-1.5 rounded-full ${status === "pending" ? "bg-amber-500" : status === "success" ? "bg-emerald-600" : "bg-rose-600"}`} />
                       {current.label}
                     </span>
-                    {status === "pending" && <span className="text-[11px] text-muted-foreground">Mise à jour automatique active</span>}
                   </div>
                   <h2 className="mt-2 text-lg font-semibold leading-snug tracking-[-0.025em] sm:text-[21px]">{current.title}</h2>
-                  <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-muted-foreground">{current.detail}</p>
+                  <p className={`mt-1 max-w-xl text-[13px] leading-relaxed ${status === "pending" ? "text-[#384326]" : "text-muted-foreground"}`}>{current.detail}</p>
                 </div>
               </div>
 
               {status === "pending" ? (
-                <div className="mt-5 flex flex-col gap-3 rounded-xl border border-border/70 bg-card/85 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+                <div className="mt-5 flex flex-col gap-3 rounded-xl border border-border/70 bg-card/85 p-3.5 text-foreground sm:flex-row sm:items-center sm:justify-between sm:px-4">
                   <div className="flex items-center gap-3">
-                    <div className="grid h-10 w-10 place-items-center rounded-full bg-primary-soft text-primary-ink"><Clock3 className="h-[18px] w-[18px]" /></div>
+                    <div className="grid h-10 w-10 place-items-center rounded-full bg-primary-soft text-primary-ink"><Hourglass className="h-[18px] w-[18px]" /></div>
                     <div>
                       <p className="text-[11px] font-medium text-muted-foreground">Temps restant pour confirmer</p>
                       <p className="mt-0.5 font-mono text-[22px] font-semibold leading-none tabular-nums tracking-tight">{timerLabel}</p>
