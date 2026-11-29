@@ -5,6 +5,20 @@
 Hostinger construit l'application Node.js depuis le dépôt `Apashash/Yookpay`,
 branche `main`. Un push sur `main` déclenche le build et le redémarrage.
 
+### Rôle des domaines
+
+| Domaine | Usage |
+|---|---|
+| `yookpay.com` et `www.yookpay.com` | Landing page publique |
+| `backoffice-ashtech.yookpay.com` | Espace utilisateur |
+| `ashtech-backadmin.yookpay.com` | Espace administrateur |
+| `api.yookpay.com` | API uniquement et callbacks des prestataires |
+
+Les quatre hôtes sont rattachés au même répertoire Hostinger. Le client web
+utilise `api.yookpay.com` pour ses requêtes API; ce sous-domaine ne doit jamais
+servir la landing page ou les portails. `APP_URL` reste l'URL publique de la
+landing page, tandis que les URL IPN et callbacks utilisent l'hôte API.
+
 Réglages Node.js actuellement utilisés :
 
 | Réglage | Valeur |

@@ -75,13 +75,13 @@ packages = ["freetype", "gumbo", "harfbuzz", "jbig2dec", "libjpeg_turbo", "mupdf
 YOOKPAY_DATABASE_DRIVER = "mysql"
 
 [userenv.shared]
-APP_URL = "https://b.o.p.ashtechpay.top"
+APP_URL = "https://yookpay.com"
 PIXPAY_ENV = "production"
 MAVIANCE_ENV = "staging"
-MAVIANCE_IPN_BASE_URL = "https://b.o.p.ashtechpay.top"
-PIXPAY_IPN_BASE_URL = "https://b.o.p.ashtechpay.top"
+MAVIANCE_IPN_BASE_URL = "https://api.yookpay.com"
+PIXPAY_IPN_BASE_URL = "https://api.yookpay.com"
 PAWAPAY_ENV = "production"
-ACCOUNTPE_CALLBACK_BASE_URL = "https://yookpay.replit.app/"
+ACCOUNTPE_CALLBACK_BASE_URL = "https://api.yookpay.com"
 ADMIN_BOOTSTRAP_EMAIL = "apashash3@gmail.com"
 
 [userenv.development]
