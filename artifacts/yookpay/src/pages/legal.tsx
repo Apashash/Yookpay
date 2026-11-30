@@ -316,20 +316,12 @@ export default function Legal() {
                 <strong>100 000 FCFA</strong>
               </div>
               <div>
-                <span>Gérant déclaré</span>
-                <strong>M. MFOUPAPON Alassa Assan</strong>
-              </div>
-              <div>
                 <span>Téléphones déclarés</span>
                 <strong>687194830 / 683677872</strong>
               </div>
               <div>
                 <span>Responsable de publication</span>
                 <strong>ASHTECH SARL</strong>
-              </div>
-              <div>
-                <span>Hébergement du site public</span>
-                <strong>Hostinger</strong>
               </div>
             </div>
             <p>
