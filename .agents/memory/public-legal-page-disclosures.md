@@ -1,10 +1,10 @@
 ---
-name: Public legal page disclosures
-description: User-directed exclusions for the public YookPay legal notice.
+name: Public website disclosures
+description: User-directed exclusions for public-facing YookPay content.
 ---
 
-Do not display the manager identity or hosting provider in YookPay's public legal page. Preserve the other company and contact information unless the user asks to change it.
+Do not display the manager identity or hosting provider anywhere in YookPay's public-facing pages. Preserve other company, contact, and product information unless the user asks to change it.
 
-**Why:** The user explicitly asked to remove those two fields from the public-facing legal section.
+**Why:** The user clarified that these details must not appear in the legal notice or anywhere else on the public site.
 
-**How to apply:** When editing public legal copy, keep these two fields absent and avoid reintroducing them through English translations.
+**How to apply:** Audit public page copy and translations for these details, and keep unrelated uses of words such as "hosting" (for example, a business category) intact.
