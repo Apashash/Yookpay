@@ -25,16 +25,13 @@ const docs = [
     name: "01_AML_CFT_Policy_DRAFT.pdf",
     title: "AML/CFT Policy and Procedures",
     subtitle: "ASHTECH SARL",
-    status: "DRAFT — NO FORMAL BOARD APPROVAL",
+    status: "DRAFT",
     sections: [
-      ["Approval status", [
-        { type: "callout", text: "ASHTECH SARL has no formal board. This document is a working draft and is not board-approved. It must not be presented as an already approved policy." }
-      ]],
       ["1. Purpose", [
         { type: "p", text: "This policy sets out the AML/CFT risk controls for ASHTECH SARL’s technology platform for payment integration and orchestration. YookPay is not a bank; payment transactions are executed by third-party providers authorised in their respective jurisdictions." }
       ]],
       ["2. Governance and responsibility", [
-        { type: "p", text: "ASHTECH SARL operates with a lean structure. Mfouapon Alassa Assan is the designated MLRO and sole operator, as reported for this review, and coordinates operational implementation, internal escalation, and maintenance of the compliance framework. No Managing Director title or formal board approval is asserted in this document." }
+        { type: "p", text: "ASHTECH SARL operates with a lean structure. Mfouapon Alassa Assan is the designated MLRO and sole operator, as reported for this review, and coordinates operational implementation, internal escalation, and maintenance of the compliance framework." }
       ]],
       ["3. Customer and merchant due diligence", [
         { type: "p", text: "The company reports that its current merchant checks include reviewing the representative’s identity card, company registration and legal status, signed merchant agreements and relevant signed/stamped documents, the merchant’s activity against activities AshTech Pay does not accept, and the submitted website links and domain." },
@@ -286,7 +283,7 @@ function renderDoc(doc) {
     @page{size:A4;margin:18mm 17mm 17mm}*{box-sizing:border-box}body{margin:0;color:${colors.ink};font:9.5pt/1.46 Arial,"DejaVu Sans",sans-serif}
     ${logosCss()}
     .cover{padding:6mm 0 8mm;border-bottom:3px solid ${colors.lime};margin-bottom:7mm}.cover-brands{display:flex;align-items:center;gap:15px;margin-bottom:8px}
-    .cover .mark{width:45px;height:45px}.cover-yook{display:flex;align-items:center;gap:8px;font-size:13pt}.cover .ash-logo{width:178px;height:82px}
+    .cover .mark{width:45px;height:45px}.cover-yook{display:flex;align-items:center;gap:8px;font-size:13pt}.cover .ash-logo{width:178px;height:82px}.cover-brands .conf{margin-left:auto}
     .eyebrow{font-size:7.5pt;color:${colors.limeInk};letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin:5px 0 7px}
     h1{font-size:21pt;line-height:1.13;margin:0 0 7px}.subtitle{font-size:10.3pt;color:${colors.gray};margin:0 0 11px}
     .status{display:inline-block;background:${colors.lime};border:1px solid ${colors.lime};border-radius:4px;padding:5px 8px;font-size:7.3pt;font-weight:700}
@@ -298,15 +295,13 @@ function renderDoc(doc) {
     table{width:100%;border-collapse:collapse;margin:7px 0 10px;font-size:7.9pt}tr{break-inside:avoid}
     th{background:${colors.lime};color:${colors.ink};text-align:left;padding:6px 7px;vertical-align:top}
     td{border:1px solid ${colors.line};padding:6px 7px;vertical-align:top}tbody tr:nth-child(even){background:#f7f9f4}
-    .disclaimer{font-size:7.2pt;color:${colors.gray};margin-top:12px}.foot{border-top:1px solid ${colors.line};padding-top:5px;margin-top:12px;font-size:7pt;color:${colors.gray};display:flex;justify-content:space-between}
+    .foot{border-top:1px solid ${colors.line};padding-top:5px;margin-top:12px;font-size:7pt;color:${colors.gray};display:flex;justify-content:space-between}
   </style></head><body>
-    <div class="brands"><div class="brand-yook"><span class="mark"><span></span></span><span>YOOKPAY</span></div><img class="ash-logo" src="data:image/png;base64,${ashLogo}" alt="AshTech Pay"><span class="conf">CONFIDENTIAL · PAWAPAY</span></div>
-    <main><header class="cover"><div class="cover-brands"><div class="cover-yook"><span class="mark"><span></span></span><strong>YookPay</strong></div><img class="ash-logo" src="data:image/png;base64,${ashLogo}" alt="AshTech Pay"></div>
+    <main><header class="cover"><div class="cover-brands"><div class="cover-yook"><span class="mark"><span></span></span><strong>YookPay</strong></div><img class="ash-logo" src="data:image/png;base64,${ashLogo}" alt="AshTech Pay"><span class="conf">CONFIDENTIAL · PAWAPAY</span></div>
       <div class="eyebrow">Enhanced Due Diligence · ASHTECH SARL</div><h1>${esc(doc.title)}</h1><p class="subtitle">${esc(doc.subtitle)}</p><div class="status">${esc(doc.status)}</div>
       <div class="meta"><div><span>Entity</span><strong>ASHTECH SARL · Cameroon</strong></div><div><span>Prepared</span><strong>${date}</strong></div><div><span>Platform</span><strong>YookPay · yookpay.com</strong></div><div><span>Submission</span><strong>pawaPay review</strong></div></div>
     </header>${sections}
-    <p class="disclaimer">Prepared from information supplied by the company. This document is not legal advice and does not claim regulatory approval or provider acceptance where none was confirmed.</p>
-    <div class="foot"><span>ASHTECH SARL · Cameroon</span><span>${esc(doc.status)}</span></div></main>
+    <div class="foot"><span>ASHTECH SARL · Cameroon</span><span>Prepared ${date}</span></div></main>
   </body></html>`;
 }
 
