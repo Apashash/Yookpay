@@ -53,13 +53,15 @@ d'environnement. Ne copiez jamais les valeurs secrètes dans le dépôt.
 - `PIXPAY_ENV=production`
 - `PIXPAY_API_KEY_XAF`, `PIXPAY_API_KEY_XOF` et `PIXPAY_API_KEY_CDF`
 - `PAYDUNYA_MODE=live`
-- `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PRIVATE_KEY` et `PAYDUNYA_TOKEN`
+- `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PUBLIC_KEY`, `PAYDUNYA_PRIVATE_KEY` et `PAYDUNYA_TOKEN`
 - `PAYDUNYA_CALLBACK_BASE_URL=https://api.yookpay.com`
 - `PAYDUNYA_RETURN_BASE_URL=https://backoffice-ashtech.yookpay.com`
 - `PAYDUNYA_YOOKLINK_BASE_URL=https://yookpay.com`
 
-Les dépôts PayDunya SoftPay et les retraits nécessitent les trois clés du
-compte PayDunya de production et `PAYDUNYA_MODE=live`. Les variables de
+Les dépôts PayDunya SoftPay et les retraits nécessitent la clé principale,
+la clé privée, le token de production et `PAYDUNYA_MODE=live`. Ajoutez aussi
+`PAYDUNYA_PUBLIC_KEY` pour conserver les quatre clés de production dans hPanel;
+le contrôle actuel des flux PayIn/Payout ne dépend pas de la clé publique. Les variables de
 callback, de retour utilisateur et de paiement YookLink ci-dessus doivent
 rester séparées : callback API sur `api.yookpay.com`, retour client sur le
 backoffice, et liens marchands sur `yookpay.com`. Les retraits sont limités

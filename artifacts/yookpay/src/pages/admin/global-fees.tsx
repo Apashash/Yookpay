@@ -883,7 +883,7 @@ export function AdminFeeOperatorEditor() {
                   ? feesQuery.data?.paydunyaDepositConfigured
                   : feesQuery.data?.paydunyaWithdrawalConfigured) && (
                   <span className="block text-xs text-amber-700 dark:text-amber-400">
-                    PayDunya requiert PAYDUNYA_MASTER_KEY, PAYDUNYA_PRIVATE_KEY, PAYDUNYA_TOKEN et PAYDUNYA_MODE=live dans l’environnement de l’API. En production, configurez-les dans hPanel Hostinger.
+                    PayDunya requiert PAYDUNYA_MASTER_KEY, PAYDUNYA_PRIVATE_KEY, PAYDUNYA_TOKEN et PAYDUNYA_MODE=live. Ajoutez aussi PAYDUNYA_PUBLIC_KEY dans l’environnement de l’API, via hPanel Hostinger en production.
                   </span>
                 )}
                 {!activeProviders.includes(provider) && (
