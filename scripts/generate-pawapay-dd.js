@@ -289,6 +289,7 @@ const documents = [
     title: "Curriculum vitae",
     subtitle: "Mfouapon Alassa Assan — MLRO désigné",
     status: "CONFIDENTIEL — PARCOURS DÉCLARÉ, À COMPLÉTER",
+    resume: true,
     sections: [
       ["Profil", [
         { type: "p", text: "Professionnel des services numériques et des paiements électroniques, avec une expérience pratique déclarée depuis 2017 dans les paiements en ligne, Mobile Money, l’intégration de solutions de collecte et de décaissement et le suivi d’opérations." },
@@ -344,7 +345,98 @@ function renderBlock(block) {
   return "";
 }
 
+function renderResume() {
+  return `<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>CV — Mfouapon Alassa Assan</title>
+  <style>
+    @page { size: A4; margin: 13mm 16mm 12mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #20251f; font: 9.4pt/1.38 Arial, "DejaVu Sans", sans-serif; }
+    .brands { display: flex; align-items: center; gap: 14px; padding-bottom: 7px; border-bottom: 2px solid #d6ec8d; }
+    .brand-yook { display: flex; align-items: center; gap: 6px; font-size: 9pt; font-weight: 700; }
+    .yook-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; border-radius: 28%; background: #d6ec8d; }
+    .yook-mark > span { width: 80%; height: 80%; background: #171717; -webkit-mask-image: url("data:image/png;base64,${logo}"); mask-image: url("data:image/png;base64,${logo}"); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-position: center; mask-position: center; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+    .brand-yook .yook-mark { width: 25px; height: 25px; }
+    .ashtech-logo { width: 92px; height: 42px; object-fit: contain; }
+    .confidential { margin-left: auto; color: #637c1d; font-size: 7pt; font-weight: 700; letter-spacing: .08em; }
+    .identity { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 12px 0 9px; }
+    h1 { margin: 0; font-size: 24pt; line-height: 1.08; letter-spacing: -.035em; }
+    .headline { margin: 5px 0 0; color: #637c1d; font-size: 11pt; font-weight: 700; }
+    .org { max-width: 145px; color: #626a5f; font-size: 8pt; line-height: 1.45; text-align: right; }
+    .summary { border-left: 3px solid #d6ec8d; background: #eff7d4; padding: 8px 11px; margin: 3px 0 12px; font-size: 9pt; }
+    h2 { margin: 13px 0 7px; padding-bottom: 4px; border-bottom: 1px solid #e1e5dc; color: #637c1d; font-size: 10pt; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; break-after: avoid; }
+    .role { margin: 8px 0 3px; }
+    .role-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    .role-title { font-weight: 700; font-size: 9.5pt; }
+    .dates { flex: none; color: #626a5f; font-size: 8pt; text-align: right; }
+    .role-sub { margin-top: 1px; color: #626a5f; font-size: 8.3pt; }
+    ul { margin: 4px 0 6px; padding-left: 17px; }
+    li { padding-left: 1px; margin-bottom: 2px; }
+    .skills { line-height: 1.55; }
+    .training { margin: 0; }
+    .note { margin-top: 11px; padding-top: 6px; border-top: 1px solid #e1e5dc; color: #626a5f; font-size: 7.4pt; }
+  </style>
+</head>
+<body>
+  <div class="brands">
+    <div class="brand-yook"><span class="yook-mark"><span></span></span><span>YookPay</span></div>
+    <img class="ashtech-logo" src="data:image/png;base64,${ashLogo}" alt="AshTech Pay">
+    <span class="confidential">CURRICULUM VITAE · CONFIDENTIEL</span>
+  </div>
+  <header>
+    <div class="identity">
+      <div>
+        <h1>Mfouapon Alassa Assan</h1>
+        <p class="headline">MLRO désigné · Paiements électroniques &amp; Mobile Money</p>
+      </div>
+      <div class="org">ASHTECH SARL<br>Cameroun<br>CV préparé le ${date}</div>
+    </div>
+    <div class="summary">Professionnel des services numériques et des paiements, avec une expérience pratique déclarée depuis 2017. Expérience en intégration de solutions de collecte et de décaissement, suivi des opérations et compréhension des risques liés aux paiements digitaux.</div>
+  </header>
+
+  <section>
+    <h2>Expérience professionnelle</h2>
+    <div class="role">
+      <div class="role-head"><span class="role-title">Paiements électroniques &amp; Mobile Money</span><span class="dates">Depuis 2017 · dates exactes à confirmer</span></div>
+      <div class="role-sub">Intégration et suivi de solutions de paiement</div>
+      <ul>
+        <li>Intégration des paiements dans des services et suivi opérationnel des plateformes.</li>
+        <li>Compréhension des flux de collecte (Pay-In) et de décaissement (Pay-Out), et suivi des transactions.</li>
+        <li>Utilisation et suivi de plateformes, notamment pawaPay et EasyChange.</li>
+        <li>Connaissance pratique des risques de paiement et des enjeux de fraude et de conformité.</li>
+      </ul>
+    </div>
+    <div class="role">
+      <div class="role-head"><span class="role-title">Business Informatique</span><span class="dates">Période à préciser</span></div>
+      <div class="role-sub">Activités informatiques et services numériques</div>
+      <ul><li>Activités liées aux services informatiques, à l’accompagnement numérique et aux solutions digitales.</li></ul>
+    </div>
+    <div class="role">
+      <div class="role-head"><span class="role-title">MLRO désigné</span><span class="dates">ASHTECH SARL</span></div>
+      <div class="role-sub">Fonction déclarée pour le dispositif de conformité de la plateforme YookPay.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Compétences clés</h2>
+    <p class="skills">Paiements électroniques · Mobile Money · Intégration de paiements · Flux Pay-In / Pay-Out · Suivi des transactions · KYC/KYB · Notions AML/CFT · Sensibilisation aux risques de fraude · Revue de sites et domaines marchands</p>
+  </section>
+
+  <section>
+    <h2>Formation et perfectionnement</h2>
+    <p class="training">Apprentissage en ligne déclaré en AML/CFT, KYC/KYB, surveillance des transactions et gestion des risques liés aux paiements numériques. Aucune certification officielle n’est disponible selon les informations communiquées.</p>
+  </section>
+
+  <p class="note">Parcours présenté selon les informations communiquées. Les employeurs, dates exactes et attestations de formation n’ont pas été fournis; aucune expérience ni certification non confirmée n’a été ajoutée.</p>
+</body>
+</html>`;
+}
+
 function renderDocument(document) {
+  if (document.resume) return renderResume();
   const sections = document.sections.map(([heading, blocks]) =>
     `<section><h2>${escapeHtml(heading)}</h2>${blocks.map(renderBlock).join("")}</section>`
   ).join("");
