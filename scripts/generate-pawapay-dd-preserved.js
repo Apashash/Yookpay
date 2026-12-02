@@ -70,8 +70,15 @@ const docs = [
       ["1. Scope", [
         { type: "p", text: "This policy describes the steps for verifying a corporate merchant before activation on YookPay, ASHTECH SARL’s business-facing platform." }
       ]],
-      ["2. Application and business information", [
-        { type: "p", text: "The applicant should provide its legal name, trading name where applicable, registered address, contact details, business activity, website/platform information, expected payment flows, and countries of operation." }
+      ["2. Merchant submission and onboarding steps", [
+        { type: "ol", items: [
+          "YookPay provides the merchant application and the official submission channel. The applicant completes the form and sends the requested information and documents through that channel.",
+          "The application identifies the legal and trading names, registration details, address, tax ID where applicable, authorised representative and contact details, website/domain, products or services, countries of operation, expected payment flows, and estimated volumes.",
+          "The merchant submits company registration and legal-status documents and the representative’s identity card. Additional documents about directors or beneficial owners, tax, business address, or source of funds are requested when required by risk or payment-provider rules.",
+          "YookPay checks that the submission is complete, confirms receipt, and requests missing or corrected items. The application remains pending while required information or documents are outstanding.",
+          "YookPay sends the merchant agreement for review. The merchant signs and stamps it where applicable, then returns it through the official submission channel. ASHTECH SARL checks the signed copy, countersigns where required, and retains the completed agreement.",
+          "ASHTECH SARL completes the business, identity, website, activity, and risk reviews. YookPay activates the merchant only after the required checks, agreement, internal approval, and applicable provider acceptance are complete."
+        ]}
       ]],
       ["3. Corporate verification", [
         { type: "p", text: "Review business registration documents and legal status. Request tax identification/NIU, constitutional documents, proof of business address, authorised representative details, or beneficial-owner information according to the case and provider requirements." }
@@ -89,13 +96,13 @@ const docs = [
         { type: "p", text: "Screen relevant persons and entities for sanctions and PEP risk when required by applicable law, risk, or provider terms. Document screening and resolution of potential matches." }
       ]],
       ["8. Approval, rejection and restrictions", [
-        { type: "p", text: "The MLRO or authorised management decision-maker should approve, conditionally approve, request additional information, restrict, or reject an application. Higher-risk cases should receive enhanced review. Provider acceptance must be confirmed before the relevant payment flow is activated." }
+        { type: "p", text: "The MLRO or authorised management decision-maker should approve, conditionally approve, request additional information, restrict, or reject an application. Higher-risk cases should receive enhanced review. The required merchant agreement must be signed, and provider acceptance must be confirmed before the relevant payment flow is activated." }
       ]],
       ["9. Ongoing monitoring", [
         { type: "p", text: "Follow payment operations and transaction status. Monitor activity against the merchant profile, record alerts and decisions, and conduct periodic reviews. Document monitoring thresholds and escalation steps." }
       ]],
       ["10. Documentation", [
-        { type: "p", text: "Use signed merchant agreements and sign/stamp relevant documents. Retain the onboarding decision, supporting evidence, website/domain review, missing items, partner approval, and any conditions securely for the period required by applicable law and provider terms." }
+        { type: "p", text: "Retain the completed merchant agreement, onboarding decision, supporting evidence, website/domain review, missing items, partner approval, and any conditions securely for the period required by applicable law and provider terms." }
       ]],
       ["Current onboarding checks", [
         { type: "callout", text: "Identity card review · company registry/status review · signed agreement and signed/stamped documents · business activity review against AshTech Pay exclusions · website, link, and domain checks." }
@@ -233,6 +240,7 @@ function renderBlock(block) {
   if (block.type === "p") return `<p>${esc(block.text)}</p>`;
   if (block.type === "callout") return `<div class="callout">${esc(block.text)}</div>`;
   if (block.type === "ul") return `<ul>${block.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  if (block.type === "ol") return `<ol>${block.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`;
   if (block.type === "table") return `<table><thead><tr>${block.headers.map((x) => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${block.rows.map((r) => `<tr>${r.map((x) => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   return "";
 }

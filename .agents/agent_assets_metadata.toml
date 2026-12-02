@@ -532,3 +532,31 @@ mtime_ms = 1796211039409
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/c6a92974-71c2-44e8-be77-43fc1855890b/be214d41-10cf-417d-8c11-2046ecb8daf9"
 storage_version_token = "1796211046285535"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "_tcsasTb_kF8upzm5sWTf"
+uri = "file://Submerchant_Onboarding_KYC_KYB_Etapes_YookPay.pdf"
+type = "pdf"
+title = "Procédure KYC/KYB YookPay"
+description = "Décrit les étapes de transmission des informations et pièces, de contrôle du dossier, de signature du contrat et d’activation du marchand."
+logical_id = "11d3dd34-9b31-41ed-8b37-2d4bef8addfb"
+content_hash = "sha256:76f2a9d45adaec3f89397af107706bcc353ef7e83c8acaad849b9ad25c13f914"
+size = 285986
+mtime_ms = 1796211113034
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/11d3dd34-9b31-41ed-8b37-2d4bef8addfb/01d6a55f-a890-4df1-b6af-6740c8bd5d30"
+storage_version_token = "1796211188484095"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "dUQxO3xACbF3U289gPGOI"
+uri = "file://Dossier-pawaPay-due-diligence-onboarding-steps.zip"
+type = "unspecified"
+title = "Dossier pawaPay avec procédure YookPay"
+description = "Nouvelle archive des six PDF, incluant la procédure KYC/KYB détaillée. Le canal est formulé comme le canal officiel communiqué par YookPay, sans inventer e-mail ou formulaire."
+logical_id = "4b438bb0-cbf3-4295-8bcd-3e58dba1beb1"
+content_hash = "sha256:779514c55abfbd01dab7c50e27c2e9544ba6f402b90f35df49c6988a6358666b"
+size = 1615356
+mtime_ms = 1796211179990
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/4b438bb0-cbf3-4295-8bcd-3e58dba1beb1/5a5a62f8-2775-437b-b17f-08bf1ea9ee0e"
+storage_version_token = "1796211189121832"
+content_type = "application/octet-stream"
