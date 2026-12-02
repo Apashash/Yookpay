@@ -462,3 +462,17 @@ mtime_ms = 1796208522610
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/72a09804-3a4d-46cb-a666-3f9ccb826f95/8a7248f5-f483-4170-b0b7-c0332372a1fa"
 storage_version_token = "1796208543303098"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "XFYS4zqXilvDyp-UyKMnL"
+uri = "file://attached_assets/Ashtech_PawaPay_Due_Diligence_Pack_1796208032140.zip"
+type = "unspecified"
+title = "Pack pawaPay remplacé — six PDF corrigés"
+description = "Le ZIP original que tu avais joint a été remplacé par le contenu corrigé; il correspond maintenant exactement au ZIP corrigé à la racine."
+logical_id = "3d256bea-5295-426c-9bb0-0aef8e2f0308"
+content_hash = "sha256:e3265fe6810288a41cb8ea58ac2e9bf9b51903ec366308f36f81524babaa6fb6"
+size = 1918744
+mtime_ms = 1796208878714
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/3d256bea-5295-426c-9bb0-0aef8e2f0308/6c953540-52eb-4695-a29f-c1db352530fd"
+storage_version_token = "1796208886922493"
+content_type = "application/octet-stream"
