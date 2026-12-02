@@ -17,8 +17,50 @@ const crop = spawnSync("magick", [
 if (crop.status !== 0 || !fs.existsSync(ashLogoPath)) {
   throw new Error(`Could not prepare AshTech Pay logo: ${crop.stderr || crop.stdout}`);
 }
+const signatureSource = path.join(root, "attached_assets", "IMG_2776_1796212481885.jpeg");
+const stampSource = path.join(root, "attached_assets", "IMG_2775_1796212481885.jpeg");
+const signatureMaskPath = path.join(outDir, "signature-mask.png");
+const signaturePath = path.join(outDir, "manager-signature.png");
+const stampMaskPath = path.join(outDir, "stamp-blue-mask.png");
+const stampCirclePath = path.join(outDir, "stamp-circle-mask.png");
+const stampCombinedMaskPath = path.join(outDir, "stamp-combined-mask.png");
+const stampPath = path.join(outDir, "ashtech-company-stamp.png");
+const signatureMask = spawnSync("magick", [
+  signatureSource, "-fx", "((b-r>0.07)&&(b-g>0.03)&&(b<0.76))?min(1,(b-r)*5):0", signatureMaskPath
+], { encoding: "utf8" });
+const signatureImage = spawnSync("magick", [
+  signatureMaskPath, "-alpha", "copy", "-fill", "#263c83", "-colorize", "100%", "+channel",
+  "-trim", "+repage", "-bordercolor", "none", "-border", "12", signaturePath
+], { encoding: "utf8" });
+const stampMask = spawnSync("magick", [
+  stampSource, "-fx", "((b-r>0.03)&&(b-g>0.015)&&(b<0.85))?min(1,(b-r)*4):0", stampMaskPath
+], { encoding: "utf8" });
+const stampCircle = spawnSync("magick", [
+  "-size", "1170x1194", "xc:black", "-fill", "white", "-draw", "circle 595,590 595,35", stampCirclePath
+], { encoding: "utf8" });
+const stampMaskCombine = spawnSync("magick", [
+  stampMaskPath, stampCirclePath, "-compose", "Multiply", "-composite", stampCombinedMaskPath
+], { encoding: "utf8" });
+const stampImage = spawnSync("magick", [
+  stampCombinedMaskPath, "-alpha", "copy", "-fill", "#263c83", "-colorize", "100%", "+channel",
+  "-trim", "+repage", "-bordercolor", "none", "-border", "12", stampPath
+], { encoding: "utf8" });
+for (const [label, result, file] of [
+  ["signature mask", signatureMask, signatureMaskPath],
+  ["signature image", signatureImage, signaturePath],
+  ["stamp mask", stampMask, stampMaskPath],
+  ["stamp circle", stampCircle, stampCirclePath],
+  ["combined stamp mask", stampMaskCombine, stampCombinedMaskPath],
+  ["company stamp", stampImage, stampPath]
+]) {
+  if (result.status !== 0 || !fs.existsSync(file)) {
+    throw new Error(`Could not prepare ${label}: ${result.stderr || result.stdout}`);
+  }
+}
 const yookLogo = fs.readFileSync(path.join(root, "artifacts/yookpay/public/logo.png")).toString("base64");
 const ashLogo = fs.readFileSync(ashLogoPath).toString("base64");
+const signature = fs.readFileSync(signaturePath).toString("base64");
+const stamp = fs.readFileSync(stampPath).toString("base64");
 
 const docs = [
   {
@@ -297,20 +339,22 @@ function renderDoc(doc) {
     td{border:1px solid ${colors.line};padding:6px 7px;vertical-align:top}tbody tr:nth-child(even){background:#f7f9f4}
     .signoff{border-top:2px solid ${colors.lime};margin-top:20px;padding-top:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:18px;break-inside:avoid}
     .signer p{margin:0 0 3px}.signer strong{display:block;margin:2px 0}.signer .role{font-size:8pt;color:${colors.gray};margin:0}
-    .signature-meta{display:flex;gap:18px;margin-top:15px;font-size:8pt}
-    .stamp-box{width:34mm;height:24mm;border:1px dashed ${colors.gray};display:flex;align-items:center;justify-content:center;color:${colors.gray};font-size:8pt;flex:none}
+    .signature-image{display:block;width:45mm;height:13mm;object-fit:contain;object-position:left center;margin:2px 0}
+    .signature-meta{display:flex;gap:18px;margin-top:5px;font-size:8pt}
+    .stamp-box{width:34mm;height:30mm;display:flex;align-items:center;justify-content:center;flex:none}
+    .stamp-image{width:100%;height:100%;object-fit:contain}
     .foot{border-top:1px solid ${colors.line};padding-top:5px;margin-top:12px;font-size:7pt;color:${colors.gray};display:flex;justify-content:space-between}
     body.compact{font-size:8.8pt;line-height:1.3}body.compact .cover{padding:1mm 0 3mm;margin-bottom:3mm}
     body.compact h2{margin:7px 0 3px;padding-bottom:3px}body.compact p{margin:2px 0 3px}
     body.compact ul{margin:1px 0 2px}body.compact li{margin-bottom:0}
-    body.compact .signoff{margin-top:8px;padding-top:6px}body.compact .signature-meta{margin-top:8px}
+    body.compact .signoff{margin-top:8px;padding-top:6px}body.compact .signature-meta{margin-top:5px}
     body.compact .stamp-box{width:30mm;height:20mm}
   </style></head><body class="${doc.compact ? "compact" : ""}">
     <main><header class="cover"><div class="cover-brands"><div class="cover-yook"><span class="mark"><span></span></span><strong>YookPay</strong></div><img class="ash-logo" src="data:image/png;base64,${ashLogo}" alt="AshTech Pay"></div>
       <div class="eyebrow">Enhanced Due Diligence · ASHTECH SARL</div><h1>${esc(doc.title)}</h1><p class="subtitle">${esc(doc.subtitle)}</p>${doc.status ? `<div class="status">${esc(doc.status)}</div>` : ""}
       <div class="meta"><div><span>Entity</span><strong>ASHTECH SARL · Cameroon</strong></div><div><span>Prepared</span><strong>${date}</strong></div><div><span>Platform</span><strong>YookPay · yookpay.com</strong></div></div>
     </header>${sections}
-    ${doc.signoff ? `<section class="signoff"><div class="signer"><p>For ASHTECH SARL</p><strong>Mfouapon Alassa Assan</strong><p class="role">Manager / Designated MLRO</p><div class="signature-meta"><span>Signature: __________________</span><span>Date: ______________</span></div></div><div class="stamp-box">Company stamp</div></section>` : ""}
+    ${doc.signoff ? `<section class="signoff"><div class="signer"><p>For ASHTECH SARL</p><img class="signature-image" src="data:image/png;base64,${signature}" alt="Signature"><strong>Mfouapon Alassa Assan</strong><p class="role">Manager / Designated MLRO</p><div class="signature-meta"><span>Date: ${date}</span></div></div><div class="stamp-box"><img class="stamp-image" src="data:image/png;base64,${stamp}" alt="ASHTECH SARL stamp"></div></section>` : ""}
     <div class="foot"><span>ASHTECH SARL · Cameroon</span><span>Prepared ${date}</span></div></main>
   </body></html>`;
 }

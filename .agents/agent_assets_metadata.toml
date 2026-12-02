@@ -588,3 +588,31 @@ mtime_ms = 1796211863518
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/c8bb7280-a2b6-468a-b51d-e4b75b3710f1/534ff085-2c88-4c03-b3e3-8f2f5c72f7d8"
 storage_version_token = "1796211930064502"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "otHVOQl7U9gHKJS0TP0cS"
+uri = "file://Dossier-pawaPay-due-diligence-signe.zip"
+type = "unspecified"
+title = "Dossier pawaPay daté, signé et cacheté"
+description = "La date du 2 décembre 2026, la signature et le cachet fournis ont été insérés dans les trois politiques et le registre des marchands."
+logical_id = "e0d9a409-284e-4678-a402-67c00d311cb8"
+content_hash = "sha256:0fd76af86a4385007eb206642101dc3bbff688360578f4ef2a889cbff5e40d73"
+size = 3879375
+mtime_ms = 1796213016470
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/e0d9a409-284e-4678-a402-67c00d311cb8/2976da0f-faaa-435c-94e5-b2aa604dd7ad"
+storage_version_token = "1796213027708375"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "Nkql6vV6tDQAIx0APooZF"
+uri = "file://generated-artifacts/pawapay-due-diligence-final/02_Submerchant_Onboarding_KYC_KYB_Policy.pdf"
+type = "pdf"
+title = "Procédure KYC/KYB signée et cachetée"
+description = "Version datée du 2 décembre 2026 avec la signature et le cachet fournis."
+logical_id = "4cb94bfc-e636-47dc-90ed-112375cc5ed4"
+content_hash = "sha256:7848a4e47a767073b604d1c94cfe208be8cf87c341dc939c3a6ecce9be31c9fa"
+size = 854731
+mtime_ms = 1796212908842
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/4cb94bfc-e636-47dc-90ed-112375cc5ed4/5b2b781f-314b-4259-9f15-936354b2a675"
+storage_version_token = "1796213028518016"
+content_type = "application/pdf"
