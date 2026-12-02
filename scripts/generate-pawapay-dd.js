@@ -7,6 +7,16 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "generated-artifacts", "pawapay-due-diligence");
 const logoPath = path.join(root, "artifacts", "yookpay", "public", "logo.png");
 const logo = fs.readFileSync(logoPath).toString("base64");
+const ashLogoSource = path.join(root, "attached_assets", "IMG_1051_1796206314247.png");
+const ashLogoPath = path.join(outDir, "ashtechpay-logo-cropped.png");
+fs.mkdirSync(outDir, { recursive: true });
+const cropResult = spawnSync("magick", [
+  ashLogoSource, "-crop", "890x445+80+290", "+repage", ashLogoPath
+], { encoding: "utf8" });
+if (cropResult.status !== 0 || !fs.existsSync(ashLogoPath)) {
+  throw new Error(`Could not prepare the supplied AshTech Pay logo: ${cropResult.stderr || cropResult.stdout}`);
+}
+const ashLogo = fs.readFileSync(ashLogoPath).toString("base64");
 const date = "2 décembre 2026";
 
 const documents = [
@@ -346,41 +356,53 @@ function renderDocument(document) {
   <style>
     @page { size: A4; margin: 20mm 18mm 18mm; }
     * { box-sizing: border-box; }
-    body { margin: 0; color: #17231c; font: 10.2pt/1.52 Arial, "DejaVu Sans", sans-serif; }
-    .topline { height: 10mm; border-bottom: 1px solid #dbe5d3; display: flex; align-items: center; gap: 8px; color: #4d5e4b; font-size: 8pt; letter-spacing: .08em; }
-    .topline img { width: 23px; height: 23px; object-fit: contain; }
-    .topline .conf { margin-left: auto; color: #63891a; font-weight: 700; }
-    .foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid #dbe5d3; color: #69756a; font-size: 7.5pt; display: flex; justify-content: space-between; }
-    .cover { padding: 7mm 0 9mm; border-bottom: 3px solid #c8eb73; margin-bottom: 8mm; }
-    .cover img { width: 62px; height: 62px; object-fit: contain; }
-    .kicker { margin: 15px 0 8px; color: #64851e; text-transform: uppercase; font-weight: 700; letter-spacing: .12em; font-size: 8pt; }
+    body { margin: 0; color: #20251f; font: 10.2pt/1.52 Arial, "DejaVu Sans", sans-serif; }
+    .topline { height: 12mm; border-bottom: 1px solid #e1e5dc; display: flex; align-items: center; gap: 8px; color: #626a5f; font-size: 8pt; letter-spacing: .08em; }
+    .brand-lockup { display: flex; align-items: center; gap: 8px; }
+    .topline .yook-mark { width: 23px; height: 23px; }
+    .topline .ashtech-logo { width: 78px; height: 38px; object-fit: contain; }
+    .brand-lockup strong { font-weight: 700; }
+    .topline .conf { margin-left: auto; color: #637c1d; font-weight: 700; }
+    .foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid #e1e5dc; color: #626a5f; font-size: 7.5pt; display: flex; justify-content: space-between; }
+    .cover { padding: 7mm 0 9mm; border-bottom: 3px solid #d6ec8d; margin-bottom: 8mm; }
+    .cover-brands { display: flex; align-items: center; gap: 17px; margin-bottom: 10px; }
+    .cover-yook { display: flex; align-items: center; gap: 9px; color: #20251f; font-size: 14pt; }
+    .cover-yook strong { font-weight: 700; }
+    .cover .yook-mark { width: 48px; height: 48px; }
+    .cover .ashtech-logo { width: 190px; height: 88px; object-fit: contain; }
+    .yook-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; border-radius: 28%; background: #d6ec8d; }
+    .yook-mark > span { width: 80%; height: 80%; background: #171717; -webkit-mask-image: url("data:image/png;base64,${logo}"); mask-image: url("data:image/png;base64,${logo}"); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-position: center; mask-position: center; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+    .kicker { margin: 7px 0 8px; color: #637c1d; text-transform: uppercase; font-weight: 700; letter-spacing: .12em; font-size: 8pt; }
     h1 { color: #141a15; font-size: 24pt; line-height: 1.14; margin: 0 0 10px; }
     .subtitle { margin: 0 0 18px; color: #56645a; font-size: 12pt; }
-    .status { display: inline-block; background: #f0f6df; border: 1px solid #d8e7af; color: #46620c; border-radius: 4px; padding: 6px 9px; font-size: 8pt; font-weight: 700; letter-spacing: .04em; }
+    .status { display: inline-block; background: #d6ec8d; border: 1px solid #d6ec8d; color: #20251f; border-radius: 4px; padding: 6px 9px; font-size: 8pt; font-weight: 700; letter-spacing: .04em; }
     .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
     .meta div { border-top: 1px solid #dfe7dc; padding-top: 7px; }
     .meta span { display: block; color: #758176; font-size: 8pt; text-transform: uppercase; letter-spacing: .05em; }
     .meta strong { display: block; margin-top: 3px; font-size: 9pt; }
-    h2 { margin: 24px 0 9px; padding-bottom: 6px; border-bottom: 1px solid #dfe7dc; color: #263d23; font-size: 14pt; break-after: avoid; }
+    h2 { margin: 24px 0 9px; padding-bottom: 6px; border-bottom: 1px solid #e1e5dc; color: #637c1d; font-size: 14pt; break-after: avoid; }
     p { margin: 7px 0 10px; }
     ul { margin: 6px 0 12px; padding-left: 20px; }
     li { padding: 0 0 5px 2px; }
-    .notice { margin: 11px 0 13px; padding: 10px 12px; border-left: 3px solid #9abb48; background: #f5f8ed; color: #384631; }
+    .notice { margin: 11px 0 13px; padding: 10px 12px; border-left: 3px solid #d6ec8d; background: #eff7d4; color: #384523; }
     table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 8.5pt; break-inside: auto; }
     tr { break-inside: avoid; }
-    th { text-align: left; color: #fff; background: #30482a; padding: 7px 8px; vertical-align: top; }
-    td { border: 1px solid #dce4d8; padding: 7px 8px; vertical-align: top; }
+    th { text-align: left; color: #20251f; background: #d6ec8d; padding: 7px 8px; vertical-align: top; }
+    td { border: 1px solid #e1e5dc; padding: 7px 8px; vertical-align: top; }
     tbody tr:nth-child(even) { background: #f7f9f4; }
     section { break-inside: auto; }
-    .disclaimer { margin-top: 17px; font-size: 8pt; color: #6a756d; }
-    a { color: #48651b; }
+    .disclaimer { margin-top: 17px; font-size: 8pt; color: #626a5f; }
+    a { color: #637c1d; }
   </style>
 </head>
 <body>
-  <div class="topline"><img src="data:image/png;base64,${logo}" alt=""><strong>YOOKPAY · ASHTECH SARL</strong><span class="conf">CONFIDENTIEL · PAWAPAY</span></div>
+  <div class="topline"><div class="brand-lockup"><span class="yook-mark" aria-label="YookPay"><span></span></span><strong>YOOKPAY</strong><img class="ashtech-logo" src="data:image/png;base64,${ashLogo}" alt="AshTech Pay"></div><span class="conf">CONFIDENTIEL · PAWAPAY</span></div>
   <main>
     <header class="cover">
-      <img src="data:image/png;base64,${logo}" alt="Logo YookPay">
+      <div class="cover-brands">
+        <div class="cover-yook"><span class="yook-mark" aria-label="YookPay"><span></span></span><strong>YookPay</strong></div>
+        <img class="ashtech-logo" src="data:image/png;base64,${ashLogo}" alt="Logo AshTech Pay">
+      </div>
       <div class="kicker">Dossier de revue Enhanced Due Diligence</div>
       <h1>${escapeHtml(document.title)}</h1>
       <p class="subtitle">${escapeHtml(document.subtitle)}</p>
@@ -400,7 +422,6 @@ function renderDocument(document) {
 </html>`;
 }
 
-fs.mkdirSync(outDir, { recursive: true });
 for (const document of documents) {
   const htmlPath = path.join(outDir, document.file.replace(/\.pdf$/, ".html"));
   const pdfPath = path.join(outDir, document.file);
