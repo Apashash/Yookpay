@@ -476,3 +476,31 @@ mtime_ms = 1796208878714
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/3d256bea-5295-426c-9bb0-0aef8e2f0308/6c953540-52eb-4695-a29f-c1db352530fd"
 storage_version_token = "1796208886922493"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "c3DGF4xowFLFiIdsC3pxB"
+uri = "file://Submerchant_Onboarding_KYC_KYB_Corrige.pdf"
+type = "pdf"
+title = "PDF KYC/KYB corrigé"
+description = "Version vérifiée sans « CONFIDENTIAL · PAWAPAY », sans « SUBMISSION · pawaPay review » et sans l’ancien statut long."
+logical_id = "aec99a95-efe1-47c5-9354-825e6f7e5b75"
+content_hash = "sha256:7c8d3866abdbbb1317871c1936144243bd76b67503bd02938e1b002d3df15fb1"
+size = 281816
+mtime_ms = 1796210705897
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/aec99a95-efe1-47c5-9354-825e6f7e5b75/645d39de-1204-44d2-a858-503b0eef9052"
+storage_version_token = "1796210716129610"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "5sRj97I4bwfVTxd4w1JOj"
+uri = "file://Dossier-pawaPay-due-diligence-Corrige.zip"
+type = "unspecified"
+title = "Nouveau ZIP pawaPay corrigé"
+description = "Nouvelle archive portant un nom distinct pour éviter d’ouvrir l’ancien téléchargement; contient les six PDF actuels."
+logical_id = "6db8aba1-bdb3-4a25-8d39-df2a5d96d900"
+content_hash = "sha256:c9e0f3ea178b0792b1e5840ccd7de6f18e36d484f2520733d8ee50860f7c7452"
+size = 1612588
+mtime_ms = 1796210705911
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/6db8aba1-bdb3-4a25-8d39-df2a5d96d900/505b14a1-42a7-43da-b888-2fc67f532557"
+storage_version_token = "1796210716715716"
+content_type = "application/octet-stream"
