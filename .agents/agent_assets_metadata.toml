@@ -560,3 +560,31 @@ mtime_ms = 1796211179990
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/4b438bb0-cbf3-4295-8bcd-3e58dba1beb1/5a5a62f8-2775-437b-b17f-08bf1ea9ee0e"
 storage_version_token = "1796211189121832"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "kcABomWS-os4nmfcy-kNY"
+uri = "file://Dossier-pawaPay-due-diligence-for-signature.zip"
+type = "unspecified"
+title = "Dossier pawaPay prêt pour signature"
+description = "Le libellé DRAFT a été retiré. Les quatre documents concernés ont des espaces vierges pour la signature du gérant et le cachet."
+logical_id = "22ee132f-b814-47a1-b33f-b8c8f51f3d19"
+content_hash = "sha256:000f9185eac44942793291418e383eda4d65f08682aec71cfe36b63cf6bf9a14"
+size = 1618199
+mtime_ms = 1796211920574
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/22ee132f-b814-47a1-b33f-b8c8f51f3d19/05997683-6e3d-4aca-83f7-68cf8971d816"
+storage_version_token = "1796211929471110"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "uD1SOZURw8FGZJta5_fJM"
+uri = "file://Submerchant_Onboarding_KYC_KYB_Pour_Signature.pdf"
+type = "pdf"
+title = "Procédure KYC/KYB pour signature"
+description = "Version sans DRAFT, avec la signature et le cachet au bas du document."
+logical_id = "c8bb7280-a2b6-468a-b51d-e4b75b3710f1"
+content_hash = "sha256:7d037e66f76035e055d5cc1ce9e3fce5aac5a53b08b82ad644d02211e768e1aa"
+size = 287821
+mtime_ms = 1796211863518
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/c8bb7280-a2b6-468a-b51d-e4b75b3710f1/534ff085-2c88-4c03-b3e3-8f2f5c72f7d8"
+storage_version_token = "1796211930064502"
+content_type = "application/pdf"

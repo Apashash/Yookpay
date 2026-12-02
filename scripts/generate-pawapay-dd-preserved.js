@@ -22,10 +22,10 @@ const ashLogo = fs.readFileSync(ashLogoPath).toString("base64");
 
 const docs = [
   {
-    name: "01_AML_CFT_Policy_DRAFT.pdf",
+    name: "01_AML_CFT_Policy.pdf",
     title: "AML/CFT Policy and Procedures",
     subtitle: "ASHTECH SARL",
-    status: "DRAFT",
+    signoff: true,
     sections: [
       ["1. Purpose", [
         { type: "p", text: "This policy sets out the AML/CFT risk controls for ASHTECH SARL’s payment technology services. AshTech Pay serves individual users, while YookPay is the business-facing platform for merchants. Neither is a bank; payment transactions are executed by third-party providers authorised in their respective jurisdictions." }
@@ -57,7 +57,7 @@ const docs = [
         { type: "p", text: "KYC/KYB records, transaction information, reviews, and compliance decisions should be stored securely, with access limited to authorised persons. Applicable retention periods must be confirmed with qualified counsel and the relevant providers." }
       ]],
       ["10. Training and review", [
-        { type: "p", text: "The MLRO has completed online learning in AML/CFT, KYC/KYB, transaction monitoring, and digital-payment risk management. Management should review this draft before adoption and after material changes to the business, risk profile, provider requirements, or applicable law." }
+        { type: "p", text: "The MLRO has completed online learning in AML/CFT, KYC/KYB, transaction monitoring, and digital-payment risk management. Review this policy periodically and after material changes to the business, risk profile, provider requirements, or applicable law." }
       ]]
     ]
   },
@@ -65,7 +65,7 @@ const docs = [
     name: "02_Submerchant_Onboarding_KYC_KYB_Policy.pdf",
     title: "Sub-Merchant Onboarding / KYC-KYB Policy",
     subtitle: "ASHTECH SARL",
-    status: "DRAFT",
+    signoff: true,
     sections: [
       ["1. Scope", [
         { type: "p", text: "This policy describes the steps for verifying a corporate merchant before activation on YookPay, ASHTECH SARL’s business-facing platform." }
@@ -113,7 +113,8 @@ const docs = [
     name: "03_Permissible_Prohibited_Activities_Policy.pdf",
     title: "Permissible and Prohibited Activities Policy",
     subtitle: "ASHTECH SARL",
-    status: "DRAFT",
+    signoff: true,
+    compact: true,
     sections: [
       ["1. Purpose", [
         { type: "p", text: "This policy defines activities ASHTECH SARL may consider supporting and activities that are prohibited or subject to enhanced review. A business may be supported only when lawful, understood, documented, and accepted by each payment provider involved." }
@@ -139,9 +140,9 @@ const docs = [
         ]}
       ]],
       ["4. Restricted / enhanced-review activities", [
-        { type: "p", text: "Some sectors may require additional due diligence, supporting documents, licensing evidence, transaction limits, or prior written provider approval, depending on applicable law and risk." },
-        { type: "p", text: "Flow Digital SARLU / Simix: temporary virtual numbers used to receive SMS verification codes. Review potential circumvention of third-party account-verification rules, abuse controls, number sourcing, and provider requirements." },
-        { type: "p", text: "Biztechsarlu / Biz-transPay: online sales/payment platform that announces cryptocurrency collections and Mobile Money disbursements. Clarify the platform’s role, funds flow, beneficiaries, crypto assets/networks, and obtain provider approval before activating restricted flows." }
+        { type: "p", text: "Higher-risk sectors may require extra due diligence, licences, limits, or written provider approval, depending on law and risk." },
+        { type: "p", text: "Flow Digital SARLU / Simix sells temporary numbers for SMS verification; review sourcing, abuse, and circumvention risks." },
+        { type: "p", text: "Biztechsarlu / Biz-transPay collects cryptocurrency and disburses Mobile Money; confirm funds flows, beneficiaries, assets/networks, and provider approval." }
       ]],
       ["5. Monitoring and enforcement", [
         { type: "p", text: "ASHTECH SARL may restrict, suspend, or terminate processing where an activity becomes prohibited, is materially misrepresented, raises unresolved risk, or conflicts with applicable requirements or provider terms." }
@@ -153,6 +154,7 @@ const docs = [
     title: "Active Corporate Merchants",
     subtitle: "YookPay · Corporate Merchant Register",
     status: "ACTIVE MERCHANT LIST",
+    signoff: true,
     sections: [
       ["Merchant overview", [
         { type: "p", text: "AshTech Pay serves 231 individual users. YookPay serves two active business merchants." }
@@ -216,7 +218,6 @@ const docs = [
     name: "06_MLRO_CV_Mfouapon_Alassa_Assan.pdf",
     title: "MLRO Curriculum Vitae",
     subtitle: "Mfouapon Alassa Assan · ASHTECH SARL",
-    status: "SELF-REPORTED EXPERIENCE",
     resume: true
   }
 ];
@@ -279,7 +280,7 @@ function renderDoc(doc) {
   if (doc.resume) return renderResume();
   const sections = doc.sections.map(([heading, blocks]) => `<section><h2>${esc(heading)}</h2>${blocks.map(renderBlock).join("")}</section>`).join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(doc.title)}</title><style>
-    @page{size:A4;margin:18mm 17mm 17mm}*{box-sizing:border-box}body{margin:0;color:${colors.ink};font:9.5pt/1.46 Arial,"DejaVu Sans",sans-serif}
+    @page{size:A4;margin:${doc.compact ? "10mm 14mm 10mm" : "18mm 17mm 17mm"}}*{box-sizing:border-box}body{margin:0;color:${colors.ink};font:9.5pt/1.46 Arial,"DejaVu Sans",sans-serif}
     ${logosCss()}
     .cover{padding:6mm 0 8mm;border-bottom:3px solid ${colors.lime};margin-bottom:7mm}.cover-brands{display:flex;align-items:center;gap:15px;margin-bottom:8px}
     .cover .mark{width:45px;height:45px}.cover-yook{display:flex;align-items:center;gap:8px;font-size:13pt}.cover .ash-logo{width:178px;height:82px}.cover-brands .conf{margin-left:auto}
@@ -294,12 +295,22 @@ function renderDoc(doc) {
     table{width:100%;border-collapse:collapse;margin:7px 0 10px;font-size:7.9pt}tr{break-inside:avoid}
     th{background:${colors.lime};color:${colors.ink};text-align:left;padding:6px 7px;vertical-align:top}
     td{border:1px solid ${colors.line};padding:6px 7px;vertical-align:top}tbody tr:nth-child(even){background:#f7f9f4}
+    .signoff{border-top:2px solid ${colors.lime};margin-top:20px;padding-top:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:18px;break-inside:avoid}
+    .signer p{margin:0 0 3px}.signer strong{display:block;margin:2px 0}.signer .role{font-size:8pt;color:${colors.gray};margin:0}
+    .signature-meta{display:flex;gap:18px;margin-top:15px;font-size:8pt}
+    .stamp-box{width:34mm;height:24mm;border:1px dashed ${colors.gray};display:flex;align-items:center;justify-content:center;color:${colors.gray};font-size:8pt;flex:none}
     .foot{border-top:1px solid ${colors.line};padding-top:5px;margin-top:12px;font-size:7pt;color:${colors.gray};display:flex;justify-content:space-between}
-  </style></head><body>
+    body.compact{font-size:8.8pt;line-height:1.3}body.compact .cover{padding:1mm 0 3mm;margin-bottom:3mm}
+    body.compact h2{margin:7px 0 3px;padding-bottom:3px}body.compact p{margin:2px 0 3px}
+    body.compact ul{margin:1px 0 2px}body.compact li{margin-bottom:0}
+    body.compact .signoff{margin-top:8px;padding-top:6px}body.compact .signature-meta{margin-top:8px}
+    body.compact .stamp-box{width:30mm;height:20mm}
+  </style></head><body class="${doc.compact ? "compact" : ""}">
     <main><header class="cover"><div class="cover-brands"><div class="cover-yook"><span class="mark"><span></span></span><strong>YookPay</strong></div><img class="ash-logo" src="data:image/png;base64,${ashLogo}" alt="AshTech Pay"></div>
-      <div class="eyebrow">Enhanced Due Diligence · ASHTECH SARL</div><h1>${esc(doc.title)}</h1><p class="subtitle">${esc(doc.subtitle)}</p><div class="status">${esc(doc.status)}</div>
+      <div class="eyebrow">Enhanced Due Diligence · ASHTECH SARL</div><h1>${esc(doc.title)}</h1><p class="subtitle">${esc(doc.subtitle)}</p>${doc.status ? `<div class="status">${esc(doc.status)}</div>` : ""}
       <div class="meta"><div><span>Entity</span><strong>ASHTECH SARL · Cameroon</strong></div><div><span>Prepared</span><strong>${date}</strong></div><div><span>Platform</span><strong>YookPay · yookpay.com</strong></div></div>
     </header>${sections}
+    ${doc.signoff ? `<section class="signoff"><div class="signer"><p>For ASHTECH SARL</p><strong>Mfouapon Alassa Assan</strong><p class="role">Manager / Designated MLRO</p><div class="signature-meta"><span>Signature: __________________</span><span>Date: ______________</span></div></div><div class="stamp-box">Company stamp</div></section>` : ""}
     <div class="foot"><span>ASHTECH SARL · Cameroon</span><span>Prepared ${date}</span></div></main>
   </body></html>`;
 }
