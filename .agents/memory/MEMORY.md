@@ -17,3 +17,4 @@
 - [Account email policy](account-email-policy.md) — signup remains unverified; Resend emails a one-use six-digit reset code and auto-fill link.
 - [Pending wallet balances](pending-wallet-balances.md) — show pending deposits separately from settled funds and match each deposit to its currency and country wallet.
 - [Public website disclosures](public-legal-page-disclosures.md) — keep the manager identity and hosting provider out of all public YookPay pages.
+- [pawaPay due diligence disclosures](pawapay-due-diligence.md) — do not call the AML/CFT draft approved or present the two declared merchants as partner-approved.

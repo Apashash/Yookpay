@@ -364,3 +364,87 @@ mtime_ms = 1795762869702
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:db153ac7-efc9-49f6-a3f5-7c2fb83037fd/9d270756-364a-411a-a5f3-49e069a3c28b/135c6eb5-9fe8-4487-818e-3525615f0ca9"
 storage_version_token = "1795762920039536"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "zMoHk6Cjl1LP3dP8FHeQ0"
+uri = "file://generated-artifacts/pawapay-due-diligence/01-Politique-AML-CFT-PROJET.pdf"
+type = "pdf"
+title = "1. Politique AML/CFT (projet)"
+description = "Projet non approuvé par un conseil; marque les contrôles déclarés et les éléments à confirmer."
+logical_id = "4c47169d-be70-4470-9060-bf3c65673b25"
+content_hash = "sha256:7716e81bb64cc7be90ce481b8fc044b9ea8d930108c8d2edc29c66989c1d3ffc"
+size = 126127
+mtime_ms = 1796205827278
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/4c47169d-be70-4470-9060-bf3c65673b25/2daeaa0d-a017-46f4-8969-e176022b9a51"
+storage_version_token = "1796205897525739"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "3SfeqyYo2Rd2dGVA_W-lX"
+uri = "file://generated-artifacts/pawapay-due-diligence/02-Politique-Onboarding-KYC-KYB.pdf"
+type = "pdf"
+title = "2. Procédure KYC/KYB marchands"
+description = "Contrôles d’intégration déclarés, étapes et points à formaliser."
+logical_id = "9b8e1508-efbf-46b4-b31c-a118fc69cf93"
+content_hash = "sha256:e3d0af8cce0a595570cb8955d91776ab27e6c850aa5e603637007590ce5407e7"
+size = 118533
+mtime_ms = 1796205833194
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/9b8e1508-efbf-46b4-b31c-a118fc69cf93/8f10a096-c4c9-4b46-88b3-72f84b1f782c"
+storage_version_token = "1796205898109378"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "ptW2gWwpR_O3lb4WICHBR"
+uri = "file://generated-artifacts/pawapay-due-diligence/03-Activites-Autorisees-et-Interdites.pdf"
+type = "pdf"
+title = "3. Activités autorisées et interdites"
+description = "Cadre d’acceptation avec revue renforcée et transparence sur les activités sensibles."
+logical_id = "54fc3da6-0958-432a-8441-417ee36efc8f"
+content_hash = "sha256:76932631584356e5e5e38c88c11c8283c6f22559f3a596e41a0aabee9df0594c"
+size = 109252
+mtime_ms = 1796205839358
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/54fc3da6-0958-432a-8441-417ee36efc8f/8b0aeca2-c3e8-43b7-8b61-e49c446907b4"
+storage_version_token = "1796205898697428"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "nDL2L2oJNsBl5vYemrWgS"
+uri = "file://generated-artifacts/pawapay-due-diligence/04-Liste-Marchands-Corporate-Actifs.pdf"
+type = "pdf"
+title = "4. Liste des marchands corporate"
+description = "Flow Digital SARLU / Simix et Biztechsarlu / Biz-transPay, tels que déclarés."
+logical_id = "2eea71f8-44ed-416d-a792-85a57a835c7e"
+content_hash = "sha256:361b22eee7887fa3dc5aeae81774161959640d6281c37a73dd7eb83f84928d83"
+size = 114663
+mtime_ms = 1796205844877
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/2eea71f8-44ed-416d-a792-85a57a835c7e/00f14de2-8177-4eb2-b0d6-a7e565c6a7ba"
+storage_version_token = "1796205899299966"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "iHzPghfhTHJVvIwvFsTX7"
+uri = "file://generated-artifacts/pawapay-due-diligence/05-Profil-Plateforme-et-URL.pdf"
+type = "pdf"
+title = "5. Profil plateforme et URL"
+description = "Présentation de YookPay et de l’URL communiquée pour l’examen pawaPay."
+logical_id = "0718bfa5-b7c1-4924-86af-239003869d91"
+content_hash = "sha256:f20dc379b8ec39640c922e20afb33d3465639caa035ea0e638fa0623d090264d"
+size = 103483
+mtime_ms = 1796205850482
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/0718bfa5-b7c1-4924-86af-239003869d91/14fbf27f-c866-4c16-a5fd-3e7c53a0402d"
+storage_version_token = "1796205899892642"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "g9v8pdlel_JeMUPZaCK2_"
+uri = "file://generated-artifacts/pawapay-due-diligence/06-CV-Mfouapon-Alassa-Assan-MLRO.pdf"
+type = "pdf"
+title = "6. CV du MLRO"
+description = "CV basé sur les informations communiquées; périodes et formations non certifiées clairement signalées."
+logical_id = "16372da3-3794-4517-a9a1-a4bbe0ddf5df"
+content_hash = "sha256:7a01e81a64d4531d07753b0efec9e1e0ebb9b363b868bb16e236c8e6d950aa6f"
+size = 102895
+mtime_ms = 1796205855910
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/16372da3-3794-4517-a9a1-a4bbe0ddf5df/fdb2f22e-1637-4822-9d5d-2b5d192bbc2f"
+storage_version_token = "1796205900424977"
+content_type = "application/pdf"
