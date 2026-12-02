@@ -504,3 +504,31 @@ mtime_ms = 1796210705911
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/6db8aba1-bdb3-4a25-8d39-df2a5d96d900/505b14a1-42a7-43da-b888-2fc67f532557"
 storage_version_token = "1796210716715716"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "DdGjWE1gPNrT1O9PrTdSh"
+uri = "file://Dossier-pawaPay-due-diligence-231-utilisateurs.zip"
+type = "unspecified"
+title = "Dossier pawaPay mis à jour"
+description = "Les documents indiquent maintenant 231 utilisateurs sur AshTech Pay et deux marchands sur YookPay. Cette archive porte un nouveau nom pour la distinguer des versions précédentes."
+logical_id = "493b260f-a861-43ec-9d76-a7da134dcbd2"
+content_hash = "sha256:158180ac0acd97dfabd4cc0ab06ea8ca863e3c9bbb7221fe46992047b6d6813f"
+size = 1612625
+mtime_ms = 1796211025226
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/493b260f-a861-43ec-9d76-a7da134dcbd2/9d173d86-c76a-401e-b657-4ec1693c2703"
+storage_version_token = "1796211045659985"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "UXHttb7uYs21u-cFP8acc"
+uri = "file://Platform_Profile_AshTechPay_231_Users_YookPay_Merchants.pdf"
+type = "pdf"
+title = "Profil des plateformes mis à jour"
+description = "Le PDF précise la séparation entre AshTech Pay pour les utilisateurs et YookPay pour les marchands, avec les volumes actuels."
+logical_id = "c6a92974-71c2-44e8-be77-43fc1855890b"
+content_hash = "sha256:a6366c4c421f708161ea60767e8a612789c7d2cc88d09390d367b31cd98abf9e"
+size = 278233
+mtime_ms = 1796211039409
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/c6a92974-71c2-44e8-be77-43fc1855890b/be214d41-10cf-417d-8c11-2046ecb8daf9"
+storage_version_token = "1796211046285535"
+content_type = "application/pdf"

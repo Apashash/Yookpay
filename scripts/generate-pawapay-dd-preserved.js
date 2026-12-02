@@ -28,7 +28,7 @@ const docs = [
     status: "DRAFT",
     sections: [
       ["1. Purpose", [
-        { type: "p", text: "This policy sets out the AML/CFT risk controls for ASHTECH SARL’s technology platform for payment integration and orchestration. YookPay is not a bank; payment transactions are executed by third-party providers authorised in their respective jurisdictions." }
+        { type: "p", text: "This policy sets out the AML/CFT risk controls for ASHTECH SARL’s payment technology services. AshTech Pay serves individual users, while YookPay is the business-facing platform for merchants. Neither is a bank; payment transactions are executed by third-party providers authorised in their respective jurisdictions." }
       ]],
       ["2. Governance and responsibility", [
         { type: "p", text: "ASHTECH SARL operates with a lean structure. Mfouapon Alassa Assan is the designated MLRO and sole operator, and coordinates operational implementation, internal escalation, and maintenance of the compliance framework." }
@@ -68,7 +68,7 @@ const docs = [
     status: "DRAFT",
     sections: [
       ["1. Scope", [
-        { type: "p", text: "This policy describes the steps for verifying a corporate merchant before activation on the ASHTECH SARL technology platform." }
+        { type: "p", text: "This policy describes the steps for verifying a corporate merchant before activation on YookPay, ASHTECH SARL’s business-facing platform." }
       ]],
       ["2. Application and business information", [
         { type: "p", text: "The applicant should provide its legal name, trading name where applicable, registered address, contact details, business activity, website/platform information, expected payment flows, and countries of operation." }
@@ -144,11 +144,11 @@ const docs = [
   {
     name: "04_Active_Corporate_Merchants.pdf",
     title: "Active Corporate Merchants",
-    subtitle: "ASHTECH SARL · Corporate Merchant Register",
+    subtitle: "YookPay · Corporate Merchant Register",
     status: "ACTIVE MERCHANT LIST",
     sections: [
       ["Merchant overview", [
-        { type: "p", text: "ASHTECH SARL serves approximately 130 customers, predominantly individuals, and has two active corporate merchants." }
+        { type: "p", text: "AshTech Pay serves 231 individual users. YookPay serves two active business merchants." }
       ]],
       ["1. Flow Digital SARLU", [
         { type: "table", headers: ["Field", "Information provided"], rows: [
@@ -197,11 +197,11 @@ const docs = [
         ]}
       ]],
       ["Platform overview", [
-        { type: "p", text: "YookPay is a technology platform that connects users and merchants with third-party payment providers. Its described services include deposits/Pay-Ins, withdrawals/Pay-Outs, certain local-currency and USDT wallet exchanges, and payment links or hosted payment pages." },
+        { type: "p", text: "AshTech Pay serves individual users; YookPay is the business-facing platform for merchants. YookPay connects merchants with third-party payment providers and supports deposits/Pay-Ins, withdrawals/Pay-Outs, certain local-currency and USDT wallet exchanges, and payment links or hosted payment pages." },
         { type: "p", text: "ASHTECH SARL is not a bank. Payment transactions are executed by third-party providers authorised in their respective jurisdictions. Availability depends on country, account, transaction type, and provider terms." }
       ]],
       ["Merchant profile", [
-        { type: "p", text: "ASHTECH SARL serves approximately 130 customers, predominantly individuals, and has two active corporate merchants. Their names, websites, and business descriptions are listed in the Active Corporate Merchants PDF." }
+        { type: "p", text: "Current portfolio: 231 individual users on AshTech Pay and two active business merchants on YookPay. Merchant names, websites, and business descriptions are listed in the Active Corporate Merchants PDF." }
       ]]
     ]
   },
