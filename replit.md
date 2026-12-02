@@ -100,7 +100,10 @@ The production frontend sends API requests to `https://api.yookpay.com`; local R
 - `IZIPAY_ALLOW_LIVE_IN_DEVELOPMENT` — set to `true` only when explicitly authorizing real IziChange operations from the development preview
 - `IZIPAY_WEBHOOK_SECRET` — HMAC secret for IziChangePay webhooks
 - `IZIPAY_API_BASE_URL` — optional IziChangePay API URL override
-- `APP_URL` — Public URL for IPN callbacks
+- `APP_URL` — Public application URL used for customer returns
+- `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PRIVATE_KEY`, `PAYDUNYA_TOKEN` — PayDunya API credentials; keep them in the server environment, never in Git or chat
+- `PAYDUNYA_MODE` — `sandbox` or `live`; PayDunya SoftPay deposits and payouts require `live`
+- `PAYDUNYA_CALLBACK_BASE_URL`, `PAYDUNYA_RETURN_BASE_URL`, `PAYDUNYA_YOOKLINK_BASE_URL` — optional callback, customer-return, and merchant-link origins; see `HOSTINGER_DEPLOY.md`
 
 ## Demo / Admin Credentials
 - Demo: demo@yookpay.com / Demo1234!

@@ -52,6 +52,19 @@ d'environnement. Ne copiez jamais les valeurs secrètes dans le dépôt.
 - `VITE_TURNSTILE_SITE_KEY` (available during the frontend build)
 - `PIXPAY_ENV=production`
 - `PIXPAY_API_KEY_XAF`, `PIXPAY_API_KEY_XOF` et `PIXPAY_API_KEY_CDF`
+- `PAYDUNYA_MODE=live`
+- `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PRIVATE_KEY` et `PAYDUNYA_TOKEN`
+- `PAYDUNYA_CALLBACK_BASE_URL=https://api.yookpay.com`
+- `PAYDUNYA_RETURN_BASE_URL=https://backoffice-ashtech.yookpay.com`
+- `PAYDUNYA_YOOKLINK_BASE_URL=https://yookpay.com`
+
+Les dépôts PayDunya SoftPay et les retraits nécessitent les trois clés du
+compte PayDunya de production et `PAYDUNYA_MODE=live`. Les variables de
+callback, de retour utilisateur et de paiement YookLink ci-dessus doivent
+rester séparées : callback API sur `api.yookpay.com`, retour client sur le
+backoffice, et liens marchands sur `yookpay.com`. Les retraits sont limités
+aux routes XOF documentées et aux montants entiers. N’ajoutez pas les valeurs
+des clés au dépôt Git ou dans le chat.
 
 PixPay utilise `PIXPAY_ENV=production` lorsqu'il est défini. Pour éviter
 qu'une instance Hostinger démarrée sans cette variable bloque les paiements,
