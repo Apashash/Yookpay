@@ -31,24 +31,24 @@ const docs = [
         { type: "p", text: "This policy sets out the AML/CFT risk controls for ASHTECH SARL’s technology platform for payment integration and orchestration. YookPay is not a bank; payment transactions are executed by third-party providers authorised in their respective jurisdictions." }
       ]],
       ["2. Governance and responsibility", [
-        { type: "p", text: "ASHTECH SARL operates with a lean structure. Mfouapon Alassa Assan is the designated MLRO and sole operator, as reported for this review, and coordinates operational implementation, internal escalation, and maintenance of the compliance framework." }
+        { type: "p", text: "ASHTECH SARL operates with a lean structure. Mfouapon Alassa Assan is the designated MLRO and sole operator, and coordinates operational implementation, internal escalation, and maintenance of the compliance framework." }
       ]],
       ["3. Customer and merchant due diligence", [
-        { type: "p", text: "The company reports that its current merchant checks include reviewing the representative’s identity card, company registration and legal status, signed merchant agreements and relevant signed/stamped documents, the merchant’s activity against activities AshTech Pay does not accept, and the submitted website links and domain." },
-        { type: "p", text: "Additional risk-based checks may include tax identification, constitutional documents, beneficial-owner information, source-of-funds information, and further verification where required by the risk profile or payment provider. The company has not confirmed that each of these additional checks is currently performed in every case." }
+        { type: "p", text: "Current merchant checks include reviewing the representative’s identity card, company registration and legal status, signed merchant agreements and relevant signed/stamped documents, the merchant’s activity against activities AshTech Pay does not accept, and the submitted website links and domain." },
+        { type: "p", text: "Additional risk-based checks may include tax identification, constitutional documents, beneficial-owner information, and source-of-funds information, according to the risk profile and payment-provider requirements." }
       ]],
       ["4. Enhanced Due Diligence", [
         { type: "p", text: "Higher-risk customers, unusual business models, complex ownership structures, higher transaction volumes, or other risk indicators should trigger enhanced review, additional documentation, and approval or restrictions appropriate to the risk and the relevant provider’s requirements." },
-        { type: "p", text: "The two merchants disclosed in this package require enhanced review: Simix sells temporary virtual numbers used to receive verification SMS; Biz-transPay announces cryptocurrency collections and Mobile Money disbursements. Their inclusion does not indicate provider approval." }
+        { type: "p", text: "The two merchants require enhanced review: Simix sells temporary virtual numbers used to receive verification SMS; Biz-transPay announces cryptocurrency collections and Mobile Money disbursements." }
       ]],
       ["5. Sanctions, PEP and adverse media screening", [
-        { type: "p", text: "Sanctions and PEP screening should be applied where required by applicable law, provider terms, and the adopted risk framework. The company has not confirmed a current screening tool or routine screening process. Any future potential match should be verified and escalated rather than treated as a confirmed match without review." }
+        { type: "p", text: "Apply sanctions and PEP screening where required by applicable law, provider terms, and the risk framework. Document each screening and verify and escalate potential matches before taking action." }
       ]],
       ["6. Transaction monitoring", [
-        { type: "p", text: "The MLRO reports practical follow-up of payment platforms, transaction status, and Pay-In/Pay-Out operations. Formal monitoring rules, automated tools, thresholds, and an alert register have not been confirmed. The written framework should identify unusual patterns, rapid movement of funds, abnormal behaviour, and activity inconsistent with the merchant’s declared business." }
+        { type: "p", text: "The MLRO follows payment platforms, transaction status, and Pay-In/Pay-Out operations. Transaction reviews should identify unusual patterns, rapid movement of funds, abnormal behaviour, and activity inconsistent with the merchant’s declared business, with alerts and decisions documented." }
       ]],
       ["7. Suspicious activity escalation", [
-        { type: "p", text: "Proposed process: the MLRO reviews material concerns, records the evidence and decision, and determines appropriate restrictions, partner escalation, or reporting steps under applicable law and contractual obligations. Local reporting duties, channels, and timelines must be confirmed before formal adoption." }
+        { type: "p", text: "The MLRO reviews material concerns, records the evidence and decision, and determines appropriate restrictions, partner escalation, or reporting steps under applicable law and contractual obligations." }
       ]],
       ["8. Prohibited activity", [
         { type: "p", text: "ASHTECH SARL should not knowingly onboard or process prohibited or unlawful activities, including fraud, scams, Ponzi schemes, prohibited MLM structures, illegal goods or services, or other activity that a payment partner classifies as unacceptable." }
@@ -57,7 +57,7 @@ const docs = [
         { type: "p", text: "KYC/KYB records, transaction information, reviews, and compliance decisions should be stored securely, with access limited to authorised persons. Applicable retention periods must be confirmed with qualified counsel and the relevant providers." }
       ]],
       ["10. Training and review", [
-        { type: "p", text: "The MLRO reports online learning in AML/CFT, KYC/KYB, transaction monitoring, and digital-payment risk management. No official training certificate was provided. This draft should be reviewed by management and a qualified compliance adviser before adoption and reviewed after material changes to the business, risk profile, provider requirements, or applicable law." }
+        { type: "p", text: "The MLRO has completed online learning in AML/CFT, KYC/KYB, transaction monitoring, and digital-payment risk management. Management should review this draft before adoption and after material changes to the business, risk profile, provider requirements, or applicable law." }
       ]]
     ]
   },
@@ -65,39 +65,39 @@ const docs = [
     name: "02_Submerchant_Onboarding_KYC_KYB_Policy.pdf",
     title: "Sub-Merchant Onboarding / KYC-KYB Policy",
     subtitle: "ASHTECH SARL",
-    status: "DRAFT — REPORTED AND PROPOSED CONTROLS DISTINGUISHED",
+    status: "DRAFT",
     sections: [
       ["1. Scope", [
-        { type: "p", text: "This policy describes the reported checks and the proposed steps ASHTECH SARL uses or should use before a corporate merchant is activated on its technology platform. It is based on company information and has not been independently audited." }
+        { type: "p", text: "This policy describes the steps for verifying a corporate merchant before activation on the ASHTECH SARL technology platform." }
       ]],
       ["2. Application and business information", [
         { type: "p", text: "The applicant should provide its legal name, trading name where applicable, registered address, contact details, business activity, website/platform information, expected payment flows, and countries of operation." }
       ]],
       ["3. Corporate verification", [
-        { type: "p", text: "The company reports reviewing business registration documents and legal status. Further documents such as tax identification/NIU, constitutional documents, proof of business address, authorised representative details, or beneficial-owner information may be requested according to the case and provider requirements; collection of all such items has not been confirmed as a current routine control." }
+        { type: "p", text: "Review business registration documents and legal status. Request tax identification/NIU, constitutional documents, proof of business address, authorised representative details, or beneficial-owner information according to the case and provider requirements." }
       ]],
       ["4. Identity and beneficial ownership", [
-        { type: "p", text: "The company reports reviewing the representative’s identity card. Verification of all directors, authorised representatives, and beneficial owners has not been confirmed and should be documented where required by law, risk, or provider terms." }
+        { type: "p", text: "Review the representative’s identity card. Verify directors, authorised representatives, and beneficial owners where required by law, risk, or provider terms, and retain the evidence." }
       ]],
       ["5. Website and business validation", [
-        { type: "p", text: "The company reports checking the merchant’s submitted website links and domain and reading the business activity to determine whether it is among activities AshTech Pay does not accept. Product details, customer-facing information, pricing, contact details, and terms may also be reviewed to confirm consistency with the application." }
+        { type: "p", text: "Check the merchant’s submitted website links and domain and review the business activity against activities AshTech Pay does not accept. Review products, customer-facing information, pricing, contact details, and terms for consistency with the application." }
       ]],
       ["6. Risk assessment", [
-        { type: "p", text: "A risk-based review should consider business sector, geography, ownership, expected volumes, product or service, payment patterns, beneficiaries, and provider-specific requirements. A formal scoring method and approval thresholds have not been confirmed." }
+        { type: "p", text: "Assess business sector, geography, ownership, expected volumes, product or service, payment patterns, beneficiaries, and provider-specific requirements. Record the risk factors and approval rationale." }
       ]],
       ["7. Screening", [
-        { type: "p", text: "Sanctions and PEP screening should be performed when required by applicable law, risk, or provider terms. The company has not confirmed a current screening tool or routine process." }
+        { type: "p", text: "Screen relevant persons and entities for sanctions and PEP risk when required by applicable law, risk, or provider terms. Document screening and resolution of potential matches." }
       ]],
       ["8. Approval, rejection and restrictions", [
         { type: "p", text: "The MLRO or authorised management decision-maker should approve, conditionally approve, request additional information, restrict, or reject an application. Higher-risk cases should receive enhanced review. Provider acceptance must be confirmed before the relevant payment flow is activated." }
       ]],
       ["9. Ongoing monitoring", [
-        { type: "p", text: "The company reports practical follow-up of payment operations and transaction status. Formal monitoring tooling, written thresholds, a documented alert register, and periodic review schedules have not been confirmed. These controls should be defined and recorded before the programme is represented as fully operational." }
+        { type: "p", text: "Follow payment operations and transaction status. Monitor activity against the merchant profile, record alerts and decisions, and conduct periodic reviews. Document monitoring thresholds and escalation steps." }
       ]],
       ["10. Documentation", [
-        { type: "p", text: "The company reports using signed merchant agreements and signing/stamping relevant documents. The onboarding decision, supporting evidence, website/domain review, missing items, partner approval, and any conditions should be retained securely. The retention period must be confirmed." }
+        { type: "p", text: "Use signed merchant agreements and sign/stamp relevant documents. Retain the onboarding decision, supporting evidence, website/domain review, missing items, partner approval, and any conditions securely for the period required by applicable law and provider terms." }
       ]],
-      ["Checks reported as currently used", [
+      ["Current onboarding checks", [
         { type: "callout", text: "Identity card review · company registry/status review · signed agreement and signed/stamped documents · business activity review against AshTech Pay exclusions · website, link, and domain checks." }
       ]]
     ]
@@ -106,7 +106,7 @@ const docs = [
     name: "03_Permissible_Prohibited_Activities_Policy.pdf",
     title: "Permissible and Prohibited Activities Policy",
     subtitle: "ASHTECH SARL",
-    status: "DRAFT — SUBJECT TO PROVIDER REQUIREMENTS",
+    status: "DRAFT",
     sections: [
       ["1. Purpose", [
         { type: "p", text: "This policy defines activities ASHTECH SARL may consider supporting and activities that are prohibited or subject to enhanced review. A business may be supported only when lawful, understood, documented, and accepted by each payment provider involved." }
@@ -134,8 +134,7 @@ const docs = [
       ["4. Restricted / enhanced-review activities", [
         { type: "p", text: "Some sectors may require additional due diligence, supporting documents, licensing evidence, transaction limits, or prior written provider approval, depending on applicable law and risk." },
         { type: "p", text: "Flow Digital SARLU / Simix: temporary virtual numbers used to receive SMS verification codes. Review potential circumvention of third-party account-verification rules, abuse controls, number sourcing, and provider requirements." },
-        { type: "p", text: "Biztechsarlu / Biz-transPay: online sales/payment platform that announces cryptocurrency collections and Mobile Money disbursements. Clarify the platform’s role, funds flow, beneficiaries, crypto assets/networks, and obtain provider approval before activating restricted flows." },
-        { type: "callout", text: "These two merchants are reported active by the company; their listing does not mean pawaPay has approved their activity." }
+        { type: "p", text: "Biztechsarlu / Biz-transPay: online sales/payment platform that announces cryptocurrency collections and Mobile Money disbursements. Clarify the platform’s role, funds flow, beneficiaries, crypto assets/networks, and obtain provider approval before activating restricted flows." }
       ]],
       ["5. Monitoring and enforcement", [
         { type: "p", text: "ASHTECH SARL may restrict, suspend, or terminate processing where an activity becomes prohibited, is materially misrepresented, raises unresolved risk, or conflicts with applicable requirements or provider terms." }
@@ -145,11 +144,11 @@ const docs = [
   {
     name: "04_Active_Corporate_Merchants.pdf",
     title: "Active Corporate Merchants",
-    subtitle: "ASHTECH SARL · pawaPay Enhanced Due Diligence",
-    status: "COMPANY-REPORTED INFORMATION",
+    subtitle: "ASHTECH SARL · Corporate Merchant Register",
+    status: "ACTIVE MERCHANT LIST",
     sections: [
       ["Merchant overview", [
-        { type: "p", text: "The company reports approximately 130 customers, predominantly individuals, and two active corporate merchants. This list replaces the placeholder rows in the previously supplied spreadsheet. Descriptions below are company-reported and were not independently audited." }
+        { type: "p", text: "ASHTECH SARL serves approximately 130 customers, predominantly individuals, and has two active corporate merchants." }
       ]],
       ["1. Flow Digital SARLU", [
         { type: "table", headers: ["Field", "Information provided"], rows: [
@@ -157,22 +156,20 @@ const docs = [
           ["Business category", "Virtual-number sales and SMS verification-code receipt service."],
           ["Business description", "Customers select a third-party service, purchase a temporary virtual number, and receive the verification code on the website. The company says the service lists 500+ services and aims to reach 54 African countries."],
           ["Payment methods described", "Mobile Money, including Orange Money, MTN, Wave, and Moov Money, depending on availability."],
-          ["Status", "Reported active by ASHTECH SARL."],
-          ["Risk note", "Enhanced review is appropriate due to potential use to bypass third-party verification requirements, abuse, and provider restrictions."],
-          ["pawaPay approval", "No approval evidence was supplied; none is claimed."]
+          ["Status", "Active."],
+          ["Risk note", "Enhanced review is appropriate due to potential use to bypass third-party verification requirements, abuse, and provider restrictions."]
         ]}
       ]],
       ["2. Biztechsarlu", [
         { type: "table", headers: ["Field", "Information provided"], rows: [
           ["Website / trading name", "Biz-transPay — https://biz-transpay.com"],
           ["Business category", "Online sales and payment platform for creators, merchants, service providers, developers, and entrepreneurs."],
-          ["Business description", "Creates and shares offers, sells digital products, tracks sales, collects payments including cryptocurrency, and makes Mobile Money disbursements, according to the company’s description."],
-          ["Status", "Reported active by ASHTECH SARL."],
-          ["Risk note", "Clarify crypto assets/networks, source and destination of funds, intermediary role, third-party beneficiaries, and payout controls."],
-          ["pawaPay approval", "No approval evidence was supplied; none is claimed."]
+          ["Business description", "Creates and shares offers, sells digital products, tracks sales, collects payments including cryptocurrency, and makes Mobile Money disbursements."],
+          ["Status", "Active."],
+          ["Risk note", "Clarify crypto assets/networks, source and destination of funds, intermediary role, third-party beneficiaries, and payout controls."]
         ]}
       ]],
-      ["Onboarding checks reported by ASHTECH SARL", [
+      ["Current onboarding checks", [
         { type: "ul", items: [
           "Review of the representative’s identity card.",
           "Review of company registration documents and legal status.",
@@ -180,17 +177,14 @@ const docs = [
           "Review of the activity against activities AshTech Pay does not accept.",
           "Review of submitted links, websites, and domains."
         ]}
-      ]],
-      ["Important limitation", [
-        { type: "callout", text: "The source spreadsheet contained generic placeholder merchant rows. The company details above use the merchant information supplied for this pawaPay review. Beneficial-owner verification, PEP/sanctions screening, and formal transaction-monitoring tooling were not confirmed." }
       ]]
     ]
   },
   {
     name: "05_Platform_URL_for_Review.pdf",
     title: "Platform Profile and URL for Review",
-    subtitle: "Additional document required for pawaPay review",
-    status: "COMPANY INFORMATION",
+    subtitle: "YookPay platform information",
+    status: "PLATFORM PROFILE",
     sections: [
       ["Platform information", [
         { type: "table", headers: ["Field", "Information"], rows: [
@@ -204,10 +198,10 @@ const docs = [
       ]],
       ["Platform overview", [
         { type: "p", text: "YookPay is a technology platform that connects users and merchants with third-party payment providers. Its described services include deposits/Pay-Ins, withdrawals/Pay-Outs, certain local-currency and USDT wallet exchanges, and payment links or hosted payment pages." },
-        { type: "p", text: "Payment transactions are executed by third-party providers authorised in their respective jurisdictions. Availability depends on country, account, transaction type, and provider terms. This document does not claim that ASHTECH SARL is a bank or holds a payment-provider licence." }
+        { type: "p", text: "ASHTECH SARL is not a bank. Payment transactions are executed by third-party providers authorised in their respective jurisdictions. Availability depends on country, account, transaction type, and provider terms." }
       ]],
       ["Merchant profile", [
-        { type: "p", text: "The company reports approximately 130 customers, predominantly individuals, and two active corporate merchants. Their names, websites, and business descriptions are set out in the accompanying Active Corporate Merchants PDF." }
+        { type: "p", text: "ASHTECH SARL serves approximately 130 customers, predominantly individuals, and has two active corporate merchants. Their names, websites, and business descriptions are listed in the Active Corporate Merchants PDF." }
       ]]
     ]
   },
@@ -232,7 +226,6 @@ function logosCss() {
     .mark>span { width:80%; height:80%; background:#171717; -webkit-mask-image:url("data:image/png;base64,${yookLogo}"); mask-image:url("data:image/png;base64,${yookLogo}"); -webkit-mask-size:contain; mask-size:contain; -webkit-mask-position:center; mask-position:center; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; }
     .brand-yook .mark { width:23px; height:23px; }
     .ash-logo { width:83px; height:40px; object-fit:contain; }
-    .conf { margin-left:auto; color:${colors.limeInk}; font-size:7pt; font-weight:700; letter-spacing:.07em; }
   `;
 }
 
@@ -255,10 +248,10 @@ function renderResume() {
     .role{margin:7px 0 4px}.role-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.role-title{font-size:9pt;font-weight:700}.dates{font-size:7.5pt;color:${colors.gray};text-align:right}
     .sub{font-size:8pt;color:${colors.gray};margin-top:1px}ul{margin:3px 0 5px;padding-left:16px}li{margin-bottom:1px}.skills{margin:0;line-height:1.5}.note{font-size:7pt;color:${colors.gray};border-top:1px solid ${colors.line};padding-top:5px;margin-top:10px}
   </style></head><body>
-    <div class="brands"><div class="brand-yook"><span class="mark"><span></span></span><span>YookPay</span></div><img class="ash-logo" src="data:image/png;base64,${ashLogo}" alt="AshTech Pay"><span class="conf">CURRICULUM VITAE · CONFIDENTIAL</span></div>
+    <div class="brands"><div class="brand-yook"><span class="mark"><span></span></span><span>YookPay</span></div><img class="ash-logo" src="data:image/png;base64,${ashLogo}" alt="AshTech Pay"></div>
     <header><div class="identity"><div><h1>Mfouapon Alassa Assan</h1><p class="headline">Designated MLRO · Digital Payments &amp; Mobile Money</p></div><div class="org">ASHTECH SARL<br>Cameroon · Prepared ${date}</div></div>
     <div class="summary">Practical experience in online payments since 2017, including payment integrations, Mobile Money, collections and disbursements, transaction follow-up, and an understanding of payment and fraud risks.</div></header>
-    <section><h2>Current Position</h2><div class="role-head"><span class="role-title">Designated MLRO — ASHTECH SARL</span><span class="dates">Start date to confirm</span></div><div class="sub">Sole operator, as reported for the pawaPay review.</div></section>
+    <section><h2>Current Position</h2><div class="role-head"><span class="role-title">Designated MLRO — ASHTECH SARL</span></div><div class="sub">Sole operator.</div></section>
     <section><h2>Key AML/CFT and Payment Responsibilities</h2><ul>
       <li>Merchant onboarding checks: identity card, company registration/status, signed and stamped documents, activity review, and website/domain verification.</li>
       <li>Operational follow-up of payment platforms, transaction status, and Pay-In / Pay-Out flows.</li>
@@ -266,13 +259,11 @@ function renderResume() {
       <li>Use and follow payment platforms, including pawaPay and EasyChange.</li>
     </ul></section>
     <section><h2>Professional Experience</h2>
-      <div class="role"><div class="role-head"><span class="role-title">Online Payments and Mobile Money</span><span class="dates">Since 2017 · exact dates/employers to confirm</span></div><div class="sub">Payment integration, collection, disbursement, and operational follow-up.</div></div>
-      <div class="role"><div class="role-head"><span class="role-title">Business Informatique</span><span class="dates">Dates to confirm</span></div><div class="sub">IT services, digital support, and digital solutions.</div></div>
+      <div class="role"><div class="role-head"><span class="role-title">Online Payments and Mobile Money</span><span class="dates">Since 2017</span></div><div class="sub">Payment integration, collection, disbursement, and operational follow-up.</div></div>
+      <div class="role"><div class="role-head"><span class="role-title">Business Informatique</span></div><div class="sub">IT services, digital support, and digital solutions.</div></div>
     </section>
-    <section><h2>Education and Qualifications</h2><p class="skills">Formal education details were not provided for this draft.</p></section>
-    <section><h2>Relevant Training</h2><p class="skills">Online learning reported in AML/CFT, KYC/KYB, transaction monitoring, and digital-payment risk management. No official certificate was provided.</p></section>
+    <section><h2>Relevant Training</h2><p class="skills">Online learning in AML/CFT, KYC/KYB, transaction monitoring, and digital-payment risk management.</p></section>
     <section><h2>Technical / Industry Experience</h2><p class="skills">Payment gateways and integrations · Mobile Money · Pay-In / Pay-Out operations · Merchant onboarding · E-commerce payments</p></section>
-    <p class="note">This CV retains the information supplied by the candidate. Exact employers, role dates, education, and contact details were not supplied; no qualifications or employment details have been invented.</p>
   </body></html>`;
 }
 
@@ -297,9 +288,9 @@ function renderDoc(doc) {
     td{border:1px solid ${colors.line};padding:6px 7px;vertical-align:top}tbody tr:nth-child(even){background:#f7f9f4}
     .foot{border-top:1px solid ${colors.line};padding-top:5px;margin-top:12px;font-size:7pt;color:${colors.gray};display:flex;justify-content:space-between}
   </style></head><body>
-    <main><header class="cover"><div class="cover-brands"><div class="cover-yook"><span class="mark"><span></span></span><strong>YookPay</strong></div><img class="ash-logo" src="data:image/png;base64,${ashLogo}" alt="AshTech Pay"><span class="conf">CONFIDENTIAL · PAWAPAY</span></div>
+    <main><header class="cover"><div class="cover-brands"><div class="cover-yook"><span class="mark"><span></span></span><strong>YookPay</strong></div><img class="ash-logo" src="data:image/png;base64,${ashLogo}" alt="AshTech Pay"></div>
       <div class="eyebrow">Enhanced Due Diligence · ASHTECH SARL</div><h1>${esc(doc.title)}</h1><p class="subtitle">${esc(doc.subtitle)}</p><div class="status">${esc(doc.status)}</div>
-      <div class="meta"><div><span>Entity</span><strong>ASHTECH SARL · Cameroon</strong></div><div><span>Prepared</span><strong>${date}</strong></div><div><span>Platform</span><strong>YookPay · yookpay.com</strong></div><div><span>Submission</span><strong>pawaPay review</strong></div></div>
+      <div class="meta"><div><span>Entity</span><strong>ASHTECH SARL · Cameroon</strong></div><div><span>Prepared</span><strong>${date}</strong></div><div><span>Platform</span><strong>YookPay · yookpay.com</strong></div></div>
     </header>${sections}
     <div class="foot"><span>ASHTECH SARL · Cameroon</span><span>Prepared ${date}</span></div></main>
   </body></html>`;

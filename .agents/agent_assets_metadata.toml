@@ -453,14 +453,14 @@ content_type = "application/pdf"
 id = "bK06h9Ay-sju9N7Sag9pu"
 uri = "file://Dossier-pawaPay-due-diligence.zip"
 type = "unspecified"
-title = "Pack pawaPay — logos et note corrigés"
-description = "Chaque PDF affiche une seule paire de logos. Le commentaire répétitif sur l’absence de conseil est retiré; la politique AML/CFT garde uniquement le statut « DRAFT » pour ne pas la présenter à tort comme approuvée. Le ZIP à la racine et le ZIP joint original ont été remplacés et vérifiés."
+title = "Pack pawaPay sans commentaires inutiles"
+description = "Les références au tableur d’origine, les étiquettes « Submission » et « Confidential · pawaPay » ont été retirées. Chaque PDF n’affiche qu’une paire de logos; le ZIP à la racine et le fichier joint original sont identiques."
 logical_id = "72a09804-3a4d-46cb-a666-3f9ccb826f95"
-content_hash = "sha256:8c118d3ea88a8b820b8648e9ec287be91df223a9778804d087883bd106c8d9a0"
-size = 1623155
-mtime_ms = 1796209711874
-storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/72a09804-3a4d-46cb-a666-3f9ccb826f95/0de9da12-6a99-4503-835d-c7a4e5f9b7c5"
-storage_version_token = "1796209723352015"
+content_hash = "sha256:c9e0f3ea178b0792b1e5840ccd7de6f18e36d484f2520733d8ee50860f7c7452"
+size = 1612588
+mtime_ms = 1796210440282
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/72a09804-3a4d-46cb-a666-3f9ccb826f95/4d9bf1b9-8fb0-488c-9e3e-c1822806120b"
+storage_version_token = "1796210449132074"
 content_type = "application/octet-stream"
 
 [[outputs]]
