@@ -453,14 +453,14 @@ content_type = "application/pdf"
 id = "bK06h9Ay-sju9N7Sag9pu"
 uri = "file://Dossier-pawaPay-due-diligence.zip"
 type = "unspecified"
-title = "Dossier pawaPay corrigé — six PDF"
-description = "Archive à la racine du projet. Elle remplace le ZIP précédent, supprime les modèles et affirmations non confirmées, remplace la liste Excel à placeholders par un PDF avec les deux marchands, ajoute le profil URL manquant, et porte les deux logos sur chaque PDF."
+title = "Pack pawaPay corrigé sans réécrire les documents"
+description = "Nouvelle archive basée sur les documents originaux : contenu et rubriques conservés lorsque corrects, corrections ciblées, deux logos, liste marchands PDF avec données réelles, et document URL ajouté. Le ZIP joint original a été remplacé avec le même contenu."
 logical_id = "72a09804-3a4d-46cb-a666-3f9ccb826f95"
-content_hash = "sha256:e3265fe6810288a41cb8ea58ac2e9bf9b51903ec366308f36f81524babaa6fb6"
-size = 1918744
-mtime_ms = 1796208522610
-storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/72a09804-3a4d-46cb-a666-3f9ccb826f95/8a7248f5-f483-4170-b0b7-c0332372a1fa"
-storage_version_token = "1796208543303098"
+content_hash = "sha256:ceb46541565959fbb7355b6715a3cc942c26295e53366965e6cc08e945291a6c"
+size = 1634645
+mtime_ms = 1796209342583
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/72a09804-3a4d-46cb-a666-3f9ccb826f95/66f4f4de-141d-4f6d-9c27-e6c87632ef08"
+storage_version_token = "1796209351994998"
 content_type = "application/octet-stream"
 
 [[outputs]]
