@@ -19,3 +19,4 @@
 - [Pending wallet balances](pending-wallet-balances.md) — show pending deposits separately from settled funds and match each deposit to its currency and country wallet.
 - [Public website disclosures](public-legal-page-disclosures.md) — keep the manager identity and hosting provider out of all public YookPay pages.
 - [pawaPay due diligence disclosures](pawapay-due-diligence.md) — do not call the AML/CFT draft approved or present the two declared merchants as partner-approved.
+- [Per-document KYC review](kyc-document-review.md) — review each file separately; after rejection, require a reason and let the merchant replace only that file.

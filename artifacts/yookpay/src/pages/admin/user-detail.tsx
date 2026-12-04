@@ -679,6 +679,17 @@ export default function AdminUserDetail() {
   if (!data) return <div className="text-center py-12 text-muted-foreground">Utilisateur introuvable.</div>;
 
   const { user, wallets, kycDocuments, kycStatus, kybStatus } = data;
+  const identityDocumentsVerified = ["ID_FRONT", "ID_BACK", "SELFIE"].every((type) =>
+    kycDocuments.some((document) => document.type === type && document.status === "VERIFIED"),
+  );
+  const businessDocumentsVerified = [
+    "KYB_STATUTS",
+    "KYB_RCCM",
+    "KYB_NIU",
+    "KYB_PLAN_LOC",
+    "KYB_CONTRACT",
+    "KYB_DECLARATION",
+  ].every((type) => kycDocuments.some((document) => document.type === type && document.status === "VERIFIED"));
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin-user", userId] });
 
@@ -824,12 +835,17 @@ export default function AdminUserDetail() {
                   </div>
                   <Switch
                     checked={isVerificationApproved(kycStatus)}
-                    disabled={kycMutation.isPending}
+                    disabled={kycMutation.isPending || (!isVerificationApproved(kycStatus) && !identityDocumentsVerified)}
                     onCheckedChange={(checked) =>
                       kycMutation.mutate({ kycStatus: checked ? "APPROVED" : "NOT_STARTED" })
                     }
                   />
                 </div>
+                {!identityDocumentsVerified && !isVerificationApproved(kycStatus) && (
+                  <p className="px-1 text-[11px] text-muted-foreground">
+                    Approuvez d’abord chaque pièce dans « Voir les documents ».
+                  </p>
+                )}
                 {/* KYB */}
                 <div className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2.5 ${!isVerificationApproved(kycStatus) && !isVerificationApproved(kybStatus) ? "opacity-40" : ""}`}>
                   <div className="flex items-center gap-1.5 text-xs font-semibold">
@@ -838,12 +854,21 @@ export default function AdminUserDetail() {
                   </div>
                   <Switch
                     checked={isVerificationApproved(kybStatus)}
-                    disabled={kycMutation.isPending || (!isVerificationApproved(kycStatus) && !isVerificationApproved(kybStatus))}
+                    disabled={
+                      kycMutation.isPending ||
+                      (!isVerificationApproved(kycStatus) && !isVerificationApproved(kybStatus)) ||
+                      (!isVerificationApproved(kybStatus) && !businessDocumentsVerified)
+                    }
                     onCheckedChange={(checked) =>
                       kycMutation.mutate({ kybStatus: checked ? "APPROVED" : "NOT_STARTED" })
                     }
                   />
                 </div>
+                {!businessDocumentsVerified && !isVerificationApproved(kybStatus) && (
+                  <p className="px-1 text-[11px] text-muted-foreground">
+                    Approuvez d’abord chaque document d’entreprise dans « Voir les documents ».
+                  </p>
+                )}
                 <Button asChild variant="outline" className="h-auto min-h-9 w-full gap-2 py-2">
                   <Link href={`/admin/kyc/${userId}`} data-testid="button-view-user-documents">
                     <FileText className="h-4 w-4 shrink-0" />

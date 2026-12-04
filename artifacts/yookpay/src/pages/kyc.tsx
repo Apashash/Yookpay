@@ -34,6 +34,68 @@ import {
   ChevronsUpDown, Check,
 } from "lucide-react";
 
+const KYC_DOCUMENT_UPLOADS: Record<string, {
+  label: string;
+  example: KycUploadExample;
+  accept: string;
+  maxSizeMB: number;
+}> = {
+  ID_FRONT: {
+    label: "Pièce d’identité : recto",
+    example: "identity-front",
+    accept: ".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf",
+    maxSizeMB: 10,
+  },
+  ID_BACK: {
+    label: "Pièce d’identité : verso",
+    example: "identity-back",
+    accept: ".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf",
+    maxSizeMB: 10,
+  },
+  SELFIE: {
+    label: "Selfie avec la pièce d’identité",
+    example: "selfie",
+    accept: ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp",
+    maxSizeMB: 10,
+  },
+  KYB_STATUTS: {
+    label: "Statuts de l’entreprise",
+    example: "company-statutes",
+    accept: ".pdf,application/pdf",
+    maxSizeMB: 50,
+  },
+  KYB_RCCM: {
+    label: "RCCM",
+    example: "company-registration",
+    accept: ".pdf,application/pdf",
+    maxSizeMB: 50,
+  },
+  KYB_NIU: {
+    label: "Document NIU",
+    example: "tax-number",
+    accept: ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp",
+    maxSizeMB: 50,
+  },
+  KYB_PLAN_LOC: {
+    label: "Plan de localisation",
+    example: "location",
+    accept: ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp",
+    maxSizeMB: 50,
+  },
+  KYB_CONTRACT: {
+    label: "Contrat YookPay signé et cacheté",
+    example: "contract",
+    accept: ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp",
+    maxSizeMB: 50,
+  },
+  KYB_DECLARATION: {
+    label: "Déclaration signée et cachetée",
+    example: "declaration",
+    accept: ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp",
+    maxSizeMB: 50,
+  },
+};
+
 // ── Business categories ──────────────────────────────────────────────────────
 const BUSINESS_CATEGORIES = [
   // Activités en ligne
@@ -493,6 +555,7 @@ export default function Kyc() {
   const [declarationFile, setDeclarationFile] = useState<{ name: string; data: string } | null>(null);
   const [kybUploadError, setKybUploadError] = useState<string | null>(null);
   const [signatureData, setSignatureData] = useState<string | null>(null);
+  const [replacementFiles, setReplacementFiles] = useState<Record<string, { name: string; data: string } | null>>({});
 
   const { data, isLoading } = useQuery<{ profile: any; documents: any[] }>({
     queryKey: ["kyc"],
@@ -584,6 +647,51 @@ export default function Kyc() {
     },
   });
 
+  const documentReplacementMutation = useMutation({
+    mutationFn: async ({ docType, file }: { docType: string; file: { name: string; data: string } }) => {
+      if (docType.startsWith("KYB_")) {
+        return customFetch("/api/kyc/kyb/document", {
+          method: "POST",
+          body: JSON.stringify({ docType, ...file }),
+        });
+      }
+
+      if (!profile?.fullName || !profile.dateOfBirth || !profile.docType || !profile.docNumber) {
+        throw new Error("Complétez d’abord les informations de votre identité.");
+      }
+      const identityFileField = docType === "ID_FRONT"
+        ? "frontFile"
+        : docType === "ID_BACK"
+          ? "backFile"
+          : docType === "SELFIE"
+            ? "selfieFile"
+            : null;
+      if (!identityFileField) throw new Error("Type de document non pris en charge.");
+
+      return customFetch("/api/kyc/identity", {
+        method: "POST",
+        body: JSON.stringify({
+          fullName: profile.fullName,
+          dateOfBirth: String(profile.dateOfBirth).split("T")[0],
+          docType: profile.docType,
+          docNumber: profile.docNumber,
+          [identityFileField]: file,
+        }),
+      });
+    },
+    onSuccess: async (_result, variables) => {
+      setReplacementFiles((current) => ({ ...current, [variables.docType]: null }));
+      await qc.invalidateQueries({ queryKey: ["kyc"] });
+      toast({
+        title: "Document renvoyé",
+        description: "Cette pièce est maintenant en attente de vérification.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    },
+  });
+
   const handleKybSubmit = (values: KybValues) => {
     const requiredDocuments: Array<[string, { name: string; data: string } | null]> = [
       ["Statuts de l'entreprise", statutsFile],
@@ -657,6 +765,65 @@ export default function Kyc() {
                 Note admin : {profile.adminNotes}
               </div>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {(data?.documents?.length ?? 0) > 0 && (
+        <Card data-testid="card-kyc-document-statuses">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Documents envoyés</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Chaque pièce est examinée séparément. Si une pièce est rejetée, renvoyez uniquement ce fichier.
+            </p>
+            {data.documents.map((doc: { id: number; type: string; status: string; notes: string | null }) => {
+              const upload = KYC_DOCUMENT_UPLOADS[doc.type];
+              const status = statusConfig[doc.status] ?? statusConfig.PENDING;
+              const StatusIcon = status.icon;
+              const replacementFile = replacementFiles[doc.type] ?? null;
+              return (
+                <div key={doc.id} className="space-y-2 rounded-lg border p-3" data-testid={`row-kyc-document-${doc.id}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium">{upload?.label ?? doc.type}</p>
+                    <Badge variant="outline" className={`gap-1 text-xs ${status.className}`} data-testid={`status-kyc-document-${doc.id}`}>
+                      <StatusIcon className="h-3 w-3" />
+                      {status.label}
+                    </Badge>
+                  </div>
+                  {doc.status === "REJECTED" && (
+                    <>
+                      <p className="text-sm text-destructive" data-testid={`text-kyc-document-rejection-${doc.id}`}>
+                        Motif : {doc.notes || "Veuillez remplacer ce document."}
+                      </p>
+                      {upload && (
+                        <div className="space-y-2">
+                          <FileSlot
+                            label={`Nouvelle version : ${upload.label}`}
+                            accept={upload.accept}
+                            example={upload.example}
+                            file={replacementFile}
+                            onChange={(file) => setReplacementFiles((current) => ({ ...current, [doc.type]: file }))}
+                            required
+                            maxSizeMB={upload.maxSizeMB}
+                          />
+                          <Button
+                            type="button"
+                            className="w-full"
+                            disabled={!replacementFile || documentReplacementMutation.isPending}
+                            data-testid={`button-resubmit-kyc-document-${doc.id}`}
+                            onClick={() => replacementFile && documentReplacementMutation.mutate({ docType: doc.type, file: replacementFile })}
+                          >
+                            {documentReplacementMutation.isPending ? "Envoi…" : "Renvoyer cette pièce"}
+                          </Button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
       )}

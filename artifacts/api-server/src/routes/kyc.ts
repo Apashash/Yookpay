@@ -116,6 +116,7 @@ router.post("/identity", authMiddleware, async (req: AuthRequest, res) => {
       [req.userId],
     );
     const isNewKycRequest = previousProfile.rows[0]?.kyc_status !== "PENDING";
+    let replacedRejectedDocument = false;
 
     await pgQuery(`
       INSERT INTO kyc_profiles (user_id, full_name, date_of_birth, doc_type, doc_number, kyc_status, updated_at)
@@ -131,14 +132,15 @@ router.post("/identity", authMiddleware, async (req: AuthRequest, res) => {
 
     // Upsert file docs
     for (const [docTypeKey, file] of safeFiles) {
-      const existing = await db.select({ id: kycDocumentsTable.id })
+      const existing = await db.select({ id: kycDocumentsTable.id, status: kycDocumentsTable.status })
         .from(kycDocumentsTable)
         .where(and(eq(kycDocumentsTable.userId, req.userId!), eq(kycDocumentsTable.type, docTypeKey)))
         .limit(1);
 
       if (existing.length > 0) {
+        if (existing[0].status === "REJECTED") replacedRejectedDocument = true;
         await db.update(kycDocumentsTable)
-          .set({ fileName: file.fileName, fileData: file.dataUrl, status: "PENDING", updatedAt: new Date() })
+          .set({ fileName: file.fileName, fileData: file.dataUrl, status: "PENDING", notes: null, updatedAt: new Date() })
           .where(eq(kycDocumentsTable.id, existing[0].id));
       } else {
         await db.insert(kycDocumentsTable)
@@ -146,7 +148,13 @@ router.post("/identity", authMiddleware, async (req: AuthRequest, res) => {
       }
     }
 
-    if (isNewKycRequest) {
+    if (replacedRejectedDocument) {
+      await createAdminNotification(
+        "KYC",
+        "Pièce d’identité renvoyée",
+        `Le compte #${req.userId} a renvoyé une pièce d’identité à vérifier.`,
+      );
+    } else if (isNewKycRequest) {
       await createAdminNotification(
         "KYC",
         "Nouvelle demande KYC",
@@ -195,18 +203,32 @@ router.post("/kyb/document", authMiddleware, async (req: AuthRequest, res) => {
   }
 
   try {
-    const existing = await db.select({ id: kycDocumentsTable.id })
+    const existing = await db.select({ id: kycDocumentsTable.id, status: kycDocumentsTable.status })
       .from(kycDocumentsTable)
       .where(and(eq(kycDocumentsTable.userId, req.userId!), eq(kycDocumentsTable.type, docType)))
       .limit(1);
 
+    const replacedRejectedDocument = existing[0]?.status === "REJECTED";
     if (existing.length > 0) {
       await db.update(kycDocumentsTable)
-        .set({ fileName: validatedFile.fileName, fileData: validatedFile.dataUrl, status: "PENDING", updatedAt: new Date() })
+        .set({ fileName: validatedFile.fileName, fileData: validatedFile.dataUrl, status: "PENDING", notes: null, updatedAt: new Date() })
         .where(eq(kycDocumentsTable.id, existing[0].id));
     } else {
       await db.insert(kycDocumentsTable)
         .values({ userId: req.userId!, type: docType, fileName: validatedFile.fileName, fileData: validatedFile.dataUrl, status: "PENDING" });
+    }
+
+    await pgQuery(
+      `UPDATE kyc_profiles SET kyb_status = 'PENDING', updated_at = NOW() WHERE user_id = $1`,
+      [req.userId],
+    );
+
+    if (replacedRejectedDocument) {
+      await createAdminNotification(
+        "KYC",
+        "Document d’entreprise renvoyé",
+        `Le compte #${req.userId} a renvoyé un document d’entreprise à vérifier.`,
+      );
     }
 
     res.json({ success: true, type: docType });

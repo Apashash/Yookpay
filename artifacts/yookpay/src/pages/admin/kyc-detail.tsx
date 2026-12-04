@@ -75,6 +75,16 @@ const DOC_TYPE_LABELS: Record<string, string> = {
   SEJOUR: "Carte de séjour",
 };
 
+const REQUIRED_IDENTITY_DOC_TYPES = ["ID_FRONT", "ID_BACK", "SELFIE"] as const;
+const REQUIRED_BUSINESS_DOC_TYPES = [
+  "KYB_STATUTS",
+  "KYB_RCCM",
+  "KYB_NIU",
+  "KYB_PLAN_LOC",
+  "KYB_CONTRACT",
+  "KYB_DECLARATION",
+] as const;
+
 const STATUS_CONFIG: Record<string, { label: string; className: string; icon: typeof AlertCircle }> = {
   NOT_STARTED: { label: "Non démarré", className: "text-muted-foreground", icon: AlertCircle },
   PENDING: { label: "En attente", className: "text-amber-700 border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400", icon: Clock },
@@ -145,6 +155,8 @@ export default function AdminKycDetail() {
   const { toast } = useToast();
   const [action, setAction] = useState<ReviewAction | null>(null);
   const [adminNotes, setAdminNotes] = useState("");
+  const [rejectingDocId, setRejectingDocId] = useState<number | null>(null);
+  const [documentRejectionReason, setDocumentRejectionReason] = useState("");
 
   const { data, isLoading, isError } = useQuery<{ submissions: Submission[] }>({
     queryKey: ["admin-kyc-detail", userId],
@@ -178,6 +190,32 @@ export default function AdminKycDetail() {
     },
     onError: () => {
       toast({ title: "Erreur", description: "Impossible de mettre à jour", variant: "destructive" });
+    },
+  });
+
+  const documentMutation = useMutation({
+    mutationFn: (payload: { docId: number; status: "VERIFIED" | "REJECTED"; notes?: string }) =>
+      customFetch(`/api/admin/kyc/${payload.docId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: payload.status, notes: payload.notes }),
+      }),
+    onSuccess: async (_result, payload) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-kyc-detail", userId] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-kyc"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-stats"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-user", userId] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-users"] }),
+      ]);
+      setRejectingDocId(null);
+      setDocumentRejectionReason("");
+      toast({
+        title: payload.status === "VERIFIED" ? "Pièce approuvée" : "Pièce rejetée",
+        description: payload.status === "REJECTED" ? "Le motif a été transmis au titulaire du compte." : undefined,
+      });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
     },
   });
 
@@ -230,6 +268,98 @@ export default function AdminKycDetail() {
     ["ID_FRONT", "ID_BACK", "SELFIE"].includes(doc.type),
   );
   const businessDocuments = submission.documents.filter((doc) => doc.type.startsWith("KYB_"));
+  const identityDocumentsVerified = REQUIRED_IDENTITY_DOC_TYPES.every((type) =>
+    identityDocuments.some((doc) => doc.type === type && doc.status === "VERIFIED"),
+  );
+  const businessDocumentsVerified = REQUIRED_BUSINESS_DOC_TYPES.every((type) =>
+    businessDocuments.some((doc) => doc.type === type && doc.status === "VERIFIED"),
+  );
+
+  const renderDocumentReview = (doc: KycDoc) => (
+    <div className="col-span-full mt-2 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {doc.status === "PENDING" && (
+          <Button
+            type="button"
+            size="sm"
+            className="h-8 gap-1.5 bg-green-600 text-xs text-white hover:bg-green-700"
+            disabled={documentMutation.isPending}
+            data-testid={`button-verify-document-${doc.id}`}
+            onClick={() => documentMutation.mutate({ docId: doc.id, status: "VERIFIED" })}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            Approuver cette pièce
+          </Button>
+        )}
+        {doc.status === "PENDING" && (
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive"
+            className="h-8 gap-1.5 text-xs"
+            disabled={documentMutation.isPending}
+            data-testid={`button-reject-document-${doc.id}`}
+            onClick={() => {
+              setRejectingDocId(doc.id);
+              setDocumentRejectionReason("");
+            }}
+          >
+            <XCircle className="h-3.5 w-3.5" />
+            Rejeter cette pièce
+          </Button>
+        )}
+      </div>
+      {doc.status === "REJECTED" && doc.notes && (
+        <p className="text-xs text-destructive" data-testid={`text-document-rejection-${doc.id}`}>
+          Motif envoyé au titulaire : {doc.notes}
+        </p>
+      )}
+      {rejectingDocId === doc.id && (
+        <div className="space-y-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3">
+          <label htmlFor={`document-rejection-reason-${doc.id}`} className="text-sm font-medium">
+            Motif du rejet
+          </label>
+          <Textarea
+            id={`document-rejection-reason-${doc.id}`}
+            value={documentRejectionReason}
+            onChange={(event) => setDocumentRejectionReason(event.target.value)}
+            placeholder="Indiquez clairement ce que le titulaire doit corriger."
+            rows={2}
+            maxLength={500}
+            data-testid={`input-document-rejection-reason-${doc.id}`}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              disabled={!documentRejectionReason.trim() || documentMutation.isPending}
+              data-testid={`button-confirm-reject-document-${doc.id}`}
+              onClick={() => documentMutation.mutate({
+                docId: doc.id,
+                status: "REJECTED",
+                notes: documentRejectionReason.trim(),
+              })}
+            >
+              {documentMutation.isPending ? "Enregistrement…" : "Confirmer le rejet"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={documentMutation.isPending}
+              onClick={() => {
+                setRejectingDocId(null);
+                setDocumentRejectionReason("");
+              }}
+            >
+              Annuler
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 pb-6">
@@ -271,19 +401,30 @@ export default function AdminKycDetail() {
                   <StatusBadge status={doc.status} />
                   <KycDocumentActions docId={doc.id} fileName={doc.fileName} />
                 </div>
+                {renderDocumentReview(doc)}
               </div>
             ))}
           </div>
+          <p className="text-xs text-muted-foreground">
+            Chaque pièce se valide séparément. En cas de rejet, le titulaire pourra renvoyer uniquement le fichier concerné.
+          </p>
           {!isApproved(submission.profile.kycStatus) && (
-            <div className="flex flex-wrap gap-2">
-              <Button className="gap-1.5 bg-green-600 text-white hover:bg-green-700" onClick={() => setAction("kycVerify")}>
-                <CheckCircle2 className="h-3.5 w-3.5" />Valider KYC
-              </Button>
-              {submission.profile.kycStatus !== "REJECTED" && (
-                <Button variant="destructive" className="gap-1.5" onClick={() => setAction("kycReject")}>
-                  <XCircle className="h-3.5 w-3.5" />Rejeter KYC
-                </Button>
+            <div className="space-y-2">
+              {!identityDocumentsVerified && (
+                <p className="text-xs text-amber-700 dark:text-amber-400">
+                  Approuvez séparément le recto, le verso et le selfie avant de valider le dossier KYC.
+                </p>
               )}
+              <div className="flex flex-wrap gap-2">
+                <Button className="gap-1.5 bg-green-600 text-white hover:bg-green-700" disabled={!identityDocumentsVerified} onClick={() => setAction("kycVerify")}>
+                  <CheckCircle2 className="h-3.5 w-3.5" />Valider KYC
+                </Button>
+                {submission.profile.kycStatus !== "REJECTED" && (
+                  <Button variant="destructive" className="gap-1.5" onClick={() => setAction("kycReject")}>
+                    <XCircle className="h-3.5 w-3.5" />Rejeter KYC
+                  </Button>
+                )}
+              </div>
             </div>
           )}
         </CardContent>
@@ -326,20 +467,28 @@ export default function AdminKycDetail() {
                   <StatusBadge status={doc.status} />
                   <KycDocumentActions docId={doc.id} fileName={doc.fileName} />
                 </div>
+                {renderDocumentReview(doc)}
               </div>
             ))}
           </div>
           {submission.profile.hasSignature && <SignatureViewer userId={submission.userId} />}
           {!isApproved(submission.profile.kybStatus) && submission.profile.kybStatus !== "NOT_STARTED" && (
-            <div className="flex flex-wrap gap-2">
-              <Button className="gap-1.5 bg-green-600 text-white hover:bg-green-700" onClick={() => setAction("kybVerify")}>
-                <CheckCircle2 className="h-3.5 w-3.5" />Valider KYB
-              </Button>
-              {submission.profile.kybStatus !== "REJECTED" && (
-                <Button variant="destructive" className="gap-1.5" onClick={() => setAction("kybReject")}>
-                  <XCircle className="h-3.5 w-3.5" />Rejeter KYB
-                </Button>
+            <div className="space-y-2">
+              {!businessDocumentsVerified && (
+                <p className="text-xs text-amber-700 dark:text-amber-400">
+                  Approuvez séparément chaque document d’entreprise avant de valider le dossier KYB.
+                </p>
               )}
+              <div className="flex flex-wrap gap-2">
+                <Button className="gap-1.5 bg-green-600 text-white hover:bg-green-700" disabled={!businessDocumentsVerified} onClick={() => setAction("kybVerify")}>
+                  <CheckCircle2 className="h-3.5 w-3.5" />Valider KYB
+                </Button>
+                {submission.profile.kybStatus !== "REJECTED" && (
+                  <Button variant="destructive" className="gap-1.5" onClick={() => setAction("kybReject")}>
+                    <XCircle className="h-3.5 w-3.5" />Rejeter KYB
+                  </Button>
+                )}
+              </div>
             </div>
           )}
         </CardContent>
@@ -377,7 +526,12 @@ export default function AdminKycDetail() {
               <Button
                 className={(action === "kycVerify" || action === "kybVerify") ? "bg-green-600 text-white hover:bg-green-700" : ""}
                 variant={(action === "kycReject" || action === "kybReject") ? "destructive" : "default"}
-                disabled={((action === "kycReject" || action === "kybReject") && !adminNotes.trim()) || updateMutation.isPending}
+                disabled={
+                  ((action === "kycReject" || action === "kybReject") && !adminNotes.trim()) ||
+                  (action === "kycVerify" && !identityDocumentsVerified) ||
+                  (action === "kybVerify" && !businessDocumentsVerified) ||
+                  updateMutation.isPending
+                }
                 onClick={confirmAction}
               >
                 {updateMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

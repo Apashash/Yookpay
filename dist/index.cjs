@@ -31245,13 +31245,13 @@ function isValidBase64URL(data) {
 function isLuhnAlgo(digits) {
   let length = digits.length;
   let bit = 1;
-  let sum2 = 0;
+  let sum3 = 0;
   while (length) {
     const value = digits.charCodeAt(--length) - 48;
     bit ^= 1;
-    sum2 += bit ? [0, 2, 4, 6, 8, 1, 3, 5, 7, 9][value] : value;
+    sum3 += bit ? [0, 2, 4, 6, 8, 1, 3, 5, 7, 9][value] : value;
   }
-  return sum2 % 10 === 0;
+  return sum3 % 10 === 0;
 }
 function isValidCreditCard(input2) {
   if (!creditCard.test(input2))
@@ -61822,6 +61822,8 @@ var GetWalletsResponseItem = object({
   "userId": number2(),
   "currency": _enum2(["XAF", "XOF", "CDF", "GMD", "GNF", "USDT"]),
   "balance": number2(),
+  "lockedBalance": number2().optional(),
+  "pendingBalance": number2().optional(),
   "country": string2(),
   "updatedAt": coerce_exports.date()
 });
@@ -62000,6 +62002,8 @@ var GetDashboardSummaryResponse = object({
     "userId": number2(),
     "currency": _enum2(["XAF", "XOF", "CDF", "GMD", "GNF", "USDT"]),
     "balance": number2(),
+    "lockedBalance": number2().optional(),
+    "pendingBalance": number2().optional(),
     "country": string2(),
     "updatedAt": coerce_exports.date()
   })),
@@ -62472,7 +62476,7 @@ async function copyPostgresToHostinger(mode) {
       );
       targetCounts[table] = Number(countRows[0]?.row_count ?? 0);
     }
-    const targetTotalRows = Object.values(targetCounts).reduce((sum2, count4) => sum2 + count4, 0);
+    const targetTotalRows = Object.values(targetCounts).reduce((sum3, count4) => sum3 + count4, 0);
     if (mode === "initial" && targetTotalRows > 0) {
       throw Object.assign(new Error("Hostinger target is not empty; refusing to merge production data."), {
         code: "TARGET_NOT_EMPTY"
@@ -62556,7 +62560,7 @@ async function copyPostgresToHostinger(mode) {
     await target.commit();
     targetTransactionOpen = false;
     return {
-      totalRows: Object.values(tableCounts).reduce((sum2, countRows) => sum2 + countRows, 0),
+      totalRows: Object.values(tableCounts).reduce((sum3, countRows) => sum3 + countRows, 0),
       tableCounts
     };
   } catch (error62) {
@@ -66959,11 +66963,64 @@ var auth_default = router2;
 // src/routes/wallets.ts
 var import_express3 = __toESM(require_express2(), 1);
 init_schema();
+var import_drizzle_orm33 = require("drizzle-orm");
+
+// src/lib/wallets.ts
+init_schema();
 var import_drizzle_orm31 = require("drizzle-orm");
+var import_drizzle_orm32 = require("drizzle-orm");
+function walletCountry(currency, country) {
+  return currency.toUpperCase() === "USDT" ? "ZZ" : (country ?? "").toUpperCase();
+}
+function walletBalanceKey(currency, country) {
+  return `${currency.toUpperCase()}:${walletCountry(currency, country)}`;
+}
+async function getPendingDepositBalances(userId) {
+  const rows = await db.select({
+    currency: transactionsTable.currency,
+    country: transactionsTable.country,
+    amount: (0, import_drizzle_orm31.sum)(transactionsTable.amount)
+  }).from(transactionsTable).where((0, import_drizzle_orm31.and)(
+    (0, import_drizzle_orm31.eq)(transactionsTable.userId, userId),
+    (0, import_drizzle_orm31.inArray)(transactionsTable.type, ["DEPOSIT", "CARD_DEPOSIT"]),
+    (0, import_drizzle_orm31.eq)(transactionsTable.status, "PENDING")
+  )).groupBy(transactionsTable.currency, transactionsTable.country);
+  const balances = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    if (row.currency.toUpperCase() !== "USDT" && !row.country) continue;
+    balances.set(
+      walletBalanceKey(row.currency, row.country),
+      Number(row.amount ?? 0)
+    );
+  }
+  return balances;
+}
+async function getOrCreateWallet(userId, currency, country) {
+  const normalizedCurrency = currency.toUpperCase();
+  const normalizedCountry = walletCountry(normalizedCurrency, country);
+  if (!normalizedCountry) throw new Error("A country is required for a fiat wallet");
+  await db.execute(import_drizzle_orm32.sql`
+    INSERT INTO wallets (user_id, currency, country, balance, locked_balance)
+    VALUES (${userId}, ${normalizedCurrency}, ${normalizedCountry}, 0, 0)
+    ON CONFLICT (user_id, currency, country) DO NOTHING
+  `);
+  const [wallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm31.and)(
+    (0, import_drizzle_orm31.eq)(walletsTable.userId, userId),
+    (0, import_drizzle_orm31.eq)(walletsTable.currency, normalizedCurrency),
+    (0, import_drizzle_orm31.eq)(walletsTable.country, normalizedCountry)
+  )).limit(1);
+  if (!wallet) throw new Error("Unable to create country wallet");
+  return wallet;
+}
+
+// src/routes/wallets.ts
 var router3 = (0, import_express3.Router)();
 router3.get("/", authMiddleware, async (req, res) => {
   try {
-    const wallets = await db.select().from(walletsTable).where((0, import_drizzle_orm31.eq)(walletsTable.userId, req.userId));
+    const [wallets, pendingBalances] = await Promise.all([
+      db.select().from(walletsTable).where((0, import_drizzle_orm33.eq)(walletsTable.userId, req.userId)),
+      getPendingDepositBalances(req.userId)
+    ]);
     res.json(
       wallets.map((w) => ({
         id: w.id,
@@ -66971,6 +67028,7 @@ router3.get("/", authMiddleware, async (req, res) => {
         currency: w.currency,
         balance: parseFloat(w.balance),
         lockedBalance: parseFloat(w.lockedBalance ?? "0"),
+        pendingBalance: pendingBalances.get(walletBalanceKey(w.currency, w.country)) ?? 0,
         country: w.country,
         updatedAt: w.updatedAt
       }))
@@ -66997,7 +67055,7 @@ var import_drizzle_orm40 = require("drizzle-orm");
 
 // src/middlewares/verificationMiddleware.ts
 init_schema();
-var import_drizzle_orm32 = require("drizzle-orm");
+var import_drizzle_orm34 = require("drizzle-orm");
 
 // src/lib/logger.ts
 var import_pino = __toESM(require_pino(), 1);
@@ -67022,7 +67080,7 @@ async function getMissingVerification(userId, level) {
   const [profile] = await db.select({
     kycStatus: kycProfilesTable.kycStatus,
     kybStatus: kycProfilesTable.kybStatus
-  }).from(kycProfilesTable).where((0, import_drizzle_orm32.eq)(kycProfilesTable.userId, userId)).limit(1);
+  }).from(kycProfilesTable).where((0, import_drizzle_orm34.eq)(kycProfilesTable.userId, userId)).limit(1);
   const isApproved = (status) => status === "APPROVED" || status === "VERIFIED";
   if (!isApproved(profile?.kycStatus)) return "kyc";
   if (level === "kyb" && !isApproved(profile?.kybStatus)) return "kyb";
@@ -67383,13 +67441,13 @@ var import_drizzle_orm36 = require("drizzle-orm");
 
 // src/lib/webhookDispatch.ts
 init_schema();
-var import_drizzle_orm33 = require("drizzle-orm");
+var import_drizzle_orm35 = require("drizzle-orm");
 function dispatchWebhook(userId, payload, notificationUrl) {
   void (async () => {
     try {
       let url2 = notificationUrl ?? null;
       if (!url2) {
-        const [user] = await db.select({ webhookUrl: usersTable.webhookUrl }).from(usersTable).where((0, import_drizzle_orm33.eq)(usersTable.id, userId)).limit(1);
+        const [user] = await db.select({ webhookUrl: usersTable.webhookUrl }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, userId)).limit(1);
         url2 = user?.webhookUrl ?? null;
       }
       if (!url2) return;
@@ -67440,31 +67498,6 @@ function getNotificationUrl(metadata) {
   if (!metadata || typeof metadata !== "object") return null;
   const url2 = metadata.notificationUrl;
   return typeof url2 === "string" && url2 ? url2 : null;
-}
-
-// src/lib/wallets.ts
-init_schema();
-var import_drizzle_orm34 = require("drizzle-orm");
-var import_drizzle_orm35 = require("drizzle-orm");
-function walletCountry(currency, country) {
-  return currency.toUpperCase() === "USDT" ? "ZZ" : (country ?? "").toUpperCase();
-}
-async function getOrCreateWallet(userId, currency, country) {
-  const normalizedCurrency = currency.toUpperCase();
-  const normalizedCountry = walletCountry(normalizedCurrency, country);
-  if (!normalizedCountry) throw new Error("A country is required for a fiat wallet");
-  await db.execute(import_drizzle_orm35.sql`
-    INSERT INTO wallets (user_id, currency, country, balance, locked_balance)
-    VALUES (${userId}, ${normalizedCurrency}, ${normalizedCountry}, 0, 0)
-    ON CONFLICT (user_id, currency, country) DO NOTHING
-  `);
-  const [wallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm34.and)(
-    (0, import_drizzle_orm34.eq)(walletsTable.userId, userId),
-    (0, import_drizzle_orm34.eq)(walletsTable.currency, normalizedCurrency),
-    (0, import_drizzle_orm34.eq)(walletsTable.country, normalizedCountry)
-  )).limit(1);
-  if (!wallet) throw new Error("Unable to create country wallet");
-  return wallet;
 }
 
 // src/lib/izipaySettlement.ts
@@ -72315,7 +72348,7 @@ router5.get("/summary", authMiddleware, async (req, res) => {
       fromDate ? (0, import_drizzle_orm41.gte)(transactionsTable.createdAt, fromDate) : void 0,
       toDate ? (0, import_drizzle_orm41.lte)(transactionsTable.createdAt, toDate) : void 0
     );
-    const [wallets, statsRows, recentTxs] = await Promise.all([
+    const [wallets, statsRows, recentTxs, pendingBalances] = await Promise.all([
       db.select().from(walletsTable).where((0, import_drizzle_orm41.eq)(walletsTable.userId, userId)),
       db.select({
         type: transactionsTable.type,
@@ -72324,7 +72357,8 @@ router5.get("/summary", authMiddleware, async (req, res) => {
         totalFees: (0, import_drizzle_orm41.sum)(transactionsTable.fee),
         txCount: (0, import_drizzle_orm41.count)()
       }).from(transactionsTable).where(dateFilter).groupBy(transactionsTable.type, transactionsTable.status),
-      db.select().from(transactionsTable).where(dateFilter).orderBy((0, import_drizzle_orm41.desc)(transactionsTable.createdAt)).limit(200)
+      db.select().from(transactionsTable).where(dateFilter).orderBy((0, import_drizzle_orm41.desc)(transactionsTable.createdAt)).limit(200),
+      getPendingDepositBalances(userId)
     ]);
     let totalDeposited = 0;
     let totalWithdrawn = 0;
@@ -72352,7 +72386,8 @@ router5.get("/summary", authMiddleware, async (req, res) => {
         userId: w.userId,
         currency: w.currency,
         balance: parseFloat(w.balance),
-        lockedBalance: parseFloat(w.locked_balance ?? "0"),
+        lockedBalance: parseFloat(w.lockedBalance ?? "0"),
+        pendingBalance: pendingBalances.get(walletBalanceKey(w.currency, w.country)) ?? 0,
         country: w.country,
         updatedAt: w.updatedAt
       })),
@@ -73056,6 +73091,7 @@ router8.post("/identity", authMiddleware, async (req, res) => {
       [req.userId]
     );
     const isNewKycRequest = previousProfile.rows[0]?.kyc_status !== "PENDING";
+    let replacedRejectedDocument = false;
     await pgQuery(`
       INSERT INTO kyc_profiles (user_id, full_name, date_of_birth, doc_type, doc_number, kyc_status, updated_at)
       VALUES ($1, $2, $3, $4, $5, 'PENDING', NOW())
@@ -73068,14 +73104,21 @@ router8.post("/identity", authMiddleware, async (req, res) => {
         updated_at = NOW()
     `, [req.userId, fullName, dateOfBirth, docType, docNumber]);
     for (const [docTypeKey, file2] of safeFiles) {
-      const existing = await db.select({ id: kycDocumentsTable.id }).from(kycDocumentsTable).where((0, import_drizzle_orm44.and)((0, import_drizzle_orm44.eq)(kycDocumentsTable.userId, req.userId), (0, import_drizzle_orm44.eq)(kycDocumentsTable.type, docTypeKey))).limit(1);
+      const existing = await db.select({ id: kycDocumentsTable.id, status: kycDocumentsTable.status }).from(kycDocumentsTable).where((0, import_drizzle_orm44.and)((0, import_drizzle_orm44.eq)(kycDocumentsTable.userId, req.userId), (0, import_drizzle_orm44.eq)(kycDocumentsTable.type, docTypeKey))).limit(1);
       if (existing.length > 0) {
-        await db.update(kycDocumentsTable).set({ fileName: file2.fileName, fileData: file2.dataUrl, status: "PENDING", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm44.eq)(kycDocumentsTable.id, existing[0].id));
+        if (existing[0].status === "REJECTED") replacedRejectedDocument = true;
+        await db.update(kycDocumentsTable).set({ fileName: file2.fileName, fileData: file2.dataUrl, status: "PENDING", notes: null, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm44.eq)(kycDocumentsTable.id, existing[0].id));
       } else {
         await db.insert(kycDocumentsTable).values({ userId: req.userId, type: docTypeKey, fileName: file2.fileName, fileData: file2.dataUrl, status: "PENDING" });
       }
     }
-    if (isNewKycRequest) {
+    if (replacedRejectedDocument) {
+      await createAdminNotification(
+        "KYC",
+        "Pi\xE8ce d\u2019identit\xE9 renvoy\xE9e",
+        `Le compte #${req.userId} a renvoy\xE9 une pi\xE8ce d\u2019identit\xE9 \xE0 v\xE9rifier.`
+      );
+    } else if (isNewKycRequest) {
       await createAdminNotification(
         "KYC",
         "Nouvelle demande KYC",
@@ -73117,11 +73160,23 @@ router8.post("/kyb/document", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    const existing = await db.select({ id: kycDocumentsTable.id }).from(kycDocumentsTable).where((0, import_drizzle_orm44.and)((0, import_drizzle_orm44.eq)(kycDocumentsTable.userId, req.userId), (0, import_drizzle_orm44.eq)(kycDocumentsTable.type, docType))).limit(1);
+    const existing = await db.select({ id: kycDocumentsTable.id, status: kycDocumentsTable.status }).from(kycDocumentsTable).where((0, import_drizzle_orm44.and)((0, import_drizzle_orm44.eq)(kycDocumentsTable.userId, req.userId), (0, import_drizzle_orm44.eq)(kycDocumentsTable.type, docType))).limit(1);
+    const replacedRejectedDocument = existing[0]?.status === "REJECTED";
     if (existing.length > 0) {
-      await db.update(kycDocumentsTable).set({ fileName: validatedFile.fileName, fileData: validatedFile.dataUrl, status: "PENDING", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm44.eq)(kycDocumentsTable.id, existing[0].id));
+      await db.update(kycDocumentsTable).set({ fileName: validatedFile.fileName, fileData: validatedFile.dataUrl, status: "PENDING", notes: null, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm44.eq)(kycDocumentsTable.id, existing[0].id));
     } else {
       await db.insert(kycDocumentsTable).values({ userId: req.userId, type: docType, fileName: validatedFile.fileName, fileData: validatedFile.dataUrl, status: "PENDING" });
+    }
+    await pgQuery(
+      `UPDATE kyc_profiles SET kyb_status = 'PENDING', updated_at = NOW() WHERE user_id = $1`,
+      [req.userId]
+    );
+    if (replacedRejectedDocument) {
+      await createAdminNotification(
+        "KYC",
+        "Document d\u2019entreprise renvoy\xE9",
+        `Le compte #${req.userId} a renvoy\xE9 un document d\u2019entreprise \xE0 v\xE9rifier.`
+      );
     }
     res.json({ success: true, type: docType });
   } catch (err) {
@@ -73363,6 +73418,21 @@ var admin_user_deletion_default = router9;
 
 // src/routes/admin.ts
 var router10 = (0, import_express10.Router)();
+var REQUIRED_KYC_DOCUMENTS = ["ID_FRONT", "ID_BACK", "SELFIE"];
+var REQUIRED_KYB_DOCUMENTS = [
+  "KYB_STATUTS",
+  "KYB_RCCM",
+  "KYB_NIU",
+  "KYB_PLAN_LOC",
+  "KYB_CONTRACT",
+  "KYB_DECLARATION"
+];
+async function hasVerifiedDocuments(userId, requiredTypes) {
+  const documents = await db.select({ type: kycDocumentsTable.type, status: kycDocumentsTable.status }).from(kycDocumentsTable).where((0, import_drizzle_orm47.eq)(kycDocumentsTable.userId, userId));
+  return requiredTypes.every(
+    (type) => documents.some((document2) => document2.type === type && document2.status === "VERIFIED")
+  );
+}
 router10.use(authMiddleware);
 router10.use(adminMiddleware);
 router10.use(adminAuditMiddleware);
@@ -74025,22 +74095,47 @@ router10.patch("/kyc/:docId", async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: "Invalid document ID" });
     return;
   }
-  const schema = external_exports.object({
-    status: external_exports.enum(["VERIFIED", "REJECTED", "PENDING"]),
-    notes: external_exports.string().max(500).optional()
-  });
+  const schema = external_exports.discriminatedUnion("status", [
+    external_exports.object({ status: external_exports.literal("VERIFIED"), notes: external_exports.string().max(500).optional() }),
+    external_exports.object({ status: external_exports.literal("REJECTED"), notes: external_exports.string().trim().min(1, "Indiquez le motif du rejet.").max(500) }),
+    external_exports.object({ status: external_exports.literal("PENDING"), notes: external_exports.string().max(500).optional() })
+  ]);
   const parse3 = schema.safeParse(req.body);
   if (!parse3.success) {
     res.status(400).json({ error: "ValidationError", message: "Statut invalide" });
     return;
   }
   try {
-    const [doc] = await db.select().from(kycDocumentsTable).where((0, import_drizzle_orm47.eq)(kycDocumentsTable.id, docId)).limit(1);
+    const [doc] = await db.select({
+      id: kycDocumentsTable.id,
+      userId: kycDocumentsTable.userId,
+      type: kycDocumentsTable.type,
+      status: kycDocumentsTable.status
+    }).from(kycDocumentsTable).where((0, import_drizzle_orm47.eq)(kycDocumentsTable.id, docId)).limit(1);
     if (!doc) {
       res.status(404).json({ error: "NotFound", message: "Document introuvable" });
       return;
     }
-    await db.update(kycDocumentsTable).set({ status: parse3.data.status, notes: parse3.data.notes ?? null, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.eq)(kycDocumentsTable.id, docId));
+    await db.update(kycDocumentsTable).set({
+      status: parse3.data.status,
+      notes: parse3.data.status === "REJECTED" ? parse3.data.notes : null,
+      updatedAt: /* @__PURE__ */ new Date()
+    }).where((0, import_drizzle_orm47.eq)(kycDocumentsTable.id, docId));
+    if (parse3.data.status === "REJECTED") {
+      const profileStatusColumn = doc.type.startsWith("KYB_") ? "kyb_status" : "kyc_status";
+      await pgQuery(
+        `UPDATE kyc_profiles SET ${profileStatusColumn} = 'PENDING', updated_at = NOW() WHERE user_id = $1`,
+        [doc.userId]
+      );
+      if (doc.status !== "REJECTED") {
+        await createNotification(
+          doc.userId,
+          "KYC",
+          "Document \xE0 corriger",
+          "Une pi\xE8ce de votre dossier a \xE9t\xE9 rejet\xE9e. Consultez le motif dans votre espace KYC et renvoyez uniquement cette pi\xE8ce."
+        );
+      }
+    }
     req.log.info({ adminId: req.userId, docId, status: parse3.data.status, userId: doc.userId }, "KYC status updated");
     res.json({ success: true, message: `Document ${parse3.data.status === "VERIFIED" ? "v\xE9rifi\xE9" : parse3.data.status === "REJECTED" ? "rejet\xE9" : "remis en attente"}` });
   } catch (err) {
@@ -74165,6 +74260,20 @@ router10.patch("/kyc/profile/:userId", async (req, res) => {
   }
   try {
     const { kycStatus, adminNotes } = parse3.data;
+    if (kycStatus && (kycStatus === "APPROVED" || kycStatus === "VERIFIED") && !await hasVerifiedDocuments(userId, REQUIRED_KYC_DOCUMENTS)) {
+      res.status(409).json({
+        error: "DocumentsPending",
+        message: "V\xE9rifiez s\xE9par\xE9ment le recto, le verso et le selfie avant d\u2019approuver le KYC."
+      });
+      return;
+    }
+    if (parse3.data.kybStatus && (parse3.data.kybStatus === "APPROVED" || parse3.data.kybStatus === "VERIFIED") && !await hasVerifiedDocuments(userId, REQUIRED_KYB_DOCUMENTS)) {
+      res.status(409).json({
+        error: "DocumentsPending",
+        message: "V\xE9rifiez s\xE9par\xE9ment tous les documents d\u2019entreprise avant d\u2019approuver le KYB."
+      });
+      return;
+    }
     const kybStatus = kycStatus === "NOT_STARTED" ? "NOT_STARTED" : parse3.data.kybStatus;
     const previousProfileResult = await pgQuery(
       `SELECT kyc_status, kyb_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,

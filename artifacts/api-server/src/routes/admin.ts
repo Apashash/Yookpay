@@ -35,6 +35,25 @@ import {
 import adminUserDeletionRouter from "./admin-user-deletion";
 
 const router = Router();
+const REQUIRED_KYC_DOCUMENTS = ["ID_FRONT", "ID_BACK", "SELFIE"] as const;
+const REQUIRED_KYB_DOCUMENTS = [
+  "KYB_STATUTS",
+  "KYB_RCCM",
+  "KYB_NIU",
+  "KYB_PLAN_LOC",
+  "KYB_CONTRACT",
+  "KYB_DECLARATION",
+] as const;
+
+async function hasVerifiedDocuments(userId: number, requiredTypes: readonly string[]) {
+  const documents = await db
+    .select({ type: kycDocumentsTable.type, status: kycDocumentsTable.status })
+    .from(kycDocumentsTable)
+    .where(eq(kycDocumentsTable.userId, userId));
+  return requiredTypes.every((type) =>
+    documents.some((document) => document.type === type && document.status === "VERIFIED"),
+  );
+}
 
 router.use(authMiddleware);
 router.use(adminMiddleware);
@@ -859,10 +878,11 @@ router.patch("/kyc/:docId", async (req: AuthRequest, res) => {
     return;
   }
 
-  const schema = z.object({
-    status: z.enum(["VERIFIED", "REJECTED", "PENDING"]),
-    notes: z.string().max(500).optional(),
-  });
+  const schema = z.discriminatedUnion("status", [
+    z.object({ status: z.literal("VERIFIED"), notes: z.string().max(500).optional() }),
+    z.object({ status: z.literal("REJECTED"), notes: z.string().trim().min(1, "Indiquez le motif du rejet.").max(500) }),
+    z.object({ status: z.literal("PENDING"), notes: z.string().max(500).optional() }),
+  ]);
 
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
@@ -871,15 +891,45 @@ router.patch("/kyc/:docId", async (req: AuthRequest, res) => {
   }
 
   try {
-    const [doc] = await db.select().from(kycDocumentsTable).where(eq(kycDocumentsTable.id, docId)).limit(1);
+    const [doc] = await db
+      .select({
+        id: kycDocumentsTable.id,
+        userId: kycDocumentsTable.userId,
+        type: kycDocumentsTable.type,
+        status: kycDocumentsTable.status,
+      })
+      .from(kycDocumentsTable)
+      .where(eq(kycDocumentsTable.id, docId))
+      .limit(1);
     if (!doc) {
       res.status(404).json({ error: "NotFound", message: "Document introuvable" });
       return;
     }
 
     await db.update(kycDocumentsTable)
-      .set({ status: parse.data.status, notes: parse.data.notes ?? null, updatedAt: new Date() })
+      .set({
+        status: parse.data.status,
+        notes: parse.data.status === "REJECTED" ? parse.data.notes : null,
+        updatedAt: new Date(),
+      })
       .where(eq(kycDocumentsTable.id, docId));
+
+    if (parse.data.status === "REJECTED") {
+      const profileStatusColumn = doc.type.startsWith("KYB_") ? "kyb_status" : "kyc_status";
+      await pgQuery(
+        `UPDATE kyc_profiles SET ${profileStatusColumn} = 'PENDING', updated_at = NOW() WHERE user_id = $1`,
+        [doc.userId],
+      );
+
+      if (doc.status !== "REJECTED") {
+        await createNotification(
+          doc.userId,
+          "KYC",
+          "Document à corriger",
+          "Une pièce de votre dossier a été rejetée. Consultez le motif dans votre espace KYC et renvoyez uniquement cette pièce.",
+        );
+      }
+    }
 
     req.log.info({ adminId: req.userId, docId, status: parse.data.status, userId: doc.userId }, "KYC status updated");
     res.json({ success: true, message: `Document ${parse.data.status === "VERIFIED" ? "vérifié" : parse.data.status === "REJECTED" ? "rejeté" : "remis en attente"}` });
@@ -993,6 +1043,28 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
   if (!parse.success) { res.status(400).json({ error: "ValidationError", message: "Données invalides" }); return; }
   try {
     const { kycStatus, adminNotes } = parse.data;
+    if (
+      kycStatus &&
+      (kycStatus === "APPROVED" || kycStatus === "VERIFIED") &&
+      !(await hasVerifiedDocuments(userId, REQUIRED_KYC_DOCUMENTS))
+    ) {
+      res.status(409).json({
+        error: "DocumentsPending",
+        message: "Vérifiez séparément le recto, le verso et le selfie avant d’approuver le KYC.",
+      });
+      return;
+    }
+    if (
+      parse.data.kybStatus &&
+      (parse.data.kybStatus === "APPROVED" || parse.data.kybStatus === "VERIFIED") &&
+      !(await hasVerifiedDocuments(userId, REQUIRED_KYB_DOCUMENTS))
+    ) {
+      res.status(409).json({
+        error: "DocumentsPending",
+        message: "Vérifiez séparément tous les documents d’entreprise avant d’approuver le KYB.",
+      });
+      return;
+    }
     // Si le KYC est désactivé, le KYB est automatiquement désactivé aussi
     const kybStatus = kycStatus === "NOT_STARTED" ? "NOT_STARTED" : parse.data.kybStatus;
     const previousProfileResult = await pgQuery<{ kyc_status: string; kyb_status: string }>(

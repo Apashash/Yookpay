@@ -1,0 +1,1 @@
+function m(i,n,e=0){const t=Number.isFinite(i)?Math.max(i,0):0,s=Number.isFinite(n)?Math.max(n,0):0,a=Math.min(s,t),o=Number.isFinite(e)?Math.max(e,0):0;return{total:t,available:t-a,pending:a+o}}export{m as g};
