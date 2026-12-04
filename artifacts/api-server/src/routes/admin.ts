@@ -23,7 +23,10 @@ import { convertCurrencyIfAvailable } from "../lib/fxRates";
 import { getOrCreateWallet } from "../lib/wallets";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
 import { createNotification } from "../lib/notify";
-import { areAllRequiredDocumentsRejected, hasRequiredDocumentTypes } from "../lib/kycReview";
+import {
+  areAllRequiredDocumentsRejected,
+  missingRequiredDocumentTypes,
+} from "../lib/kycReview";
 import {
   ACCOUNTPE_CATALOG_COUNTRY_CODES,
   ACCOUNTPE_VERIFIED_CATALOG,
@@ -54,7 +57,7 @@ const REQUIRED_KYB_DOCUMENTS = [
   "KYB_DECLARATION",
 ] as const;
 
-async function hasRequiredDocuments(userId: number, requiredTypes: readonly string[]) {
+async function getMissingRequiredDocuments(userId: number, requiredTypes: readonly string[]) {
   const documents = await db
     .select({ type: kycDocumentsTable.type })
     .from(kycDocumentsTable)
@@ -62,7 +65,7 @@ async function hasRequiredDocuments(userId: number, requiredTypes: readonly stri
       eq(kycDocumentsTable.userId, userId),
       inArray(kycDocumentsTable.type, [...requiredTypes]),
     ));
-  return hasRequiredDocumentTypes(documents, requiredTypes);
+  return missingRequiredDocumentTypes(documents, requiredTypes);
 }
 
 router.use(authMiddleware);
@@ -1092,6 +1095,7 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
     kycStatus: z.enum(["NOT_STARTED", "PENDING", "APPROVED", "VERIFIED", "REJECTED"]).optional(),
     kybStatus: z.enum(["NOT_STARTED", "PENDING", "APPROVED", "VERIFIED", "REJECTED"]).optional(),
     adminNotes: z.string().max(1000).optional(),
+    kybOverrideReason: z.string().trim().min(3).max(500).optional(),
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) { res.status(400).json({ error: "ValidationError", message: "Données invalides" }); return; }
@@ -1105,8 +1109,40 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
     return;
   }
   try {
-    const { kycStatus, adminNotes } = parse.data;
+    const { kycStatus, adminNotes, kybOverrideReason } = parse.data;
     const kybStatus = kycStatus === "NOT_STARTED" ? "NOT_STARTED" : parse.data.kybStatus;
+    const isKybApproval = kybStatus === "APPROVED" || kybStatus === "VERIFIED";
+    if (kybOverrideReason && !isKybApproval) {
+      res.status(400).json({
+        error: "ValidationError",
+        message: "Le motif de dérogation ne peut être utilisé que pour approuver le KYB.",
+      });
+      return;
+    }
+
+    const currentProfileRows = isKybApproval
+      ? await db
+        .select({ kycStatus: kycProfilesTable.kycStatus })
+        .from(kycProfilesTable)
+        .where(eq(kycProfilesTable.userId, userId))
+        .limit(1)
+      : [];
+    const effectiveKycStatus = kycStatus ?? currentProfileRows[0]?.kycStatus ?? "NOT_STARTED";
+    if (
+      isKybApproval &&
+      effectiveKycStatus !== "APPROVED" &&
+      effectiveKycStatus !== "VERIFIED"
+    ) {
+      res.status(409).json({
+        error: "KycPending",
+        message: "Approuvez le KYC avant d’activer le KYB.",
+      });
+      return;
+    }
+
+    const missingKybTypes = isKybApproval
+      ? await getMissingRequiredDocuments(userId, REQUIRED_KYB_DOCUMENTS)
+      : [];
     const documentActions = [
       { status: kycStatus, requiredTypes: REQUIRED_KYC_DOCUMENTS, label: "KYC" },
       { status: kybStatus, requiredTypes: REQUIRED_KYB_DOCUMENTS, label: "KYB" },
@@ -1117,15 +1153,19 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
     );
 
     for (const action of documentActions) {
-      if (
-        (action.status === "APPROVED" || action.status === "VERIFIED") &&
-        !(await hasRequiredDocuments(userId, action.requiredTypes))
-      ) {
+      if (action.status !== "APPROVED" && action.status !== "VERIFIED") continue;
+      const missingTypes = action.label === "KYB"
+        ? missingKybTypes
+        : await getMissingRequiredDocuments(userId, action.requiredTypes);
+      if (missingTypes.length === 0) continue;
+
+      const hasKybOverride = action.label === "KYB" && Boolean(kybOverrideReason);
+      if (!hasKybOverride) {
         res.status(409).json({
           error: "DocumentsPending",
           message: action.label === "KYC"
             ? "Téléversez le recto, le verso et le selfie avant d’approuver le KYC."
-            : "Téléversez tous les documents d’entreprise avant d’approuver le KYB.",
+            : "Ajoutez les documents manquants ou indiquez un motif de dérogation pour approuver le KYB.",
         });
         return;
       }
@@ -1134,13 +1174,18 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
     // Si le KYC est désactivé, le KYB est automatiquement désactivé aussi.
     const { previousProfile, saved } = await db.transaction(async (tx) => {
       const previousRows = await tx
-        .select({ kycStatus: kycProfilesTable.kycStatus, kybStatus: kycProfilesTable.kybStatus })
+        .select({
+          kycStatus: kycProfilesTable.kycStatus,
+          kybStatus: kycProfilesTable.kybStatus,
+          adminNotes: kycProfilesTable.adminNotes,
+        })
         .from(kycProfilesTable)
         .where(eq(kycProfilesTable.userId, userId))
         .limit(1);
       const previousProfile = previousRows[0] ?? {
         kycStatus: "NOT_STARTED",
         kybStatus: "NOT_STARTED",
+        adminNotes: null,
       };
 
       for (const action of documentActions) {
@@ -1160,7 +1205,16 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
       const profileUpdates: Partial<typeof kycProfilesTable.$inferInsert> = { updatedAt: new Date() };
       if (kycStatus !== undefined) profileUpdates.kycStatus = kycStatus;
       if (kybStatus !== undefined) profileUpdates.kybStatus = kybStatus;
-      if (adminNotes !== undefined) profileUpdates.adminNotes = adminNotes;
+      const overrideNote = missingKybTypes.length > 0 && kybOverrideReason
+        ? `Dérogation KYB (${new Date().toISOString()}) — pièces manquantes: ${missingKybTypes.join(", ")}; motif admin ${req.userId}: ${kybOverrideReason}`
+        : null;
+      const savedAdminNotes = overrideNote
+        ? [adminNotes?.trim() || previousProfile.adminNotes?.trim(), overrideNote]
+          .filter((note): note is string => Boolean(note))
+          .join("\n")
+          .slice(-1000)
+        : adminNotes;
+      if (savedAdminNotes !== undefined) profileUpdates.adminNotes = savedAdminNotes;
 
       if (previousRows.length > 0) {
         await tx.update(kycProfilesTable)
@@ -1171,7 +1225,7 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
           userId,
           kycStatus: kycStatus ?? "NOT_STARTED",
           kybStatus: kybStatus ?? "NOT_STARTED",
-          adminNotes: adminNotes ?? null,
+          adminNotes: savedAdminNotes ?? null,
         });
       }
 
@@ -1213,8 +1267,12 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
       await createNotification(
         userId,
         "KYC",
-        "Vérification KYB validée",
-        "La vérification de votre entreprise a été approuvée.",
+        missingKybTypes.length > 0
+          ? "Vérification KYB validée par dérogation"
+          : "Vérification KYB validée",
+        missingKybTypes.length > 0
+          ? "Votre entreprise a été approuvée par l’administration malgré des documents manquants. Veuillez transmettre les pièces restantes."
+          : "La vérification de votre entreprise a été approuvée.",
       );
     } else if (previousProfile.kybStatus !== "REJECTED" && saved.kybStatus === "REJECTED") {
       await createNotification(
@@ -1224,7 +1282,13 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
         "La vérification de votre entreprise a été refusée. Consultez votre espace KYC pour les prochaines étapes.",
       );
     }
-    req.log.info({ adminId: req.userId, userId, ...parse.data }, "KYC profile status updated");
+    req.log.info({
+      adminId: req.userId,
+      userId,
+      kycStatus,
+      kybStatus,
+      kybOverride: missingKybTypes.length > 0 && Boolean(kybOverrideReason),
+    }, "KYC profile status updated");
     res.json({ success: true, kycStatus: saved.kycStatus, kybStatus: saved.kybStatus });
   } catch (err) {
     req.log.error({ err }, "Admin KYC profile update error");

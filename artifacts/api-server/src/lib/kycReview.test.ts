@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areAllRequiredDocumentsRejected, hasRequiredDocumentTypes } from "./kycReview";
+import {
+  areAllRequiredDocumentsRejected,
+  hasRequiredDocumentTypes,
+  missingRequiredDocumentTypes,
+} from "./kycReview";
 
 const REQUIRED_KYC_TYPES = ["ID_FRONT", "ID_BACK", "SELFIE"] as const;
 
@@ -18,6 +22,10 @@ test("required document completeness depends on the uploaded document types", ()
       REQUIRED_KYC_TYPES,
     ),
     false,
+  );
+  assert.deepEqual(
+    missingRequiredDocumentTypes([{ type: "ID_FRONT" }, { type: "SELFIE" }], REQUIRED_KYC_TYPES),
+    ["ID_BACK"],
   );
 });
 

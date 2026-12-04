@@ -7,8 +7,15 @@ export function hasRequiredDocumentTypes(
   documents: readonly Pick<ReviewedDocumentStatus, "type">[],
   requiredTypes: readonly string[],
 ): boolean {
+  return missingRequiredDocumentTypes(documents, requiredTypes).length === 0;
+}
+
+export function missingRequiredDocumentTypes(
+  documents: readonly Pick<ReviewedDocumentStatus, "type">[],
+  requiredTypes: readonly string[],
+): string[] {
   const uploadedTypes = new Set(documents.map((document) => document.type));
-  return requiredTypes.every((type) => uploadedTypes.has(type));
+  return requiredTypes.filter((type) => !uploadedTypes.has(type));
 }
 
 export function areAllRequiredDocumentsRejected(

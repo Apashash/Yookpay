@@ -4,6 +4,7 @@ import { customFetch } from "@workspace/api-client-react";
 import { Link, useParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -83,6 +84,24 @@ interface VerificationUpdate {
 
 const isVerificationApproved = (status: string | null | undefined) =>
   status === "APPROVED" || status === "VERIFIED";
+
+const BUSINESS_DOCUMENT_TYPES = [
+  "KYB_STATUTS",
+  "KYB_RCCM",
+  "KYB_NIU",
+  "KYB_PLAN_LOC",
+  "KYB_CONTRACT",
+  "KYB_DECLARATION",
+] as const;
+
+const BUSINESS_DOCUMENT_LABELS: Record<(typeof BUSINESS_DOCUMENT_TYPES)[number], string> = {
+  KYB_STATUTS: "Statuts de l’entreprise",
+  KYB_RCCM: "RCCM",
+  KYB_NIU: "NIU",
+  KYB_PLAN_LOC: "Plan de localisation",
+  KYB_CONTRACT: "Contrat YookPay",
+  KYB_DECLARATION: "Déclaration sur l’honneur",
+};
 
 const DOC_LABELS: Record<string, string> = {
   CNI: "CNI", PASSEPORT: "Passeport", RCCM: "RCCM", JUSTIF_DOMICILE: "Justif. Domicile", PHOTO_SELFIE: "Selfie",
@@ -606,6 +625,8 @@ export default function AdminUserDetail() {
   const userId = parseInt(params.id ?? "0");
   const qc = useQueryClient();
   const { toast } = useToast();
+  const [kybOverrideOpen, setKybOverrideOpen] = useState(false);
+  const [kybOverrideReason, setKybOverrideReason] = useState("");
 
   const { data, isLoading } = useQuery<UserDetail>({
     queryKey: ["admin-user", userId],
@@ -635,7 +656,7 @@ export default function AdminUserDetail() {
   });
 
   const kycMutation = useMutation({
-    mutationFn: async (body: { kycStatus?: string; kybStatus?: string }) => {
+    mutationFn: async (body: { kycStatus?: string; kybStatus?: string; kybOverrideReason?: string }) => {
       const result = await customFetch<VerificationUpdate>(
         `/api/admin/kyc/profile/${userId}`,
         { method: "PATCH", body: JSON.stringify(body) },
@@ -661,9 +682,15 @@ export default function AdminUserDetail() {
         qc.invalidateQueries({ queryKey: ["admin-user", userId] }),
         qc.invalidateQueries({ queryKey: ["admin-users"] }),
       ]);
+      setKybOverrideOpen(false);
+      setKybOverrideReason("");
       toast({ title: "Vérification mise à jour" });
     },
-    onError: () => toast({ title: "Impossible de confirmer la vérification", variant: "destructive" }),
+    onError: (error: Error) => toast({
+      title: "Impossible de confirmer la vérification",
+      description: error.message,
+      variant: "destructive",
+    }),
   });
 
   if (isLoading) {
@@ -682,14 +709,10 @@ export default function AdminUserDetail() {
   const identityDocumentsComplete = ["ID_FRONT", "ID_BACK", "SELFIE"].every((type) =>
     kycDocuments.some((document) => document.type === type),
   );
-  const businessDocumentsComplete = [
-    "KYB_STATUTS",
-    "KYB_RCCM",
-    "KYB_NIU",
-    "KYB_PLAN_LOC",
-    "KYB_CONTRACT",
-    "KYB_DECLARATION",
-  ].every((type) => kycDocuments.some((document) => document.type === type));
+  const missingBusinessDocuments = BUSINESS_DOCUMENT_TYPES.filter((type) =>
+    !kycDocuments.some((document) => document.type === type),
+  );
+  const businessDocumentsComplete = missingBusinessDocuments.length === 0;
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin-user", userId] });
 
@@ -856,17 +879,24 @@ export default function AdminUserDetail() {
                     checked={isVerificationApproved(kybStatus)}
                     disabled={
                       kycMutation.isPending ||
-                      (!isVerificationApproved(kycStatus) && !isVerificationApproved(kybStatus)) ||
-                      (!isVerificationApproved(kybStatus) && !businessDocumentsComplete)
+                      (!isVerificationApproved(kycStatus) && !isVerificationApproved(kybStatus))
                     }
-                    onCheckedChange={(checked) =>
-                      kycMutation.mutate({ kybStatus: checked ? "APPROVED" : "NOT_STARTED" })
-                    }
+                    onCheckedChange={(checked) => {
+                      if (!checked) {
+                        kycMutation.mutate({ kybStatus: "NOT_STARTED" });
+                      } else if (!businessDocumentsComplete) {
+                        setKybOverrideReason("");
+                        setKybOverrideOpen(true);
+                      } else {
+                        kycMutation.mutate({ kybStatus: "APPROVED" });
+                      }
+                    }}
                   />
                 </div>
                 {!businessDocumentsComplete && !isVerificationApproved(kybStatus) && (
                   <p className="px-1 text-[11px] text-muted-foreground">
-                    Téléversez tous les documents d’entreprise dans « Voir les documents » avant d’approuver le KYB.
+                    Pièces absentes : {missingBusinessDocuments.map((type) => BUSINESS_DOCUMENT_LABELS[type]).join(", ")}.
+                    L’admin peut activer le KYB par dérogation avec un motif.
                   </p>
                 )}
                 <Button asChild variant="outline" className="h-auto min-h-9 w-full gap-2 py-2">
@@ -875,6 +905,44 @@ export default function AdminUserDetail() {
                     <span className="whitespace-normal">Voir les documents</span>
                   </Link>
                 </Button>
+                <AlertDialog open={kybOverrideOpen} onOpenChange={setKybOverrideOpen}>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Activer le KYB par dérogation ?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Pièces absentes : {missingBusinessDocuments.map((type) => BUSINESS_DOCUMENT_LABELS[type]).join(", ")}.
+                        Elles resteront à transmettre. Le motif sera conservé dans le dossier administratif.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <div className="space-y-2">
+                      <label htmlFor="kyb-override-reason" className="text-sm font-medium">
+                        Motif obligatoire
+                      </label>
+                      <Textarea
+                        id="kyb-override-reason"
+                        value={kybOverrideReason}
+                        onChange={(event) => setKybOverrideReason(event.target.value)}
+                        placeholder="Explique pourquoi le KYB est activé sans toutes les pièces."
+                        rows={3}
+                        maxLength={500}
+                        data-testid="input-kyb-override-reason"
+                      />
+                    </div>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Annuler</AlertDialogCancel>
+                      <AlertDialogAction
+                        disabled={kybOverrideReason.trim().length < 3 || kycMutation.isPending}
+                        onClick={() => kycMutation.mutate({
+                          kybStatus: "APPROVED",
+                          kybOverrideReason: kybOverrideReason.trim(),
+                        })}
+                        data-testid="button-confirm-kyb-override"
+                      >
+                        Activer le KYB
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
             </div>
             {user.role === "USER" && (

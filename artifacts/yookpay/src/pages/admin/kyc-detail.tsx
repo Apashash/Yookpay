@@ -167,13 +167,20 @@ export default function AdminKycDetail() {
   const submission = data?.submissions.find((item) => item.userId === userId);
 
   const updateMutation = useMutation({
-    mutationFn: (payload: { userId: number; kycStatus?: string; kybStatus?: string; adminNotes?: string }) =>
+    mutationFn: (payload: {
+      userId: number;
+      kycStatus?: string;
+      kybStatus?: string;
+      adminNotes?: string;
+      kybOverrideReason?: string;
+    }) =>
       customFetch(`/api/admin/kyc/profile/${payload.userId}`, {
         method: "PATCH",
         body: JSON.stringify({
           kycStatus: payload.kycStatus,
           kybStatus: payload.kybStatus,
           adminNotes: payload.adminNotes,
+          kybOverrideReason: payload.kybOverrideReason,
         }),
       }),
     onSuccess: async () => {
@@ -221,7 +228,13 @@ export default function AdminKycDetail() {
 
   const confirmAction = () => {
     if (!submission || !action) return;
-    const payload: { userId: number; kycStatus?: string; kybStatus?: string; adminNotes?: string } = {
+    const payload: {
+      userId: number;
+      kycStatus?: string;
+      kybStatus?: string;
+      adminNotes?: string;
+      kybOverrideReason?: string;
+    } = {
       userId: submission.userId,
     };
     if (action === "kycVerify") payload.kycStatus = "VERIFIED";
@@ -229,7 +242,14 @@ export default function AdminKycDetail() {
       payload.kycStatus = "REJECTED";
       payload.adminNotes = adminNotes;
     }
-    if (action === "kybVerify") payload.kybStatus = "VERIFIED";
+    if (action === "kybVerify") {
+      if (!isApproved(submission.profile.kycStatus)) return;
+      payload.kybStatus = "VERIFIED";
+      if (!businessDocumentsComplete) {
+        if (adminNotes.trim().length < 3) return;
+        payload.kybOverrideReason = adminNotes.trim();
+      }
+    }
     if (action === "kybReject") {
       payload.kybStatus = "REJECTED";
       payload.adminNotes = adminNotes;
@@ -271,9 +291,10 @@ export default function AdminKycDetail() {
   const identityDocumentsComplete = REQUIRED_IDENTITY_DOC_TYPES.every((type) =>
     identityDocuments.some((doc) => doc.type === type),
   );
-  const businessDocumentsComplete = REQUIRED_BUSINESS_DOC_TYPES.every((type) =>
-    businessDocuments.some((doc) => doc.type === type),
+  const missingBusinessDocuments = REQUIRED_BUSINESS_DOC_TYPES.filter((type) =>
+    !businessDocuments.some((doc) => doc.type === type),
   );
+  const businessDocumentsComplete = missingBusinessDocuments.length === 0;
 
   const renderDocumentReview = (doc: KycDoc) => (
     <div className="col-span-full mt-2 space-y-2">
@@ -472,18 +493,31 @@ export default function AdminKycDetail() {
             ))}
           </div>
           {submission.profile.hasSignature && <SignatureViewer userId={submission.userId} />}
-          {!isApproved(submission.profile.kybStatus) && submission.profile.kybStatus !== "NOT_STARTED" && (
+          {!isApproved(submission.profile.kybStatus) && (
             <div className="space-y-2">
               {!businessDocumentsComplete && (
                 <p className="text-xs text-amber-700 dark:text-amber-400">
-                  Téléversez tous les documents d’entreprise requis avant d’approuver le dossier KYB.
+                  Pièces absentes : {missingBusinessDocuments.map((type) => DOC_LABELS[type]).join(", ")}.
+                  Vous pouvez poursuivre par dérogation avec un motif.
+                </p>
+              )}
+              {!isApproved(submission.profile.kycStatus) && (
+                <p className="text-xs text-amber-700 dark:text-amber-400">
+                  Approuvez le KYC avant d’activer le KYB.
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                <Button className="gap-1.5 bg-green-600 text-white hover:bg-green-700" disabled={!businessDocumentsComplete || updateMutation.isPending} onClick={() => setAction("kybVerify")}>
+                <Button
+                  className="gap-1.5 bg-green-600 text-white hover:bg-green-700"
+                  disabled={!isApproved(submission.profile.kycStatus) || updateMutation.isPending}
+                  onClick={() => {
+                    setAdminNotes("");
+                    setAction("kybVerify");
+                  }}
+                >
                   <CheckCircle2 className="h-3.5 w-3.5" />Valider KYB
                 </Button>
-                {submission.profile.kybStatus !== "REJECTED" && (
+                {submission.profile.kybStatus !== "NOT_STARTED" && submission.profile.kybStatus !== "REJECTED" && (
                   <Button variant="destructive" className="gap-1.5" disabled={updateMutation.isPending} onClick={() => setAction("kybReject")}>
                     <XCircle className="h-3.5 w-3.5" />Rejeter KYB
                   </Button>
@@ -514,13 +548,25 @@ export default function AdminKycDetail() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              {(action === "kycVerify" || action === "kycReject")
+              {action === "kycVerify" || action === "kycReject"
                 ? "Cette action mettra à jour toutes les pièces du dossier KYC."
-                : "Cette action mettra à jour tous les documents du dossier KYB."}
+                : action === "kybVerify" && !businessDocumentsComplete
+                  ? "Les pièces présentes seront validées. Les pièces absentes resteront à transmettre et la dérogation sera conservée dans la note admin."
+                  : "Cette action mettra à jour tous les documents du dossier KYB."}
             </p>
-            {(action === "kycReject" || action === "kybReject") && (
+            {(action === "kycReject" || action === "kybReject" ||
+              (action === "kybVerify" && !businessDocumentsComplete)) && (
+              <label htmlFor="admin-kyc-action-reason" className="block text-sm font-medium">
+                {action === "kybVerify" ? "Motif obligatoire de la dérogation" : "Motif du rejet"}
+              </label>
+            )}
+            {(action === "kycReject" || action === "kybReject" ||
+              (action === "kybVerify" && !businessDocumentsComplete)) && (
               <Textarea
-                placeholder="Motif du rejet (il sera appliqué à chaque pièce)…"
+                id="admin-kyc-action-reason"
+                placeholder={action === "kybVerify"
+                  ? "Expliquez pourquoi vous activez le KYB sans toutes les pièces."
+                  : "Motif du rejet (il sera appliqué à chaque pièce)…"}
                 value={adminNotes}
                 onChange={(event) => setAdminNotes(event.target.value)}
                 rows={3}
@@ -535,7 +581,8 @@ export default function AdminKycDetail() {
                 disabled={
                   ((action === "kycReject" || action === "kybReject") && !adminNotes.trim()) ||
                   (action === "kycVerify" && !identityDocumentsComplete) ||
-                  (action === "kybVerify" && !businessDocumentsComplete) ||
+                  (action === "kybVerify" && !isApproved(submission.profile.kycStatus)) ||
+                  (action === "kybVerify" && !businessDocumentsComplete && adminNotes.trim().length < 3) ||
                   updateMutation.isPending
                 }
                 onClick={confirmAction}

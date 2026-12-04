@@ -1308,5 +1308,19 @@ export const uiLiteralTranslations: Readonly<Record<string, string>> = {
   "Tout sélectionner": "Select all",
   "Sauvegarde...": "Saving...",
   "Création...": "Creating...",
-  "Créer le lien": "Create link"
+  "Créer le lien": "Create link",
+  "Pièces absentes : ": "Missing documents: ",
+  " L’admin peut activer le KYB par dérogation avec un motif.": " An administrator can activate KYB by exception with a reason.",
+  "Activer le KYB par dérogation ?": "Activate KYB by exception?",
+  "Elles resteront à transmettre. Le motif sera conservé dans le dossier administratif.": "They will still need to be submitted. The reason will be kept in the admin record.",
+  "Motif obligatoire": "Required reason",
+  "Explique pourquoi le KYB est activé sans toutes les pièces.": "Explain why KYB is being activated without all documents.",
+  "Activer le KYB": "Activate KYB",
+  " Vous pouvez poursuivre par dérogation avec un motif.": " You can continue by exception with a reason.",
+  "Approuvez le KYC avant d’activer le KYB.": "Approve KYC before activating KYB.",
+  "Les pièces présentes seront validées. Les pièces absentes resteront à transmettre et la dérogation sera conservée dans la note admin.": "Uploaded documents will be approved. Missing documents will still need to be submitted, and the exception will be recorded in the admin note.",
+  "Motif obligatoire de la dérogation": "Required reason for the exception",
+  "Expliquez pourquoi vous activez le KYB sans toutes les pièces.": "Explain why you are activating KYB without all documents.",
+  "Vérification KYB validée par dérogation": "KYB approved by exception",
+  "Votre entreprise a été approuvée par l’administration malgré des documents manquants. Veuillez transmettre les pièces restantes.": "Your business was approved by the administration despite missing documents. Please submit the remaining documents."
 };
