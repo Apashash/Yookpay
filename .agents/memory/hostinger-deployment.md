@@ -10,3 +10,9 @@ Production is managed in Hostinger hPanel, not Plesk. Use Hostinger's Node.js an
 **Why:** The workspace can be checked out on a task branch while local `main` is stale; `git push origin main` may target an outdated commit instead of the approved changes. Hostinger's automatic clone can also fail even when the repository and branch are valid, while an explicit Node.js Git build can succeed.
 
 **How to apply:** Before publishing, verify Hostinger's source branch and deployed commit, confirm the intended commit fast-forwards the remote production branch, push the exact approved commit as `HEAD:main`, then verify the completed build and live HTTP responses. Avoid starting a second Hostinger deployment if the push already triggered one. Hostinger's Node.js environment-variable API replaces the entire set, while list responses mask values; do not use it for a partial update. If cloning fails repeatedly, verify the repository access and use an explicit Node.js Git build with the verified installation rather than force-pushing.
+
+Hostinger's account API can list MySQL databases but does not expose their tables or run SQL; Node.js environment-variable values are masked. For a schema check, use a dedicated `HOSTINGER_MYSQL_DATABASE_URL` Replit Secret for a narrowly scoped, read-only `INFORMATION_SCHEMA` query. Never print the connection URL. Apply production DDL only after a recoverable Hostinger backup is confirmed.
+
+**Why:** Database presence in hPanel does not prove that required application tables exist, and applying a non-idempotent migration twice can fail partway through.
+
+**How to apply:** Check the exact required table names before deployment. If a migration is needed, verify backup availability, confirm the target schema, then apply only the approved one-time migration and verify its tables before pushing code that depends on them.
