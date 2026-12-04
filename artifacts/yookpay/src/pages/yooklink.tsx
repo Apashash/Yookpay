@@ -320,6 +320,7 @@ export function LinkFormDialog({
 }) {
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
+  const dialogContentRef = useRef<HTMLDivElement>(null);
 
   const [title, setTitle] = useState(link?.title ?? "");
   const [description, setDescription] = useState(link?.description ?? "");
@@ -385,7 +386,7 @@ export function LinkFormDialog({
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent ref={dialogContentRef} className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Link2 className="w-5 h-5 text-primary" />
@@ -515,6 +516,7 @@ export function LinkFormDialog({
                   aria-expanded={countryPickerOpen}
                   aria-label="Choisir les pays acceptés"
                   className="w-full justify-between font-normal"
+                  data-testid="button-payment-link-country-picker"
                 >
                   <span className="truncate text-left">
                     {selectedCountries.length > 0
@@ -525,10 +527,11 @@ export function LinkFormDialog({
                 </Button>
               </PopoverTrigger>
               <PopoverContent
+                portalContainer={dialogContentRef.current}
                 align="start"
                 sideOffset={4}
                 onOpenAutoFocus={(event) => event.preventDefault()}
-                className="w-[var(--radix-popover-trigger-width)] space-y-2 p-2"
+                className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] space-y-2 p-2"
               >
                 <div className="flex h-9 items-center gap-2 rounded-md border border-input bg-background px-2.5">
                   <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -539,6 +542,7 @@ export function LinkFormDialog({
                     placeholder="Rechercher par nom, code ou indicatif"
                     aria-label="Rechercher un pays par nom, code ou indicatif"
                     className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                    data-testid="input-payment-link-country-search"
                   />
                 </div>
                 <Button
@@ -548,11 +552,15 @@ export function LinkFormDialog({
                   className="w-full justify-between"
                   aria-pressed={allCountriesSelected}
                   onClick={toggleAllCountries}
+                  data-testid="button-toggle-payment-link-countries"
                 >
                   {allCountriesSelected ? "Tout désélectionner" : "Tout sélectionner"}
                   <Check className={`h-4 w-4 ${allCountriesSelected ? "text-primary" : "text-muted-foreground"}`} />
                 </Button>
-                <div className="max-h-[13rem] overflow-y-auto overscroll-contain rounded-md border border-border p-1">
+                <div
+                  className="max-h-[min(13rem,35dvh)] overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch] rounded-md border border-border p-1"
+                  data-testid="list-payment-link-countries"
+                >
                   {filteredCountries.map((c) => {
                     const selected = selectedCountries.includes(c.code);
                     return (
@@ -561,6 +569,7 @@ export function LinkFormDialog({
                         type="button"
                         aria-pressed={selected}
                         onClick={() => toggleCountry(c.code)}
+                        data-testid={`button-payment-link-country-${c.code}`}
                         className={`flex h-10 w-full items-center gap-2 rounded-md border px-3 text-left text-sm transition-colors ${
                           selected
                             ? "border-primary bg-primary/10 text-foreground"

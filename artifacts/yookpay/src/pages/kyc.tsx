@@ -778,7 +778,7 @@ export default function Kyc() {
             <p className="text-xs text-muted-foreground">
               Chaque pièce est examinée séparément. Si une pièce est rejetée, renvoyez uniquement ce fichier.
             </p>
-            {data.documents.map((doc: { id: number; type: string; status: string; notes: string | null }) => {
+            {data?.documents?.map((doc: { id: number; type: string; status: string; notes: string | null }) => {
               const upload = KYC_DOCUMENT_UPLOADS[doc.type];
               const status = statusConfig[doc.status] ?? statusConfig.PENDING;
               const StatusIcon = status.icon;
