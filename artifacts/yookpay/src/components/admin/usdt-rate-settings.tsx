@@ -21,6 +21,7 @@ const PAIRS = [
 ] as const;
 
 const EXCHANGE_FEE_KEY = "EXCHANGE_FEE";
+const EXCHANGE_MINIMUM_XAF_KEY = "EXCHANGE_MIN_XAF";
 
 interface UsdtRatesResponse {
   rates: Record<string, number>;
@@ -58,8 +59,10 @@ export function UsdtRateSettings() {
         body: JSON.stringify({ rate }),
       });
       toast({
-        title: "Taux mis à jour",
-        description: `${pair} : ${rate > 0 ? rate : "taux marché"}`,
+        title: pair === EXCHANGE_MINIMUM_XAF_KEY ? "Minimum d’échange mis à jour" : "Taux mis à jour",
+        description: pair === EXCHANGE_MINIMUM_XAF_KEY
+          ? `${rate.toLocaleString("fr-FR")} XAF`
+          : `${pair} : ${rate > 0 ? rate : "taux marché"}`,
       });
       await queryClient.invalidateQueries({ queryKey: ["admin-usdt-rates"] });
     } catch (error) {
@@ -135,6 +138,45 @@ export function UsdtRateSettings() {
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
               Entrez 2 pour 2 %, 1,5 pour 1,5 %. Ce frais s’applique à toutes les conversions USDT.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-border p-3">
+            <Label htmlFor="input-usdt-exchange-minimum" className="mb-2 block text-sm font-semibold">
+              Montant minimum de conversion (référence XAF)
+            </Label>
+            <div className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <Input
+                  id="input-usdt-exchange-minimum"
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="Ex. : 16 000"
+                  value={rateInputs[EXCHANGE_MINIMUM_XAF_KEY] ?? ""}
+                  onChange={(event) => setRateInputs((previous) => ({
+                    ...previous,
+                    [EXCHANGE_MINIMUM_XAF_KEY]: event.target.value,
+                  }))}
+                  data-testid="input-usdt-exchange-minimum"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Enregistrer le montant minimum d’échange"
+                onClick={() => saveRate(EXCHANGE_MINIMUM_XAF_KEY)}
+                disabled={savingPair === EXCHANGE_MINIMUM_XAF_KEY}
+                data-testid="button-save-usdt-exchange-minimum"
+              >
+                {savingPair === EXCHANGE_MINIMUM_XAF_KEY
+                  ? <Loader2 className="h-4 w-4 animate-spin" />
+                  : <Save className="h-4 w-4" />}
+              </Button>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Définissez le seuil en XAF. Le minimum des autres devises est calculé automatiquement selon le taux de change.
             </p>
           </div>
 

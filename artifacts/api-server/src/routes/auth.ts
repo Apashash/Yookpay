@@ -15,6 +15,7 @@ import {
 } from "../middlewares/authMiddleware";
 import { clearAuthCookies, setAuthSessionCookie } from "../lib/authCookies";
 import {
+  accountSecurityRequestRateLimit,
   authRateLimit,
   passwordResetCompleteRateLimit,
   passwordResetRequestRateLimit,
@@ -24,6 +25,16 @@ import { isMaintenanceEnabled, MAINTENANCE_MESSAGE } from "../lib/maintenance";
 import { createAdminNotification } from "../lib/notify";
 import { isSafeWebhookTarget } from "../lib/secureWebhookTarget";
 import { generateAccountNumber, isAccountNumberDuplicateError } from "../lib/accountNumber";
+import {
+  ACCOUNT_SECURITY_CODE_TTL_MS,
+  ACCOUNT_SECURITY_PURPOSES,
+  createAccountSecurityCode,
+  hashAccountSecurityCode,
+  isAccountSecurityEmailConfigured,
+  sendAccountSecurityCodeEmail,
+  verifyAccountSecurityCode,
+  type AccountSecurityAction,
+} from "../lib/accountSecurity";
 import {
   createRecoveryCodes,
   createTotpSecret,
@@ -1087,11 +1098,144 @@ router.get("/me", authMiddleware, async (req: AuthRequest, res) => {
   }
 });
 
-// PUT /auth/password — change password
+const accountSecurityCodeHistoryWindowMs = 60 * 60 * 1000;
+const accountSecurityCodeCooldownMs = 60 * 1000;
+const accountSecurityCodeMaxRequestsPerHour = 5;
+
+async function requestAccountSecurityCode(
+  req: AuthRequest,
+  res: import("express").Response,
+  action: AccountSecurityAction,
+  password: string,
+) {
+  if (!isAccountSecurityEmailConfigured()) {
+    res.status(503).json({
+      error: "EmailNotConfigured",
+      message: "L’envoi des codes de sécurité n’est pas configuré. Contactez le service client.",
+    });
+    return;
+  }
+
+  const userId = req.userId!;
+  const code = createAccountSecurityCode();
+  const tokenHash = hashAccountSecurityCode(code, userId, action);
+  const purposes = ACCOUNT_SECURITY_PURPOSES[action];
+  const recentRequestPurposes = [purposes.active, purposes.old, purposes.used, purposes.failed];
+  const now = new Date();
+  const issuance = await db.transaction(async (tx) => {
+    const [user] = await tx.select({
+      email: usersTable.email,
+      passwordHash: usersTable.passwordHash,
+      status: usersTable.status,
+    })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .limit(1)
+      .for("update");
+    if (!user) return { kind: "missing" as const };
+    if (user.status !== "ACTIVE") return { kind: "inactive" as const };
+    if (!(await bcrypt.compare(password, user.passwordHash))) {
+      return { kind: "invalid-password" as const };
+    }
+
+    const recent = await tx.select({ createdAt: authTokensTable.createdAt })
+      .from(authTokensTable)
+      .where(and(
+        eq(authTokensTable.userId, userId),
+        inArray(authTokensTable.purpose, recentRequestPurposes),
+        gte(authTokensTable.createdAt, new Date(now.getTime() - accountSecurityCodeHistoryWindowMs)),
+      ))
+      .orderBy(desc(authTokensTable.createdAt))
+      .limit(accountSecurityCodeMaxRequestsPerHour)
+      .for("update");
+    if (
+      recent.length >= accountSecurityCodeMaxRequestsPerHour ||
+      (recent[0] && now.getTime() - recent[0].createdAt.getTime() < accountSecurityCodeCooldownMs)
+    ) {
+      return { kind: "rate-limited" as const };
+    }
+
+    await tx.update(authTokensTable)
+      .set({ purpose: purposes.old })
+      .where(and(
+        eq(authTokensTable.userId, userId),
+        eq(authTokensTable.purpose, purposes.active),
+      ));
+    await tx.insert(authTokensTable).values({
+      userId,
+      purpose: purposes.active,
+      tokenHash,
+      expiresAt: new Date(now.getTime() + ACCOUNT_SECURITY_CODE_TTL_MS),
+    });
+    return { kind: "issued" as const, email: user.email };
+  });
+
+  if (issuance.kind === "missing") {
+    res.status(404).json({ error: "NotFound", message: "Utilisateur introuvable" });
+    return;
+  }
+  if (issuance.kind === "inactive") {
+    res.status(403).json({ error: "AccountUnavailable", message: "Ce compte ne peut pas effectuer cette action." });
+    return;
+  }
+  if (issuance.kind === "invalid-password") {
+    res.status(401).json({ error: "Unauthorized", message: "Mot de passe actuel incorrect" });
+    return;
+  }
+  if (issuance.kind === "rate-limited") {
+    res.status(429).json({ error: "TooManyRequests", message: "Attendez une minute avant de demander un nouveau code." });
+    return;
+  }
+
+  try {
+    await sendAccountSecurityCodeEmail(issuance.email, code, action);
+  } catch (error) {
+    const mailError = error as { code?: string; status?: number };
+    req.log.error({ code: mailError.code, status: mailError.status }, "Account security email delivery failed");
+    await db.update(authTokensTable)
+      .set({ purpose: purposes.failed, expiresAt: new Date() })
+      .where(eq(authTokensTable.tokenHash, tokenHash));
+    res.status(503).json({
+      error: "EmailDeliveryFailed",
+      message: "Le code n’a pas pu être envoyé. Réessayez plus tard.",
+    });
+    return;
+  }
+
+  res.status(202).json({
+    success: true,
+    message: "Code de sécurité envoyé.",
+    expiresInSeconds: ACCOUNT_SECURITY_CODE_TTL_MS / 1000,
+  });
+}
+
+router.post("/password/change-code", accountSecurityRequestRateLimit, authMiddleware, async (req: AuthRequest, res) => {
+  const parse = z.object({ currentPassword: z.string().min(1).max(256) }).safeParse(req.body);
+  if (!parse.success) {
+    res.status(400).json({ error: "ValidationError", message: "Saisissez votre mot de passe actuel." });
+    return;
+  }
+
+  try {
+    await requestAccountSecurityCode(req, res, "changePassword", parse.data.currentPassword);
+  } catch (err) {
+    req.log.error({ err }, "Password change code request failed");
+    if (!res.headersSent) {
+      res.status(500).json({ error: "InternalError", message: "Impossible d’envoyer le code de sécurité." });
+    }
+  }
+});
+
 router.put("/password", authRateLimit, authMiddleware, async (req: AuthRequest, res) => {
   const schema = z.object({
-    currentPassword: z.string().min(1),
-    newPassword: z.string().min(6, "Le nouveau mot de passe doit comporter au moins 6 caractères"),
+    currentPassword: z.string().min(1).max(256),
+    newPassword: z.string()
+      .min(6, "Le nouveau mot de passe doit comporter au moins 6 caractères")
+      .max(72, "Le mot de passe ne peut pas dépasser 72 caractères")
+      .refine((password) => Buffer.byteLength(password, "utf8") <= 72, {
+        message: "Le mot de passe ne peut pas dépasser 72 octets.",
+      }),
+    verificationCode: z.string().regex(/^\d{6}$/, "Saisissez le code à 6 chiffres reçu par email."),
   });
 
   const parse = schema.safeParse(req.body);
@@ -1100,26 +1244,98 @@ router.put("/password", authRateLimit, authMiddleware, async (req: AuthRequest, 
     return;
   }
 
-  const { currentPassword, newPassword } = parse.data;
+  const { currentPassword, newPassword, verificationCode } = parse.data;
 
   try {
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!)).limit(1);
-    if (!user) {
+    const newHash = await bcrypt.hash(newPassword, 10);
+    const result = await db.transaction(async (tx) => {
+      const [user] = await tx.select({
+        id: usersTable.id,
+        passwordHash: usersTable.passwordHash,
+        status: usersTable.status,
+      })
+        .from(usersTable)
+        .where(eq(usersTable.id, req.userId!))
+        .limit(1)
+        .for("update");
+      if (!user) return "missing" as const;
+      if (user.status !== "ACTIVE") return "inactive" as const;
+      if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+        return "invalid-password" as const;
+      }
+
+      const now = new Date();
+      const purposes = ACCOUNT_SECURITY_PURPOSES.changePassword;
+      const [challenge] = await tx.select()
+        .from(authTokensTable)
+        .where(and(
+          eq(authTokensTable.userId, user.id),
+          eq(authTokensTable.purpose, purposes.active),
+          gt(authTokensTable.expiresAt, now),
+        ))
+        .orderBy(desc(authTokensTable.createdAt))
+        .limit(1)
+        .for("update");
+      if (!challenge) return "invalid-code" as const;
+
+      if (!verifyAccountSecurityCode(verificationCode, user.id, "changePassword", challenge.tokenHash)) {
+        const attempts = await tx.select({ id: authTokensTable.id })
+          .from(authTokensTable)
+          .where(and(
+            eq(authTokensTable.userId, user.id),
+            eq(authTokensTable.purpose, purposes.attempt),
+            gte(authTokensTable.createdAt, challenge.createdAt),
+            gt(authTokensTable.expiresAt, now),
+          ))
+          .limit(5)
+          .for("update");
+        if (attempts.length < 5) {
+          await tx.insert(authTokensTable).values({
+            userId: user.id,
+            purpose: purposes.attempt,
+            tokenHash: hashPasswordResetToken(createPasswordResetToken()),
+            expiresAt: challenge.expiresAt,
+          });
+          if (attempts.length + 1 >= 5) {
+            await tx.update(authTokensTable)
+              .set({ purpose: purposes.failed })
+              .where(eq(authTokensTable.id, challenge.id));
+          }
+        }
+        return "invalid-code" as const;
+      }
+
+      await tx.update(usersTable)
+        .set({ passwordHash: newHash, updatedAt: now })
+        .where(eq(usersTable.id, user.id));
+      await tx.update(authTokensTable)
+        .set({ purpose: purposes.used })
+        .where(eq(authTokensTable.id, challenge.id));
+      return "changed" as const;
+    });
+
+    if (result === "missing") {
       res.status(404).json({ error: "NotFound", message: "Utilisateur introuvable" });
       return;
     }
-
-    const valid = await bcrypt.compare(currentPassword, user.passwordHash);
-    if (!valid) {
+    if (result === "inactive") {
+      res.status(403).json({ error: "AccountUnavailable", message: "Ce compte ne peut pas effectuer cette action." });
+      return;
+    }
+    if (result === "invalid-password") {
       res.status(401).json({ error: "Unauthorized", message: "Mot de passe actuel incorrect" });
       return;
     }
-
-    const newHash = await bcrypt.hash(newPassword, 10);
-    await db.update(usersTable).set({ passwordHash: newHash }).where(eq(usersTable.id, req.userId!));
+    if (result === "invalid-code") {
+      res.status(400).json({
+        error: "InvalidSecurityCode",
+        message: "Le code est invalide, expiré ou déjà utilisé. Demandez un nouveau code.",
+      });
+      return;
+    }
 
     clearAuthCookies(req, res);
-    req.log.info({ userId: req.userId }, "Password changed");
+    req.log.info({ userId: req.userId }, "Password changed after email verification");
     res.json({ success: true, message: "Mot de passe mis à jour avec succès" });
   } catch (err) {
     req.log.error({ err }, "Password change error");
@@ -1156,37 +1372,112 @@ router.patch("/profile", authMiddleware, async (req: AuthRequest, res) => {
   }
 });
 
-// DELETE /auth/account — delete account
-router.delete("/account", authRateLimit, authMiddleware, async (req: AuthRequest, res) => {
-  const schema = z.object({
-    password: z.string().min(1, "Mot de passe requis pour confirmer la suppression"),
-  });
-
-  const parse = schema.safeParse(req.body);
+router.post("/account/delete-code", accountSecurityRequestRateLimit, authMiddleware, async (req: AuthRequest, res) => {
+  const parse = z.object({ password: z.string().min(1).max(256) }).safeParse(req.body);
   if (!parse.success) {
-    res.status(400).json({ error: "ValidationError", message: "Mot de passe requis" });
+    res.status(400).json({ error: "ValidationError", message: "Saisissez votre mot de passe pour confirmer." });
     return;
   }
 
-  const { password } = parse.data;
+  try {
+    await requestAccountSecurityCode(req, res, "deleteAccount", parse.data.password);
+  } catch (err) {
+    req.log.error({ err }, "Account deletion code request failed");
+    if (!res.headersSent) {
+      res.status(500).json({ error: "InternalError", message: "Impossible d’envoyer le code de sécurité." });
+    }
+  }
+});
+
+// DELETE /auth/account — permanently delete after email-code verification
+router.delete("/account", authRateLimit, authMiddleware, async (req: AuthRequest, res) => {
+  const parse = z.object({
+    verificationCode: z.string().regex(/^\d{6}$/, "Saisissez le code à 6 chiffres reçu par email."),
+  }).safeParse(req.body);
+  if (!parse.success) {
+    res.status(400).json({ error: "ValidationError", message: "Saisissez le code à 6 chiffres reçu par email." });
+    return;
+  }
 
   try {
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!)).limit(1);
-    if (!user) {
+    const result = await db.transaction(async (tx) => {
+      const [user] = await tx.select({
+        id: usersTable.id,
+        status: usersTable.status,
+      })
+        .from(usersTable)
+        .where(eq(usersTable.id, req.userId!))
+        .limit(1)
+        .for("update");
+      if (!user) return "missing" as const;
+      if (user.status !== "ACTIVE") return "inactive" as const;
+
+      const now = new Date();
+      const purposes = ACCOUNT_SECURITY_PURPOSES.deleteAccount;
+      const [challenge] = await tx.select()
+        .from(authTokensTable)
+        .where(and(
+          eq(authTokensTable.userId, user.id),
+          eq(authTokensTable.purpose, purposes.active),
+          gt(authTokensTable.expiresAt, now),
+        ))
+        .orderBy(desc(authTokensTable.createdAt))
+        .limit(1)
+        .for("update");
+      if (!challenge) return "invalid-code" as const;
+
+      if (!verifyAccountSecurityCode(parse.data.verificationCode, user.id, "deleteAccount", challenge.tokenHash)) {
+        const attempts = await tx.select({ id: authTokensTable.id })
+          .from(authTokensTable)
+          .where(and(
+            eq(authTokensTable.userId, user.id),
+            eq(authTokensTable.purpose, purposes.attempt),
+            gte(authTokensTable.createdAt, challenge.createdAt),
+            gt(authTokensTable.expiresAt, now),
+          ))
+          .limit(5)
+          .for("update");
+        if (attempts.length < 5) {
+          await tx.insert(authTokensTable).values({
+            userId: user.id,
+            purpose: purposes.attempt,
+            tokenHash: hashPasswordResetToken(createPasswordResetToken()),
+            expiresAt: challenge.expiresAt,
+          });
+          if (attempts.length + 1 >= 5) {
+            await tx.update(authTokensTable)
+              .set({ purpose: purposes.failed })
+              .where(eq(authTokensTable.id, challenge.id));
+          }
+        }
+        return "invalid-code" as const;
+      }
+
+      await tx.update(authTokensTable)
+        .set({ purpose: purposes.used })
+        .where(eq(authTokensTable.id, challenge.id));
+      await tx.delete(usersTable).where(eq(usersTable.id, user.id));
+      return "deleted" as const;
+    });
+
+    if (result === "missing") {
       res.status(404).json({ error: "NotFound", message: "Utilisateur introuvable" });
       return;
     }
-
-    const valid = await bcrypt.compare(password, user.passwordHash);
-    if (!valid) {
-      res.status(401).json({ error: "Unauthorized", message: "Mot de passe incorrect" });
+    if (result === "inactive") {
+      res.status(403).json({ error: "AccountUnavailable", message: "Ce compte ne peut pas effectuer cette action." });
+      return;
+    }
+    if (result === "invalid-code") {
+      res.status(400).json({
+        error: "InvalidSecurityCode",
+        message: "Le code est invalide, expiré ou déjà utilisé. Demandez un nouveau code.",
+      });
       return;
     }
 
-    await db.delete(usersTable).where(eq(usersTable.id, req.userId!));
-
     clearAuthCookies(req, res);
-    req.log.info({ userId: req.userId }, "Account deleted");
+    req.log.info({ userId: req.userId }, "Account deleted after email verification");
     res.json({ success: true, message: "Compte supprimé avec succès" });
   } catch (err) {
     req.log.error({ err }, "Account deletion error");

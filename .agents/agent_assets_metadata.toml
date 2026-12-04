@@ -593,14 +593,14 @@ content_type = "application/pdf"
 id = "otHVOQl7U9gHKJS0TP0cS"
 uri = "file://Dossier-pawaPay-due-diligence-signe.zip"
 type = "unspecified"
-title = "Dossier pawaPay daté, signé et cacheté"
-description = "La date du 2 décembre 2026, la signature et le cachet fournis ont été insérés dans les trois politiques et le registre des marchands."
+title = "Dossier pawaPay signé et vérifié"
+description = "Six PDF vérifiés. Les politiques et le registre portent la date, la signature et le cachet; le dossier indique 231 utilisateurs individuels et deux marchands actifs."
 logical_id = "e0d9a409-284e-4678-a402-67c00d311cb8"
 content_hash = "sha256:0fd76af86a4385007eb206642101dc3bbff688360578f4ef2a889cbff5e40d73"
 size = 3879375
 mtime_ms = 1796213016470
-storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/e0d9a409-284e-4678-a402-67c00d311cb8/2976da0f-faaa-435c-94e5-b2aa604dd7ad"
-storage_version_token = "1796213027708375"
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:d20321f8-193c-4486-a9ee-8ee1f680b8f6/e0d9a409-284e-4678-a402-67c00d311cb8/84b8f093-fcd9-48c0-8a0b-b4abf9730f55"
+storage_version_token = "1796394144273345"
 content_type = "application/octet-stream"
 
 [[outputs]]

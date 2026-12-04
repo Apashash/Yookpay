@@ -8,7 +8,7 @@
 - [PayDunya production keys](paydunya-configuration.md) — always include the public key with master, private, and token; current PayIn/Payout checks use the other three.
 - [Visual reference](visual-reference.md) — match YookPay's colors and responsive references; preserve existing landing structure, typography, and logos on copy-only edits.
 - [Identifiants publics YookPay](public-account-numbers.md) — IDs de compte publics à 9 chiffres; pour les dépôts, la référence suffit, pas l’ID interne.
-- [Account deletion](account-deletion.md) — the user chose permanent erasure, not archival, for administrator-initiated account deletion.
+- [Account deletion](account-deletion.md) — administrator and self-service deletion permanently erase account data rather than archive it.
 - [IziChangePay reconciliation](izichange-payments.md) — accept delayed signed retries only with current-resource checks; payouts settle on confirmed, and irregular amounts need special handling.
 - [AccountPe live service coverage](accountpe-availability.md) — activate only methods returned by the live country catalog and preserve per-account fee overrides.
 - [YookPay API domain](yookpay-api-domain.md) — API-only on `api.yookpay.com`; landing, backoffice, and admin stay on their separate portal domains.
@@ -16,7 +16,8 @@
 - [Admin MFA availability](admin-mfa-availability.md) — an unconfigured TOTP key must not block an unenrolled admin; keep MFA enforced for enrolled admins.
 - [YookPay legal positioning](yookpay-legal-positioning.md) — ASHTECH SARL operates the Cameroon-registered technology platform; payment execution belongs to third-party providers.
 - [Account email policy](account-email-policy.md) — signup remains unverified; Resend emails a one-use six-digit reset code and auto-fill link.
+- [Sensitive account changes](account-security-codes.md) — require the current password and a one-time six-digit email code before changing a password or deleting an account.
 - [Pending wallet balances](pending-wallet-balances.md) — show pending deposits separately from settled funds and match each deposit to its currency and country wallet.
 - [Public website disclosures](public-legal-page-disclosures.md) — keep the manager identity and hosting provider out of all public YookPay pages.
 - [pawaPay due diligence disclosures](pawapay-due-diligence.md) — do not call the AML/CFT draft approved or present the two declared merchants as partner-approved.
-- [Per-document KYC review](kyc-document-review.md) — review each file separately; after rejection, require a reason and let the merchant replace only that file.
+- [KYC and KYB review actions](kyc-document-review.md) — preserve one-file review while global actions synchronize required documents and profile statuses.

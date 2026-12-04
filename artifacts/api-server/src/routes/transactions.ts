@@ -11,7 +11,7 @@ import { assertIziPayConfigured, createIziDirectCharge, createIziPayout, IziPayA
 import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
 import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
 import { convertCurrency, getRateFromUsd, getMinExchangeAmount } from "../lib/fxRates";
-import { convertWithAdminRate, getEffectiveRate, getExchangeFeeRate } from "../lib/adminRates";
+import { convertWithAdminRate, getEffectiveRate, getExchangeFeeRate, getMinimumExchangeXaf } from "../lib/adminRates";
 import {
   calculateFee,
   calculateFeeWithRate,
@@ -262,7 +262,8 @@ router.get("/fx-rate", authMiddleware, async (req: AuthRequest, res) => {
     const amt = parseFloat(amount ?? "1");
     const converted = await convertWithAdminRate(amt, from, to);
     const usdRate = await getRateFromUsd(from);
-    const minAmount = await getMinExchangeAmount(from);
+    const minimumXafEquivalent = await getMinimumExchangeXaf();
+    const minAmount = await getMinExchangeAmount(from, minimumXafEquivalent);
     const effectiveRate = await getEffectiveRate(from, to);
     const feeRate = await getExchangeFeeRate();
     res.json({ from, to, amount: amt, converted, rate: effectiveRate, usdRate, minAmount, feeRate });
@@ -2277,9 +2278,13 @@ router.post("/exchange-step1", authMiddleware, requireVerification("kyc"), trans
   const { fromCurrency, fromCountry, amount } = parse.data;
 
   try {
-    const minAmount = await getMinExchangeAmount(fromCurrency);
+    const minimumXafEquivalent = await getMinimumExchangeXaf();
+    const minAmount = await getMinExchangeAmount(fromCurrency, minimumXafEquivalent);
     if (amount < minAmount) {
-      res.status(400).json({ error: "MinimumAmount", message: `Montant minimum : ${minAmount.toLocaleString("fr")} ${fromCurrency} (équivalent à 16 000 XAF)` });
+      res.status(400).json({
+        error: "MinimumAmount",
+        message: `Montant minimum : ${minAmount.toLocaleString("fr-FR")} ${fromCurrency} (équivalent à ${minimumXafEquivalent.toLocaleString("fr-FR")} XAF)`,
+      });
       return;
     }
 

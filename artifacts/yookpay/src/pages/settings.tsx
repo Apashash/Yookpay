@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ElementType, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/form";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -32,6 +31,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   User,
   Hash,
@@ -48,7 +55,10 @@ import {
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, "Requis"),
-  newPassword: z.string().min(6, "Minimum 6 caractères"),
+  newPassword: z.string()
+    .min(6, "Minimum 6 caractères")
+    .max(72, "Maximum 72 caractères")
+    .refine((password) => new TextEncoder().encode(password).length <= 72, "Maximum 72 octets"),
   confirmPassword: z.string().min(1, "Requis"),
 }).refine((d) => d.newPassword === d.confirmPassword, {
   message: "Les mots de passe ne correspondent pas",
@@ -57,7 +67,7 @@ const passwordSchema = z.object({
 
 type PasswordFormValues = z.infer<typeof passwordSchema>;
 
-function ProfileField({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) {
+function ProfileField({ icon: Icon, label, value }: { icon: ElementType; label: string; value: string }) {
   return (
     <div className="flex items-start gap-3 py-3">
       <div className="mt-0.5 h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -79,9 +89,12 @@ export default function Settings() {
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew]       = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
-  const [isDeleting, setIsDeleting]         = useState(false);
-  const [isChangingPwd, setIsChangingPwd]   = useState(false);
+  const [securityCodeAction, setSecurityCodeAction] = useState<"changePassword" | "deleteAccount" | null>(null);
+  const [securityCode, setSecurityCode] = useState("");
+  const [isRequestingCode, setIsRequestingCode] = useState(false);
+  const [isVerifyingCode, setIsVerifyingCode] = useState(false);
   const country = user
     ? COUNTRIES.find((c) => c.code === (user as { country?: string }).country)
     : null;
@@ -91,47 +104,89 @@ export default function Settings() {
     defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" },
   });
 
-  const onChangePassword = async (data: PasswordFormValues) => {
-    setIsChangingPwd(true);
+  const onRequestPasswordChangeCode = async (data: PasswordFormValues) => {
+    setIsRequestingCode(true);
     try {
-      await customFetch("/api/auth/password", {
-        method: "PUT",
-        body: JSON.stringify({ currentPassword: data.currentPassword, newPassword: data.newPassword }),
+      await customFetch("/api/auth/password/change-code", {
+        method: "POST",
+        body: JSON.stringify({ currentPassword: data.currentPassword }),
       });
-      toast({ title: "Mot de passe mis à jour", description: "Votre mot de passe a été modifié avec succès." });
-      form.reset();
-      logout();
+      setSecurityCode("");
+      setSecurityCodeAction("changePassword");
+      toast({ title: "Code envoyé", description: "Le code de vérification a été envoyé à l’adresse email de votre compte." });
     } catch (err: unknown) {
       const raw = (err as { message?: string })?.message ?? "Une erreur s'est produite.";
       const msg = raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "");
-      toast({ variant: "destructive", title: "Échec", description: msg });
+      toast({ variant: "destructive", title: "Échec de l’envoi", description: msg });
     } finally {
-      setIsChangingPwd(false);
+      setIsRequestingCode(false);
     }
   };
 
-  const onDeleteAccount = async () => {
+  const onRequestDeleteCode = async () => {
     if (!deletePassword) return;
-    setIsDeleting(true);
+    setIsRequestingCode(true);
     try {
-      await customFetch("/api/auth/account", {
-        method: "DELETE",
+      await customFetch("/api/auth/account/delete-code", {
+        method: "POST",
         body: JSON.stringify({ password: deletePassword }),
       });
-      toast({ title: "Compte supprimé", description: "Votre compte a été supprimé définitivement." });
-      logout();
-      setLocation("/login");
+      setDeleteDialogOpen(false);
+      setDeletePassword("");
+      setSecurityCode("");
+      setSecurityCodeAction("deleteAccount");
+      toast({ title: "Code envoyé", description: "Le code de vérification a été envoyé à l’adresse email de votre compte." });
     } catch (err: unknown) {
       const raw = (err as { message?: string })?.message ?? "Une erreur s'est produite.";
       const msg = raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "");
-      toast({ variant: "destructive", title: "Échec", description: msg });
+      toast({ variant: "destructive", title: "Échec de l’envoi", description: msg });
     } finally {
-      setIsDeleting(false);
+      setIsRequestingCode(false);
+    }
+  };
+
+  const onVerifySecurityCode = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!securityCodeAction || !/^\d{6}$/.test(securityCode)) return;
+    setIsVerifyingCode(true);
+    try {
+      if (securityCodeAction === "changePassword") {
+        const values = form.getValues();
+        await customFetch("/api/auth/password", {
+          method: "PUT",
+          body: JSON.stringify({
+            currentPassword: values.currentPassword,
+            newPassword: values.newPassword,
+            verificationCode: securityCode,
+          }),
+        });
+        setSecurityCodeAction(null);
+        setSecurityCode("");
+        toast({ title: "Mot de passe mis à jour", description: "Votre mot de passe a été modifié avec succès." });
+        form.reset();
+        logout();
+      } else {
+        await customFetch("/api/auth/account", {
+          method: "DELETE",
+          body: JSON.stringify({ verificationCode: securityCode }),
+        });
+        setSecurityCodeAction(null);
+        setSecurityCode("");
+        toast({ title: "Compte supprimé", description: "Votre compte a été supprimé définitivement." });
+        logout();
+        setLocation("/login");
+      }
+    } catch (err: unknown) {
+      const raw = (err as { message?: string })?.message ?? "Une erreur s'est produite.";
+      const msg = raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "");
+      toast({ variant: "destructive", title: "Échec de la vérification", description: msg });
+    } finally {
+      setIsVerifyingCode(false);
     }
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="w-full min-w-0 max-w-2xl mx-auto space-y-6 overflow-x-hidden">
 
       {/* Avatar + nom */}
       <div className="flex items-center gap-4">
@@ -180,7 +235,7 @@ export default function Settings() {
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onChangePassword)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(onRequestPasswordChangeCode)} className="space-y-4">
 
               <FormField
                 control={form.control}
@@ -190,9 +245,11 @@ export default function Settings() {
                     <FormLabel>Mot de passe actuel</FormLabel>
                     <FormControl>
                       <div className="relative">
-                        <Input type={showCurrent ? "text" : "password"} {...field} />
+                        <Input type={showCurrent ? "text" : "password"} {...field} data-testid="input-current-password" />
                         <button type="button" onClick={() => setShowCurrent((v) => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                          aria-label={showCurrent ? "Masquer le mot de passe actuel" : "Afficher le mot de passe actuel"}
+                          data-testid="button-toggle-current-password">
                           {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       </div>
@@ -210,9 +267,11 @@ export default function Settings() {
                     <FormLabel>Nouveau mot de passe</FormLabel>
                     <FormControl>
                       <div className="relative">
-                        <Input type={showNew ? "text" : "password"} {...field} />
+                        <Input type={showNew ? "text" : "password"} {...field} data-testid="input-new-password" />
                         <button type="button" onClick={() => setShowNew((v) => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                          aria-label={showNew ? "Masquer le nouveau mot de passe" : "Afficher le nouveau mot de passe"}
+                          data-testid="button-toggle-new-password">
                           {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       </div>
@@ -230,9 +289,11 @@ export default function Settings() {
                     <FormLabel>Confirmer le nouveau mot de passe</FormLabel>
                     <FormControl>
                       <div className="relative">
-                        <Input type={showConfirm ? "text" : "password"} {...field} />
+                        <Input type={showConfirm ? "text" : "password"} {...field} data-testid="input-confirm-password" />
                         <button type="button" onClick={() => setShowConfirm((v) => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                          aria-label={showConfirm ? "Masquer la confirmation du mot de passe" : "Afficher la confirmation du mot de passe"}
+                          data-testid="button-toggle-confirm-password">
                           {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       </div>
@@ -242,9 +303,9 @@ export default function Settings() {
                 )}
               />
 
-              <Button type="submit" disabled={isChangingPwd} className="w-full sm:w-auto">
+              <Button type="submit" disabled={isRequestingCode} className="w-full sm:w-auto" data-testid="button-request-password-code">
                 <ShieldCheck className="h-4 w-4 mr-2" />
-                {isChangingPwd ? "Mise à jour..." : "Mettre à jour le mot de passe"}
+                {isRequestingCode ? "Envoi du code..." : "Mettre à jour le mot de passe"}
               </Button>
             </form>
           </Form>
@@ -263,20 +324,26 @@ export default function Settings() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AlertDialog>
+          <AlertDialog
+            open={deleteDialogOpen}
+            onOpenChange={(open) => {
+              setDeleteDialogOpen(open);
+              if (!open && !isRequestingCode) setDeletePassword("");
+            }}
+          >
             <AlertDialogTrigger asChild>
-              <Button variant="destructive" className="w-full sm:w-auto">
+              <Button variant="destructive" className="w-full sm:w-auto" data-testid="button-open-delete-account">
                 <Trash2 className="h-4 w-4 mr-2" />
                 Supprimer mon compte
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent>
+            <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:p-6">
               <AlertDialogHeader>
                 <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
                 <AlertDialogDescription>
                   Cette action est irréversible. Votre compte, vos portefeuilles et toutes vos transactions seront définitivement supprimés.
                   <br /><br />
-                  Saisissez votre mot de passe pour confirmer :
+                  Saisissez votre mot de passe. Un code de confirmation sera envoyé à votre adresse email.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <Input
@@ -285,16 +352,26 @@ export default function Settings() {
                 value={deletePassword}
                 onChange={(e) => setDeletePassword(e.target.value)}
                 className="mt-2"
+                data-testid="input-delete-account-password"
               />
-              <AlertDialogFooter>
-                <AlertDialogCancel onClick={() => setDeletePassword("")}>Annuler</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={onDeleteAccount}
-                  disabled={!deletePassword || isDeleting}
-                  className="bg-rose-600 hover:bg-rose-700 text-white"
+              <AlertDialogFooter className="flex-col-reverse sm:flex-row">
+                <AlertDialogCancel
+                  onClick={() => setDeletePassword("")}
+                  disabled={isRequestingCode}
+                  className="w-full whitespace-normal"
                 >
-                  {isDeleting ? "Suppression..." : "Supprimer définitivement"}
-                </AlertDialogAction>
+                  Annuler
+                </AlertDialogCancel>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={onRequestDeleteCode}
+                  disabled={!deletePassword || isRequestingCode}
+                  className="w-full min-w-0 whitespace-normal text-center leading-tight"
+                  data-testid="button-request-delete-code"
+                >
+                  {isRequestingCode ? "Envoi du code..." : "Envoyer le code"}
+                </Button>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -306,6 +383,79 @@ export default function Settings() {
       <div className="text-center text-xs text-muted-foreground pb-4">
         YookPay · Plateforme de paiement africaine
       </div>
+
+      <Dialog
+        open={securityCodeAction !== null}
+        onOpenChange={(open) => {
+          if (!open && !isVerifyingCode) {
+            setSecurityCodeAction(null);
+            setSecurityCode("");
+          }
+        }}
+      >
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:p-6">
+          <DialogHeader className="text-left">
+            <DialogTitle>
+              {securityCodeAction === "deleteAccount"
+                ? "Confirmer la suppression du compte"
+                : "Confirmer le changement de mot de passe"}
+            </DialogTitle>
+            <DialogDescription>
+              <span>Code envoyé à </span>
+              <span className="font-medium text-foreground">{user?.email ?? "votre adresse email"}</span>
+              <span>. Saisissez-le pour confirmer. Le code expire dans 10 minutes.</span>
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={onVerifySecurityCode} className="space-y-4">
+            <div className="space-y-2">
+              <label htmlFor="account-security-code" className="text-sm font-medium">
+                Code à 6 chiffres
+              </label>
+              <Input
+                id="account-security-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="000000"
+                value={securityCode}
+                onChange={(event) => setSecurityCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                maxLength={6}
+                className="text-center text-xl tracking-[0.4em]"
+                autoFocus
+                data-testid="input-account-security-code"
+              />
+            </div>
+            <DialogFooter className="flex-col-reverse sm:flex-row">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={() => {
+                  setSecurityCodeAction(null);
+                  setSecurityCode("");
+                }}
+                disabled={isVerifyingCode}
+                data-testid="button-cancel-security-code"
+              >
+                Annuler
+              </Button>
+              <Button
+                type="submit"
+                variant={securityCodeAction === "deleteAccount" ? "destructive" : "default"}
+                className="w-full min-w-0 whitespace-normal text-center leading-tight sm:w-auto"
+                disabled={securityCode.length !== 6 || isVerifyingCode}
+                data-testid="button-verify-account-security-code"
+              >
+                {isVerifyingCode
+                  ? "Vérification..."
+                  : securityCodeAction === "deleteAccount"
+                    ? "Vérifier et supprimer"
+                    : "Vérifier et enregistrer"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

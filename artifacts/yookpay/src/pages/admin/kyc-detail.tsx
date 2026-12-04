@@ -268,11 +268,11 @@ export default function AdminKycDetail() {
     ["ID_FRONT", "ID_BACK", "SELFIE"].includes(doc.type),
   );
   const businessDocuments = submission.documents.filter((doc) => doc.type.startsWith("KYB_"));
-  const identityDocumentsVerified = REQUIRED_IDENTITY_DOC_TYPES.every((type) =>
-    identityDocuments.some((doc) => doc.type === type && doc.status === "VERIFIED"),
+  const identityDocumentsComplete = REQUIRED_IDENTITY_DOC_TYPES.every((type) =>
+    identityDocuments.some((doc) => doc.type === type),
   );
-  const businessDocumentsVerified = REQUIRED_BUSINESS_DOC_TYPES.every((type) =>
-    businessDocuments.some((doc) => doc.type === type && doc.status === "VERIFIED"),
+  const businessDocumentsComplete = REQUIRED_BUSINESS_DOC_TYPES.every((type) =>
+    businessDocuments.some((doc) => doc.type === type),
   );
 
   const renderDocumentReview = (doc: KycDoc) => (
@@ -406,21 +406,21 @@ export default function AdminKycDetail() {
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            Chaque pièce se valide séparément. En cas de rejet, le titulaire pourra renvoyer uniquement le fichier concerné.
+            Chaque pièce peut être traitée séparément. Les actions globales approuvent ou rejettent toutes les pièces requises du dossier.
           </p>
           {!isApproved(submission.profile.kycStatus) && (
             <div className="space-y-2">
-              {!identityDocumentsVerified && (
+              {!identityDocumentsComplete && (
                 <p className="text-xs text-amber-700 dark:text-amber-400">
-                  Approuvez séparément le recto, le verso et le selfie avant de valider le dossier KYC.
+                  Téléversez le recto, le verso et le selfie avant d’approuver le dossier KYC.
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                <Button className="gap-1.5 bg-green-600 text-white hover:bg-green-700" disabled={!identityDocumentsVerified} onClick={() => setAction("kycVerify")}>
+                <Button className="gap-1.5 bg-green-600 text-white hover:bg-green-700" disabled={!identityDocumentsComplete || updateMutation.isPending} onClick={() => setAction("kycVerify")}>
                   <CheckCircle2 className="h-3.5 w-3.5" />Valider KYC
                 </Button>
                 {submission.profile.kycStatus !== "REJECTED" && (
-                  <Button variant="destructive" className="gap-1.5" onClick={() => setAction("kycReject")}>
+                  <Button variant="destructive" className="gap-1.5" disabled={updateMutation.isPending} onClick={() => setAction("kycReject")}>
                     <XCircle className="h-3.5 w-3.5" />Rejeter KYC
                   </Button>
                 )}
@@ -474,17 +474,17 @@ export default function AdminKycDetail() {
           {submission.profile.hasSignature && <SignatureViewer userId={submission.userId} />}
           {!isApproved(submission.profile.kybStatus) && submission.profile.kybStatus !== "NOT_STARTED" && (
             <div className="space-y-2">
-              {!businessDocumentsVerified && (
+              {!businessDocumentsComplete && (
                 <p className="text-xs text-amber-700 dark:text-amber-400">
-                  Approuvez séparément chaque document d’entreprise avant de valider le dossier KYB.
+                  Téléversez tous les documents d’entreprise requis avant d’approuver le dossier KYB.
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                <Button className="gap-1.5 bg-green-600 text-white hover:bg-green-700" disabled={!businessDocumentsVerified} onClick={() => setAction("kybVerify")}>
+                <Button className="gap-1.5 bg-green-600 text-white hover:bg-green-700" disabled={!businessDocumentsComplete || updateMutation.isPending} onClick={() => setAction("kybVerify")}>
                   <CheckCircle2 className="h-3.5 w-3.5" />Valider KYB
                 </Button>
                 {submission.profile.kybStatus !== "REJECTED" && (
-                  <Button variant="destructive" className="gap-1.5" onClick={() => setAction("kybReject")}>
+                  <Button variant="destructive" className="gap-1.5" disabled={updateMutation.isPending} onClick={() => setAction("kybReject")}>
                     <XCircle className="h-3.5 w-3.5" />Rejeter KYB
                   </Button>
                 )}
@@ -513,12 +513,18 @@ export default function AdminKycDetail() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {(action === "kycVerify" || action === "kycReject")
+                ? "Cette action mettra à jour toutes les pièces du dossier KYC."
+                : "Cette action mettra à jour tous les documents du dossier KYB."}
+            </p>
             {(action === "kycReject" || action === "kybReject") && (
               <Textarea
-                placeholder="Raison du rejet…"
+                placeholder="Motif du rejet (il sera appliqué à chaque pièce)…"
                 value={adminNotes}
                 onChange={(event) => setAdminNotes(event.target.value)}
                 rows={3}
+                maxLength={500}
               />
             )}
             <div className="flex flex-wrap gap-2">
@@ -528,8 +534,8 @@ export default function AdminKycDetail() {
                 variant={(action === "kycReject" || action === "kybReject") ? "destructive" : "default"}
                 disabled={
                   ((action === "kycReject" || action === "kybReject") && !adminNotes.trim()) ||
-                  (action === "kycVerify" && !identityDocumentsVerified) ||
-                  (action === "kybVerify" && !businessDocumentsVerified) ||
+                  (action === "kycVerify" && !identityDocumentsComplete) ||
+                  (action === "kybVerify" && !businessDocumentsComplete) ||
                   updateMutation.isPending
                 }
                 onClick={confirmAction}

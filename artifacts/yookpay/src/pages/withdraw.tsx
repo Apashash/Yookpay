@@ -14,6 +14,7 @@ import {
   type FeePreviewBodyOperator,
 } from "@workspace/api-client-react";
 import { formatCurrency } from "@/lib/format";
+import { TransactionSummaryRow } from "@/components/transaction-summary-row";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
@@ -910,71 +911,90 @@ export default function Withdraw() {
             <DialogTitle>Résumé du retrait</DialogTitle>
             <DialogDescription>Vérifiez les détails et les frais avant de confirmer.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
-            <div className="flex justify-between gap-4 text-sm">
-              <span className="text-muted-foreground">Pays et opérateur</span>
-              <span className="text-right font-medium">
-                {confirmationCountry?.name ?? "—"} · {(OPERATOR_LABELS[confirmationOperator] ?? confirmationOperator) || "—"}
-              </span>
-            </div>
-            <div className="flex justify-between gap-4 text-sm">
-              <span className="text-muted-foreground">{confirmation?.data.country === "NG" && confirmation?.data.operator === "BANK_TRANSFER" ? "Téléphone de contact" : "Numéro destinataire"}</span>
-              <span className="text-right font-medium">{confirmation?.data.phone ?? "—"}</span>
-            </div>
+          <div className="min-w-0 space-y-3 rounded-lg border border-border bg-muted/40 p-4">
+            <TransactionSummaryRow
+              label="Pays et opérateur"
+              value={`${confirmationCountry?.name ?? "—"} · ${(OPERATOR_LABELS[confirmationOperator] ?? confirmationOperator) || "—"}`}
+              testId="country-operator"
+            />
+            <TransactionSummaryRow
+              label={confirmation?.data.country === "NG" && confirmation?.data.operator === "BANK_TRANSFER" ? "Téléphone de contact" : "Numéro destinataire"}
+              value={confirmation?.data.phone ?? "—"}
+              testId="recipient"
+            />
             {confirmation?.data.operator === "BANK_TRANSFER" && (
               <>
-                <div className="flex justify-between gap-4 text-sm">
-                  <span className="text-muted-foreground">Code banque</span>
-                  <span className="text-right font-medium">{confirmation.data.bankCode ?? "—"}</span>
-                </div>
-                <div className="flex justify-between gap-4 text-sm">
-                  <span className="text-muted-foreground">Compte bancaire</span>
-                  <span className="text-right font-medium">{confirmation.data.accountNumber ?? "—"}</span>
-                </div>
+                <TransactionSummaryRow
+                  label="Code banque"
+                  value={confirmation.data.bankCode ?? "—"}
+                  testId="bank-code"
+                />
+                <TransactionSummaryRow
+                  label="Compte bancaire"
+                  value={confirmation.data.accountNumber ?? "—"}
+                  testId="bank-account"
+                />
               </>
             )}
             {usesAccountPePayout && confirmation?.data.beneficiaryName && (
-              <div className="flex justify-between gap-4 text-sm">
-                <span className="text-muted-foreground">Bénéficiaire</span>
-                <span className="text-right font-medium">{confirmation.data.beneficiaryName}</span>
-              </div>
+              <TransactionSummaryRow
+                label="Bénéficiaire"
+                value={confirmation.data.beneficiaryName}
+                testId="beneficiary"
+              />
             )}
             {feePreview ? (() => {
               const fee = Math.max(Math.round(confirmationAmount * feePreview.feeRate), 1);
               const currencyCode = confirmationCountry?.currency ?? feePreview.currency;
               return confirmationFeeBearer === "SENDER" ? (
                 <>
-                  <div className="flex justify-between gap-4 text-sm">
-                    <span className="text-muted-foreground">Montant reçu par le destinataire</span>
-                    <span className="text-right">{formatCurrency(confirmationAmount, currencyCode)}</span>
-                  </div>
-                  <div className="flex justify-between gap-4 text-sm">
-                    <span className="text-muted-foreground">Frais ({(feePreview.feeRate * 100).toFixed(1)}%), à votre charge</span>
-                    <span className="text-right text-rose-500">+ {formatCurrency(fee, currencyCode)}</span>
-                  </div>
+                  <TransactionSummaryRow
+                    label="Montant reçu par le destinataire"
+                    value={formatCurrency(confirmationAmount, currencyCode)}
+                    testId="recipient-amount"
+                    amount
+                  />
+                  <TransactionSummaryRow
+                    label={`Frais (${(feePreview.feeRate * 100).toFixed(1)}%), à votre charge`}
+                    value={`+ ${formatCurrency(fee, currencyCode)}`}
+                    testId="fees"
+                    amount
+                    tone="negative"
+                  />
                   <Separator className="my-1" />
-                  <div className="flex justify-between gap-4 font-semibold">
-                    <span>Total débité de votre wallet</span>
-                    <span className="text-right text-rose-600">{formatCurrency(confirmationAmount + fee, currencyCode)}</span>
-                  </div>
+                  <TransactionSummaryRow
+                    label="Total débité de votre wallet"
+                    value={formatCurrency(confirmationAmount + fee, currencyCode)}
+                    testId="wallet-debit"
+                    amount
+                    emphasized
+                    tone="negative"
+                  />
                 </>
               ) : (
                 <>
-                  <div className="flex justify-between gap-4 text-sm">
-                    <span className="text-muted-foreground">Montant débité de votre wallet</span>
-                    <span className="text-right">{formatCurrency(confirmationAmount, currencyCode)}</span>
-                  </div>
-                  <div className="flex justify-between gap-4 text-sm">
-                    <span className="text-muted-foreground">Frais ({(feePreview.feeRate * 100).toFixed(1)}%), à la charge du destinataire</span>
-                    <span className="text-right text-rose-500">− {formatCurrency(fee, currencyCode)}</span>
-                  </div>
+                  <TransactionSummaryRow
+                    label="Montant débité de votre wallet"
+                    value={formatCurrency(confirmationAmount, currencyCode)}
+                    testId="wallet-debit"
+                    amount
+                  />
+                  <TransactionSummaryRow
+                    label={`Frais (${(feePreview.feeRate * 100).toFixed(1)}%), à la charge du destinataire`}
+                    value={`− ${formatCurrency(fee, currencyCode)}`}
+                    testId="fees"
+                    amount
+                    tone="negative"
+                  />
                   <Separator className="my-1" />
-                  <div className="flex justify-between gap-4 font-semibold">
-                    <span>Le destinataire reçoit</span>
-                    <span className="text-right text-emerald-600">
-                      {formatCurrency(Math.max(confirmationAmount - fee, 0), currencyCode)}
-                    </span>
-                  </div>
+                  <TransactionSummaryRow
+                    label="Le destinataire reçoit"
+                    value={formatCurrency(Math.max(confirmationAmount - fee, 0), currencyCode)}
+                    testId="recipient-net-amount"
+                    amount
+                    emphasized
+                    tone="positive"
+                  />
                 </>
               );
             })() : (

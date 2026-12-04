@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { affectedRows } from "../lib/dbResult";
 import { db, pool, pgQuery, migratePostgresToHostinger, refreshPostgresToHostinger } from "@workspace/db";
-import { usersTable, walletsTable, transactionsTable, kycDocumentsTable, userFeesTable, platformConfigTable } from "@workspace/db/schema";
-import { eq, desc, sql, and, count } from "drizzle-orm";
+import { usersTable, walletsTable, transactionsTable, kycDocumentsTable, kycProfilesTable, userFeesTable, platformConfigTable } from "@workspace/db/schema";
+import { eq, desc, sql, and, count, inArray } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { adminMiddleware } from "../middlewares/adminMiddleware";
 import { adminAuditMiddleware } from "../middlewares/adminAuditMiddleware";
@@ -10,11 +10,20 @@ import { z } from "zod";
 import { FEE_TABLE, CURRENCY_MAP, type Country, type Operator } from "../services/feeService";
 import { getServiceList, getPayItems } from "../lib/maviance";
 import { getDefaultMargin, invalidateMarginCache } from "../lib/marginCache";
-import { getAllUsdtRates, setUsdtRate, USDT_PAIRS, getEffectiveRate, getExchangeFeeRate } from "../lib/adminRates";
+import {
+  getAllUsdtRates,
+  setUsdtRate,
+  USDT_PAIRS,
+  getEffectiveRate,
+  getExchangeFeeRate,
+  getMinimumExchangeXaf,
+  EXCHANGE_MINIMUM_XAF_KEY,
+} from "../lib/adminRates";
 import { convertCurrencyIfAvailable } from "../lib/fxRates";
 import { getOrCreateWallet } from "../lib/wallets";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
 import { createNotification } from "../lib/notify";
+import { areAllRequiredDocumentsRejected, hasRequiredDocumentTypes } from "../lib/kycReview";
 import {
   ACCOUNTPE_CATALOG_COUNTRY_CODES,
   ACCOUNTPE_VERIFIED_CATALOG,
@@ -45,14 +54,15 @@ const REQUIRED_KYB_DOCUMENTS = [
   "KYB_DECLARATION",
 ] as const;
 
-async function hasVerifiedDocuments(userId: number, requiredTypes: readonly string[]) {
+async function hasRequiredDocuments(userId: number, requiredTypes: readonly string[]) {
   const documents = await db
-    .select({ type: kycDocumentsTable.type, status: kycDocumentsTable.status })
+    .select({ type: kycDocumentsTable.type })
     .from(kycDocumentsTable)
-    .where(eq(kycDocumentsTable.userId, userId));
-  return requiredTypes.every((type) =>
-    documents.some((document) => document.type === type && document.status === "VERIFIED"),
-  );
+    .where(and(
+      eq(kycDocumentsTable.userId, userId),
+      inArray(kycDocumentsTable.type, [...requiredTypes]),
+    ));
+  return hasRequiredDocumentTypes(documents, requiredTypes);
 }
 
 router.use(authMiddleware);
@@ -906,29 +916,73 @@ router.patch("/kyc/:docId", async (req: AuthRequest, res) => {
       return;
     }
 
-    await db.update(kycDocumentsTable)
-      .set({
-        status: parse.data.status,
-        notes: parse.data.status === "REJECTED" ? parse.data.notes : null,
-        updatedAt: new Date(),
-      })
-      .where(eq(kycDocumentsTable.id, docId));
+    const isKybDocument = doc.type.startsWith("KYB_");
+    const requiredTypes = isKybDocument ? REQUIRED_KYB_DOCUMENTS : REQUIRED_KYC_DOCUMENTS;
+    const reviewResult = await db.transaction(async (tx) => {
+      await tx.update(kycDocumentsTable)
+        .set({
+          status: parse.data.status,
+          notes: parse.data.status === "REJECTED" ? parse.data.notes : null,
+          updatedAt: new Date(),
+        })
+        .where(eq(kycDocumentsTable.id, docId));
 
-    if (parse.data.status === "REJECTED") {
-      const profileStatusColumn = doc.type.startsWith("KYB_") ? "kyb_status" : "kyc_status";
-      await pgQuery(
-        `UPDATE kyc_profiles SET ${profileStatusColumn} = 'PENDING', updated_at = NOW() WHERE user_id = $1`,
-        [doc.userId],
-      );
-
-      if (doc.status !== "REJECTED") {
-        await createNotification(
-          doc.userId,
-          "KYC",
-          "Document à corriger",
-          "Une pièce de votre dossier a été rejetée. Consultez le motif dans votre espace KYC et renvoyez uniquement cette pièce.",
-        );
+      if (parse.data.status !== "REJECTED") {
+        return { allRequiredDocumentsRejected: false };
       }
+
+      const categoryDocuments = await tx
+        .select({ type: kycDocumentsTable.type, status: kycDocumentsTable.status })
+        .from(kycDocumentsTable)
+        .where(and(
+          eq(kycDocumentsTable.userId, doc.userId),
+          inArray(kycDocumentsTable.type, [...requiredTypes]),
+        ));
+      const allRequiredDocumentsRejected = areAllRequiredDocumentsRejected(categoryDocuments, requiredTypes);
+      const nextProfileStatus = allRequiredDocumentsRejected ? "REJECTED" : "PENDING";
+      const [profile] = await tx
+        .select({ kycStatus: kycProfilesTable.kycStatus, kybStatus: kycProfilesTable.kybStatus })
+        .from(kycProfilesTable)
+        .where(eq(kycProfilesTable.userId, doc.userId))
+        .limit(1);
+
+      if (isKybDocument) {
+        if (profile) {
+          await tx.update(kycProfilesTable)
+            .set({ kybStatus: nextProfileStatus, updatedAt: new Date() })
+            .where(eq(kycProfilesTable.userId, doc.userId));
+        } else {
+          await tx.insert(kycProfilesTable).values({
+            userId: doc.userId,
+            kycStatus: "NOT_STARTED",
+            kybStatus: nextProfileStatus,
+          });
+        }
+      } else if (profile) {
+        await tx.update(kycProfilesTable)
+          .set({ kycStatus: nextProfileStatus, updatedAt: new Date() })
+          .where(eq(kycProfilesTable.userId, doc.userId));
+      } else {
+        await tx.insert(kycProfilesTable).values({
+          userId: doc.userId,
+          kycStatus: nextProfileStatus,
+          kybStatus: "NOT_STARTED",
+        });
+      }
+
+      return { allRequiredDocumentsRejected };
+    });
+
+    if (parse.data.status === "REJECTED" && doc.status !== "REJECTED") {
+      const categoryName = isKybDocument ? "KYB" : "KYC";
+      await createNotification(
+        doc.userId,
+        "KYC",
+        reviewResult.allRequiredDocumentsRejected ? `Dossier ${categoryName} rejeté` : "Document à corriger",
+        reviewResult.allRequiredDocumentsRejected
+          ? "Toutes les pièces requises de votre dossier ont été rejetées. Consultez les motifs et remplacez les fichiers concernés."
+          : "Une pièce de votre dossier a été rejetée. Consultez le motif dans votre espace KYC et renvoyez uniquement cette pièce.",
+      );
     }
 
     req.log.info({ adminId: req.userId, docId, status: parse.data.status, userId: doc.userId }, "KYC status updated");
@@ -1041,65 +1095,102 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
   });
   const parse = schema.safeParse(req.body);
   if (!parse.success) { res.status(400).json({ error: "ValidationError", message: "Données invalides" }); return; }
+  const isRejectingProfile = parse.data.kycStatus === "REJECTED" || parse.data.kybStatus === "REJECTED";
+  if (isRejectingProfile && !parse.data.adminNotes?.trim()) {
+    res.status(400).json({ error: "ValidationError", message: "Indiquez le motif du rejet." });
+    return;
+  }
+  if (isRejectingProfile && (parse.data.adminNotes?.trim().length ?? 0) > 500) {
+    res.status(400).json({ error: "ValidationError", message: "Le motif du rejet ne peut pas dépasser 500 caractères." });
+    return;
+  }
   try {
     const { kycStatus, adminNotes } = parse.data;
-    if (
-      kycStatus &&
-      (kycStatus === "APPROVED" || kycStatus === "VERIFIED") &&
-      !(await hasVerifiedDocuments(userId, REQUIRED_KYC_DOCUMENTS))
-    ) {
-      res.status(409).json({
-        error: "DocumentsPending",
-        message: "Vérifiez séparément le recto, le verso et le selfie avant d’approuver le KYC.",
-      });
-      return;
-    }
-    if (
-      parse.data.kybStatus &&
-      (parse.data.kybStatus === "APPROVED" || parse.data.kybStatus === "VERIFIED") &&
-      !(await hasVerifiedDocuments(userId, REQUIRED_KYB_DOCUMENTS))
-    ) {
-      res.status(409).json({
-        error: "DocumentsPending",
-        message: "Vérifiez séparément tous les documents d’entreprise avant d’approuver le KYB.",
-      });
-      return;
-    }
-    // Si le KYC est désactivé, le KYB est automatiquement désactivé aussi
     const kybStatus = kycStatus === "NOT_STARTED" ? "NOT_STARTED" : parse.data.kybStatus;
-    const previousProfileResult = await pgQuery<{ kyc_status: string; kyb_status: string }>(
-      `SELECT kyc_status, kyb_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
-      [userId],
+    const documentActions = [
+      { status: kycStatus, requiredTypes: REQUIRED_KYC_DOCUMENTS, label: "KYC" },
+      { status: kybStatus, requiredTypes: REQUIRED_KYB_DOCUMENTS, label: "KYB" },
+    ].filter((action) =>
+      action.status === "APPROVED" ||
+      action.status === "VERIFIED" ||
+      action.status === "REJECTED",
     );
-    const previousProfile = previousProfileResult.rows[0] ?? {
-      kyc_status: "NOT_STARTED",
-      kyb_status: "NOT_STARTED",
-    };
-    // UPSERT: create the profile row if it doesn't exist yet, then update fields
-    await pgQuery(
-      `INSERT INTO kyc_profiles (user_id, kyc_status, kyb_status, admin_notes, updated_at)
-       VALUES ($1, COALESCE($2, 'NOT_STARTED'), COALESCE($3, 'NOT_STARTED'), $4, NOW())
-       ON CONFLICT (user_id) DO UPDATE SET
-         kyc_status   = CASE WHEN $2 IS NOT NULL THEN $2 ELSE kyc_profiles.kyc_status END,
-         kyb_status   = CASE WHEN $3 IS NOT NULL THEN $3 ELSE kyc_profiles.kyb_status END,
-         admin_notes  = CASE WHEN $4 IS NOT NULL THEN $4 ELSE kyc_profiles.admin_notes END,
-         updated_at   = NOW()`,
-      [userId, kycStatus ?? null, kybStatus ?? null, adminNotes ?? null]
-    );
-    const savedProfile = await pgQuery<{ kyc_status: string; kyb_status: string }>(
-      `SELECT kyc_status, kyb_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
-      [userId],
-    );
-    const saved = savedProfile.rows[0];
-    if (
-      !saved ||
-      (kycStatus !== undefined && saved.kyc_status !== kycStatus) ||
-      (kybStatus !== undefined && saved.kyb_status !== kybStatus)
-    ) {
-      throw new Error("KYC profile update could not be verified after saving.");
+
+    for (const action of documentActions) {
+      if (
+        (action.status === "APPROVED" || action.status === "VERIFIED") &&
+        !(await hasRequiredDocuments(userId, action.requiredTypes))
+      ) {
+        res.status(409).json({
+          error: "DocumentsPending",
+          message: action.label === "KYC"
+            ? "Téléversez le recto, le verso et le selfie avant d’approuver le KYC."
+            : "Téléversez tous les documents d’entreprise avant d’approuver le KYB.",
+        });
+        return;
+      }
     }
-    const wasKycApproved = previousProfile.kyc_status === "APPROVED" || previousProfile.kyc_status === "VERIFIED";
-    const isKycApproved = saved.kyc_status === "APPROVED" || saved.kyc_status === "VERIFIED";
+
+    // Si le KYC est désactivé, le KYB est automatiquement désactivé aussi.
+    const { previousProfile, saved } = await db.transaction(async (tx) => {
+      const previousRows = await tx
+        .select({ kycStatus: kycProfilesTable.kycStatus, kybStatus: kycProfilesTable.kybStatus })
+        .from(kycProfilesTable)
+        .where(eq(kycProfilesTable.userId, userId))
+        .limit(1);
+      const previousProfile = previousRows[0] ?? {
+        kycStatus: "NOT_STARTED",
+        kybStatus: "NOT_STARTED",
+      };
+
+      for (const action of documentActions) {
+        const documentStatus = action.status === "REJECTED" ? "REJECTED" : "VERIFIED";
+        await tx.update(kycDocumentsTable)
+          .set({
+            status: documentStatus,
+            notes: documentStatus === "REJECTED" ? adminNotes!.trim() : null,
+            updatedAt: new Date(),
+          })
+          .where(and(
+            eq(kycDocumentsTable.userId, userId),
+            inArray(kycDocumentsTable.type, [...action.requiredTypes]),
+          ));
+      }
+
+      const profileUpdates: Partial<typeof kycProfilesTable.$inferInsert> = { updatedAt: new Date() };
+      if (kycStatus !== undefined) profileUpdates.kycStatus = kycStatus;
+      if (kybStatus !== undefined) profileUpdates.kybStatus = kybStatus;
+      if (adminNotes !== undefined) profileUpdates.adminNotes = adminNotes;
+
+      if (previousRows.length > 0) {
+        await tx.update(kycProfilesTable)
+          .set(profileUpdates)
+          .where(eq(kycProfilesTable.userId, userId));
+      } else {
+        await tx.insert(kycProfilesTable).values({
+          userId,
+          kycStatus: kycStatus ?? "NOT_STARTED",
+          kybStatus: kybStatus ?? "NOT_STARTED",
+          adminNotes: adminNotes ?? null,
+        });
+      }
+
+      const [saved] = await tx
+        .select({ kycStatus: kycProfilesTable.kycStatus, kybStatus: kycProfilesTable.kybStatus })
+        .from(kycProfilesTable)
+        .where(eq(kycProfilesTable.userId, userId))
+        .limit(1);
+      if (
+        !saved ||
+        (kycStatus !== undefined && saved.kycStatus !== kycStatus) ||
+        (kybStatus !== undefined && saved.kybStatus !== kybStatus)
+      ) {
+        throw new Error("KYC profile update could not be verified after saving.");
+      }
+      return { previousProfile, saved };
+    });
+    const wasKycApproved = previousProfile.kycStatus === "APPROVED" || previousProfile.kycStatus === "VERIFIED";
+    const isKycApproved = saved.kycStatus === "APPROVED" || saved.kycStatus === "VERIFIED";
     if (!wasKycApproved && isKycApproved) {
       await createNotification(
         userId,
@@ -1107,7 +1198,7 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
         "Vérification KYC validée",
         "Votre vérification d’identité a été approuvée.",
       );
-    } else if (previousProfile.kyc_status !== "REJECTED" && saved.kyc_status === "REJECTED") {
+    } else if (previousProfile.kycStatus !== "REJECTED" && saved.kycStatus === "REJECTED") {
       await createNotification(
         userId,
         "KYC",
@@ -1116,8 +1207,8 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
       );
     }
 
-    const wasKybApproved = previousProfile.kyb_status === "APPROVED" || previousProfile.kyb_status === "VERIFIED";
-    const isKybApproved = saved.kyb_status === "APPROVED" || saved.kyb_status === "VERIFIED";
+    const wasKybApproved = previousProfile.kybStatus === "APPROVED" || previousProfile.kybStatus === "VERIFIED";
+    const isKybApproved = saved.kybStatus === "APPROVED" || saved.kybStatus === "VERIFIED";
     if (!wasKybApproved && isKybApproved) {
       await createNotification(
         userId,
@@ -1125,7 +1216,7 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
         "Vérification KYB validée",
         "La vérification de votre entreprise a été approuvée.",
       );
-    } else if (previousProfile.kyb_status !== "REJECTED" && saved.kyb_status === "REJECTED") {
+    } else if (previousProfile.kybStatus !== "REJECTED" && saved.kybStatus === "REJECTED") {
       await createNotification(
         userId,
         "KYC",
@@ -1134,7 +1225,7 @@ router.patch("/kyc/profile/:userId", async (req: AuthRequest, res) => {
       );
     }
     req.log.info({ adminId: req.userId, userId, ...parse.data }, "KYC profile status updated");
-    res.json({ success: true, kycStatus: saved.kyc_status, kybStatus: saved.kyb_status });
+    res.json({ success: true, kycStatus: saved.kycStatus, kybStatus: saved.kybStatus });
   } catch (err) {
     req.log.error({ err }, "Admin KYC profile update error");
     res.status(500).json({ error: "InternalError", message: "Erreur" });
@@ -3072,6 +3163,7 @@ router.patch("/exchanges/:id/reject", async (req: AuthRequest, res) => {
 router.get("/usdt-rates", async (req: AuthRequest, res) => {
   try {
     const rates = await getAllUsdtRates();
+    rates[EXCHANGE_MINIMUM_XAF_KEY] = await getMinimumExchangeXaf();
     res.json({ rates });
   } catch (err) {
     req.log.error({ err }, "Admin get usdt-rates error");
@@ -3086,7 +3178,11 @@ router.put("/usdt-rates/:pair", async (req: AuthRequest, res) => {
     res.status(400).json({ error: "ValidationError", message: `Paire invalide. Valides: ${USDT_PAIRS.join(", ")}` });
     return;
   }
-  const schema = z.object({ rate: z.number().min(0, "Taux doit être ≥ 0") });
+  const schema = pair === EXCHANGE_MINIMUM_XAF_KEY
+    ? z.object({
+        rate: z.number().int("Le minimum doit être un nombre entier.").min(1, "Le minimum doit être supérieur à 0.").max(999_999_999_999),
+      })
+    : z.object({ rate: z.number().min(0, "Taux doit être ≥ 0") });
   const parse = schema.safeParse(req.body);
   if (!parse.success) {
     res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message ?? "Paramètres invalides" });
@@ -3095,7 +3191,10 @@ router.put("/usdt-rates/:pair", async (req: AuthRequest, res) => {
   try {
     await setUsdtRate(pair, parse.data.rate);
     req.log.info({ adminId: req.userId, pair, rate: parse.data.rate }, "USDT rate updated by admin");
-    res.json({ success: true, pair, rate: parse.data.rate, message: `Taux ${pair} mis à jour (0 = taux marché)` });
+    const message = pair === EXCHANGE_MINIMUM_XAF_KEY
+      ? "Montant minimum d’échange mis à jour"
+      : `Taux ${pair} mis à jour (0 = taux marché)`;
+    res.json({ success: true, pair, rate: parse.data.rate, message });
   } catch (err) {
     req.log.error({ err }, "Admin set usdt-rate error");
     res.status(500).json({ error: "InternalError", message: "Impossible de mettre à jour le taux" });

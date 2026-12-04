@@ -1,0 +1,24 @@
+export interface ReviewedDocumentStatus {
+  type: string;
+  status?: string;
+}
+
+export function hasRequiredDocumentTypes(
+  documents: readonly Pick<ReviewedDocumentStatus, "type">[],
+  requiredTypes: readonly string[],
+): boolean {
+  const uploadedTypes = new Set(documents.map((document) => document.type));
+  return requiredTypes.every((type) => uploadedTypes.has(type));
+}
+
+export function areAllRequiredDocumentsRejected(
+  documents: readonly ReviewedDocumentStatus[],
+  requiredTypes: readonly string[],
+): boolean {
+  return hasRequiredDocumentTypes(documents, requiredTypes) &&
+    requiredTypes.every((type) => {
+      const matchingDocuments = documents.filter((document) => document.type === type);
+      return matchingDocuments.length > 0 &&
+        matchingDocuments.every((document) => document.status === "REJECTED");
+    });
+}

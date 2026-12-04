@@ -33,6 +33,16 @@ export const passwordResetRequestRateLimit = rateLimit({
   keyGenerator: (req) => ipKeyGenerator(req.ip ?? ""),
 });
 
+export const accountSecurityRequestRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === "OPTIONS",
+  message: { error: "TooManyRequests", message: "Trop de demandes de code. Réessayez dans 15 minutes." },
+  keyGenerator: (req) => ipKeyGenerator(req.ip ?? ""),
+});
+
 export const passwordResetCompleteRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,

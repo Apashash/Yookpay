@@ -7,7 +7,7 @@ import {
   ArrowLeft, ArrowDownToLine, ArrowUpFromLine, Copy, Check,
   Key, Shield, Zap, Globe, AlertTriangle, CheckCircle2,
   Clock, Info, ChevronRight, Terminal, HelpCircle,
-  BookOpen, Lock, CircleDot, ArrowRight,
+  BookOpen, Lock, CircleDot, ArrowRight, LogIn,
   Smartphone, Link2, Bell, ExternalLink, RefreshCw, Search,
 } from "lucide-react";
 import { ThemeControls } from "@/components/theme-toggle";
@@ -720,8 +720,11 @@ export default function Docs() {
                 <ArrowLeft className="h-4 w-4" />
               </button>
             </Link>
-            <div className="flex items-center gap-3">
-              <YookPayLogo size="sm" className="h-7" />
+            <div className="flex shrink-0 items-center gap-3">
+              <YookPayLogo size="sm" className="h-7" showText={false} />
+              <span className="hidden text-lg font-semibold tracking-tight text-foreground sm:inline">
+                YookPay
+              </span>
               <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-indigo-500/10 border border-indigo-500/20 rounded text-xs font-semibold text-indigo-300">
                 <BookOpen className="h-3 w-3" /> API Docs v1
               </div>
@@ -729,7 +732,12 @@ export default function Docs() {
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <ThemeControls />
-            <Link href="/login"><Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs h-8 px-2 sm:px-3">Connexion</Button></Link>
+            <Link href="/login" aria-label="Connexion">
+              <Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs h-8 px-2 sm:px-3">
+                <LogIn className="hidden h-4 w-4 max-[379px]:inline" aria-hidden="true" />
+                <span className="max-[379px]:hidden">Connexion</span>
+              </Button>
+            </Link>
             <Link href="/register"><Button size="sm" className="h-8 text-xs px-2 sm:px-3"><span className="sm:hidden">Inscription</span><span className="hidden sm:inline">Créer un compte</span></Button></Link>
           </div>
         </div>

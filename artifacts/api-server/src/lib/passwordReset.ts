@@ -7,6 +7,7 @@ import {
 } from "node:crypto";
 
 const RESEND_EMAILS_URL = "https://api.resend.com/emails";
+const SUPPORT_EMAIL = "support@yookpay.com";
 
 export const PASSWORD_RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 export const PASSWORD_RESET_PURPOSE = "PASSWORD_RESET";
@@ -154,6 +155,8 @@ export async function sendPasswordResetEmail(
     "<p>Si le bouton ne s’ouvre pas, copiez le lien complet ci-dessous dans votre navigateur :</p>",
     `<p style="word-break:break-all;overflow-wrap:anywhere"><a href="${safeUrl}" style="color:#2563eb">${safeUrl}</a></p>`,
     "<p>Le code expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.</p>",
+    `<hr style="border:0;border-top:1px solid #e5e7eb;margin:24px 0">`,
+    `<p style="font-size:13px;color:#64748b">Besoin d’aide ? Contactez le service client : <a href="mailto:${SUPPORT_EMAIL}" style="color:#2563eb">${SUPPORT_EMAIL}</a></p>`,
   ].join("");
   const textBody = [
     "Vous avez demandé à réinitialiser le mot de passe de votre compte YookPay.",
@@ -161,6 +164,7 @@ export async function sendPasswordResetEmail(
     `Cliquez sur le bouton/lien pour préremplir votre adresse email et le code, puis cliquez sur « Continuer » : ${resetUrl}`,
     `Lien à copier si le bouton ne s’ouvre pas : ${resetUrl}`,
     "Le code expire dans 30 minutes et ne peut être utilisé qu’une seule fois. Si vous n’avez pas fait cette demande, ignorez cet email.",
+    `Besoin d’aide ? Contactez le service client : ${SUPPORT_EMAIL}`,
   ].join("\n\n");
   const response = await fetcher(RESEND_EMAILS_URL, {
     method: "POST",

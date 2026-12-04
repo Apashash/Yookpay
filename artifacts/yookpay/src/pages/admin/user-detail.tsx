@@ -679,17 +679,17 @@ export default function AdminUserDetail() {
   if (!data) return <div className="text-center py-12 text-muted-foreground">Utilisateur introuvable.</div>;
 
   const { user, wallets, kycDocuments, kycStatus, kybStatus } = data;
-  const identityDocumentsVerified = ["ID_FRONT", "ID_BACK", "SELFIE"].every((type) =>
-    kycDocuments.some((document) => document.type === type && document.status === "VERIFIED"),
+  const identityDocumentsComplete = ["ID_FRONT", "ID_BACK", "SELFIE"].every((type) =>
+    kycDocuments.some((document) => document.type === type),
   );
-  const businessDocumentsVerified = [
+  const businessDocumentsComplete = [
     "KYB_STATUTS",
     "KYB_RCCM",
     "KYB_NIU",
     "KYB_PLAN_LOC",
     "KYB_CONTRACT",
     "KYB_DECLARATION",
-  ].every((type) => kycDocuments.some((document) => document.type === type && document.status === "VERIFIED"));
+  ].every((type) => kycDocuments.some((document) => document.type === type));
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin-user", userId] });
 
@@ -835,15 +835,15 @@ export default function AdminUserDetail() {
                   </div>
                   <Switch
                     checked={isVerificationApproved(kycStatus)}
-                    disabled={kycMutation.isPending || (!isVerificationApproved(kycStatus) && !identityDocumentsVerified)}
+                    disabled={kycMutation.isPending || (!isVerificationApproved(kycStatus) && !identityDocumentsComplete)}
                     onCheckedChange={(checked) =>
                       kycMutation.mutate({ kycStatus: checked ? "APPROVED" : "NOT_STARTED" })
                     }
                   />
                 </div>
-                {!identityDocumentsVerified && !isVerificationApproved(kycStatus) && (
+                {!identityDocumentsComplete && !isVerificationApproved(kycStatus) && (
                   <p className="px-1 text-[11px] text-muted-foreground">
-                    Approuvez d’abord chaque pièce dans « Voir les documents ».
+                    Téléversez le recto, le verso et le selfie dans « Voir les documents » avant d’approuver le KYC.
                   </p>
                 )}
                 {/* KYB */}
@@ -857,16 +857,16 @@ export default function AdminUserDetail() {
                     disabled={
                       kycMutation.isPending ||
                       (!isVerificationApproved(kycStatus) && !isVerificationApproved(kybStatus)) ||
-                      (!isVerificationApproved(kybStatus) && !businessDocumentsVerified)
+                      (!isVerificationApproved(kybStatus) && !businessDocumentsComplete)
                     }
                     onCheckedChange={(checked) =>
                       kycMutation.mutate({ kybStatus: checked ? "APPROVED" : "NOT_STARTED" })
                     }
                   />
                 </div>
-                {!businessDocumentsVerified && !isVerificationApproved(kybStatus) && (
+                {!businessDocumentsComplete && !isVerificationApproved(kybStatus) && (
                   <p className="px-1 text-[11px] text-muted-foreground">
-                    Approuvez d’abord chaque document d’entreprise dans « Voir les documents ».
+                    Téléversez tous les documents d’entreprise dans « Voir les documents » avant d’approuver le KYB.
                   </p>
                 )}
                 <Button asChild variant="outline" className="h-auto min-h-9 w-full gap-2 py-2">

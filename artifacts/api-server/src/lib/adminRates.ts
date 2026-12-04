@@ -2,15 +2,16 @@
 // rate = 0 means "use live market rate from fxRates.ts"
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
-import { convertCurrencyIfAvailable } from "./fxRates";
+import { convertCurrencyIfAvailable, DEFAULT_MIN_EXCHANGE_XAF } from "./fxRates";
 
 export const USDT_PAIRS = [
   "USDT_XAF", "XAF_USDT", "USDT_XOF", "XOF_USDT", "USDT_CDF", "CDF_USDT",
-  "USDT_GMD", "GMD_USDT", "USDT_GNF", "GNF_USDT", "EXCHANGE_FEE",
+  "USDT_GMD", "GMD_USDT", "USDT_GNF", "GNF_USDT", "EXCHANGE_FEE", "EXCHANGE_MIN_XAF",
 ] as const;
 export type UsdtPair = typeof USDT_PAIRS[number];
 
 export const DEFAULT_EXCHANGE_FEE = 0.02; // 2%
+export const EXCHANGE_MINIMUM_XAF_KEY = "EXCHANGE_MIN_XAF";
 
 export async function getAllUsdtRates(): Promise<Record<string, number>> {
   const result = await db.execute(sql`SELECT pair, rate FROM usdt_rates ORDER BY pair`);
@@ -62,4 +63,9 @@ export async function getEffectiveRate(from: string, to: string): Promise<number
 export async function getExchangeFeeRate(): Promise<number> {
   const rate = await getAdminRate("EXCHANGE_FEE");
   return rate !== null ? rate : DEFAULT_EXCHANGE_FEE;
+}
+
+export async function getMinimumExchangeXaf(): Promise<number> {
+  const minimum = await getAdminRate(EXCHANGE_MINIMUM_XAF_KEY);
+  return minimum ?? DEFAULT_MIN_EXCHANGE_XAF;
 }

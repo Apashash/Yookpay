@@ -20,6 +20,7 @@ import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import { apiUrl } from "@/lib/api-url";
 import { getOperatorFlow } from "@/lib/operator-flow";
 import { Badge } from "@/components/ui/badge";
+import { TransactionSummaryRow } from "@/components/transaction-summary-row";
 import { CountryPicker } from "@/components/country-picker";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { OperatorPicker } from "@/components/operator-picker";
@@ -1006,17 +1007,18 @@ export default function Deposit() {
             <DialogTitle>Résumé du dépôt</DialogTitle>
             <DialogDescription>Vérifiez les détails et les frais avant de confirmer.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
-            <div className="flex justify-between gap-4 text-sm">
-              <span className="text-muted-foreground">Pays et opérateur</span>
-              <span className="text-right font-medium">
-                {confirmationCountry?.name ?? "—"} · {(OPERATOR_LABELS[confirmationOperator] ?? confirmationOperator) || "—"}
-              </span>
-            </div>
-            <div className="flex justify-between gap-4 text-sm">
-              <span className="text-muted-foreground">Montant demandé</span>
-              <span className="font-medium">{formatCurrency(confirmationAmount, confirmationCountry?.currency ?? currency)}</span>
-            </div>
+          <div className="min-w-0 space-y-3 rounded-lg border border-border bg-muted/40 p-4">
+            <TransactionSummaryRow
+              label="Pays et opérateur"
+              value={`${confirmationCountry?.name ?? "—"} · ${(OPERATOR_LABELS[confirmationOperator] ?? confirmationOperator) || "—"}`}
+              testId="country-operator"
+            />
+            <TransactionSummaryRow
+              label="Montant demandé"
+              value={formatCurrency(confirmationAmount, confirmationCountry?.currency ?? currency)}
+              testId="requested-amount"
+              amount
+            />
             {feePreview ? (() => {
               const fee = Math.max(Math.round(confirmationAmount * feePreview.feeRate), 1);
               const phoneCharged = confirmationFeeBearer === "SENDER" ? confirmationAmount + fee : confirmationAmount;
@@ -1025,22 +1027,33 @@ export default function Deposit() {
                 : Math.max(confirmationAmount - fee, 0);
               return (
                 <>
-                  <div className="flex justify-between gap-4 text-sm">
-                    <span className="text-muted-foreground">Montant prélevé sur le téléphone</span>
-                    <span className="text-right">{formatCurrency(phoneCharged, feePreview.currency)}</span>
-                  </div>
-                  <div className="flex justify-between gap-4 text-sm">
-                    <span className="text-muted-foreground">
+                  <TransactionSummaryRow
+                    label="Montant prélevé sur le téléphone"
+                    value={formatCurrency(phoneCharged, feePreview.currency)}
+                    testId="phone-charge"
+                    amount
+                  />
+                  <TransactionSummaryRow
+                    label={
+                      <>
                       Frais YookPay ({(feePreview.feeRate * 100).toFixed(1)}%)
                       {confirmationFeeBearer === "SENDER" ? " : à la charge de l'envoyeur" : " : à votre charge"}
-                    </span>
-                    <span className="text-right text-rose-500">− {formatCurrency(fee, feePreview.currency)}</span>
-                  </div>
+                      </>
+                    }
+                    value={`− ${formatCurrency(fee, feePreview.currency)}`}
+                    testId="fees"
+                    amount
+                    tone="negative"
+                  />
                   <Separator />
-                  <div className="flex justify-between gap-4 font-semibold">
-                    <span>Vous recevrez dans le wallet</span>
-                    <span className="text-right text-emerald-600">{formatCurrency(walletCredit, feePreview.currency)}</span>
-                  </div>
+                  <TransactionSummaryRow
+                    label="Vous recevrez dans le wallet"
+                    value={formatCurrency(walletCredit, feePreview.currency)}
+                    testId="wallet-credit"
+                    amount
+                    emphasized
+                    tone="positive"
+                  />
                 </>
               );
             })() : (
