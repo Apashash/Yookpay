@@ -298,6 +298,8 @@ export const uiLiteralTranslations: Readonly<Record<string, string>> = {
   "Compte banni": "Account banned",
   "· Inscrit le": "· Registered on",
   "Portefeuilles": "Wallets",
+  "Afficher les autres soldes": "Show other balances",
+  "Masquer les autres soldes": "Hide other balances",
   "Aucun portefeuille": "No wallets",
   "Gestion du compte": "Account management",
   "Rôle": "Role",

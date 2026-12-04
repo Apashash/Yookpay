@@ -34,7 +34,7 @@ import { OperatorLogo } from "@/components/operator-logo";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import {
   ArrowLeft, CheckCircle2, XCircle, Clock, ShieldCheck,
-  Pencil, RotateCcw, Check, X, Star, Ban, Unlock, Wallet,
+  Pencil, RotateCcw, Check, X, Star, Ban, Unlock, Wallet, ChevronDown,
   Save, Loader2, RefreshCw, FileText,
 } from "lucide-react";
 
@@ -117,6 +117,11 @@ function fmtDate(d: string) {
 
 function getFlag(code: string | null) {
   return COUNTRIES.find((c) => c.code === code)?.flag ?? "🌍";
+}
+
+function parseWalletBalance(balance: string) {
+  const amount = Number(balance);
+  return Number.isFinite(amount) ? amount : 0;
 }
 
 // Inline editable rate cell for the full table
@@ -627,6 +632,11 @@ export default function AdminUserDetail() {
   const { toast } = useToast();
   const [kybOverrideOpen, setKybOverrideOpen] = useState(false);
   const [kybOverrideReason, setKybOverrideReason] = useState("");
+  const [walletsExpanded, setWalletsExpanded] = useState(false);
+
+  useEffect(() => {
+    setWalletsExpanded(false);
+  }, [userId]);
 
   const { data, isLoading } = useQuery<UserDetail>({
     queryKey: ["admin-user", userId],
@@ -706,6 +716,11 @@ export default function AdminUserDetail() {
   if (!data) return <div className="text-center py-12 text-muted-foreground">Utilisateur introuvable.</div>;
 
   const { user, wallets, kycDocuments, kycStatus, kybStatus } = data;
+  const sortedWallets = [...wallets].sort(
+    (left, right) => parseWalletBalance(right.balance) - parseWalletBalance(left.balance),
+  );
+  const visibleWallets = sortedWallets.slice(0, 2);
+  const remainingWallets = sortedWallets.slice(2);
   const identityDocumentsComplete = ["ID_FRONT", "ID_BACK", "SELFIE"].every((type) =>
     kycDocuments.some((document) => document.type === type),
   );
@@ -766,10 +781,36 @@ export default function AdminUserDetail() {
             {wallets.length === 0 ? (
               <p className="text-sm text-muted-foreground">Aucun portefeuille</p>
             ) : (
-              <div className="space-y-2">
-                {wallets.map((w) => (
+              <div className="space-y-2" data-testid="list-admin-wallet-balances">
+                {visibleWallets.map((w) => (
                   <WalletBalanceEditor key={w.id} wallet={w} userId={userId} onSaved={refresh} />
                 ))}
+                {remainingWallets.length > 0 && (
+                  <>
+                    <div
+                      id={`admin-user-wallets-extra-${userId}`}
+                      className="space-y-2"
+                      hidden={!walletsExpanded}
+                    >
+                      {walletsExpanded && remainingWallets.map((w) => (
+                        <WalletBalanceEditor key={w.id} wallet={w} userId={userId} onSaved={refresh} />
+                      ))}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="mt-2 h-auto min-h-10 w-full justify-between px-2 py-2 text-xs text-muted-foreground"
+                      aria-expanded={walletsExpanded}
+                      aria-controls={`admin-user-wallets-extra-${userId}`}
+                      data-testid="button-toggle-wallets"
+                      onClick={() => setWalletsExpanded((expanded) => !expanded)}
+                    >
+                      <span>{walletsExpanded ? "Masquer les autres soldes" : "Afficher les autres soldes"}</span>
+                      <ChevronDown className={`h-4 w-4 transition-transform ${walletsExpanded ? "rotate-180" : ""}`} />
+                    </Button>
+                  </>
+                )}
               </div>
             )}
           </CardContent>
