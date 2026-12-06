@@ -760,11 +760,6 @@ export default function Kyc() {
                 </Badge>
               </div>
             </div>
-            {profile.adminNotes && (
-              <div className="mt-3 text-xs text-destructive bg-destructive/5 border border-destructive/20 rounded p-2">
-                Note admin : {profile.adminNotes}
-              </div>
-            )}
           </CardContent>
         </Card>
       )}

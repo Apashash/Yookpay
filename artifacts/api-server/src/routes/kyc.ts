@@ -38,7 +38,6 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
       niuNumber:           raw.niu_number,
       rccmNumber:          raw.rccm_number,
       signatureData:       raw.signature_data,
-      adminNotes:          raw.admin_notes,
     } : null;
 
     const docs = await db
