@@ -867,13 +867,18 @@ export function AdminFeeOperatorEditor() {
                           ? feesQuery.data?.paydunyaDepositConfigured
                           : feesQuery.data?.paydunyaWithdrawalConfigured
                       );
+                      const unavailableLabel = item.value === "PAYDUNYA"
+                        ? editingOperation === "DEPOSIT"
+                          ? " · route de dépôt non disponible"
+                          : " · route de retrait non disponible"
+                        : " · service non actif";
                       return (
                         <SelectItem
                           key={item.value}
                           value={item.value}
                           disabled={accountPeNotReady || paydunyaNotReady || !available}
                         >
-                          {item.label}{accountPeNotReady || paydunyaNotReady ? " · configuration requise" : available ? "" : " · service non actif"}
+                          {item.label}{accountPeNotReady || paydunyaNotReady ? " · configuration requise" : available ? "" : unavailableLabel}
                         </SelectItem>
                       );
                     })}
@@ -888,7 +893,11 @@ export function AdminFeeOperatorEditor() {
                 )}
                 {!activeProviders.includes(provider) && (
                   <span className="block text-xs text-amber-700 dark:text-amber-400">
-                    Aucun mapping actif n’est enregistré pour ce fournisseur et cette opération. Choisissez un fournisseur disponible.
+                    {provider === "PAYDUNYA" && (editingOperation === "DEPOSIT"
+                      ? feesQuery.data?.paydunyaDepositConfigured
+                      : feesQuery.data?.paydunyaWithdrawalConfigured)
+                      ? `PayDunya ne documente pas cette route de ${editingOperation === "DEPOSIT" ? "dépôt" : "retrait"} pour cet opérateur et ce pays.`
+                      : "Aucun mapping actif n’est enregistré pour ce fournisseur et cette opération. Choisissez un fournisseur disponible."}
                   </span>
                 )}
                 {provider === "ACCOUNTPE" && activeProviders.includes("ACCOUNTPE") && (
