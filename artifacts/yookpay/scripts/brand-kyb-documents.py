@@ -241,11 +241,14 @@ def add_contract_branding(document):
     # Replace old provider name and contact details in every body/table/header/footer paragraph.
     replacements = [
         ("AFRIBAPAY SAS", "YookPay, plateforme exploitée par ASHTECH SARL"),
-        ("support.merchant@afribapay.com", "yookservice@ashtechpay.com"),
-        ("finance@afribapay.com", "info@ashtechpay.com"),
-        ("support@afribapay.com", "support@ashtechpay.com"),
-        ("jacques.temgo@afribapay.com", "assan@ashtechpay.com"),
-        ("jean.amani@afribapay.com", "info@ashtechpay.com"),
+        ("support.merchant@afribapay.com", "support@yookpay.com"),
+        ("finance@afribapay.com", "support@ashtechpay.com"),
+        ("support@afribapay.com", "support@yookpay.com"),
+        ("jacques.temgo@afribapay.com", "a@ashtechpay.ashtechpay.com"),
+        ("jean.amani@afribapay.com", "support@ashtechpay.com"),
+        ("yookservice@ashtechpay.com", "support@yookpay.com"),
+        ("info@ashtechpay.com", "support@ashtechpay.com"),
+        ("assan@ashtechpay.com", "a@ashtechpay.ashtechpay.com"),
         ("AFRIBAPAY", "YookPay"),
         ("Afribapay", "YookPay"),
         ("AfribaPay", "YookPay"),
@@ -453,12 +456,16 @@ def add_contract_branding(document):
     for table in document.tables:
         if len(table.rows) == 4 and len(table.columns) == 4 and "RESSOURCE" in table.cell(0, 0).text:
             contacts = [
-                "yookservice@ashtechpay.com",
+                "support@yookpay.com",
                 "support@ashtechpay.com",
-                "assan@ashtechpay.com · info@ashtechpay.com",
+                "a@ashtechpay.ashtechpay.com",
             ]
             for index, value in enumerate(contacts, start=1):
-                set_cell_text_clean(table.cell(index, 3), value)
+                contact_cell = table.cell(index, 3)
+                set_cell_text_clean(contact_cell, value)
+                if index == 3:
+                    for run in contact_cell.paragraphs[0].runs:
+                        run.font.size = Pt(10)
         if len(table.rows) == 5 and len(table.columns) == 3 and "PARAMÈTRES SLA" in table.cell(0, 1).text:
             for row in table.rows[1:]:
                 set_cell_text_clean(
@@ -730,8 +737,8 @@ def build_declaration():
     footer.paragraph_format.space_after = Pt(0)
     footer.add_run(
         "ASHTECH SARL · Foumbot, Cameroun · RCCM RC/FBOT/2026/B/06 · NIU M022618405800Y\n"
-        "support@ashtechpay.com · info@ashtechpay.com · assan@ashtechpay.com · "
-        "yookservice@ashtechpay.com · +237 683 677 872\n"
+        "support@yookpay.com · support@ashtechpay.com · "
+        "a@ashtechpay.ashtechpay.com · +237 683 677 872\n"
         "ashtechpay.com · bo-yookpay-bpanel.ashtechpay.com"
     ).font.size = Pt(7)
     document.core_properties.title = "Déclaration sur l’honneur — YookPay by AshTech"

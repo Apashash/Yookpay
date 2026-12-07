@@ -113,6 +113,10 @@ for cell, label in zip(signatures.rows[0].cells, [
 
 footer = section.footer.paragraphs[0]
 footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
-footer.add_run("YookPay · Déclaration sur l’honneur · À remplir, signer et cacheter").font.size = Pt(8)
+footer.add_run(
+    "YookPay · support@yookpay.com · support@ashtechpay.com · "
+    "a@ashtechpay.ashtechpay.com · "
+    "À remplir, signer et cacheter"
+).font.size = Pt(8)
 
 doc.save(output)
