@@ -2184,9 +2184,8 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
     const paydunyaWithdrawalConfigured = isPaydunyaConfigured("WITHDRAWAL");
     const meSombCredentialsConfigured = isMeSombConfigured();
     const meSombCountries: string[] = await getMeSombAvailableCountries().catch((): string[] => []);
-    // The operator editor uses the same previously verified snapshot as the
-    // explicit activation action; do not mark a configured route unavailable
-    // just because production cannot reach the live catalogue endpoint.
+    // MeSomb documents country/service enums but no live route-catalog endpoint.
+    // Keep route eligibility based on those enums; account-level activation is provider-side.
 
     const operators = Object.entries(FEE_TABLE).flatMap(([country, table]) =>
       Object.entries(table).flatMap(([operator, config]) => {

@@ -64,26 +64,39 @@ router.post("/mesomb", async (req: Request, res: Response) => {
 
   const providerTransaction = body.data?.object;
   const reference = typeof providerTransaction?.reference === "string"
-    ? providerTransaction.reference
+    ? providerTransaction.reference.trim()
     : "";
   const eventIdHeader = req.headers["x-mesomb-webhook-event-id"];
-  const eventId = (Array.isArray(eventIdHeader) ? eventIdHeader[0] : eventIdHeader) ??
-    (typeof body.id === "string" ? body.id : undefined);
+  const headerEventId = (Array.isArray(eventIdHeader) ? eventIdHeader[0] : eventIdHeader)?.trim();
+  const bodyEventId = typeof body.id === "string" ? body.id.trim() : "";
+  if (!headerEventId && !bodyEventId) {
+    res.status(400).json({ ok: false, error: "missing_event_id" });
+    return;
+  }
+  if (headerEventId && bodyEventId && headerEventId !== bodyEventId) {
+    res.status(400).json({ ok: false, error: "event_id_mismatch" });
+    return;
+  }
+  const eventId = headerEventId || bodyEventId;
   const status = String(providerTransaction?.status ?? "").toUpperCase();
   const finalStatus = meSombFinalStatus(status);
-  if (!reference || !providerTransaction || !finalStatus) {
-    res.status(200).json({ ok: true, note: "incomplete_or_non_final_event_ignored" });
+  if (!reference || !providerTransaction) {
+    res.status(400).json({ ok: false, error: "invalid_transaction_event" });
+    return;
+  }
+  if (!finalStatus) {
+    res.status(400).json({ ok: false, error: "non_final_status_for_terminal_event" });
     return;
   }
   if (
     (eventType === "payment.transaction.success" || eventType === "payment.transaction.succeeded") &&
     finalStatus !== "SUCCESS"
   ) {
-    res.status(200).json({ ok: false, reason: "event_status_mismatch" });
+    res.status(400).json({ ok: false, error: "event_status_mismatch" });
     return;
   }
   if (eventType === "payment.transaction.failed" && finalStatus !== "FAILED") {
-    res.status(200).json({ ok: false, reason: "event_status_mismatch" });
+    res.status(400).json({ ok: false, error: "event_status_mismatch" });
     return;
   }
 
@@ -103,6 +116,10 @@ router.post("/mesomb", async (req: Request, res: Response) => {
       res.status(200).json({ ok: false, reason: "provider_or_type_mismatch" });
       return;
     }
+    if (metadata.mesombLastWebhookEventId === eventId) {
+      res.status(200).json({ ok: true, note: "duplicate_event" });
+      return;
+    }
     if (tx.status !== "PENDING") {
       res.status(200).json({ ok: true, note: "already_processed" });
       return;
@@ -117,9 +134,9 @@ router.post("/mesomb", async (req: Request, res: Response) => {
       reference,
     }, eventId);
     res.status(200).json({ ok: true, processed: finalStatus });
-  } catch (error) {
+  } catch {
     req.log?.warn({ reference, eventId }, "MeSomb webhook did not match a pending transaction");
-    res.status(200).json({ ok: false, reason: "transaction_verification_failed" });
+    res.status(503).json({ ok: false, error: "temporary_processing_failure" });
   }
 });
 

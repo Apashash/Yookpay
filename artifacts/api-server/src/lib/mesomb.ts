@@ -8,7 +8,6 @@ import {
 const API_ORIGIN = "https://api.mesomb.com";
 const PAYMENT_SERVICE = "payment";
 const REQUEST_TIMEOUT_MS = 15_000;
-const STATUS_CACHE_MS = 60_000;
 
 export type MeSombOperation = "DEPOSIT" | "WITHDRAWAL";
 export type MeSombFinalStatus = "SUCCESS" | "FAILED";
@@ -55,6 +54,8 @@ export class MeSombApiError extends Error {
     message: string,
     public readonly status?: number,
     public readonly code?: string,
+    public readonly diagnosticCode?: string,
+    public readonly requestId?: string,
   ) {
     super(message);
     this.name = "MeSombApiError";
@@ -68,11 +69,13 @@ const DOCUMENTED_COUNTRIES = new Set([
 
 const SERVICE_BY_OPERATOR: Partial<Record<string, MeSombService>> = {
   AIRTEL: "AIRTEL",
-  HALO_PESA: "HALOTEL",
+  HALOTEL: "HALOTEL",
+  MESOMB: "MESOMB",
   MOOV: "MOOV",
   MPESA: "MPESA",
   MTN: "MTN",
   ORANGE: "ORANGE",
+  TNM: "TNM",
   VODACOM: "VODACOM",
   WAVE: "WAVE",
   YAS: "YAS",
@@ -84,9 +87,11 @@ export function getMeSombService(country: string, operator: string): MeSombServi
   const normalizedOperator = operator.trim().toUpperCase();
   if (!DOCUMENTED_COUNTRIES.has(normalizedCountry)) return null;
   if (normalizedCountry === "TZ") {
+    if (normalizedOperator === "HALO_PESA") return "HALOTEL";
     if (normalizedOperator === "TIGO" || normalizedOperator === "TIGO_PESA") return "YAS";
     if (normalizedOperator === "VOD") return "VODACOM";
   }
+  if (["HALO_PESA", "TIGO", "TIGO_PESA", "VOD"].includes(normalizedOperator)) return null;
   return SERVICE_BY_OPERATOR[normalizedOperator] ?? null;
 }
 
@@ -220,6 +225,12 @@ function safeProviderMessage(value: unknown, fallback: string): string {
   return cleaned ? cleaned.slice(0, 220) : fallback;
 }
 
+function safeProviderToken(value: unknown, limit: number): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  return cleaned ? cleaned.slice(0, limit) : undefined;
+}
+
 async function requestMeSomb<T>(
   method: "GET" | "POST",
   path: string,
@@ -233,6 +244,13 @@ async function requestMeSomb<T>(
   const url = new URL(path, API_ORIGIN);
   const date = String(Date.now());
   const nonce = method === "POST" ? randomBytes(24).toString("hex") : "";
+  const requestBody = method === "POST"
+    ? {
+        ...(options.body ?? {}),
+        nonce,
+        ...(options.operationMode ? { mode: options.operationMode } : {}),
+      }
+    : undefined;
   const signed = buildMeSombAuthorization({
     method,
     url,
@@ -241,7 +259,7 @@ async function requestMeSomb<T>(
     transactionId: options.transactionId,
     ...credentials,
     operationMode: options.operationMode,
-    body: options.body,
+    body: requestBody,
   });
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -263,7 +281,7 @@ async function requestMeSomb<T>(
     response = await fetch(url, {
       method,
       headers,
-      ...(method === "POST" ? { body: JSON.stringify(options.body ?? {}) } : {}),
+      ...(method === "POST" ? { body: JSON.stringify(requestBody) } : {}),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
@@ -289,11 +307,16 @@ async function requestMeSomb<T>(
       ? payload as Record<string, unknown>
       : {};
     const message = safeProviderMessage(
-      body.detail ?? body.message,
+      body.details ?? body.detail ?? body.message,
       `MeSomb a refusé la demande (HTTP ${response.status}).`,
     );
-    const code = typeof body.code === "string" ? body.code.slice(0, 80) : undefined;
-    throw new MeSombApiError(message, response.status, code);
+    const code = safeProviderToken(body.code, 80);
+    const diagnosticCode = safeProviderToken(body.diagnostic_code, 100);
+    const requestId = safeProviderToken(
+      body.request_id ?? response.headers.get("x-mesomb-request-id"),
+      120,
+    );
+    throw new MeSombApiError(message, response.status, code, diagnosticCode, requestId);
   }
   return payload as T;
 }
@@ -318,9 +341,9 @@ export async function createMeSombCollect(input: {
     service: input.service,
     country: input.country.toUpperCase(),
     currency: input.currency.toUpperCase(),
-    amount_currency: input.currency.toUpperCase(),
     fees: true,
     reference: input.reference,
+    trxID: input.reference,
   };
   if (input.customer?.name || input.customer?.email) {
     body.customer = {
@@ -354,8 +377,8 @@ export async function createMeSombPayout(input: {
     service: input.service,
     country: input.country.toUpperCase(),
     currency: input.currency.toUpperCase(),
-    amount_currency: input.currency.toUpperCase(),
     reference: input.reference,
+    trxID: input.reference,
   };
   const customerName = input.customerName?.trim();
   if (customerName) {
@@ -409,34 +432,14 @@ export function normalizeMeSombPhone(phone: string, country: string): string {
   return localPhone;
 }
 
-let countryCache: { countries: string[]; expiresAt: number } | null = null;
-let countryLookup: Promise<string[]> | null = null;
-
-async function fetchMeSombCountries(): Promise<string[]> {
-  const application = await requestMeSomb<{ countries?: unknown }>(
-    "GET",
-    "/v1.1/payment/status/",
-  );
-  if (!Array.isArray(application.countries)) return [];
-  return application.countries
-    .filter((country): country is string => typeof country === "string")
-    .map((country) => country.toUpperCase())
-    .filter((country) => DOCUMENTED_COUNTRIES.has(country));
+export function getMeSombDocumentedCountries(): string[] {
+  // The v1.1 payment docs expose country/service enums on collect and deposit;
+  // they do not define a live country catalogue endpoint.
+  return [...DOCUMENTED_COUNTRIES];
 }
 
 export async function getMeSombAvailableCountries(): Promise<string[]> {
-  if (!isMeSombConfigured()) return [];
-  if (countryCache && countryCache.expiresAt > Date.now()) return countryCache.countries;
-  if (countryLookup) return countryLookup;
-  countryLookup = fetchMeSombCountries()
-    .then((countries) => {
-      countryCache = { countries, expiresAt: Date.now() + STATUS_CACHE_MS };
-      return countries;
-    })
-    .finally(() => {
-      countryLookup = null;
-    });
-  return countryLookup;
+  return isMeSombConfigured() ? getMeSombDocumentedCountries() : [];
 }
 
 export async function getMeSombServiceForRoute(
@@ -500,9 +503,4 @@ export function verifyMeSombWebhookSignature(input: {
     .digest();
   const receivedBytes = Buffer.from(received, "hex");
   return expected.length === receivedBytes.length && timingSafeEqual(expected, receivedBytes);
-}
-
-export function clearMeSombStatusCacheForTests(): void {
-  countryCache = null;
-  countryLookup = null;
 }

@@ -915,19 +915,29 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       } catch (error) {
         const definitive = isMeSombDefinitiveFailure(error);
         const errorCode = error instanceof MeSombApiError ? error.code ?? "REQUEST_FAILED" : "REQUEST_FAILED";
+        const providerDiagnostics = error instanceof MeSombApiError
+          ? {
+              ...(error.diagnosticCode ? { mesombDiagnosticCode: error.diagnosticCode } : {}),
+              ...(error.requestId ? { mesombRequestId: error.requestId } : {}),
+            }
+          : {};
         await db.update(transactionsTable).set({
           ...(definitive ? { status: "FAILED" as const } : {}),
           metadata: {
             ...(tx.metadata as Record<string, unknown>),
             provider: "MESOMB",
             ...(definitive ? { mesombErrorCode: errorCode } : { mesombTransportErrorCode: errorCode }),
+            ...providerDiagnostics,
           },
           updatedAt: new Date(),
         }).where(and(
           eq(transactionsTable.id, tx.id),
           eq(transactionsTable.status, "PENDING"),
         ));
-        req.log.warn({ txId: tx.id, reference, errorCode }, "MeSomb deposit request did not return a verified result");
+        req.log.warn(
+          { txId: tx.id, reference, errorCode, ...providerDiagnostics },
+          "MeSomb deposit request did not return a verified result",
+        );
         res.status(definitive ? 422 : 202).json({
           error: definitive ? "ProviderFailed" : undefined,
           transaction: formatTx(definitive ? { ...tx, status: "FAILED" } : tx),
@@ -1506,10 +1516,17 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
       } catch (error) {
         const definitive = isMeSombDefinitiveFailure(error);
         const errorCode = error instanceof MeSombApiError ? error.code ?? "REQUEST_FAILED" : "REQUEST_FAILED";
+        const providerDiagnostics = error instanceof MeSombApiError
+          ? {
+              ...(error.diagnosticCode ? { mesombDiagnosticCode: error.diagnosticCode } : {}),
+              ...(error.requestId ? { mesombRequestId: error.requestId } : {}),
+            }
+          : {};
         await db.update(transactionsTable).set({
           metadata: {
             ...initialMetadata,
             ...(definitive ? { mesombErrorCode: errorCode } : { mesombTransportErrorCode: errorCode }),
+            ...providerDiagnostics,
           },
           updatedAt: new Date(),
         }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
@@ -1521,7 +1538,10 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
           });
           return;
         }
-        req.log.warn({ txId: tx.id, reference, errorCode }, "MeSomb payout response is uncertain; wallet reservation remains");
+        req.log.warn(
+          { txId: tx.id, reference, errorCode, ...providerDiagnostics },
+          "MeSomb payout response is uncertain; wallet reservation remains",
+        );
         res.status(202).json({
           transaction: formatTx(tx),
           provider: "MESOMB",
