@@ -57,6 +57,8 @@ d'environnement. Ne copiez jamais les valeurs secrètes dans le dépôt.
 - `PAYDUNYA_CALLBACK_BASE_URL=https://api.yookpay.com`
 - `PAYDUNYA_RETURN_BASE_URL=https://backoffice-ashtech.yookpay.com`
 - `PAYDUNYA_YOOKLINK_BASE_URL=https://yookpay.com`
+- `MESOMB_APPLICATION_KEY`, `MESOMB_ACCESS_KEY` et `MESOMB_SECRET_KEY`
+- `MESOMB_WEBHOOK_SECRET`
 
 Les dépôts PayDunya SoftPay et les retraits nécessitent la clé principale,
 la clé privée, le token de production et `PAYDUNYA_MODE=live`. Ajoutez aussi
@@ -67,6 +69,12 @@ rester séparées : callback API sur `api.yookpay.com`, retour client sur le
 backoffice, et liens marchands sur `yookpay.com`. Les retraits sont limités
 aux routes documentées explicitement mappées, dont MTN Cameroun en XAF, et aux montants entiers. N’ajoutez pas les valeurs
 des clés au dépôt Git ou dans le chat.
+
+Pour MeSomb, configurez le webhook dans le tableau de bord du fournisseur vers
+`https://api.yookpay.com/api/ipn/mesomb` et placez son secret de signature dans
+`MESOMB_WEBHOOK_SECRET`. Les routes ne sont proposées que si les clés API sont
+présentes, que le pays est activé sur l’application MeSomb et que l’opérateur
+est mappé. Les opérations en attente sont également vérifiées par l’API MeSomb.
 
 PixPay utilise `PIXPAY_ENV=production` lorsqu'il est défini. Pour éviter
 qu'une instance Hostinger démarrée sans cette variable bloque les paiements,

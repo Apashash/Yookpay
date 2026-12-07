@@ -23,9 +23,105 @@ import {
   verifyPaydunyaHash,
 } from "../lib/paydunya";
 import { reconcilePaydunyaTransaction } from "../lib/paydunyaSettlement";
+import { meSombFinalStatus, verifyMeSombWebhookSignature } from "../lib/mesomb";
+import { settleMeSombTransaction } from "../lib/mesombSettlement";
 
 const router = Router();
 router.use(providerWebhookRateLimit);
+
+router.post("/mesomb", async (req: Request, res: Response) => {
+  const request = req as Request & { rawBody?: Buffer };
+  const secret = process.env.MESOMB_WEBHOOK_SECRET;
+  const validSignature = verifyMeSombWebhookSignature({
+    rawBody: request.rawBody,
+    signatureHeader: req.headers["x-mesomb-webhook-signature"],
+    timestampHeader: req.headers["x-mesomb-webhook-request-timestamp"],
+    secret,
+  });
+  if (!validSignature) {
+    res.status(secret ? 401 : 503).json({
+      ok: false,
+      error: secret ? "invalid_signature" : "webhook_secret_not_configured",
+    });
+    return;
+  }
+
+  const body = req.body as {
+    id?: string;
+    event_type?: string;
+    type?: string;
+    data?: { object?: Record<string, unknown> };
+  };
+  const eventType = String(body?.event_type ?? body?.type ?? "").toLowerCase();
+  if (![
+    "payment.transaction.success",
+    "payment.transaction.succeeded",
+    "payment.transaction.failed",
+  ].includes(eventType)) {
+    res.status(200).json({ ok: true, note: "unsupported_event_ignored" });
+    return;
+  }
+
+  const providerTransaction = body.data?.object;
+  const reference = typeof providerTransaction?.reference === "string"
+    ? providerTransaction.reference
+    : "";
+  const eventIdHeader = req.headers["x-mesomb-webhook-event-id"];
+  const eventId = (Array.isArray(eventIdHeader) ? eventIdHeader[0] : eventIdHeader) ??
+    (typeof body.id === "string" ? body.id : undefined);
+  const status = String(providerTransaction?.status ?? "").toUpperCase();
+  const finalStatus = meSombFinalStatus(status);
+  if (!reference || !providerTransaction || !finalStatus) {
+    res.status(200).json({ ok: true, note: "incomplete_or_non_final_event_ignored" });
+    return;
+  }
+  if (
+    (eventType === "payment.transaction.success" || eventType === "payment.transaction.succeeded") &&
+    finalStatus !== "SUCCESS"
+  ) {
+    res.status(200).json({ ok: false, reason: "event_status_mismatch" });
+    return;
+  }
+  if (eventType === "payment.transaction.failed" && finalStatus !== "FAILED") {
+    res.status(200).json({ ok: false, reason: "event_status_mismatch" });
+    return;
+  }
+
+  try {
+    const [tx] = await db.select().from(transactionsTable)
+      .where(eq(transactionsTable.reference, reference))
+      .limit(1);
+    if (!tx) {
+      res.status(200).json({ ok: false, reason: "transaction_not_found" });
+      return;
+    }
+    const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+    if (
+      String(metadata.provider ?? "").toUpperCase() !== "MESOMB" ||
+      !["DEPOSIT", "WITHDRAWAL"].includes(tx.type)
+    ) {
+      res.status(200).json({ ok: false, reason: "provider_or_type_mismatch" });
+      return;
+    }
+    if (tx.status !== "PENDING") {
+      res.status(200).json({ ok: true, note: "already_processed" });
+      return;
+    }
+
+    await settleMeSombTransaction(tx, {
+      ...providerTransaction,
+      pk: typeof providerTransaction.pk === "string"
+        ? providerTransaction.pk
+        : undefined,
+      status: finalStatus,
+      reference,
+    }, eventId);
+    res.status(200).json({ ok: true, processed: finalStatus });
+  } catch (error) {
+    req.log?.warn({ reference, eventId }, "MeSomb webhook did not match a pending transaction");
+    res.status(200).json({ ok: false, reason: "transaction_verification_failed" });
+  }
+});
 
 router.get("/paydunya/return", async (req: Request, res: Response) => {
   const token = typeof req.query["token"] === "string" ? req.query["token"].trim() : "";

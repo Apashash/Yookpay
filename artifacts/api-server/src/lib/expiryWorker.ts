@@ -7,6 +7,7 @@ import { getDepositStatus, getPayoutStatus, pawaFinalStatus, pawaResultStatus } 
 import { settleProviderTransaction } from "./walletSettlement";
 import { accountPePayoutFinalStatus, AccountPeError, getAccountPePayoutStatus } from "./accountpe";
 import { reconcilePaydunyaTransaction } from "./paydunyaSettlement";
+import { reconcileMeSombTransaction } from "./mesombSettlement";
 
 const EXPIRY_MINUTES = 8;
 const WORKER_INTERVAL_MS = 30_000; // check every 30 seconds
@@ -142,6 +143,30 @@ async function expireStaleTransactions(): Promise<void> {
       }
     }
 
+    const meSombCutoff = new Date(Date.now() - 60_000);
+    const pendingMeSombTransactions = await db.select().from(transactionsTable).where(and(
+      eq(transactionsTable.status, "PENDING"),
+      lt(transactionsTable.createdAt, meSombCutoff),
+      or(
+        eq(transactionsTable.type, "DEPOSIT"),
+        eq(transactionsTable.type, "WITHDRAWAL"),
+      ),
+    ));
+    for (const tx of pendingMeSombTransactions) {
+      const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+      if (String(metadata.provider ?? "").toUpperCase() !== "MESOMB") continue;
+      const lastSyncedAt = Date.parse(String(metadata.mesombStatusSyncedAt ?? ""));
+      if (Number.isFinite(lastSyncedAt) && Date.now() - lastSyncedAt < 60_000) continue;
+      try {
+        await reconcileMeSombTransaction(tx);
+      } catch (providerErr) {
+        logger.warn(
+          { providerErr, txId: tx.id },
+          "Expiry worker: MeSomb status verification unavailable; keeping transaction pending",
+        );
+      }
+    }
+
     const cutoff = new Date(Date.now() - EXPIRY_MINUTES * 60 * 1000);
 
     // Exclude exchange transactions (operator = 'EXCHANGE') — those stay PENDING
@@ -174,7 +199,8 @@ async function expireStaleTransactions(): Promise<void> {
           tx.type === "WITHDRAWAL";
 
         const isPaydunya = String(metadata.provider ?? "").toUpperCase() === "PAYDUNYA";
-        if (isAccountPePayout || isPaydunya) continue;
+        const isMeSomb = String(metadata.provider ?? "").toUpperCase() === "MESOMB";
+        if (isAccountPePayout || isPaydunya || isMeSomb) continue;
 
         // pawaPay may legitimately remain ACCEPTED for longer than our local
         // timeout. Never fail/refund it without an authoritative provider

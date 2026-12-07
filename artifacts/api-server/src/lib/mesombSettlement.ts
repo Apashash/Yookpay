@@ -1,0 +1,193 @@
+import { and, eq } from "drizzle-orm";
+import { db } from "@workspace/db";
+import { transactionsTable } from "@workspace/db/schema";
+import { createNotification } from "./notify";
+import { settleProviderTransaction } from "./walletSettlement";
+import { buildTxPayload, dispatchWebhook, getNotificationUrl } from "./webhookDispatch";
+import {
+  checkMeSombTransactions,
+  getMeSombService,
+  meSombFinalStatus,
+  type MeSombTransaction,
+} from "./mesomb";
+
+export type MeSombSettlementResult =
+  | { state: "PENDING"; providerStatus: string }
+  | { state: "SETTLED"; status: "SUCCESS" | "FAILED" }
+  | { state: "ALREADY_PROCESSED" };
+
+function getMetadata(tx: typeof transactionsTable.$inferSelect): Record<string, unknown> {
+  return (tx.metadata as Record<string, unknown> | null) ?? {};
+}
+
+function expectedProviderType(tx: typeof transactionsTable.$inferSelect): string {
+  return tx.type === "DEPOSIT" ? "COLLECT" : "DEPOSIT";
+}
+
+function assertTransactionMatches(
+  tx: typeof transactionsTable.$inferSelect,
+  providerTransaction: MeSombTransaction,
+): void {
+  const metadata = getMetadata(tx);
+  const expectedAmount = Number(
+    metadata.providerAmount ?? (tx.type === "DEPOSIT" ? tx.amount : tx.netAmount),
+  );
+  const receivedAmount = Number(providerTransaction.amount);
+  const expectedService = getMeSombService(tx.country ?? "", tx.operator ?? "");
+  const reference = String(providerTransaction.reference ?? "");
+  const type = String(providerTransaction.type ?? "").toUpperCase();
+
+  if (
+    reference !== tx.reference ||
+    !Number.isFinite(receivedAmount) ||
+    !Number.isFinite(expectedAmount) ||
+    Math.abs(receivedAmount - expectedAmount) > 0.01 ||
+    (providerTransaction.currency &&
+      providerTransaction.currency.toUpperCase() !== tx.currency.toUpperCase()) ||
+    (providerTransaction.country &&
+      providerTransaction.country.toUpperCase() !== String(tx.country ?? "").toUpperCase()) ||
+    (providerTransaction.service &&
+      providerTransaction.service.toUpperCase() !== expectedService) ||
+    (type && !(
+      type === expectedProviderType(tx) ||
+      type === "PAYMENT"
+    ))
+  ) {
+    throw new Error("La transaction MeSomb ne correspond pas à la demande YookPay.");
+  }
+
+  const providerReference = providerTransaction.pk;
+  if (
+    providerReference &&
+    tx.providerReference &&
+    tx.providerReference !== providerReference
+  ) {
+    throw new Error("La référence fournisseur MeSomb ne correspond pas à la transaction.");
+  }
+}
+
+export async function settleMeSombTransaction(
+  tx: typeof transactionsTable.$inferSelect,
+  providerTransaction: MeSombTransaction,
+  eventId?: string,
+): Promise<MeSombSettlementResult> {
+  const metadata = getMetadata(tx);
+  if (
+    String(metadata.provider ?? "").toUpperCase() !== "MESOMB" ||
+    !["DEPOSIT", "WITHDRAWAL"].includes(tx.type)
+  ) {
+    throw new Error("La transaction n’est pas un dépôt ou retrait MeSomb.");
+  }
+  if (tx.status !== "PENDING") return { state: "ALREADY_PROCESSED" };
+
+  assertTransactionMatches(tx, providerTransaction);
+  const providerStatus = String(providerTransaction.status ?? "unknown").toUpperCase();
+  const finalStatus = meSombFinalStatus(providerStatus);
+  const syncedAt = new Date();
+  const syncedMetadata: Record<string, unknown> = {
+    ...metadata,
+    mesombStatus: providerStatus,
+    mesombStatusSyncedAt: syncedAt.toISOString(),
+    ...(eventId ? { mesombLastWebhookEventId: eventId } : {}),
+  };
+
+  if (!finalStatus) {
+    await db.update(transactionsTable).set({
+      providerReference: providerTransaction.pk ?? tx.providerReference,
+      metadata: syncedMetadata,
+      updatedAt: syncedAt,
+    }).where(and(
+      eq(transactionsTable.id, tx.id),
+      eq(transactionsTable.status, "PENDING"),
+    ));
+    return { state: "PENDING", providerStatus };
+  }
+
+  const settled = await settleProviderTransaction(tx.id, finalStatus);
+  if (!settled) return { state: "ALREADY_PROCESSED" };
+
+  const settledAt = new Date();
+  const settledMetadata = {
+    ...syncedMetadata,
+    mesombFinalStatus: finalStatus,
+    mesombSettledAt: settledAt.toISOString(),
+  };
+  await db.update(transactionsTable).set({
+    providerReference: providerTransaction.pk ?? tx.providerReference,
+    metadata: settledMetadata,
+    updatedAt: settledAt,
+  }).where(eq(transactionsTable.id, tx.id));
+
+  dispatchWebhook(
+    tx.userId,
+    buildTxPayload({ ...tx, status: finalStatus, updatedAt: settledAt }),
+    getNotificationUrl(settledMetadata),
+  );
+
+  const amount = Number(tx.netAmount).toLocaleString("fr-FR");
+  if (tx.type === "DEPOSIT") {
+    const isPaymentLink = Boolean(metadata.paymentLinkId);
+    const linkTitle = typeof metadata.paymentLinkTitle === "string"
+      ? metadata.paymentLinkTitle
+      : "";
+    await createNotification(
+      tx.userId,
+      isPaymentLink ? "PAYMENT_LINK" : "DEPOSIT",
+      finalStatus === "SUCCESS"
+        ? isPaymentLink ? "Paiement YookLink confirmé ✓" : "Dépôt confirmé ✓"
+        : isPaymentLink ? "Paiement YookLink échoué" : "Dépôt échoué",
+      finalStatus === "SUCCESS"
+        ? isPaymentLink
+          ? `Votre paiement YookLink de ${amount} ${tx.currency} a bien été reçu${linkTitle ? ` via « ${linkTitle} »` : ""}.`
+          : `Votre dépôt de ${amount} ${tx.currency} a bien été reçu.`
+        : `Votre ${isPaymentLink ? "paiement YookLink" : "dépôt"} de ${Number(tx.amount).toLocaleString("fr-FR")} ${tx.currency} n’a pas pu être traité.`,
+      tx.id,
+    );
+  } else {
+    await createNotification(
+      tx.userId,
+      "WITHDRAWAL",
+      finalStatus === "SUCCESS" ? "Retrait confirmé ✓" : "Retrait échoué",
+      finalStatus === "SUCCESS"
+        ? `Votre retrait de ${amount} ${tx.currency} a été effectué avec succès.`
+        : `Votre retrait de ${Number(tx.amount).toLocaleString("fr-FR")} ${tx.currency} a échoué. Le montant réservé a été recrédité.`,
+      tx.id,
+    );
+  }
+
+  return { state: "SETTLED", status: finalStatus };
+}
+
+export async function reconcileMeSombTransaction(
+  tx: typeof transactionsTable.$inferSelect,
+): Promise<MeSombSettlementResult> {
+  const metadata = getMetadata(tx);
+  if (
+    String(metadata.provider ?? "").toUpperCase() !== "MESOMB" ||
+    !["DEPOSIT", "WITHDRAWAL"].includes(tx.type)
+  ) {
+    throw new Error("La transaction n’est pas un dépôt ou retrait MeSomb.");
+  }
+  if (tx.status !== "PENDING") return { state: "ALREADY_PROCESSED" };
+
+  const transactions = await checkMeSombTransactions(tx.reference);
+  const providerTransaction = transactions.find((item) =>
+    String(item.reference ?? "") === tx.reference,
+  );
+  if (!providerTransaction) {
+    const syncedAt = new Date();
+    await db.update(transactionsTable).set({
+      metadata: {
+        ...metadata,
+        mesombStatus: "NOT_FOUND",
+        mesombStatusSyncedAt: syncedAt.toISOString(),
+      },
+      updatedAt: syncedAt,
+    }).where(and(
+      eq(transactionsTable.id, tx.id),
+      eq(transactionsTable.status, "PENDING"),
+    ));
+    return { state: "PENDING", providerStatus: "NOT_FOUND" };
+  }
+  return settleMeSombTransaction(tx, providerTransaction);
+}

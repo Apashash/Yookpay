@@ -61,6 +61,15 @@ import {
   PaydunyaApiError,
 } from "../lib/paydunya";
 import { startPaydunyaDeposit } from "../lib/paydunyaSettlement";
+import {
+  createMeSombCollect,
+  getMeSombServiceForRoute,
+  isMeSombConfigured,
+  isMeSombDefinitiveFailure,
+  MeSombApiError,
+  type MeSombService,
+} from "../lib/mesomb";
+import { settleMeSombTransaction } from "../lib/mesombSettlement";
 
 const router = Router();
 
@@ -120,7 +129,7 @@ async function getProviderForRoute(
   country: string,
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
-): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA"> {
+): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB"> {
   try {
     const r = await pgQuery<{ provider: string }>(
       `SELECT provider FROM payment_provider_config
@@ -130,6 +139,7 @@ async function getProviderForRoute(
     const provider = r.rows[0]?.provider?.toUpperCase();
     if (provider === "ACCOUNTPE" && type === "DEPOSIT") return "ACCOUNTPE";
     if (provider === "PAYDUNYA") return "PAYDUNYA";
+    if (provider === "MESOMB") return "MESOMB";
     if (provider === "MAVIANCE" || provider === "PAWAPAY" || provider === "PIXPAY") return provider;
   } catch {
     // Use the environment fallback when the route table is unavailable.
@@ -459,6 +469,13 @@ router.post("/public/:token/pay", publicPaymentRateLimit, requireTurnstile("paym
     });
     return;
   }
+  if (provider === "MESOMB" && !isMeSombConfigured()) {
+    res.status(503).json({
+      error: "ProviderNotConfigured",
+      message: "MeSomb n’est pas configuré pour les paiements par lien.",
+    });
+    return;
+  }
   const requiresOtp = provider === "PAYDUNYA"
     ? paydunyaSoftPayRequiresOtp(country, operator)
     : flow === "OTP" && provider !== "ACCOUNTPE";
@@ -474,6 +491,8 @@ router.post("/public/:token/pay", publicPaymentRateLimit, requireTurnstile("paym
     ? accountPeMethod?.payment_method ?? null
     : provider === "PAYDUNYA"
     ? getPaydunyaChannel(country, operator, "DEPOSIT")
+    : provider === "MESOMB"
+    ? await getMeSombServiceForRoute(country, operator).catch(() => null)
     : provider === "PAWAPAY"
     ? await getPawaPayProviderCode(operator, currency, "DEPOSIT", country)
     : provider === "MAVIANCE"
@@ -528,6 +547,108 @@ router.post("/public/:token/pay", publicPaymentRateLimit, requireTurnstile("paym
       [txIns.insertId]
     );
     const tx = txSel.rows[0];
+
+    if (provider === "MESOMB") {
+      try {
+        const result = await createMeSombCollect({
+          amount: providerAmount,
+          currency,
+          country,
+          service: serviceId as MeSombService,
+          phone,
+          reference,
+          customer: { name: customerName, email },
+        });
+        const providerTransaction = result.transaction;
+        const metadata = {
+          provider: "MESOMB",
+          mesombStatus: String(providerTransaction?.status ?? result.status ?? "PENDING").toUpperCase(),
+          mesombInitiatedAt: new Date().toISOString(),
+        };
+        await pgQuery(
+          `UPDATE transactions
+           SET provider_reference=$1,
+               metadata=COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
+               updated_at=NOW()
+           WHERE id=$3 AND status='PENDING'`,
+          [providerTransaction?.pk ?? null, JSON.stringify(metadata), tx.id],
+        );
+        const [fullTx] = await db.select().from(transactionsTable)
+          .where(eq(transactionsTable.id, tx.id))
+          .limit(1);
+        let settlement: Awaited<ReturnType<typeof settleMeSombTransaction>> | null = null;
+        if (providerTransaction && fullTx) {
+          try {
+            settlement = await settleMeSombTransaction(fullTx, {
+              ...providerTransaction,
+              status: providerTransaction.status ?? result.status,
+            });
+          } catch {
+            req.log.warn({ reference, transactionId: tx.id }, "MeSomb payment-link response could not be verified; keeping transaction pending");
+          }
+        } else if (!providerTransaction && result.success === false) {
+          await pgQuery("UPDATE transactions SET status='FAILED', updated_at=NOW() WHERE id=$1 AND status='PENDING'", [tx.id]);
+          res.status(422).json({
+            error: "ProviderFailed",
+            message: "MeSomb a refusé le paiement par lien.",
+          });
+          return;
+        }
+        const [currentTx] = await db.select().from(transactionsTable)
+          .where(eq(transactionsTable.id, tx.id))
+          .limit(1);
+        if (settlement?.state === "SETTLED" && settlement.status === "FAILED") {
+          res.status(422).json({
+            error: "ProviderFailed",
+            message: "MeSomb n’a pas confirmé le paiement par lien.",
+            transaction: { id: tx.id, amount: Number(tx.amount), currency: tx.currency, status: "FAILED" },
+          });
+          return;
+        }
+        res.status(settlement?.state === "SETTLED" ? 201 : 202).json({
+          transaction: {
+            id: tx.id,
+            amount: Number(tx.amount),
+            currency: tx.currency,
+            status: currentTx?.status ?? "PENDING",
+          },
+          provider: "MESOMB",
+          pending: settlement?.state !== "SETTLED",
+          message: settlement?.state === "SETTLED"
+            ? "Paiement confirmé par MeSomb."
+            : "Validez le paiement sur votre téléphone. MeSomb confirmera le résultat.",
+        });
+      } catch (error) {
+        const definitive = isMeSombDefinitiveFailure(error);
+        const errorCode = error instanceof MeSombApiError ? error.code ?? "REQUEST_FAILED" : "REQUEST_FAILED";
+        await pgQuery(
+          `UPDATE transactions
+           SET status=$1,
+               metadata=COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
+               updated_at=NOW()
+           WHERE id=$3 AND status='PENDING'`,
+          [
+            definitive ? "FAILED" : "PENDING",
+            JSON.stringify({
+              provider: "MESOMB",
+              ...(definitive ? { mesombErrorCode: errorCode } : { mesombTransportErrorCode: errorCode }),
+            }),
+            tx.id,
+          ],
+        );
+        req.log.warn({ reference, transactionId: tx.id, errorCode }, "MeSomb payment-link request did not return a verified result");
+        res.status(definitive ? 422 : 202).json({
+          error: definitive ? "ProviderFailed" : undefined,
+          transaction: { id: tx.id, amount: Number(tx.amount), currency: tx.currency, status: definitive ? "FAILED" : "PENDING" },
+          provider: "MESOMB",
+          pending: !definitive,
+          message: definitive
+            ? "MeSomb a refusé le paiement par lien."
+            : "La demande a été envoyée, mais sa réponse doit encore être vérifiée.",
+        });
+      }
+      return;
+    }
 
     if (provider === "ACCOUNTPE") {
       try {

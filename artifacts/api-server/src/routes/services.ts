@@ -15,6 +15,10 @@ import {
 } from "../lib/accountpe";
 import { getPaydunyaChannel, isPaydunyaConfigured, isPaydunyaSoftPayConfigured } from "../lib/paydunya";
 import {
+  getMeSombAvailableCountries,
+  getMeSombService,
+} from "../lib/mesomb";
+import {
   getPixPayDocumentedServiceId,
   isPixPayDocumentedRouteImplemented,
   PIXPAY_DOCUMENTED_CATALOG,
@@ -294,7 +298,7 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
 router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
   try {
     // Merge services from all configured providers; operator appears once.
-    const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes, paydunyaRoutes] = await Promise.all([
+    const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes, paydunyaRoutes, meSombRoutes] = await Promise.all([
       db.execute<{ operator: string; country: string; type: string }>(
         sql`SELECT operator, country, type FROM pixpay_services WHERE active = true`
       ),
@@ -313,7 +317,11 @@ router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
       pgQuery<{ country: string; operator: string; type: string }>(
         "SELECT country, operator, type FROM payment_provider_config WHERE type IN ('DEPOSIT','WITHDRAWAL') AND provider='PAYDUNYA'",
       ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; type: string }> })),
+      pgQuery<{ country: string; operator: string; type: string }>(
+        "SELECT country, operator, type FROM payment_provider_config WHERE type IN ('DEPOSIT','WITHDRAWAL') AND provider='MESOMB'",
+      ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; type: string }> })),
     ]);
+    const meSombAvailableCountries: string[] = await getMeSombAvailableCountries().catch((): string[] => []);
 
     const map: Record<string, { deposit: string[]; withdrawal: string[]; providers: Record<string, string[]> }> = {};
     const disabledOperators = new Set(
@@ -327,6 +335,9 @@ router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
     const paydunyaRouteKeys = new Set(
       paydunyaRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`),
     );
+    const meSombRouteKeys = new Set(
+      meSombRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`),
+    );
 
     const addRow = (row: { operator: string; country: string | null; type: string }, source: string) => {
       const country  = row.country?.toUpperCase();
@@ -337,6 +348,7 @@ router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
       if (disabledOperators.has(`${country}:${operator}`)) return;
       if (accountPeRouteKeys.has(`${country}:${operator}:${type}`) && source !== "ACCOUNTPE") return;
       if (paydunyaRouteKeys.has(`${country}:${operator}:${type}`) && source !== "PAYDUNYA") return;
+      if (meSombRouteKeys.has(`${country}:${operator}:${type}`) && source !== "MESOMB") return;
       if (!map[country]) map[country] = { deposit: [], withdrawal: [], providers: {} };
       if (type === "DEPOSIT"    && !map[country].deposit.includes(operator))    map[country].deposit.push(operator);
       if (type === "WITHDRAWAL" && !map[country].withdrawal.includes(operator)) map[country].withdrawal.push(operator);
@@ -386,6 +398,14 @@ router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
       if (!paydunyaReady) continue;
       if (!getPaydunyaChannel(row.country, row.operator, type)) continue;
       addRow({ ...row, type }, "PAYDUNYA");
+    }
+    for (const row of meSombRoutes.rows) {
+      const country = row.country.toUpperCase();
+      const operator = row.operator.toUpperCase();
+      const type = row.type.toUpperCase();
+      if (!meSombAvailableCountries.includes(country) || !getMeSombService(country, operator)) continue;
+      if (disabledOperators.has(`${country}:${operator}`)) continue;
+      addRow({ ...row, type }, "MESOMB");
     }
 
     res.json({ available: map });

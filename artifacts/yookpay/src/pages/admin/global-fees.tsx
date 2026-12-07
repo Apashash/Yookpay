@@ -27,7 +27,7 @@ import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import { AdminQueryErrorDetail } from "@/components/admin/admin-query-error-detail";
 
-type Provider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA";
+type Provider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB";
 type TransactionType = "DEPOSIT" | "WITHDRAWAL";
 
 interface OperationDraft {
@@ -63,6 +63,8 @@ interface OperatorFeesResponse {
   paydunyaConfigured: boolean;
   paydunyaDepositConfigured: boolean;
   paydunyaWithdrawalConfigured: boolean;
+  mesombConfigured: boolean;
+  mesombCountries: string[];
 }
 
 interface AccountPeActivationResult {
@@ -115,6 +117,7 @@ const PROVIDERS: { value: Provider; label: string }[] = [
   { value: "PAWAPAY", label: "pawaPay" },
   { value: "ACCOUNTPE", label: "AccountPe · Mobile Money" },
   { value: "PAYDUNYA", label: "PayDunya" },
+  { value: "MESOMB", label: "MeSomb" },
 ];
 
 const PROVIDER_LABELS: Record<Provider, string> = {
@@ -123,6 +126,7 @@ const PROVIDER_LABELS: Record<Provider, string> = {
   PAWAPAY: "pawaPay",
   ACCOUNTPE: "AccountPe",
   PAYDUNYA: "PayDunya",
+  MESOMB: "MeSomb",
 };
 
 function percent(rate: number) {
@@ -867,18 +871,21 @@ export function AdminFeeOperatorEditor() {
                           ? feesQuery.data?.paydunyaDepositConfigured
                           : feesQuery.data?.paydunyaWithdrawalConfigured
                       );
+                      const meSombNotReady = item.value === "MESOMB" && !feesQuery.data?.mesombConfigured;
                       const unavailableLabel = item.value === "PAYDUNYA"
                         ? editingOperation === "DEPOSIT"
                           ? " · route de dépôt non disponible"
                           : " · route de retrait non disponible"
-                        : " · service non actif";
+                        : item.value === "MESOMB"
+                          ? " · route non disponible"
+                          : " · service non actif";
                       return (
                         <SelectItem
                           key={item.value}
                           value={item.value}
-                          disabled={accountPeNotReady || paydunyaNotReady || !available}
+                          disabled={accountPeNotReady || paydunyaNotReady || meSombNotReady || !available}
                         >
-                          {item.label}{accountPeNotReady || paydunyaNotReady ? " · configuration requise" : available ? "" : unavailableLabel}
+                          {item.label}{accountPeNotReady || paydunyaNotReady || meSombNotReady ? " · configuration requise" : available ? "" : unavailableLabel}
                         </SelectItem>
                       );
                     })}
@@ -900,6 +907,11 @@ export function AdminFeeOperatorEditor() {
                       : "Aucun mapping actif n’est enregistré pour ce fournisseur et cette opération. Choisissez un fournisseur disponible."}
                   </span>
                 )}
+                {provider === "MESOMB" && !feesQuery.data?.mesombConfigured && (
+                  <span className="block text-xs text-amber-700 dark:text-amber-400">
+                    MeSomb requiert MESOMB_APPLICATION_KEY, MESOMB_ACCESS_KEY et MESOMB_SECRET_KEY dans l’environnement de l’API.
+                  </span>
+                )}
                 {provider === "ACCOUNTPE" && activeProviders.includes("ACCOUNTPE") && (
                   <span className="block text-xs text-amber-700 dark:text-amber-400">
                     Route configurée depuis la liste vérifiée. La connexion de production à AccountPe reste à confirmer.
@@ -910,6 +922,11 @@ export function AdminFeeOperatorEditor() {
                     {editingOperation === "DEPOSIT"
                       ? "SoftPay traite le paiement par API sur YookPay. Certains opérateurs demandent une confirmation dans leur application ou un QR code; la méthode doit être activée sur le compte PayDunya."
                       : "Retraits PayDunya disponibles sur les routes documentées, dont MTN Cameroun en XAF; montant entier requis."}
+                  </span>
+                )}
+                {provider === "MESOMB" && activeProviders.includes("MESOMB") && (
+                  <span className="block text-xs text-amber-700 dark:text-amber-400">
+                    Les dépôts et retraits MeSomb sont traités directement par API, puis confirmés par webhook ou vérification de statut.
                   </span>
                 )}
               </label>

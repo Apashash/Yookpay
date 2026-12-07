@@ -40,6 +40,12 @@ import {
 } from "../lib/accountpe";
 import { getPaydunyaChannel, isPaydunyaConfigured, isPaydunyaSoftPayConfigured } from "../lib/paydunya";
 import {
+  getMeSombAvailableCountries,
+  getMeSombService,
+  getMeSombServiceForRoute,
+  isMeSombConfigured,
+} from "../lib/mesomb";
+import {
   getPixPayDocumentedServiceId,
   isPixPayDocumentedRouteImplemented,
   PIXPAY_DOCUMENTED_CATALOG,
@@ -2176,6 +2182,8 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
     const accountPePayoutConfigured = isAccountPePayoutConfigured();
     const paydunyaDepositConfigured = isPaydunyaSoftPayConfigured();
     const paydunyaWithdrawalConfigured = isPaydunyaConfigured("WITHDRAWAL");
+    const meSombCredentialsConfigured = isMeSombConfigured();
+    const meSombCountries: string[] = await getMeSombAvailableCountries().catch((): string[] => []);
     // The operator editor uses the same previously verified snapshot as the
     // explicit activation action; do not mark a configured route unavailable
     // just because production cannot reach the live catalogue endpoint.
@@ -2214,6 +2222,13 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
             getPaydunyaChannel(country, operator, type)
           ) {
             available.push("PAYDUNYA");
+          }
+          if (
+            meSombCredentialsConfigured &&
+            meSombCountries.includes(country.toUpperCase()) &&
+            getMeSombService(country, operator)
+          ) {
+            available.push("MESOMB");
           }
           return available;
         };
@@ -2258,6 +2273,8 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
       paydunyaConfigured: paydunyaDepositConfigured,
       paydunyaDepositConfigured,
       paydunyaWithdrawalConfigured,
+      mesombConfigured: meSombCredentialsConfigured,
+      mesombCountries: meSombCountries,
     });
   } catch (err) {
     req.log.error({ err }, "Admin global operator fee list error");
@@ -2270,7 +2287,7 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
   const schema = z.object({
     country: z.string().length(2),
     operator: z.string().min(2).max(30),
-    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE", "PAYDUNYA"]),
+    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE", "PAYDUNYA", "MESOMB"]),
     transactionType: z.enum(["DEPOSIT", "WITHDRAWAL"]),
     providerFeePercent: z.number().min(0).max(100),
     yookMarginPercent: z.number().min(0).max(50),
@@ -2322,6 +2339,23 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
         res.status(400).json({
           error: "ServiceNotAvailable",
           message: "PayDunya ne documente pas cette opération pour cet opérateur et ce pays.",
+        });
+        return;
+      }
+    }
+    if (provider === "MESOMB") {
+      if (!isMeSombConfigured()) {
+        res.status(503).json({
+          error: "ProviderNotConfigured",
+          message: "Configurez les clés d’application, d’accès et secrète MeSomb avant de le sélectionner.",
+        });
+        return;
+      }
+      const service = await getMeSombServiceForRoute(normalizedCountry, normalizedOperator);
+      if (!service) {
+        res.status(400).json({
+          error: "ServiceNotAvailable",
+          message: "MeSomb ne confirme pas ce pays ou cet opérateur pour l’application configurée.",
         });
         return;
       }
@@ -2487,6 +2521,8 @@ router.get("/provider-config", async (_req, res) => {
       paydunyaConfigured: isPaydunyaSoftPayConfigured(),
       paydunyaDepositConfigured: isPaydunyaSoftPayConfigured(),
       paydunyaWithdrawalConfigured: isPaydunyaConfigured("WITHDRAWAL"),
+      mesombConfigured: isMeSombConfigured(),
+      mesombCountries: await getMeSombAvailableCountries().catch((): string[] => []),
     });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la configuration des fournisseurs" });
@@ -2499,7 +2535,7 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
     country:  z.string().length(2).toUpperCase(),
     operator: z.string().min(2).toUpperCase(),
     type:     z.enum(["DEPOSIT", "WITHDRAWAL"]),
-    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE", "PAYDUNYA"]),
+    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE", "PAYDUNYA", "MESOMB"]),
   });
 
   const parse = schema.safeParse(req.body);
@@ -2544,6 +2580,23 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
         res.status(400).json({
           error: "ServiceNotAvailable",
           message: "PayDunya ne documente pas cette opération pour cet opérateur et ce pays.",
+        });
+        return;
+      }
+    }
+    if (provider === "MESOMB") {
+      if (!isMeSombConfigured()) {
+        res.status(503).json({
+          error: "ProviderNotConfigured",
+          message: "Configurez les clés d’application, d’accès et secrète MeSomb avant de le sélectionner.",
+        });
+        return;
+      }
+      const service = await getMeSombServiceForRoute(country, operator);
+      if (!service) {
+        res.status(400).json({
+          error: "ServiceNotAvailable",
+          message: "MeSomb ne confirme pas ce pays ou cet opérateur pour l’application configurée.",
         });
         return;
       }

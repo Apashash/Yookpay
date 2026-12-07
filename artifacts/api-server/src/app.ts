@@ -129,7 +129,8 @@ const preserveSignedWebhookBody = (req: express.Request, _res: express.Response,
   const request = req as express.Request & { rawBody?: Buffer };
   if (
     request.originalUrl?.startsWith("/api/izipay/webhook") ||
-    request.originalUrl?.startsWith("/api/ipn/accountpe")
+    request.originalUrl?.startsWith("/api/ipn/accountpe") ||
+    request.originalUrl?.startsWith("/api/ipn/mesomb")
   ) {
     request.rawBody = body;
   }

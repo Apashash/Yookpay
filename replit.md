@@ -104,6 +104,8 @@ The production frontend sends API requests to `https://api.yookpay.com`; local R
 - `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PUBLIC_KEY`, `PAYDUNYA_PRIVATE_KEY`, `PAYDUNYA_TOKEN` — PayDunya API credentials; the current PayIn/Payout config check uses master, private, and token; keep all values in the server environment, never in Git or chat
 - `PAYDUNYA_MODE` — `sandbox` or `live`; PayDunya SoftPay deposits and payouts require `live`
 - `PAYDUNYA_CALLBACK_BASE_URL`, `PAYDUNYA_RETURN_BASE_URL`, `PAYDUNYA_YOOKLINK_BASE_URL` — optional callback, customer-return, and merchant-link origins; see `HOSTINGER_DEPLOY.md`
+- `MESOMB_APPLICATION_KEY`, `MESOMB_ACCESS_KEY`, `MESOMB_SECRET_KEY` — MeSomb application credentials; keep them only in the server's secure environment
+- `MESOMB_WEBHOOK_SECRET` — MeSomb webhook signing secret; configure the callback `https://api.yookpay.com/api/ipn/mesomb`; pending transactions are also reconciled by status checks
 
 ## Demo / Admin Credentials
 - Demo: demo@yookpay.com / Demo1234!

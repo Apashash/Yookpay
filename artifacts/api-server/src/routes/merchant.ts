@@ -62,10 +62,20 @@ import {
   reconcilePaydunyaTransaction,
   startPaydunyaDeposit,
 } from "../lib/paydunyaSettlement";
+import {
+  createMeSombCollect,
+  createMeSombPayout,
+  getMeSombServiceForRoute,
+  isMeSombConfigured,
+  isMeSombDefinitiveFailure,
+  MeSombApiError,
+  type MeSombService,
+} from "../lib/mesomb";
+import { settleMeSombTransaction } from "../lib/mesombSettlement";
 
 const router = Router();
 
-type PaymentProvider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA";
+type PaymentProvider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB";
 
 async function rejectUnverifiedMerchant(res: Response, userId: number): Promise<boolean> {
   try {
@@ -94,7 +104,7 @@ async function getConfiguredProvider(
       [country.toUpperCase(), operator.toUpperCase(), type],
     );
     const provider = result.rows[0]?.provider.toUpperCase();
-    if (provider === "ACCOUNTPE" || provider === "PAYDUNYA") return provider;
+    if (provider === "ACCOUNTPE" || provider === "PAYDUNYA" || provider === "MESOMB") return provider;
     if (provider === "PIXPAY" || provider === "MAVIANCE" || provider === "PAWAPAY") return provider;
   } catch {
     // Preserve the environment fallback for deployments with an unavailable route table.
@@ -125,6 +135,7 @@ async function getProviderService(
     return method?.payment_method ?? null;
   }
   if (provider === "PAYDUNYA") return getPaydunyaChannel(country, operator, type);
+  if (provider === "MESOMB") return getMeSombServiceForRoute(country, operator);
   if (provider === "PAWAPAY") {
     const result = await pgQuery<{ provider_code: string }>(
       "SELECT provider_code FROM pawapay_services WHERE country = $1 AND operator = $2 AND currency = $3 AND type = $4 AND active = TRUE LIMIT 1",
@@ -271,6 +282,13 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
       });
       return;
     }
+    if (provider === "MESOMB" && !isMeSombConfigured()) {
+      res.status(503).json({
+        error: "ProviderNotConfigured",
+        message: "MeSomb n’est pas configuré pour les dépôts marchands.",
+      });
+      return;
+    }
     if (!isAccountPeHostedNigeria && phone.length < 6) {
       res.status(400).json({ error: "PhoneRequired", message: "Le champ phone doit contenir un numéro valide." });
       return;
@@ -396,6 +414,93 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
         });
         return;
       }
+    }
+
+    if (provider === "MESOMB") {
+      try {
+        const result = await createMeSombCollect({
+          amount,
+          currency,
+          country,
+          service: serviceId as MeSombService,
+          phone,
+          reference,
+          customer: { name, email },
+        });
+        const providerTransaction = result.transaction;
+        const metadataWithStatus = {
+          ...transactionMetadata,
+          mesombStatus: String(providerTransaction?.status ?? result.status ?? "PENDING").toUpperCase(),
+          mesombInitiatedAt: new Date().toISOString(),
+        };
+        await db.update(transactionsTable).set({
+          providerReference: providerTransaction?.pk ?? null,
+          metadata: metadataWithStatus,
+          updatedAt: new Date(),
+        }).where(eq(transactionsTable.id, tx!.id));
+        if (!providerTransaction && result.success === false) {
+          await db.update(transactionsTable).set({ status: "FAILED", updatedAt: new Date() })
+            .where(eq(transactionsTable.id, tx!.id));
+          res.status(422).json({
+            ...resp,
+            success: false,
+            status: "FAILED",
+            pending: false,
+            message: "MeSomb a refusé la demande de dépôt.",
+          });
+          return;
+        }
+        let settlement: Awaited<ReturnType<typeof settleMeSombTransaction>> | null = null;
+        if (providerTransaction) {
+          try {
+            settlement = await settleMeSombTransaction(tx!, {
+              ...providerTransaction,
+              status: providerTransaction.status ?? result.status,
+            });
+          } catch {
+            logger.warn({ reference, transactionId: tx!.id }, "MeSomb merchant deposit response could not be verified; keeping transaction pending");
+          }
+        }
+        const [currentTx] = await db.select().from(transactionsTable)
+          .where(eq(transactionsTable.id, tx!.id))
+          .limit(1);
+        const finalStatus = settlement?.state === "SETTLED" ? settlement.status : "PENDING";
+        res.status(settlement?.state === "SETTLED" ? settlement.status === "SUCCESS" ? 200 : 422 : 202).json({
+          ...resp,
+          success: finalStatus !== "FAILED",
+          providerReference: providerTransaction?.pk,
+          status: finalStatus,
+          pending: settlement?.state !== "SETTLED",
+          message: finalStatus === "SUCCESS"
+            ? "Dépôt confirmé par MeSomb."
+            : finalStatus === "FAILED"
+              ? "MeSomb n’a pas confirmé le dépôt."
+              : "Validez le paiement sur votre téléphone. MeSomb confirmera le résultat.",
+          ...(currentTx ? { transaction: { id: currentTx.id, status: currentTx.status } } : {}),
+        });
+      } catch (error) {
+        const definitive = isMeSombDefinitiveFailure(error);
+        const errorCode = error instanceof MeSombApiError ? error.code ?? "REQUEST_FAILED" : "REQUEST_FAILED";
+        await db.update(transactionsTable).set({
+          status: definitive ? "FAILED" : "PENDING",
+          metadata: {
+            ...transactionMetadata,
+            ...(definitive ? { mesombErrorCode: errorCode } : { mesombTransportErrorCode: errorCode }),
+          },
+          updatedAt: new Date(),
+        }).where(and(eq(transactionsTable.id, tx!.id), eq(transactionsTable.status, "PENDING")));
+        logger.warn({ reference, transactionId: tx!.id, errorCode }, "MeSomb merchant payin did not return a verified result");
+        res.status(definitive ? 422 : 202).json({
+          ...resp,
+          success: !definitive,
+          status: definitive ? "FAILED" : "PENDING",
+          pending: !definitive,
+          message: definitive
+            ? "MeSomb a refusé la demande de dépôt."
+            : "La demande a été envoyée, mais sa réponse doit encore être vérifiée.",
+        });
+      }
+      return;
     }
 
     if (provider === "PAYDUNYA") {
@@ -614,6 +719,13 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       });
       return;
     }
+    if (provider === "MESOMB" && !isMeSombConfigured()) {
+      res.status(503).json({
+        error: "ProviderNotConfigured",
+        message: "MeSomb n’est pas configuré pour les retraits marchands.",
+      });
+      return;
+    }
     const accountPeMethod = provider === "ACCOUNTPE"
       ? await getAccountPeMethod(country, operator).catch(() => null)
       : null;
@@ -687,7 +799,7 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
     };
 
     // pawaPay uses the ledger reservation; legacy providers keep their existing direct debit flow.
-    if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE" && provider !== "PAYDUNYA") {
+    if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE" && provider !== "PAYDUNYA" && provider !== "MESOMB") {
       await db
         .update(walletsTable)
         .set({ balance: Math.max(balance - walletDebit, 0).toFixed(2), updatedAt: new Date() })
@@ -711,7 +823,7 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       metadata: transactionMetadata,
     });
 
-    if (provider === "PAWAPAY" || provider === "ACCOUNTPE" || provider === "PAYDUNYA") {
+    if (provider === "PAWAPAY" || provider === "ACCOUNTPE" || provider === "PAYDUNYA" || provider === "MESOMB") {
       try {
         await reserveWithdrawal(tx!.id, wallet.id, walletDebit);
       } catch {
@@ -734,6 +846,91 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       transactionId:     tx!.id,
       provider,
     };
+
+    if (provider === "MESOMB") {
+      const initialMetadata = {
+        ...transactionMetadata,
+        mesombInitiatedAt: new Date().toISOString(),
+      };
+      await db.update(transactionsTable).set({
+        metadata: initialMetadata,
+        updatedAt: new Date(),
+      }).where(eq(transactionsTable.id, tx!.id));
+      try {
+        const result = await createMeSombPayout({
+          amount: phoneAmount,
+          currency,
+          country,
+          service: serviceId as MeSombService,
+          phone,
+          reference,
+          customerName: beneficiaryName,
+        });
+        const providerTransaction = result.transaction;
+        if (!providerTransaction && result.success === false) {
+          await settleProviderTransaction(tx!.id, "FAILED");
+          res.status(422).json({
+            error: "ProviderFailed",
+            message: "MeSomb a refusé le retrait. Le montant réservé a été recrédité.",
+          });
+          return;
+        }
+        const metadataWithStatus = {
+          ...initialMetadata,
+          mesombStatus: String(providerTransaction?.status ?? result.status ?? "PENDING").toUpperCase(),
+        };
+        await db.update(transactionsTable).set({
+          providerReference: providerTransaction?.pk ?? null,
+          metadata: metadataWithStatus,
+          updatedAt: new Date(),
+        }).where(and(eq(transactionsTable.id, tx!.id), eq(transactionsTable.status, "PENDING")));
+        let settlement: Awaited<ReturnType<typeof settleMeSombTransaction>> | null = null;
+        if (providerTransaction) {
+          try {
+            settlement = await settleMeSombTransaction(tx!, {
+              ...providerTransaction,
+              status: providerTransaction.status ?? result.status,
+            });
+          } catch {
+            logger.warn({ reference, transactionId: tx!.id }, "MeSomb merchant payout response could not be verified; keeping wallet reservation");
+          }
+        }
+        const finalStatus = settlement?.state === "SETTLED" ? settlement.status : "PENDING";
+        response["providerReference"] = providerTransaction?.pk;
+        response["status"] = finalStatus;
+        response["pending"] = settlement?.state !== "SETTLED";
+        if (finalStatus === "FAILED") response["success"] = false;
+        response["message"] = finalStatus === "SUCCESS"
+          ? "Retrait MeSomb confirmé."
+          : finalStatus === "FAILED"
+            ? "MeSomb a refusé le retrait. Le montant réservé a été recrédité."
+            : "Retrait en cours. Le solde reste réservé jusqu’à confirmation de MeSomb.";
+        res.status(finalStatus === "FAILED" ? 422 : settlement?.state === "SETTLED" ? 201 : 202).json(response);
+      } catch (error) {
+        const definitive = isMeSombDefinitiveFailure(error);
+        const errorCode = error instanceof MeSombApiError ? error.code ?? "REQUEST_FAILED" : "REQUEST_FAILED";
+        await db.update(transactionsTable).set({
+          metadata: {
+            ...initialMetadata,
+            ...(definitive ? { mesombErrorCode: errorCode } : { mesombTransportErrorCode: errorCode }),
+          },
+          updatedAt: new Date(),
+        }).where(and(eq(transactionsTable.id, tx!.id), eq(transactionsTable.status, "PENDING")));
+        if (definitive) {
+          await settleProviderTransaction(tx!.id, "FAILED");
+          response["success"] = false;
+          response["status"] = "FAILED";
+          response["pending"] = false;
+          response["message"] = "MeSomb a refusé le retrait. Le montant réservé a été recrédité.";
+          res.status(422).json(response);
+          return;
+        }
+        response["pending"] = true;
+        response["message"] = "Retrait en cours de vérification. Le solde reste réservé jusqu’à confirmation de MeSomb.";
+        res.status(202).json(response);
+      }
+      return;
+    }
 
     if (provider === "PAWAPAY") {
       const payoutId = randomUUID();
