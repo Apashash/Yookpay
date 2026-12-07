@@ -69,7 +69,7 @@ const DEPOSIT_CHANNELS: Record<string, Record<string, string>> = {
     FREE: "free-money-senegal",
     WAVE: "wave-senegal",
   },
-  TG: { TOGOCEL: "t-money-togo", MOOV: "moov-togo" },
+  TG: { TOGOCEL: "t-money-togo", TMONEY: "t-money-togo", MOOV: "moov-togo" },
 };
 
 const WITHDRAWAL_MODES: Record<string, Record<string, string>> = {
@@ -87,7 +87,7 @@ const WITHDRAWAL_MODES: Record<string, Record<string, string>> = {
     FREE: "free-money-senegal",
     WAVE: "wave-senegal",
   },
-  TG: { TOGOCEL: "t-money-togo", MOOV: "moov-togo" },
+  TG: { TOGOCEL: "t-money-togo", TMONEY: "t-money-togo", MOOV: "moov-togo" },
 };
 
 const COUNTRY_DIAL_CODES: Record<string, string> = {
@@ -450,7 +450,7 @@ export function buildPaydunyaSoftPayRequest(
       },
     };
   }
-  if (countryCode === "TG" && operatorCode === "TOGOCEL") {
+  if (countryCode === "TG" && ["TOGOCEL", "TMONEY"].includes(operatorCode)) {
     return {
       path: "/v1/softpay/t-money-togo",
       body: { name_t_money: input.name, email_t_money: input.email, phone_t_money: phone, ...commonToken },

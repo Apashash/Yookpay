@@ -7,6 +7,7 @@ import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware"
 import { z } from "zod";
 import { createAdminNotification } from "../lib/notify";
 import { KYC_UPLOAD_MIME_TYPES, validateKycUpload } from "../lib/kycUpload";
+import { projectCustomerKycProfile } from "../lib/customerKycProfile";
 
 const router = Router();
 
@@ -23,22 +24,7 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
       [req.userId]
     );
     const raw = profileRes.rows[0] ?? null;
-    const profile = raw ? {
-      userId:              raw.user_id,
-      fullName:            raw.full_name,
-      dateOfBirth:         raw.date_of_birth,
-      docType:             raw.doc_type,
-      docNumber:           raw.doc_number,
-      kycStatus:           raw.kyc_status,
-      kybStatus:           raw.kyb_status,
-      businessDescription: raw.business_description,
-      businessWebsite:     raw.business_website,
-      businessCategory:    raw.business_category,
-      businessType:        raw.business_type,
-      niuNumber:           raw.niu_number,
-      rccmNumber:          raw.rccm_number,
-      signatureData:       raw.signature_data,
-    } : null;
+    const profile = raw ? projectCustomerKycProfile(raw) : null;
 
     const docs = await db
       .select({
