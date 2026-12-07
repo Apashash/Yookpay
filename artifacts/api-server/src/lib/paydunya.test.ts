@@ -59,11 +59,12 @@ test("PayDunya SoftPay asks for OTP only on documented Orange CI and BF routes",
   assert.equal(paydunyaSoftPayRequiresOtp("CI", "MTN"), false);
 });
 
-test("PayDunya withdrawal routes are limited to documented XOF modes", () => {
+test("PayDunya withdrawal routes are limited to documented country/operator modes", () => {
   assert.equal(getPaydunyaChannel("BJ", "MOOV", "WITHDRAWAL"), "moov-benin");
   assert.equal(getPaydunyaChannel("TG", "TMONEY", "WITHDRAWAL"), "t-money-togo");
+  assert.equal(getPaydunyaChannel("CM", "MTN", "WITHDRAWAL"), "mtn-cameroun");
+  assert.equal(getPaydunyaChannel("CM", "ORANGE", "WITHDRAWAL"), null);
   assert.equal(getPaydunyaChannel("ML", "MOOV", "WITHDRAWAL"), null);
-  assert.equal(getPaydunyaChannel("CM", "MTN", "WITHDRAWAL"), null);
   assert.equal(getPaydunyaChannel("GH", "MTN", "WITHDRAWAL"), null);
 });
 

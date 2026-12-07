@@ -1,5 +1,4 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { CURRENCY_MAP } from "../services/feeService";
 
 export type PaydunyaOperation = "DEPOSIT" | "WITHDRAWAL";
 export type PaydunyaFinalStatus = "SUCCESS" | "FAILED";
@@ -75,6 +74,8 @@ const DEPOSIT_CHANNELS: Record<string, Record<string, string>> = {
 const WITHDRAWAL_MODES: Record<string, Record<string, string>> = {
   BJ: { MTN: "mtn-benin", MOOV: "moov-benin" },
   BF: { ORANGE: "orange-money-burkina", MOOV: "moov-burkina-faso" },
+  // PayDunya's disbursement documentation lists MTN Cameroun as mtn-cameroun.
+  CM: { MTN: "mtn-cameroun" },
   CI: {
     MTN: "mtn-ci",
     ORANGE: "orange-money-ci",
@@ -144,9 +145,8 @@ export function getPaydunyaChannel(
   if (operation === "DEPOSIT") {
     return DEPOSIT_CHANNELS[normalizedCountry]?.[normalizedOperator] ?? null;
   }
-  if (CURRENCY_MAP[normalizedCountry as keyof typeof CURRENCY_MAP] !== "XOF") {
-    return null;
-  }
+  // Withdrawal eligibility is an explicit per-country allowlist; it includes
+  // MTN Cameroon (XAF) as well as the documented XOF routes.
   return WITHDRAWAL_MODES[normalizedCountry]?.[normalizedOperator] ?? null;
 }
 
@@ -657,7 +657,7 @@ export function createPaydunyaDisbursement(input: {
     throw new PaydunyaApiError("Configurez PayDunya en mode production avant d’activer les retraits.", 503, "NOT_CONFIGURED");
   }
   if (!Number.isInteger(input.amount) || input.amount <= 0) {
-    throw new PaydunyaApiError("PayDunya exige un montant entier en XOF pour les retraits.", 400, "INVALID_AMOUNT");
+    throw new PaydunyaApiError("PayDunya exige un montant entier dans la devise de la route de retrait.", 400, "INVALID_AMOUNT");
   }
   const callbackBase = (process.env["PAYDUNYA_CALLBACK_BASE_URL"] ?? "https://api.yookpay.com").replace(/\/+$/, "");
   const callbackUrl = input.callbackUrl ?? new URL("/api/ipn/paydunya", callbackBase).toString();

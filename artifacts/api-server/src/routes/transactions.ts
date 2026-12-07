@@ -1236,7 +1236,7 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
       if (!Number.isInteger(amount) || !Number.isInteger(phoneNetAmount)) {
         res.status(400).json({
           error: "InvalidAmount",
-          message: "PayDunya exige un montant entier en XOF pour les retraits. Ajustez le montant ou le mode de frais.",
+          message: "PayDunya exige un montant entier dans la devise de la route de retrait. Ajustez le montant ou le mode de frais.",
         });
         return;
       }

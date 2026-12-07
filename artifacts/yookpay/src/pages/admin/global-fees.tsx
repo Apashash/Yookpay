@@ -909,7 +909,7 @@ export function AdminFeeOperatorEditor() {
                   <span className="block text-xs text-amber-700 dark:text-amber-400">
                     {editingOperation === "DEPOSIT"
                       ? "SoftPay traite le paiement par API sur YookPay. Certains opérateurs demandent une confirmation dans leur application ou un QR code; la méthode doit être activée sur le compte PayDunya."
-                      : "Retraits PayDunya limités aux opérateurs documentés en XOF et aux montants entiers."}
+                      : "Retraits PayDunya disponibles sur les routes documentées, dont MTN Cameroun en XAF; montant entier requis."}
                   </span>
                 )}
               </label>

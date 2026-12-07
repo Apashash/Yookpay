@@ -663,7 +663,7 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
     if (provider === "PAYDUNYA" && (!Number.isInteger(amount) || !Number.isInteger(phoneAmount))) {
       res.status(400).json({
         error: "InvalidAmount",
-        message: "PayDunya exige un montant entier en XOF pour les retraits.",
+        message: "PayDunya exige un montant entier dans la devise de la route de retrait.",
       });
       return;
     }

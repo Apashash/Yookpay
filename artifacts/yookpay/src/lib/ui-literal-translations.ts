@@ -1056,7 +1056,7 @@ export const uiLiteralTranslations: Readonly<Record<string, string>> = {
   "· configuration requise": "· configuration required",
   "· service non actif": "· service not active",
   "SoftPay traite le paiement par API sur YookPay. Certains opérateurs demandent une confirmation dans leur application ou un QR code; la méthode doit être activée sur le compte PayDunya.": "SoftPay processes payment via API on YookPay. Some operators require confirmation in their app or a QR code; the method must be enabled on the PayDunya account.",
-  "Retraits PayDunya limités aux opérateurs documentés en XOF et aux montants entiers.": "PayDunya withdrawals limited to documented XOF operators and whole amounts.",
+  "Retraits PayDunya disponibles sur les routes documentées, dont MTN Cameroun en XAF; montant entier requis.": "PayDunya withdrawals are available on documented routes, including MTN Cameroon in XAF; whole amounts are required.",
   "Voir, modifier les frais et les rôles": "View, modify fees and roles",
   "Valider ou rejeter les documents soumis": "Validate or reject submitted documents",
   "Consulter et filtrer toutes les transactions": "Consult and filter all transactions",

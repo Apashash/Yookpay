@@ -65,7 +65,7 @@ le contrôle actuel des flux PayIn/Payout ne dépend pas de la clé publique. Le
 callback, de retour utilisateur et de paiement YookLink ci-dessus doivent
 rester séparées : callback API sur `api.yookpay.com`, retour client sur le
 backoffice, et liens marchands sur `yookpay.com`. Les retraits sont limités
-aux routes XOF documentées et aux montants entiers. N’ajoutez pas les valeurs
+aux routes documentées explicitement mappées, dont MTN Cameroun en XAF, et aux montants entiers. N’ajoutez pas les valeurs
 des clés au dépôt Git ou dans le chat.
 
 PixPay utilise `PIXPAY_ENV=production` lorsqu'il est défini. Pour éviter
