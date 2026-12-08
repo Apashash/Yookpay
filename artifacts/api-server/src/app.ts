@@ -21,6 +21,7 @@ const HTTPS_HOSTNAMES = new Set([
   "www.yookpay.com",
   "pay.yookpay.com",
   "api.yookpay.com",
+  "docs.yookpay.com",
   "backoffice-ashtech.yookpay.com",
   "ashtech-backadmin.yookpay.com",
 ]);

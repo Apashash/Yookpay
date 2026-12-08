@@ -16,6 +16,7 @@ import {
   Plus, Key, ShieldCheck, Clock, ChevronRight,
   ArrowDownToLine, ArrowUpFromLine, BookOpen,
 } from "lucide-react";
+import { YOOKPAY_DOCS_URL } from "@/lib/domains";
 
 interface ApiKey {
   id: number;
@@ -85,7 +86,7 @@ export default function ApiKeys() {
           <h1 className="text-2xl font-bold tracking-tight">Clés API</h1>
         </div>
         <a
-          href="/docs"
+          href={YOOKPAY_DOCS_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2 text-xs font-medium text-primary-ink hover:underline transition-colors shrink-0 mt-1"

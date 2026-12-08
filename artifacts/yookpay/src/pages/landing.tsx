@@ -19,7 +19,7 @@ import {
   ProvidersIcon as Network,
 } from "@/components/product-icons";
 import { getCountry } from "@/lib/countries";
-import { getSurfaceUrl } from "@/lib/domains";
+import { getSurfaceUrl, YOOKPAY_DOCS_URL } from "@/lib/domains";
 import "./landing.css";
 
 interface SupportLinks {
@@ -295,7 +295,7 @@ export default function Landing() {
           <a href="#fonctionnalites">{t("landing.nav.features")}</a>
           <a href="#pays">{t("landing.nav.countries")}</a>
           <a href="#operateurs">{t("landing.nav.operators")}</a>
-          <Link href="/docs">{t("landing.nav.api")}</Link>
+          <a href={YOOKPAY_DOCS_URL}>{t("landing.nav.api")}</a>
         </nav>
 
         <div className="yp-actions">
@@ -333,9 +333,9 @@ export default function Landing() {
           <a href="#operateurs" data-testid="link-mobile-nav-operators" onClick={closeMobileMenu}>
             {t("landing.nav.operators")} <ArrowRight aria-hidden="true" />
           </a>
-          <Link href="/docs" data-testid="link-mobile-nav-api" onClick={closeMobileMenu}>
+          <a href={YOOKPAY_DOCS_URL} data-testid="link-mobile-nav-api" onClick={closeMobileMenu}>
             {t("landing.nav.api")} <ArrowRight aria-hidden="true" />
-          </Link>
+          </a>
           <div className="yp-mobile-language">
             <span>{t("language.choose")}</span>
             <LanguagePicker compact className="yp-mobile-language-picker" />
@@ -434,9 +434,9 @@ export default function Landing() {
                 <YookFeatureIcon kind="complete" compact className="yp-aside-brand-icon" />
                 <h3>{t("landing.solutions.completeTitle")}</h3>
                 <p>{t("landing.solutions.completeCopy")}</p>
-                <Link className="yp-aside-link" href="/docs">
+                <a className="yp-aside-link" href={YOOKPAY_DOCS_URL}>
                   {t("landing.solutions.discoverApi")} <ArrowRight aria-hidden="true" />
-                </Link>
+                </a>
               </aside>
             </div>
 
@@ -605,7 +605,7 @@ export default function Landing() {
         </a>
         <span className="yp-copyright">© {new Date().getFullYear()} YookPay. {t("landing.footer.rights")}</span>
         <nav className="yp-footer-links" aria-label={t("landing.footer.links")}>
-          <Link href="/docs">{t("landing.footer.docs")}</Link>
+          <a href={YOOKPAY_DOCS_URL}>{t("landing.footer.docs")}</a>
           <Link href="/legal#conditions">{t("landing.footer.terms")}</Link>
           <Link href="/legal#confidentialite">{t("landing.footer.privacy")}</Link>
           <Link href="/legal#cookies">{t("landing.footer.cookies")}</Link>

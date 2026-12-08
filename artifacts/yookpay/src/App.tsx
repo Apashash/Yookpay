@@ -16,6 +16,7 @@ import {
   getAppSurface,
   getDomainRedirect,
   getSurfaceUrl,
+  YOOKPAY_DOCS_URL,
 } from "@/lib/domains";
 
 import Landing from "@/pages/landing";
@@ -259,6 +260,26 @@ function DomainRedirect({
   );
 }
 
+function DocsRedirect() {
+  useEffect(() => {
+    window.location.replace(
+      `${YOOKPAY_DOCS_URL}${window.location.search}${window.location.hash}`,
+    );
+  }, []);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground">
+      Redirection vers la documentation développeur…
+    </div>
+  );
+}
+
+function DeveloperDocsRoute() {
+  return getAppSurface(window.location.hostname) === "development"
+    ? <Docs />
+    : <DocsRedirect />;
+}
+
 function HostDomainPolicy({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { user, isLoading } = useAuth();
@@ -332,7 +353,14 @@ function Router() {
 
   const routes = (
     <Switch>
-      <Route path="/" component={Landing} />
+      <Route
+        path="/"
+        component={() =>
+          window.location.hostname.toLowerCase() === "docs.yookpay.com"
+            ? <Docs />
+            : <Landing />
+        }
+      />
       <Route path="/health" component={Health} />
       <Route path="/maintenance" component={Maintenance} />
       <Route path="/login" component={Login} />
@@ -360,7 +388,7 @@ function Router() {
       <Route path="/yooklink/:id"     component={() => <ProtectedRoute component={YookLinkDetail} />} />
 
       {/* Public pages do not require authentication. */}
-      <Route path="/docs" component={Docs} />
+      <Route path="/docs" component={DeveloperDocsRoute} />
       <Route path="/legal" component={Legal} />
       <Route path="/pay/:token" component={Pay} />
       

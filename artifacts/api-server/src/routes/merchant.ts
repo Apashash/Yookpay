@@ -89,6 +89,14 @@ import {
   type AfribapayTransaction,
 } from "../lib/afribapay";
 import { settleAfribapayResult } from "../lib/afribapaySettlement";
+import {
+  merchantKeyMatchesEndpoint,
+  merchantUserIdMatches,
+  payinSchema,
+  payoutSchema,
+  resolveMerchantFeeBreakdown,
+  resolvePaymentProvider,
+} from "../lib/merchantApiContract";
 
 const router = Router();
 
@@ -115,20 +123,17 @@ async function getConfiguredProvider(
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
 ): Promise<PaymentProvider> {
+  let configuredProvider: string | undefined;
   try {
     const result = await pgQuery<{ provider: string }>(
       "SELECT provider FROM payment_provider_config WHERE country = $1 AND operator = $2 AND type = $3 LIMIT 1",
       [country.toUpperCase(), operator.toUpperCase(), type],
     );
-    const provider = result.rows[0]?.provider.toUpperCase();
-    if (provider === "ACCOUNTPE" || provider === "PAYDUNYA" || provider === "MESOMB") return provider;
-    if (provider === "AFRIBAPAY") return "AFRIBAPAY";
-    if (provider === "PIXPAY" || provider === "MAVIANCE" || provider === "PAWAPAY") return provider;
+    configuredProvider = result.rows[0]?.provider;
   } catch {
     // Preserve the environment fallback for deployments with an unavailable route table.
   }
-  const envProvider = (process.env["PAYMENT_PROVIDER"] ?? "").toUpperCase();
-  return envProvider === "MAVIANCE" || envProvider === "PAWAPAY" ? envProvider : "PIXPAY";
+  return resolvePaymentProvider(configuredProvider, process.env["PAYMENT_PROVIDER"]);
 }
 
 async function getProviderService(
@@ -187,6 +192,7 @@ async function getMerchantFeeBreakdown(
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
 ): Promise<{ total: number; providerFee: number; margin: number } | undefined> {
+  let customFee: { total: number; providerFee: number; margin: number } | null = null;
   try {
     const custom = await pgQuery<{
       pixpay_deposit: string;
@@ -201,11 +207,12 @@ async function getMerchantFeeBreakdown(
       const row = custom.rows[0];
       const providerFee = Number(type === "DEPOSIT" ? row.pixpay_deposit : row.pixpay_withdrawal);
       const margin = Number(type === "DEPOSIT" ? row.margin_deposit : row.margin_withdrawal);
-      return { total: providerFee + margin, providerFee, margin };
+      customFee = { total: providerFee + margin, providerFee, margin };
     }
   } catch {
     // Fall through to legacy user fee and global defaults.
   }
+  if (customFee) return resolveMerchantFeeBreakdown(customFee, null, undefined);
 
   const [legacyFee] = await db
     .select()
@@ -217,11 +224,11 @@ async function getMerchantFeeBreakdown(
       eq(userFeesTable.transactionType, type as TransactionType),
     ))
     .limit(1);
-  if (legacyFee?.rate != null) {
-    const total = Number(legacyFee.rate);
-    return { total, providerFee: total, margin: 0 };
-  }
-  return getGlobalOperatorFeeBreakdown(country, operator, type);
+  const legacyRate = legacyFee?.rate != null ? Number(legacyFee.rate) : null;
+  const globalFee = legacyRate === null
+    ? await getGlobalOperatorFeeBreakdown(country, operator, type)
+    : undefined;
+  return resolveMerchantFeeBreakdown(null, legacyRate, globalFee);
 }
 
 async function resolveMerchantFromKey(rawKey: string): Promise<{ userId: number; keyId: number } | null> {
@@ -231,7 +238,7 @@ async function resolveMerchantFromKey(rawKey: string): Promise<{ userId: number;
     .from(apiKeysTable)
     .where(and(eq(apiKeysTable.keyHash, hash), eq(apiKeysTable.active, true)))
     .limit(1);
-  if (!key || key.keyType !== "payin") return null;
+  if (!key || !merchantKeyMatchesEndpoint(key.keyType, "payin")) return null;
   await db.update(apiKeysTable).set({ lastUsedAt: new Date() }).where(eq(apiKeysTable.id, key.id));
   return { userId: key.userId, keyId: key.id };
 }
@@ -247,18 +254,6 @@ async function resolveMerchantFromAnyKey(rawKey: string): Promise<{ userId: numb
   await db.update(apiKeysTable).set({ lastUsedAt: new Date() }).where(eq(apiKeysTable.id, key.id));
   return { userId: key.userId, keyId: key.id, keyType: key.keyType };
 }
-
-const payinSchema = z.object({
-  country:         z.string().length(2).toUpperCase(),
-  operator:        z.string().min(2).max(20).toUpperCase(),
-  phone:           z.string().min(6).max(20).optional().default(""),
-  name:            z.string().trim().min(1).max(100).optional(),
-  email:           z.string().email().optional(),
-  amount:          z.number().int().positive(),
-  omOtp:           z.string().optional(),
-  notificationUrl: z.string().url().optional(),
-  metadata:        z.record(z.string(), z.unknown()).optional(),
-});
 
 // POST /api/merchant/v1/afribapay/otp — request the documented LigdiCash OTP
 router.post("/v1/afribapay/otp", merchantApiRateLimit, async (req, res) => {
@@ -325,6 +320,13 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
   const parse = payinSchema.safeParse(req.body);
   if (!parse.success) {
     res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message });
+    return;
+  }
+  if (!merchantUserIdMatches(parse.data.user_id, merchant.userId)) {
+    res.status(403).json({
+      error: "MerchantIdentityMismatch",
+      message: "user_id ne correspond pas au propriétaire de cette clé API.",
+    });
     return;
   }
 
@@ -804,19 +806,6 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
   }
 });
 
-const payoutSchema = z.object({
-  country:         z.string().length(2).toUpperCase(),
-  operator:        z.string().min(2).max(20).toUpperCase(),
-  phone:           z.string().min(6).max(20),
-  beneficiaryName: z.string().trim().min(2).max(120).optional(),
-  bankCode:        z.string().trim().max(20).optional(),
-  accountNumber:   z.string().trim().max(32).optional(),
-  amount:          z.number().int().positive(),
-  feeBearer:       z.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
-  notificationUrl: z.string().url().optional(),
-  metadata:        z.record(z.string(), z.unknown()).optional(),
-});
-
 // POST /api/merchant/v1/payout
 router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
   const rawKey = (req.headers["x-api-key"] as string | undefined)?.trim();
@@ -833,7 +822,7 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
     .where(and(eq(apiKeysTable.keyHash, hash), eq(apiKeysTable.active, true)))
     .limit(1);
 
-  if (!keyRow || keyRow.keyType !== "payout") {
+  if (!keyRow || !merchantKeyMatchesEndpoint(keyRow.keyType, "payout")) {
     res.status(401).json({ error: "Unauthorized", message: "Clé API invalide, révoquée ou de type incorrect (payout requis)." });
     return;
   }
@@ -845,6 +834,13 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
   const parse = payoutSchema.safeParse(req.body);
   if (!parse.success) {
     res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message });
+    return;
+  }
+  if (!merchantUserIdMatches(parse.data.user_id, keyRow.userId)) {
+    res.status(403).json({
+      error: "MerchantIdentityMismatch",
+      message: "user_id ne correspond pas au propriétaire de cette clé API.",
+    });
     return;
   }
 

@@ -14,8 +14,12 @@ branche `main`. Un push sur `main` déclenche le build et le redémarrage.
 | `ashtech-backadmin.yookpay.com` | Espace administrateur |
 | `api.yookpay.com` | API uniquement et callbacks des prestataires |
 | `pay.yookpay.com` | Pages publiques des liens de paiement |
+| `docs.yookpay.com` | Documentation développeur publique à la racine `/` |
 
-Les hôtes YookPay sont rattachés au même répertoire public Hostinger. Le client
+Les hôtes YookPay sont rattachés au même répertoire public Hostinger. Le sous-domaine
+`docs.yookpay.com` doit être ajouté à l'application Node.js et pointer vers ce
+même répertoire pour servir la documentation adaptée au nom d'hôte. Activez son
+certificat SSL et la redirection HTTP vers HTTPS. Le client
 web utilise `api.yookpay.com` pour ses requêtes API; ce sous-domaine ne doit
 jamais servir la landing page ou les portails. `pay.yookpay.com` sert les pages
 `/pay/{token}` et les nouveaux liens utilisent cet hôte. `APP_URL` reste l'URL
@@ -113,8 +117,9 @@ formulaires de paiement restent bloqués volontairement.
 
 ## Réglages de sécurité côté Hostinger et Cloudflare
 
-- Activez le certificat SSL pour les cinq hôtes (`yookpay.com`, `www`,
-  `backoffice-ashtech`, `ashtech-backadmin` et `api.yookpay.com`) et gardez la
+- Activez le certificat SSL pour les six hôtes (`yookpay.com`, `www`,
+  `backoffice-ashtech`, `ashtech-backadmin`, `api.yookpay.com` et
+  `docs.yookpay.com`) et gardez la
   redirection HTTP vers HTTPS active. L’API ajoute aussi HSTS et les en-têtes
   de protection.
 - Si Cloudflare est devant Hostinger, activez les règles WAF et anti-DDoS, puis

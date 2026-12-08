@@ -6,6 +6,7 @@ export const YOOKPAY_DOMAINS = {
 } as const;
 
 export const YOOKPAY_API_ORIGIN = "https://api.yookpay.com";
+export const YOOKPAY_DOCS_URL = "https://docs.yookpay.com";
 export const ADMIN_USER_PORTAL_SESSION_KEY =
   "yookpay-admin-user-portal-user-id";
 
@@ -22,7 +23,8 @@ export function getAppSurface(hostname: string): AppSurface {
 
   if (
     normalizedHost === YOOKPAY_DOMAINS.public ||
-    normalizedHost === `www.${YOOKPAY_DOMAINS.public}`
+    normalizedHost === `www.${YOOKPAY_DOMAINS.public}` ||
+    normalizedHost === "docs.yookpay.com"
   ) {
     return "public";
   }

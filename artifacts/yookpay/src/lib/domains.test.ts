@@ -33,6 +33,12 @@ test("public payment links open on the pay subdomain", () => {
   );
 });
 
+test("developer documentation uses the public surface without changing portal hosts", () => {
+  assert.equal(getAppSurface("docs.yookpay.com"), "public");
+  assert.equal(getDomainRedirect("public", "/"), null);
+  assert.equal(getDomainRedirect("public", "/login")?.target, "user");
+});
+
 test("notifications route opens on the user panel from the public domain", () => {
   assert.deepEqual(getDomainRedirect("public", "/notifications"), {
     target: "user",
