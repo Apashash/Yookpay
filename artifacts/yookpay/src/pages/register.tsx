@@ -172,7 +172,7 @@ export default function Register() {
 
   if (registrationComplete) {
     return (
-      <div className="min-h-screen flex flex-col justify-center bg-background px-4 sm:px-6 lg:px-8">
+      <div className="auth-brand-split min-h-screen flex flex-col justify-center bg-background px-4 sm:px-6 lg:px-8">
         <div className="mx-auto w-full max-w-md rounded-[14px] border border-border bg-card px-6 py-8 text-center shadow">
           <div className="mb-5 flex justify-center"><YookPayLogo size="lg" /></div>
           <h1 className="text-2xl font-bold">{t("auth.register.created")}</h1>
@@ -188,7 +188,7 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-background py-4 sm:px-6 lg:px-8">
+    <div className="auth-brand-split min-h-screen flex flex-col bg-background py-4 sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-md items-center justify-end gap-2 px-4 sm:px-0">
         <LanguagePicker />
         <ThemeToggle />

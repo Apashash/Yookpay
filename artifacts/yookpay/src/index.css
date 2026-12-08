@@ -214,6 +214,21 @@
   --chart-5: 27 87% 67%;
 }
 
+.auth-brand-split {
+  background-image: linear-gradient(
+    to bottom,
+    #fff 0,
+    #fff 50vh,
+    var(--brand-lime-logo) 50vh,
+    var(--brand-lime-logo) 100vh
+  );
+}
+
+.dark .auth-brand-split {
+  background-image: none;
+  background-color: hsl(var(--background));
+}
+
 .yp-user-surface,
 .yp-admin-surface {
   font-family: var(--app-font-sans);

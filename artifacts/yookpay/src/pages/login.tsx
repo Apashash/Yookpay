@@ -190,7 +190,7 @@ export default function Login() {
   if (isLoading) return null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background sm:px-6 lg:px-8">
+    <div className="auth-brand-split min-h-screen flex flex-col bg-background sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-md items-center justify-end gap-2 px-4 pt-4 sm:px-0">
         <LanguagePicker />
         <ThemeToggle />
