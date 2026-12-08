@@ -23,7 +23,10 @@ import {
   verifyPaydunyaHash,
 } from "../lib/paydunya";
 import { reconcilePaydunyaTransaction } from "../lib/paydunyaSettlement";
-import { meSombFinalStatus, verifyMeSombWebhookSignature } from "../lib/mesomb";
+import {
+  getMeSombWebhookSignatureFailure,
+  meSombFinalStatus,
+} from "../lib/mesomb";
 import { settleMeSombTransaction } from "../lib/mesombSettlement";
 
 const router = Router();
@@ -32,13 +35,23 @@ router.use(providerWebhookRateLimit);
 router.post("/mesomb", async (req: Request, res: Response) => {
   const request = req as Request & { rawBody?: Buffer };
   const secret = process.env.MESOMB_WEBHOOK_SECRET;
-  const validSignature = verifyMeSombWebhookSignature({
+  const signatureFailure = getMeSombWebhookSignatureFailure({
     rawBody: request.rawBody,
     signatureHeader: req.headers["x-mesomb-webhook-signature"],
     timestampHeader: req.headers["x-mesomb-webhook-request-timestamp"],
     secret,
   });
-  if (!validSignature) {
+  if (signatureFailure) {
+    req.log?.warn(
+      {
+        reason: signatureFailure,
+        rawBodyBytes: request.rawBody?.length ?? 0,
+        hasSignatureHeader: Boolean(req.headers["x-mesomb-webhook-signature"]),
+        hasTimestampHeader: Boolean(req.headers["x-mesomb-webhook-request-timestamp"]),
+        secretHasOuterWhitespace: Boolean(secret && secret !== secret.trim()),
+      },
+      `MeSomb webhook signature rejected: ${signatureFailure}`,
+    );
     res.status(secret ? 401 : 503).json({
       ok: false,
       error: secret ? "invalid_signature" : "webhook_secret_not_configured",

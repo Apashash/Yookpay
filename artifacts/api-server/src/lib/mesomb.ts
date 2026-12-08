@@ -471,13 +471,24 @@ export function isMeSombDefinitiveFailure(error: unknown): boolean {
     ![408, 409, 425, 429].includes(error.status);
 }
 
-export function verifyMeSombWebhookSignature(input: {
+export type MeSombWebhookSignatureFailure =
+  | "missing_raw_body"
+  | "missing_secret"
+  | "missing_signature_header"
+  | "missing_timestamp_header"
+  | "invalid_signature_timestamp"
+  | "timestamp_mismatch"
+  | "invalid_signature_format"
+  | "timestamp_outside_tolerance"
+  | "signature_mismatch";
+
+export function getMeSombWebhookSignatureFailure(input: {
   rawBody: Buffer | undefined;
   signatureHeader: string | string[] | undefined;
   timestampHeader: string | string[] | undefined;
   secret: string | undefined;
   nowSeconds?: number;
-}): boolean {
+}): MeSombWebhookSignatureFailure | null {
   const { rawBody, secret } = input;
   const signatureHeader = Array.isArray(input.signatureHeader)
     ? input.signatureHeader[0]
@@ -485,7 +496,10 @@ export function verifyMeSombWebhookSignature(input: {
   const timestampHeader = Array.isArray(input.timestampHeader)
     ? input.timestampHeader[0]
     : input.timestampHeader;
-  if (!rawBody?.length || !secret?.trim() || !signatureHeader || !timestampHeader) return false;
+  if (!rawBody?.length) return "missing_raw_body";
+  if (!secret?.trim()) return "missing_secret";
+  if (!signatureHeader) return "missing_signature_header";
+  if (!timestampHeader) return "missing_timestamp_header";
 
   const parts = new Map(
     signatureHeader.split(",").map((part) => {
@@ -497,14 +511,26 @@ export function verifyMeSombWebhookSignature(input: {
   );
   const timestamp = parts.get("t") ?? "";
   const received = parts.get("v1") ?? "";
-  if (!/^\d{10}$/.test(timestamp) || timestamp !== timestampHeader.trim() || !/^[0-9a-f]{64}$/i.test(received)) {
-    return false;
-  }
+  if (!/^\d{10}$/.test(timestamp)) return "invalid_signature_timestamp";
+  if (timestamp !== timestampHeader.trim()) return "timestamp_mismatch";
+  if (!/^[0-9a-f]{64}$/i.test(received)) return "invalid_signature_format";
   const nowSeconds = input.nowSeconds ?? Math.floor(Date.now() / 1000);
-  if (Math.abs(nowSeconds - Number(timestamp)) > 300) return false;
+  if (Math.abs(nowSeconds - Number(timestamp)) > 300) return "timestamp_outside_tolerance";
   const expected = createHmac("sha256", secret)
     .update(`${timestamp}.${rawBody.toString("utf8")}`, "utf8")
     .digest();
   const receivedBytes = Buffer.from(received, "hex");
-  return expected.length === receivedBytes.length && timingSafeEqual(expected, receivedBytes);
+  return expected.length === receivedBytes.length && timingSafeEqual(expected, receivedBytes)
+    ? null
+    : "signature_mismatch";
+}
+
+export function verifyMeSombWebhookSignature(input: {
+  rawBody: Buffer | undefined;
+  signatureHeader: string | string[] | undefined;
+  timestampHeader: string | string[] | undefined;
+  secret: string | undefined;
+  nowSeconds?: number;
+}): boolean {
+  return getMeSombWebhookSignatureFailure(input) === null;
 }

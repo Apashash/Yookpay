@@ -6,6 +6,7 @@ import {
   checkMeSombTransactions,
   createMeSombCollect,
   createMeSombPayout,
+  getMeSombWebhookSignatureFailure,
   getMeSombAvailableCountries,
   getMeSombDocumentedCountries,
   getMeSombService,
@@ -209,7 +210,15 @@ test("MeSomb final states settle only after explicit success or failure", () => 
 test("MeSomb webhook verification checks the timestamp and raw-body signature", () => {
   const secret = "whsec_test";
   const timestamp = "1760000000";
-  const rawBody = Buffer.from('{"event_type":"payment.transaction.success"}');
+  const rawBody = Buffer.from(JSON.stringify({
+    id: "verification-event",
+    event_type: "webhook.verification",
+    object_type: "webhook",
+    api_version: "v2",
+    created_at: "2026-12-08T06:05:22Z",
+    livemode: true,
+    data: { object: { challenge: "verification-event" } },
+  }));
   const signature = createHmac("sha256", secret)
     .update(`${timestamp}.${rawBody.toString("utf8")}`)
     .digest("hex");
@@ -222,11 +231,28 @@ test("MeSomb webhook verification checks the timestamp and raw-body signature", 
   };
 
   assert.equal(verifyMeSombWebhookSignature(input), true);
+  assert.equal(getMeSombWebhookSignatureFailure(input), null);
   assert.equal(verifyMeSombWebhookSignature({ ...input, rawBody: Buffer.from("{}") }), false);
+  assert.equal(
+    getMeSombWebhookSignatureFailure({ ...input, rawBody: Buffer.from("{}") }),
+    "signature_mismatch",
+  );
   assert.equal(verifyMeSombWebhookSignature({ ...input, timestampHeader: "1760000001" }), false);
   assert.equal(
     verifyMeSombWebhookSignature({ ...input, nowSeconds: Number(timestamp) + 301 }),
     false,
+  );
+  assert.equal(
+    getMeSombWebhookSignatureFailure({ ...input, signatureHeader: undefined }),
+    "missing_signature_header",
+  );
+  assert.equal(
+    getMeSombWebhookSignatureFailure({ ...input, timestampHeader: "1760000001" }),
+    "timestamp_mismatch",
+  );
+  assert.equal(
+    getMeSombWebhookSignatureFailure({ ...input, nowSeconds: Number(timestamp) + 301 }),
+    "timestamp_outside_tolerance",
   );
 });
 
