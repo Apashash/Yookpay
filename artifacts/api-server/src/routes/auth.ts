@@ -72,7 +72,7 @@ const registerSchema = z.object({
   password: z.string().min(6, "Le mot de passe doit comporter au moins 6 caractères"),
   name: z.string().min(1),
   phone: z.string().min(6, "Numéro invalide"),
-  country: z.enum(["CM", "SN", "CD", "BJ", "BF", "CG", "CI", "GA", "GM", "GN", "ML", "TG"]),
+  country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Code pays invalide"),
   turnstileToken: z.string().min(1).max(2048),
 });
 

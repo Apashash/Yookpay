@@ -75,6 +75,7 @@
     "zod": "catalog:"
   },
   "dependencies": {
+    "country-codes-list": "3.2.0",
     "qrcode.react": "^4.2.0"
   }
 }

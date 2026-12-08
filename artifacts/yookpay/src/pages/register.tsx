@@ -18,7 +18,7 @@ import { YookPayLogo } from "@/components/yookpay-logo";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useToast } from "@/hooks/use-toast";
 
-import { COUNTRIES, type CountryCode } from "@/lib/countries";
+import { getRegistrationCountries } from "@/lib/registration-countries";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguagePicker } from "@/components/language-picker";
 import { useLanguage, type TranslationKey } from "@/components/language-provider";
@@ -43,7 +43,7 @@ const createRegisterSchema = (t: (key: TranslationKey) => string) => z
 type RegisterFormValues = z.infer<ReturnType<typeof createRegisterSchema>>;
 
 export default function Register() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { token, isLoading } = useAuth();
   const [, setLocation] = useLocation();
   const registerMutation = useRegister();
@@ -91,8 +91,9 @@ export default function Register() {
     },
   });
 
-  const selectedCountry = form.watch("country") as CountryCode | undefined;
-  const dialCode = COUNTRIES.find((c) => c.code === selectedCountry)?.dialCode ?? "";
+  const registrationCountries = useMemo(() => getRegistrationCountries(language), [language]);
+  const selectedCountry = form.watch("country");
+  const dialCode = registrationCountries.find((country) => country.code === selectedCountry)?.dialCode ?? "";
 
   useEffect(() => {
     if (!isLoading && token) setLocation("/dashboard");
@@ -277,10 +278,11 @@ export default function Register() {
                     <FormLabel>{t("auth.register.country")}</FormLabel>
                     <FormControl>
                       <CountryPicker
-                        options={COUNTRIES}
+                        options={registrationCountries}
                         value={field.value}
                         onChange={field.onChange}
                         placeholder={t("auth.register.countryPlaceholder")}
+                        showCurrency={false}
                         data-testid="select-country"
                       />
                     </FormControl>
