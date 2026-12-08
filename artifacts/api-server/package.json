@@ -17,7 +17,7 @@
     "cors": "^2",
     "drizzle-orm": "catalog:",
     "express": "^5",
-    "mysql2": "^3.24.6",
+    "mysql2": "^3.26.0",
     "pino": "^9",
     "pino-http": "^10",
     "zod": "catalog:"
