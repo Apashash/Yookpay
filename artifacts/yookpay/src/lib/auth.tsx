@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { useLocation } from "wouter";
 import { User, customFetch, getMe, resetCsrfToken } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { shouldRedirectToMaintenance } from "@/lib/maintenance-navigation";
 
 interface AuthContextType {
   user: User | null;
@@ -18,7 +19,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -62,12 +63,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       queryClient.clear();
       resetCsrfToken();
-      setLocation("/maintenance");
+      if (shouldRedirectToMaintenance(location)) {
+        setLocation("/maintenance");
+      }
     };
 
     window.addEventListener("yookpay:maintenance", handleMaintenance);
     return () => window.removeEventListener("yookpay:maintenance", handleMaintenance);
-  }, [queryClient, setLocation]);
+  }, [location, queryClient, setLocation]);
 
   const login = (newUser: User, redirectTo?: string) => {
     localStorage.removeItem("yookpay_token");

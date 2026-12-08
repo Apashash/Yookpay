@@ -23,6 +23,7 @@ export async function isMaintenanceEnabled(): Promise<boolean> {
 export function isMaintenanceExemptPath(path: string): boolean {
   return path === "/healthz" ||
     path === "/maintenance/status" ||
+    path === "/support-links" ||
     path === "/auth/login" ||
     path === "/auth/register" ||
     path === "/auth/admin-mfa/enable" ||
