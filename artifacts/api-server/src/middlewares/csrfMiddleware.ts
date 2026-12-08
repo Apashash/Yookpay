@@ -2,6 +2,9 @@ import type { NextFunction, Request, Response } from "express";
 import { validateCsrfToken } from "../lib/authCookies";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const PUBLIC_PAYMENT_LINK_PATH =
+  /^\/api\/payment-links\/public\/[^/]+\/(?:pay|pay-card|pay-crypto)$/;
+const PUBLIC_PAYMENT_LINK_ORIGIN = "https://pay.yookpay.com";
 
 function cookieName(req: Request): string {
   const secure =
@@ -19,8 +22,37 @@ function isServerToServerRequest(req: Request): boolean {
     path.startsWith("/api/merchant/");
 }
 
+function isTrustedPublicPaymentRequest(req: Request): boolean {
+  if (
+    req.method.toUpperCase() !== "POST" ||
+    !PUBLIC_PAYMENT_LINK_PATH.test(req.path)
+  ) {
+    return false;
+  }
+
+  const origin = req.get("origin");
+  if (origin === PUBLIC_PAYMENT_LINK_ORIGIN) return true;
+  if (!origin || process.env.NODE_ENV === "production") return false;
+
+  try {
+    const parsedOrigin = new URL(origin);
+    const hostname = parsedOrigin.hostname.toLowerCase();
+    if (hostname === "localhost" || hostname === "127.0.0.1") {
+      return parsedOrigin.protocol === "http:" || parsedOrigin.protocol === "https:";
+    }
+    return parsedOrigin.protocol === "https:" &&
+      (hostname.endsWith(".replit.dev") || hostname.endsWith(".replit.app"));
+  } catch {
+    return false;
+  }
+}
+
 export function csrfMiddleware(req: Request, res: Response, next: NextFunction): void {
-  if (SAFE_METHODS.has(req.method.toUpperCase()) || isServerToServerRequest(req)) {
+  if (
+    SAFE_METHODS.has(req.method.toUpperCase()) ||
+    isServerToServerRequest(req) ||
+    isTrustedPublicPaymentRequest(req)
+  ) {
     next();
     return;
   }
