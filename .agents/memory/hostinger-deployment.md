@@ -17,6 +17,12 @@ The YookPay Hostinger root, API, backoffice, and admin subdomains currently shar
 
 **How to apply:** Recheck Hostinger's domain-to-directory mapping before each release. If builds for shared-root sites disagree, confirm the successful build used the intended commit, then restart and probe the affected app instead of racing a second build.
 
+Hostinger Node.js runtime log queries may return the Pino message without its separate structured context fields. For webhook diagnosis, include a safe finite failure code in the message itself.
+
+**Why:** A production webhook failure log contained the event context in code, but the Hostinger log response did not expose those fields for correlation.
+
+**How to apply:** Log non-sensitive diagnostic codes in the message for webhook processing failures; keep secrets, signatures, and full payloads out of logs.
+
 Hostinger's account API can list MySQL databases but does not expose their tables or run SQL; Node.js environment-variable values are masked. For a schema check, use a dedicated `HOSTINGER_MYSQL_DATABASE_URL` Replit Secret for a narrowly scoped, read-only `INFORMATION_SCHEMA` query. Never print the connection URL. Apply production DDL only after a recoverable Hostinger backup is confirmed.
 
 **Why:** Database presence in hPanel does not prove that required application tables exist, and applying a non-idempotent migration twice can fail partway through.
