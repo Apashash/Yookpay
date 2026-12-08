@@ -6,6 +6,7 @@ import {
 } from "node:crypto";
 
 const API_ORIGIN = "https://api.mesomb.com";
+const API_PAYMENT_PATH = "/api/v1.1/payment";
 const PAYMENT_SERVICE = "payment";
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -264,6 +265,7 @@ async function requestMeSomb<T>(
   const headers: Record<string, string> = {
     Accept: "application/json",
     "X-MeSomb-Application": credentials.applicationKey,
+    "X-MeSomb-Environment": "live",
     "X-MeSomb-Date": date,
     Authorization: signed.authorization,
   };
@@ -354,7 +356,7 @@ export async function createMeSombCollect(input: {
       country: input.country.toUpperCase(),
     };
   }
-  return requestMeSomb<MeSombOperationResponse>("POST", "/v1.1/payment/collect/", {
+  return requestMeSomb<MeSombOperationResponse>("POST", `${API_PAYMENT_PATH}/collect/`, {
     body,
     operationMode: "asynchronous",
     transactionId: input.reference,
@@ -390,7 +392,7 @@ export async function createMeSombPayout(input: {
       country: input.country.toUpperCase(),
     };
   }
-  return requestMeSomb<MeSombOperationResponse>("POST", "/v1.1/payment/deposit/", {
+  return requestMeSomb<MeSombOperationResponse>("POST", `${API_PAYMENT_PATH}/deposit/`, {
     body,
     operationMode: "asynchronous",
     transactionId: input.reference,
@@ -404,7 +406,7 @@ export async function checkMeSombTransactions(externalReference: string): Promis
   });
   return requestMeSomb<MeSombTransaction[]>(
     "GET",
-    `/v1.1/payment/transactions/check/?${query.toString()}`,
+    `${API_PAYMENT_PATH}/transactions/check/?${query.toString()}`,
   );
 }
 
