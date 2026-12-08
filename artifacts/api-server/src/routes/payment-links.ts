@@ -4,7 +4,6 @@ import { transactionsTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { publicPaymentRateLimit, publicReadRateLimit } from "../middlewares/rateLimitMiddleware";
-import { requireTurnstile } from "../middlewares/turnstileMiddleware";
 import { z } from "zod";
 import crypto from "crypto";
 import {
@@ -390,7 +389,7 @@ router.get("/public/:token", publicReadRateLimit, async (req, res) => {
 });
 
 // POST /api/pl/:token/pay  — public: client pays via a payment link
-router.post("/public/:token/pay", publicPaymentRateLimit, requireTurnstile("payment"), async (req, res) => {
+router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
   const schema = z.object({
     amount:   z.number().min(1),
     country:  z.string().min(2),
@@ -877,7 +876,7 @@ router.post("/public/:token/pay", publicPaymentRateLimit, requireTurnstile("paym
 });
 
 // POST /api/payment-links/public/:token/pay-card — public: card payment via Maviance e-nkap
-router.post("/public/:token/pay-card", publicPaymentRateLimit, requireTurnstile("payment"), async (req, res) => {
+router.post("/public/:token/pay-card", publicPaymentRateLimit, async (req, res) => {
   const schema = z.object({
     amount:       z.number().min(1),
     country:      z.string().min(2),
@@ -1222,7 +1221,7 @@ router.get("/public/tx/:txId", publicReadRateLimit, async (req, res) => {
 });
 
 // POST /api/payment-links/public/:token/pay-crypto — public: USDT payment via IziChangePay
-router.post("/public/:token/pay-crypto", publicPaymentRateLimit, requireTurnstile("payment"), async (req, res) => {
+router.post("/public/:token/pay-crypto", publicPaymentRateLimit, async (req, res) => {
   const schema = z.object({
     amountUsdt: z.union([
       z.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/),

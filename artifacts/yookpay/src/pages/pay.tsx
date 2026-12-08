@@ -14,18 +14,16 @@ import { YookPayLogo } from "@/components/yookpay-logo";
 import { CountryPicker } from "@/components/country-picker";
 import { OperatorPicker } from "@/components/operator-picker";
 import { NetworkPicker } from "@/components/network-picker";
+import { PaymentModeSelector, type PaymentMode } from "@/components/payment-mode-selector";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Loader2, ShieldCheck, Clock, CheckCircle2, XCircle, Link2,
   AlertTriangle, Copy, Check, Info, ExternalLink,
-  Smartphone, CreditCard, Bitcoin,
 } from "lucide-react";
 import { ThemeControls } from "@/components/theme-toggle";
-import { TurnstileWidget } from "@/components/turnstile-widget";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -41,7 +39,6 @@ type LinkData = {
   merchantFirstName: string | null;
 };
 
-type PayMode = "mobile" | "card" | "crypto";
 type PollStatus  = "PENDING" | "SUCCESS" | "FAILED";
 
 type MobileResult = {
@@ -92,9 +89,7 @@ export default function Pay() {
   const [linkLoading, setLinkLoading] = useState(true);
 
   // Mode
-  const [payMode, setPayMode] = useState<PayMode>("mobile");
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [payMode, setPayMode] = useState<PaymentMode>("mobile");
 
   // ── Mobile form ──
   const [country,    setCountry]    = useState("");
@@ -196,10 +191,6 @@ export default function Pay() {
       toast({ variant: "destructive", title: "Formulaire incomplet", description: "Le nom, l’e-mail, le pays et le montant sont obligatoires." });
       return;
     }
-    if (!turnstileToken) {
-      toast({ variant: "destructive", title: "Vérification requise", description: "Validez la vérification anti-robot." });
-      return;
-    }
     setCardLoading(true);
     try {
       const res = await fetch(apiUrl(`/api/payment-links/public/${token}/pay-card`), {
@@ -210,7 +201,6 @@ export default function Pay() {
           country,
           customerName: customerName.trim(),
           email: email.trim(),
-          turnstileToken,
         }),
       });
       const data = await res.json();
@@ -227,8 +217,6 @@ export default function Pay() {
       toast({ variant: "destructive", title: "Erreur réseau", description: "Vérifiez votre connexion et réessayez." });
     } finally {
       setCardLoading(false);
-      setTurnstileToken("");
-      setTurnstileResetKey((key) => key + 1);
     }
   };
 
@@ -331,10 +319,6 @@ export default function Pay() {
       toast({ variant: "destructive", title: "Code OTP requis", description: "Composez #144*82# sur votre téléphone Orange." });
       return;
     }
-    if (!turnstileToken) {
-      toast({ variant: "destructive", title: "Vérification requise", description: "Validez la vérification anti-robot." });
-      return;
-    }
     setSubmitting(true);
     try {
       const otpToSend = requiresOtp ? omOtp || undefined : undefined;
@@ -350,7 +334,6 @@ export default function Pay() {
           email:     email.trim(),
           feeBearer: "RECIPIENT",
           omOtp:     otpToSend,
-          turnstileToken,
         }),
       });
       const data = await r.json();
@@ -384,8 +367,6 @@ export default function Pay() {
       toast({ variant: "destructive", title: "Erreur réseau", description: "Impossible de joindre le serveur." });
     } finally {
       setSubmitting(false);
-      setTurnstileToken("");
-      setTurnstileResetKey((key) => key + 1);
     }
   };
 
@@ -404,10 +385,6 @@ export default function Pay() {
       toast({ variant: "destructive", title: "Réseau requis", description: "Sélectionnez le réseau USDT." });
       return;
     }
-    if (!turnstileToken) {
-      toast({ variant: "destructive", title: "Vérification requise", description: "Validez la vérification anti-robot." });
-      return;
-    }
     setCryptoLoading(true);
     try {
       const r = await fetch(apiUrl(`/api/payment-links/public/${token}/pay-crypto`), {
@@ -418,7 +395,6 @@ export default function Pay() {
           customerName: customerName.trim(),
           email: email.trim(),
           networkCode: cryptoNetworkCode,
-          turnstileToken,
         }),
       });
       const data = await r.json();
@@ -433,8 +409,6 @@ export default function Pay() {
       toast({ variant: "destructive", title: "Erreur réseau", description: "Impossible de joindre le serveur." });
     } finally {
       setCryptoLoading(false);
-      setTurnstileToken("");
-      setTurnstileResetKey((key) => key + 1);
     }
   };
 
@@ -690,111 +664,21 @@ export default function Pay() {
         {/* Payment form container */}
         <div className="rounded-2xl border border-border bg-card p-5 space-y-5">
           <h2 className="font-semibold">Effectuer le paiement</h2>
-          <TurnstileWidget
-            action="payment"
-            onToken={setTurnstileToken}
-            resetKey={turnstileResetKey}
+
+          <PaymentModeSelector
+            value={payMode}
+            onChange={(mode) => {
+              setPayMode(mode);
+              if (mode !== "crypto") {
+                setCryptoResult(null);
+                setCryptoPoll("waiting");
+              }
+              const validCountries = mode === "card" ? cardCountries : availableCountries;
+              if (!validCountries.some((candidate) => candidate.code === country)) {
+                setCountry(validCountries[0]?.code ?? "");
+              }
+            }}
           />
-
-          {/* Payment method cards */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3" role="group" aria-label="Modes de paiement">
-            <button
-              type="button"
-              aria-pressed={payMode === "mobile"}
-              onClick={() => {
-                setPayMode("mobile");
-                setCryptoResult(null);
-                setCryptoPoll("waiting");
-                if (!availableCountries.some((candidate) => candidate.code === country)) {
-                  setCountry(availableCountries[0]?.code ?? "");
-                }
-              }}
-              className={`relative min-h-[132px] sm:min-h-[154px] md:min-h-[190px] lg:min-h-[230px] rounded-2xl border-2 px-1.5 py-3 sm:px-3 sm:py-4 md:px-5 md:py-6 lg:px-8 lg:py-7 text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                payMode === "mobile"
-                  ? "border-primary bg-primary/15 shadow-sm"
-                  : "border-border bg-card hover:border-primary/60 hover:bg-muted/40"
-              }`}
-            >
-              {payMode === "mobile" && (
-                <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                  <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={3} />
-                </span>
-              )}
-              <span className="mx-auto flex h-9 w-9 sm:h-12 sm:w-12 md:h-16 md:w-16 lg:h-20 lg:w-20 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-                <Smartphone className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 lg:h-10 lg:w-10" />
-              </span>
-              <span className="mt-2 block whitespace-nowrap text-[11px] sm:text-base md:text-xl lg:text-3xl font-bold text-foreground">Mobile Money</span>
-              <img
-                src="/payment-methods/mobile-money-logos.webp"
-                alt="MTN, Orange et Moov"
-                className="mx-auto mt-2 h-5 w-auto max-w-full object-contain sm:mt-3 sm:h-7 md:mt-5 md:h-10 lg:h-12"
-              />
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={payMode === "card"}
-              onClick={() => {
-                setPayMode("card");
-                setCryptoResult(null);
-                setCryptoPoll("waiting");
-                if (!cardCountries.some((candidate) => candidate.code === country)) {
-                  setCountry(cardCountries[0]?.code ?? "");
-                }
-              }}
-              className={`relative min-h-[132px] sm:min-h-[154px] md:min-h-[190px] lg:min-h-[230px] rounded-2xl border-2 px-1.5 py-3 sm:px-3 sm:py-4 md:px-5 md:py-6 lg:px-8 lg:py-7 text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                payMode === "card"
-                  ? "border-primary bg-primary/15 shadow-sm"
-                  : "border-border bg-card hover:border-primary/60 hover:bg-muted/40"
-              }`}
-            >
-              {payMode === "card" && (
-                <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                  <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={3} />
-                </span>
-              )}
-              <span className="mx-auto flex h-9 w-9 sm:h-12 sm:w-12 md:h-16 md:w-16 lg:h-20 lg:w-20 items-center justify-center rounded-2xl bg-muted text-foreground">
-                <CreditCard className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 lg:h-10 lg:w-10" />
-              </span>
-              <span className="mt-2 block whitespace-nowrap text-[11px] sm:text-base md:text-xl lg:text-3xl font-bold text-foreground">Carte</span>
-              <img
-                src="/payment-methods/card-logos.webp"
-                alt="Visa, Mastercard et Apple Pay"
-                className="mx-auto mt-2 h-5 w-auto max-w-full object-contain sm:mt-3 sm:h-7 md:mt-5 md:h-10 lg:h-12"
-              />
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={payMode === "crypto"}
-              onClick={() => {
-                setPayMode("crypto");
-                if (!availableCountries.some((candidate) => candidate.code === country)) {
-                  setCountry(availableCountries[0]?.code ?? "");
-                }
-              }}
-              className={`relative min-h-[132px] sm:min-h-[154px] md:min-h-[190px] lg:min-h-[230px] rounded-2xl border-2 px-1.5 py-3 sm:px-3 sm:py-4 md:px-5 md:py-6 lg:px-8 lg:py-7 text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 ${
-                payMode === "crypto"
-                  ? "border-amber-400 bg-amber-50/70 shadow-sm dark:border-amber-500 dark:bg-amber-950/25"
-                  : "border-border bg-background hover:border-amber-300/70 hover:bg-amber-50/30 dark:hover:bg-amber-950/10"
-              }`}
-            >
-              {payMode === "crypto" && (
-                <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-white">
-                  <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={3} />
-                </span>
-              )}
-              <span className="mx-auto flex h-9 w-9 sm:h-12 sm:w-12 md:h-16 md:w-16 lg:h-20 lg:w-20 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-900/60 dark:text-amber-300">
-                <Bitcoin className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 lg:h-10 lg:w-10" />
-              </span>
-              <span className="mt-2 block whitespace-nowrap text-[11px] sm:text-base md:text-xl lg:text-3xl font-bold text-foreground">Crypto</span>
-              <img
-                src="/payment-methods/crypto-logos.webp"
-                alt="Bitcoin, Ethereum, Tether et USD Coin"
-                className="mx-auto mt-2 h-5 w-auto max-w-full object-contain sm:mt-3 sm:h-7 md:mt-5 md:h-10 lg:h-12"
-              />
-            </button>
-          </div>
 
           {/* ═══════════════════════════════════════════════════════ CARTE ══ */}
           {payMode === "card" && (
@@ -835,7 +719,7 @@ export default function Pay() {
 
               <Button type="submit"
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
-                disabled={cardLoading || !country || !turnstileToken}>
+                disabled={cardLoading || !country}>
                 {cardLoading ? (
                   <><Loader2 className="w-4 h-4 animate-spin mr-2" />Redirection...</>
                 ) : "Payer par carte"}
@@ -943,7 +827,7 @@ export default function Pay() {
 
               <Button type="submit"
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
-                disabled={submitting || !country || !operator || !phone || !amount || (requiresOtp && !omOtp) || !turnstileToken}>
+                disabled={submitting || !country || !operator || !phone || !amount || (requiresOtp && !omOtp)}>
                 {submitting ? (
                   <><Loader2 className="w-4 h-4 animate-spin mr-2" />Traitement...</>
                 ) : (
@@ -1019,7 +903,7 @@ export default function Pay() {
 
                   <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                     onClick={handleCryptoSubmit}
-                    disabled={cryptoLoading || !customerName.trim() || !email.trim() || cryptoNetworksLoading || cryptoNetworksError || !cryptoNetworkCode || !turnstileToken}>
+                    disabled={cryptoLoading || !customerName.trim() || !email.trim() || cryptoNetworksLoading || cryptoNetworksError || !cryptoNetworkCode}>
                     {cryptoLoading ? (
                       <><Loader2 className="w-4 h-4 animate-spin mr-2" />Génération en cours...</>
                     ) : "Générer une adresse de dépôt"}

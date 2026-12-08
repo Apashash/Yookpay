@@ -120,7 +120,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       ?? (location.startsWith("/notifications") ? t("nav.notifications") : t("nav.dashboard"));
 
   return (
-    <div className={`flex h-[100dvh] bg-background overflow-hidden ${isUserSurface ? "yp-user-surface" : ""}`}>
+    <div className={`flex h-[100dvh] bg-background overflow-hidden ${isAdminPanel ? "yp-admin-surface" : isUserSurface ? "yp-user-surface" : ""}`}>
 
       {/* Tap the backdrop to close the menu. */}
       {sidebarOpen && (

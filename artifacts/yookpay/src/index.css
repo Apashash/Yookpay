@@ -214,9 +214,11 @@
   --chart-5: 27 87% 67%;
 }
 
-.yp-user-surface {
+.yp-user-surface,
+.yp-admin-surface {
   font-family: var(--app-font-sans);
   font-size: 1.0625rem;
+  --spacing: 0.225rem;
   --text-xs: 0.875rem;
   --text-sm: 1rem;
   --text-base: 1.0625rem;
@@ -240,6 +242,15 @@ html:not(.dark) .yp-user-surface {
 @layer base {
   * {
     @apply border-border;
+  }
+
+  :where(h1, h2, h3, h4, p, label, button, a, span, td, th) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :where(.flex, .grid) > * {
+    min-width: 0;
   }
 
   body {

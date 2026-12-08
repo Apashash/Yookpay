@@ -58332,7 +58332,7 @@ var init_v4 = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/drizzle-zod@0.8.3_drizzle-orm@0.45.4_@types+pg@8.18.0_mysql2@3.24.6_@types+node@25.3.5__pg@8.20.0__zod@4.6.7/node_modules/drizzle-zod/index.mjs
+// ../../node_modules/.pnpm/drizzle-zod@0.8.3_drizzle-orm@0.45.4_@types+pg@8.18.0_mysql2@3.26.1_@types+node@25.3.5__pg@8.20.0__zod@4.6.7/node_modules/drizzle-zod/index.mjs
 function isColumnType(column, columnTypes) {
   return columnTypes.includes(column.columnType);
 }
@@ -58544,7 +58544,7 @@ function handleColumns(columns, refinements, conditions, factory) {
 }
 var import_drizzle_orm, CONSTANTS, literalSchema, jsonSchema, bufferSchema, insertConditions, createInsertSchema;
 var init_drizzle_zod = __esm({
-  "../../node_modules/.pnpm/drizzle-zod@0.8.3_drizzle-orm@0.45.4_@types+pg@8.18.0_mysql2@3.24.6_@types+node@25.3.5__pg@8.20.0__zod@4.6.7/node_modules/drizzle-zod/index.mjs"() {
+  "../../node_modules/.pnpm/drizzle-zod@0.8.3_drizzle-orm@0.45.4_@types+pg@8.18.0_mysql2@3.26.1_@types+node@25.3.5__pg@8.20.0__zod@4.6.7/node_modules/drizzle-zod/index.mjs"() {
     init_v4();
     import_drizzle_orm = require("drizzle-orm");
     CONSTANTS = {
@@ -78600,7 +78600,7 @@ router13.get("/public/:token", publicReadRateLimit, async (req, res) => {
     res.status(500).json({ error: "InternalError", message: "Erreur serveur" });
   }
 });
-router13.post("/public/:token/pay", publicPaymentRateLimit, requireTurnstile("payment"), async (req, res) => {
+router13.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
   const schema = external_exports.object({
     amount: external_exports.number().min(1),
     country: external_exports.string().min(2),
@@ -79044,7 +79044,7 @@ router13.post("/public/:token/pay", publicPaymentRateLimit, requireTurnstile("pa
     res.status(500).json({ error: "InternalError", message: err?.message ?? "Erreur lors du paiement" });
   }
 });
-router13.post("/public/:token/pay-card", publicPaymentRateLimit, requireTurnstile("payment"), async (req, res) => {
+router13.post("/public/:token/pay-card", publicPaymentRateLimit, async (req, res) => {
   const schema = external_exports.object({
     amount: external_exports.number().min(1),
     country: external_exports.string().min(2),
@@ -79362,7 +79362,7 @@ router13.get("/public/tx/:txId", publicReadRateLimit, async (req, res) => {
     res.status(500).json({ error: "InternalError" });
   }
 });
-router13.post("/public/:token/pay-crypto", publicPaymentRateLimit, requireTurnstile("payment"), async (req, res) => {
+router13.post("/public/:token/pay-crypto", publicPaymentRateLimit, async (req, res) => {
   const schema = external_exports.object({
     amountUsdt: external_exports.union([
       external_exports.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/),
@@ -80813,7 +80813,13 @@ app.use((req, res, next) => {
   const hostname3 = req.hostname.toLowerCase().replace(/\.$/, "");
   const forwardedProtocol = req.get("x-forwarded-proto")?.split(",")[0]?.trim();
   if (process.env.NODE_ENV === "production" && HTTPS_HOSTNAMES.has(hostname3) && !req.secure && forwardedProtocol !== "https" && req.path !== "/healthz" && req.path !== "/api/healthz") {
-    res.redirect(308, `https://${hostname3}${req.originalUrl}`);
+    const secureOrigin = `https://${hostname3}`;
+    const secureTarget = new URL(req.originalUrl, secureOrigin);
+    if (secureTarget.origin !== secureOrigin) {
+      res.status(400).end();
+      return;
+    }
+    res.redirect(308, secureTarget.href);
     return;
   }
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -80821,7 +80827,10 @@ app.use((req, res, next) => {
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("X-DNS-Prefetch-Control", "off");
   res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=()"
+  );
   res.setHeader(
     "Content-Security-Policy",
     [
@@ -80840,7 +80849,10 @@ app.use((req, res, next) => {
     ].join("; ")
   );
   if (req.secure || forwardedProtocol === "https") {
-    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    res.setHeader(
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains"
+    );
   }
   next();
 });
@@ -80870,41 +80882,50 @@ var allowedOrigins = /* @__PURE__ */ new Set([
   "https://backoffice-ashtech.yookpay.com",
   "https://ashtech-backadmin.yookpay.com"
 ]);
-app.use((0, import_cors.default)({
-  origin(origin, callback) {
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.has(origin)) return callback(null, true);
-    if (process.env.NODE_ENV !== "production") {
-      try {
-        const hostname3 = new URL(origin).hostname.toLowerCase();
-        if (hostname3 === "localhost" || hostname3 === "127.0.0.1" || hostname3.endsWith(".replit.dev") || hostname3.endsWith(".replit.app")) return callback(null, true);
-      } catch {
-        return callback(null, false);
+app.use(
+  (0, import_cors.default)({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.has(origin)) return callback(null, true);
+      if (process.env.NODE_ENV !== "production") {
+        try {
+          const hostname3 = new URL(origin).hostname.toLowerCase();
+          if (hostname3 === "localhost" || hostname3 === "127.0.0.1" || hostname3.endsWith(".replit.dev") || hostname3.endsWith(".replit.app"))
+            return callback(null, true);
+        } catch {
+          return callback(null, false);
+        }
       }
-    }
-    return callback(null, false);
-  },
-  methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: [
-    "Authorization",
-    "Content-Type",
-    "X-API-Key",
-    "X-Payment-Link-Token",
-    "X-Requested-With",
-    "X-CSRF-Token"
-  ],
-  maxAge: 600,
-  optionsSuccessStatus: 204,
-  credentials: true
-}));
+      return callback(null, false);
+    },
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Authorization",
+      "Content-Type",
+      "X-API-Key",
+      "X-Payment-Link-Token",
+      "X-Requested-With",
+      "X-CSRF-Token"
+    ],
+    maxAge: 600,
+    optionsSuccessStatus: 204,
+    credentials: true
+  })
+);
 var preserveSignedWebhookBody = (req, _res, body) => {
   const request3 = req;
   if (request3.originalUrl?.startsWith("/api/izipay/webhook") || request3.originalUrl?.startsWith("/api/ipn/accountpe") || request3.originalUrl?.startsWith("/api/ipn/mesomb")) {
     request3.rawBody = body;
   }
 };
-app.use("/api/kyc/identity", import_express18.default.json({ limit: "50mb", verify: preserveSignedWebhookBody }));
-app.use("/api/kyc/kyb/document", import_express18.default.json({ limit: "70mb", verify: preserveSignedWebhookBody }));
+app.use(
+  "/api/kyc/identity",
+  import_express18.default.json({ limit: "50mb", verify: preserveSignedWebhookBody })
+);
+app.use(
+  "/api/kyc/kyb/document",
+  import_express18.default.json({ limit: "70mb", verify: preserveSignedWebhookBody })
+);
 app.use(import_express18.default.json({ limit: "1mb", verify: preserveSignedWebhookBody }));
 app.use(import_express18.default.urlencoded({ extended: true, limit: "1mb" }));
 app.use((0, import_cookie_parser.default)());
@@ -80917,7 +80938,10 @@ app.get("/api/auth/csrf", (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json({ csrfToken: createCsrfCookie(req, res) });
   } catch {
-    res.status(503).json({ error: "AuthUnavailable", message: "La protection de session n\u2019est pas configur\xE9e." });
+    res.status(503).json({
+      error: "AuthUnavailable",
+      message: "La protection de session n\u2019est pas configur\xE9e."
+    });
   }
 });
 app.use("/api", routes_default);
@@ -80954,16 +80978,18 @@ function resolveFrontendDist() {
 var frontendDist = resolveFrontendDist();
 logger.info({ frontendDist }, "Serving frontend from");
 var fingerprintedAssets = `${import_path.default.join(frontendDist, "assets")}${import_path.default.sep}`;
-app.use(import_express18.default.static(frontendDist, {
-  setHeaders(res, filePath) {
-    const isFingerprint = filePath.startsWith(fingerprintedAssets) && /-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i.test(import_path.default.basename(filePath));
-    if (isFingerprint) {
-      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-    } else if (import_path.default.basename(filePath) === "index.html") {
-      res.setHeader("Cache-Control", "no-cache, must-revalidate");
+app.use(
+  import_express18.default.static(frontendDist, {
+    setHeaders(res, filePath) {
+      const isFingerprint = filePath.startsWith(fingerprintedAssets) && /-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i.test(import_path.default.basename(filePath));
+      if (isFingerprint) {
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      } else if (import_path.default.basename(filePath) === "index.html") {
+        res.setHeader("Cache-Control", "no-cache, must-revalidate");
+      }
     }
-  }
-}));
+  })
+);
 app.get(/^(?!\/api).*/, (_req, res) => {
   res.setHeader("Cache-Control", "no-cache, must-revalidate");
   res.sendFile(import_path.default.join(frontendDist, "index.html"));

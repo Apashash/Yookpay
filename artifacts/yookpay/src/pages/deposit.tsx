@@ -19,7 +19,6 @@ import { QRCodeSVG } from "qrcode.react";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import { apiUrl } from "@/lib/api-url";
 import { getOperatorFlow } from "@/lib/operator-flow";
-import { Badge } from "@/components/ui/badge";
 import { TransactionSummaryRow } from "@/components/transaction-summary-row";
 import { CountryPicker } from "@/components/country-picker";
 import { YookPayLogo } from "@/components/yookpay-logo";
@@ -27,6 +26,7 @@ import { OperatorPicker } from "@/components/operator-picker";
 import { NetworkPicker } from "@/components/network-picker";
 import { getDepositContinuation } from "@/lib/deposit-flow";
 import { DepositConfirmation } from "@/components/deposit-confirmation";
+import { PaymentModeSelector, type PaymentMode } from "@/components/payment-mode-selector";
 
 import {
   Card,
@@ -111,7 +111,7 @@ export default function Deposit() {
   const [failureReason, setFailureReason] = useState<string | null>(null);
 
   // ─── Crypto deposit mode ──────────────────────────────────────────────────
-  const [depositMode, setDepositMode] = useState<"mobile" | "crypto" | "card">("mobile");
+  const [depositMode, setDepositMode] = useState<PaymentMode>("mobile");
 
   // ─── Card deposit (Maviance e-nkap) ───────────────────────────────────────
   const [cardCountry, setCardCountry] = useState("CM");
@@ -542,23 +542,13 @@ export default function Deposit() {
   return (
     <div className="max-w-2xl mx-auto space-y-4">
 
-      {/* ── Mode Toggle ── */}
-      <div className="flex rounded-xl border border-input overflow-hidden bg-muted/40 p-1 gap-1">
-        <button type="button" onClick={() => { setDepositMode("mobile"); setCryptoResult(null); }}
-          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all ${depositMode === "mobile" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-          Mobile Money
-        </button>
-        <button type="button" onClick={() => setDepositMode("card")}
-          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 ${depositMode === "card" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-          <span>Carte</span>
-          <Badge className={`text-[10px] px-1.5 py-0 ${depositMode === "card" ? "bg-primary-foreground/10 text-primary-foreground border-primary-foreground/20" : "bg-muted text-muted-foreground border-border"}`}>Visa / MC</Badge>
-        </button>
-        <button type="button" onClick={() => setDepositMode("crypto")}
-          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 ${depositMode === "crypto" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-          <span>Dépôt Crypto</span>
-          <Badge className={`text-[10px] px-1.5 py-0 ${depositMode === "crypto" ? "bg-primary-foreground/10 text-primary-foreground border-primary-foreground/20" : "bg-primary/15 text-primary-ink border-primary/30"}`}>USDT</Badge>
-        </button>
-      </div>
+      <PaymentModeSelector
+        value={depositMode}
+        onChange={(mode) => {
+          setDepositMode(mode);
+          if (mode === "mobile") setCryptoResult(null);
+        }}
+      />
 
       {/* ── Card Deposit Form (Maviance e-nkap) ── */}
       {depositMode === "card" && (
