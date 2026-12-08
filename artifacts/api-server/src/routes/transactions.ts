@@ -92,6 +92,7 @@ import {
   MeSombApiError,
   type MeSombService,
 } from "../lib/mesomb";
+import { getMeSombSettlementFailureCode } from "../lib/mesombSettlementErrors";
 import { settleMeSombTransaction } from "../lib/mesombSettlement";
 
 const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
@@ -885,8 +886,15 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
               ...providerTransaction,
               status: providerTransaction.status ?? result.status,
             });
-          } catch {
-            req.log.warn({ txId: tx.id, reference }, "MeSomb deposit response could not be verified; keeping transaction pending");
+          } catch (error) {
+            req.log.warn(
+              {
+                txId: tx.id,
+                reference,
+                failureCode: getMeSombSettlementFailureCode(error),
+              },
+              "MeSomb deposit response could not be verified; keeping transaction pending",
+            );
           }
         }
         const [currentTx] = await db.select().from(transactionsTable)

@@ -71,6 +71,7 @@ import {
   MeSombApiError,
   type MeSombService,
 } from "../lib/mesomb";
+import { getMeSombSettlementFailureCode } from "../lib/mesombSettlementErrors";
 import { settleMeSombTransaction } from "../lib/mesombSettlement";
 
 const router = Router();
@@ -457,8 +458,15 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
               ...providerTransaction,
               status: providerTransaction.status ?? result.status,
             });
-          } catch {
-            logger.warn({ reference, transactionId: tx!.id }, "MeSomb merchant deposit response could not be verified; keeping transaction pending");
+          } catch (error) {
+            logger.warn(
+              {
+                reference,
+                transactionId: tx!.id,
+                failureCode: getMeSombSettlementFailureCode(error),
+              },
+              "MeSomb merchant deposit response could not be verified; keeping transaction pending",
+            );
           }
         }
         const [currentTx] = await db.select().from(transactionsTable)

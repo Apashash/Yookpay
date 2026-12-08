@@ -10,6 +10,7 @@ import {
   meSombFinalStatus,
   type MeSombTransaction,
 } from "./mesomb";
+import { MeSombSettlementError } from "./mesombSettlementErrors";
 
 export type MeSombSettlementResult =
   | { state: "PENDING"; providerStatus: string }
@@ -37,23 +38,36 @@ function assertTransactionMatches(
   const reference = String(providerTransaction.reference ?? "");
   const type = String(providerTransaction.type ?? "").toUpperCase();
 
+  if (reference !== tx.reference) {
+    throw new MeSombSettlementError("reference_mismatch");
+  }
   if (
-    reference !== tx.reference ||
     !Number.isFinite(receivedAmount) ||
     !Number.isFinite(expectedAmount) ||
-    Math.abs(receivedAmount - expectedAmount) > 0.01 ||
-    (providerTransaction.currency &&
-      providerTransaction.currency.toUpperCase() !== tx.currency.toUpperCase()) ||
-    (providerTransaction.country &&
-      providerTransaction.country.toUpperCase() !== String(tx.country ?? "").toUpperCase()) ||
-    (providerTransaction.service &&
-      providerTransaction.service.toUpperCase() !== expectedService) ||
-    (type && !(
-      type === expectedProviderType(tx) ||
-      type === "PAYMENT"
-    ))
+    Math.abs(receivedAmount - expectedAmount) > 0.01
   ) {
-    throw new Error("La transaction MeSomb ne correspond pas à la demande YookPay.");
+    throw new MeSombSettlementError("amount_mismatch");
+  }
+  if (
+    providerTransaction.currency &&
+    providerTransaction.currency.toUpperCase() !== tx.currency.toUpperCase()
+  ) {
+    throw new MeSombSettlementError("currency_mismatch");
+  }
+  if (
+    providerTransaction.country &&
+    providerTransaction.country.toUpperCase() !== String(tx.country ?? "").toUpperCase()
+  ) {
+    throw new MeSombSettlementError("country_mismatch");
+  }
+  if (
+    providerTransaction.service &&
+    providerTransaction.service.toUpperCase() !== expectedService
+  ) {
+    throw new MeSombSettlementError("service_mismatch");
+  }
+  if (type && type !== expectedProviderType(tx) && type !== "PAYMENT") {
+    throw new MeSombSettlementError("transaction_type_mismatch");
   }
 
   const providerReference = providerTransaction.pk;
@@ -62,7 +76,7 @@ function assertTransactionMatches(
     tx.providerReference &&
     tx.providerReference !== providerReference
   ) {
-    throw new Error("La référence fournisseur MeSomb ne correspond pas à la transaction.");
+    throw new MeSombSettlementError("provider_reference_mismatch");
   }
 }
 
@@ -76,7 +90,7 @@ export async function settleMeSombTransaction(
     String(metadata.provider ?? "").toUpperCase() !== "MESOMB" ||
     !["DEPOSIT", "WITHDRAWAL"].includes(tx.type)
   ) {
-    throw new Error("La transaction n’est pas un dépôt ou retrait MeSomb.");
+    throw new MeSombSettlementError("not_mesomb_transaction");
   }
   if (tx.status !== "PENDING") return { state: "ALREADY_PROCESSED" };
 

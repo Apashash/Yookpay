@@ -27,6 +27,7 @@ import {
   getMeSombWebhookSignatureFailure,
   meSombFinalStatus,
 } from "../lib/mesomb";
+import { getMeSombSettlementFailureCode } from "../lib/mesombSettlementErrors";
 import { settleMeSombTransaction } from "../lib/mesombSettlement";
 
 const router = Router();
@@ -113,6 +114,7 @@ router.post("/mesomb", async (req: Request, res: Response) => {
     return;
   }
 
+  let processingStage = "transaction_lookup";
   try {
     const [tx] = await db.select().from(transactionsTable)
       .where(eq(transactionsTable.reference, reference))
@@ -138,6 +140,7 @@ router.post("/mesomb", async (req: Request, res: Response) => {
       return;
     }
 
+    processingStage = "transaction_settlement";
     await settleMeSombTransaction(tx, {
       ...providerTransaction,
       pk: typeof providerTransaction.pk === "string"
@@ -147,8 +150,16 @@ router.post("/mesomb", async (req: Request, res: Response) => {
       reference,
     }, eventId);
     res.status(200).json({ ok: true, processed: finalStatus });
-  } catch {
-    req.log?.warn({ reference, eventId }, "MeSomb webhook did not match a pending transaction");
+  } catch (error) {
+    req.log?.error(
+      {
+        reference,
+        eventId,
+        processingStage,
+        failureCode: getMeSombSettlementFailureCode(error),
+      },
+      "MeSomb webhook processing failed; returning 503",
+    );
     res.status(503).json({ ok: false, error: "temporary_processing_failure" });
   }
 });
