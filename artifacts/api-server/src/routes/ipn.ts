@@ -27,7 +27,10 @@ import {
   getMeSombWebhookSignatureFailure,
   meSombFinalStatus,
 } from "../lib/mesomb";
-import { getMeSombSettlementFailureCode } from "../lib/mesombSettlementErrors";
+import {
+  getMeSombSettlementFailureCode,
+  getSafeMeSombLogReference,
+} from "../lib/mesombSettlementErrors";
 import { settleMeSombTransaction } from "../lib/mesombSettlement";
 
 const router = Router();
@@ -151,14 +154,16 @@ router.post("/mesomb", async (req: Request, res: Response) => {
     }, eventId);
     res.status(200).json({ ok: true, processed: finalStatus });
   } catch (error) {
+    const failureCode = getMeSombSettlementFailureCode(error);
+    const safeReference = getSafeMeSombLogReference(reference);
     req.log?.error(
       {
         reference,
         eventId,
         processingStage,
-        failureCode: getMeSombSettlementFailureCode(error),
+        failureCode,
       },
-      "MeSomb webhook processing failed; returning 503",
+      `MeSomb webhook processing failed ref=${safeReference} stage=${processingStage} code=${failureCode}; returning 503`,
     );
     res.status(503).json({ ok: false, error: "temporary_processing_failure" });
   }

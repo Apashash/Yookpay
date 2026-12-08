@@ -70882,6 +70882,9 @@ var MeSombSettlementError = class extends Error {
   }
   failureCode;
 };
+function getSafeMeSombLogReference(reference) {
+  return /^[A-Za-z0-9_-]{1,80}$/.test(reference) ? reference : "invalid";
+}
 function getMeSombSettlementFailureCode(error62) {
   if (error62 instanceof MeSombSettlementError) return error62.failureCode;
   if (error62 instanceof Error) {
@@ -71660,13 +71663,14 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
               status: providerTransaction.status ?? result.status
             });
           } catch (error62) {
+            const failureCode = getMeSombSettlementFailureCode(error62);
             req.log.warn(
               {
                 txId: tx.id,
                 reference,
-                failureCode: getMeSombSettlementFailureCode(error62)
+                failureCode
               },
-              "MeSomb deposit response could not be verified; keeping transaction pending"
+              `MeSomb deposit response could not be verified ref=${getSafeMeSombLogReference(reference)} code=${failureCode}; keeping transaction pending`
             );
           }
         }
@@ -77600,14 +77604,16 @@ router11.post("/mesomb", async (req, res) => {
     }, eventId);
     res.status(200).json({ ok: true, processed: finalStatus });
   } catch (error62) {
+    const failureCode = getMeSombSettlementFailureCode(error62);
+    const safeReference = getSafeMeSombLogReference(reference);
     req.log?.error(
       {
         reference,
         eventId,
         processingStage,
-        failureCode: getMeSombSettlementFailureCode(error62)
+        failureCode
       },
-      "MeSomb webhook processing failed; returning 503"
+      `MeSomb webhook processing failed ref=${safeReference} stage=${processingStage} code=${failureCode}; returning 503`
     );
     res.status(503).json({ ok: false, error: "temporary_processing_failure" });
   }
@@ -79934,13 +79940,14 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
               status: providerTransaction.status ?? result.status
             });
           } catch (error62) {
+            const failureCode = getMeSombSettlementFailureCode(error62);
             logger.warn(
               {
                 reference,
                 transactionId: tx.id,
-                failureCode: getMeSombSettlementFailureCode(error62)
+                failureCode
               },
-              "MeSomb merchant deposit response could not be verified; keeping transaction pending"
+              `MeSomb merchant deposit response could not be verified ref=${getSafeMeSombLogReference(reference)} code=${failureCode}; keeping transaction pending`
             );
           }
         }

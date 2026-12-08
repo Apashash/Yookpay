@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  getSafeMeSombLogReference,
   getMeSombSettlementFailureCode,
   MeSombSettlementError,
 } from "./mesombSettlementErrors";
@@ -26,4 +27,9 @@ test("MeSomb settlement diagnostics return safe categorized failures", () => {
     getMeSombSettlementFailureCode(new Error("message that must not be logged")),
     "unexpected_processing_error",
   );
+});
+
+test("MeSomb log references cannot inject arbitrary log text", () => {
+  assert.equal(getSafeMeSombLogReference("YPY-MXEBHYCR-H67EU4"), "YPY-MXEBHYCR-H67EU4");
+  assert.equal(getSafeMeSombLogReference("reference\nforged-entry"), "invalid");
 });

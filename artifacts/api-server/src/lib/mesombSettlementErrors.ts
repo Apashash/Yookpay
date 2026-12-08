@@ -17,6 +17,10 @@ export class MeSombSettlementError extends Error {
   }
 }
 
+export function getSafeMeSombLogReference(reference: string): string {
+  return /^[A-Za-z0-9_-]{1,80}$/.test(reference) ? reference : "invalid";
+}
+
 export function getMeSombSettlementFailureCode(error: unknown): string {
   if (error instanceof MeSombSettlementError) return error.failureCode;
 
