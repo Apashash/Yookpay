@@ -115,15 +115,10 @@ export default function YookLink() {
     <KycGate level="kyc">
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Link2 className="w-6 h-6 text-primary" />
-            YookLink
-          </h1>
-        </div>
+      <div className="flex justify-end">
+        <h1 className="sr-only">YookLink</h1>
         <Button
-          className="shrink-0 whitespace-nowrap bg-primary px-4 hover:bg-primary/90 text-primary-foreground font-semibold gap-2 sm:px-6"
+          className="shrink-0 whitespace-nowrap bg-primary px-3 text-sm hover:bg-primary/90 text-primary-foreground font-semibold gap-1.5 sm:px-5"
           data-testid="button-create-payment-link"
           onClick={() => setShowCreate(true)}
         >
@@ -201,19 +196,19 @@ export default function YookLink() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex-1 gap-1.5"
+                    className="min-w-0 flex-1 gap-1 px-2 text-xs whitespace-nowrap sm:text-sm"
                     onClick={(e) => { e.stopPropagation(); window.open(getPublicUrl(link.token), "_blank"); }}
                   >
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                     Voir
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex-1 gap-1.5"
+                    className="min-w-0 flex-1 gap-1 px-2 text-xs whitespace-nowrap sm:text-sm"
                     onClick={(e) => { e.stopPropagation(); setEditLink(link); }}
                   >
-                    <Pencil className="w-3.5 h-3.5" />
+                    <Pencil className="w-3.5 h-3.5 shrink-0" />
                     Modifier
                   </Button>
                   <Button
@@ -227,18 +222,18 @@ export default function YookLink() {
                 </div>
 
                 {/* Stats bar */}
-                <div className="flex items-center gap-4 pt-1 border-t border-border/50">
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <MousePointerClick className="w-3.5 h-3.5 text-primary" />
+                <div className="grid grid-cols-3 items-center gap-1 border-t border-border/50 pt-2">
+                  <div className="flex min-w-0 items-center justify-center gap-1 whitespace-nowrap text-[10px] leading-tight text-muted-foreground sm:text-xs">
+                    <MousePointerClick className="h-3 w-3 shrink-0 text-primary" />
                     <span className="font-medium text-foreground">{link.clickCount.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")}</span>
                     <span>clics</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                  <div className="flex min-w-0 items-center justify-center gap-1 whitespace-nowrap text-[10px] leading-tight text-muted-foreground sm:text-xs">
+                    <TrendingUp className="h-3 w-3 shrink-0 text-emerald-400" />
                     <span className="font-medium text-foreground">{link.transactionCount}</span>
                     <span>transactions</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground ml-auto">
+                  <div className="flex min-w-0 items-center justify-center gap-1 whitespace-nowrap text-[10px] leading-tight text-muted-foreground sm:text-xs">
                     <span className="font-semibold text-emerald-400">
                       {link.totalCollected.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")}
                     </span>
