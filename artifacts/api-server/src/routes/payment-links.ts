@@ -872,7 +872,12 @@ router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
         : "Paiement initié avec succès.",
     });
   } catch (err: any) {
-    res.status(500).json({ error: "InternalError", message: err?.message ?? "Erreur lors du paiement" });
+    const code = err && typeof err === "object" && "code" in err ? String(err.code) : "UNKNOWN";
+    req.log.error({ code }, "Payment-link mobile payment initialization failed");
+    res.status(500).json({
+      error: "InternalError",
+      message: "Impossible de confirmer le statut du paiement. Vérifiez votre compte avant de réessayer.",
+    });
   }
 });
 
@@ -1020,7 +1025,12 @@ router.post("/public/:token/pay-card", publicPaymentRateLimit, async (req, res) 
       message: "Redirection vers la page de paiement sécurisée par carte...",
     });
   } catch (err: any) {
-    res.status(500).json({ error: "InternalError", message: err?.message ?? "Erreur lors du paiement par carte" });
+    const code = err && typeof err === "object" && "code" in err ? String(err.code) : "UNKNOWN";
+    req.log.error({ code }, "Payment-link card payment initialization failed");
+    res.status(500).json({
+      error: "InternalError",
+      message: "Impossible de confirmer le statut du paiement. Vérifiez votre compte avant de réessayer.",
+    });
   }
 });
 

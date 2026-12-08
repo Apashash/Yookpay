@@ -16,6 +16,10 @@ type MysqlDatabase = ReturnType<typeof drizzleMysql>;
 type AppDatabase = Omit<MysqlDatabase, "execute"> & {
     execute<T = Record<string, unknown>>(query: any, ...args: any[]): Promise<DbRowsResult<T>>;
 };
+export declare function rewritePostgresSqlForMysql(text: string): {
+    sql: string;
+    returningColumn: string | null;
+};
 export declare const pool: import("pg").Pool;
 export declare const db: AppDatabase;
 export declare function pgQuery<T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]): Promise<DbResult<T>>;

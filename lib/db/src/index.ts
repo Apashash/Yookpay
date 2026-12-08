@@ -117,7 +117,7 @@ function normalizeMysqlResult<T>(result: any): DbResult<T> {
   };
 }
 
-function rewritePostgresSqlForMysql(text: string): {
+export function rewritePostgresSqlForMysql(text: string): {
   sql: string;
   returningColumn: string | null;
 } {
@@ -134,7 +134,7 @@ function rewritePostgresSqlForMysql(text: string): {
 
   sql = sql.replace(
     /COALESCE\(([\w.]+),\s*'\{\}'::jsonb\)\s*\|\|\s*(\$\d+|\?)::jsonb/gi,
-    "JSON_MERGE_PATCH(COALESCE($1, JSON_OBJECT()), CAST($2 AS JSON))",
+    "JSON_MERGE_PATCH(COALESCE($1, JSON_OBJECT()), $2)",
   );
   sql = sql.replace(
     /jsonb_set\(\s*COALESCE\(([\w.]+),\s*'\{\}'::jsonb\)\s*,\s*'\{([^}]+)\}'\s*,\s*to_jsonb\((\$\d+|\?)::bigint\)\s*,\s*true\s*\)/gi,
