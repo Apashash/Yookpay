@@ -985,6 +985,8 @@ export default function Deposit() {
                       <FormLabel>
                         {usesAfribapayApiOtp
                           ? "Code Afribapay"
+                          : isAfribapayRoute
+                          ? "Code OTP Mobile Money"
                           : isPaydunyaRoute && operator !== "ORANGE"
                           ? "Code de paiement Mobile Money"
                           : "Code de paiement Orange Money"}
@@ -1013,12 +1015,14 @@ export default function Deposit() {
                       <FormDescription>
                         {usesAfribapayApiOtp
                           ? "Demandez un code à Afribapay, puis saisissez-le ici."
+                          : isAfribapayRoute
+                          ? afribaOtp?.ussdCode
+                            ? <>Obtenez le code avec <strong>{afribaOtp.ussdCode}</strong>, puis saisissez-le ici.</>
+                            : "Suivez la procédure OTP indiquée par Afribapay pour cet opérateur."
                           : isPaydunyaRoute
                           ? country === "CI"
                             ? <>Générez le code dans Orange Money avec <strong>#144*82#</strong>, puis saisissez-le ici.</>
                             : "Saisissez le code de paiement demandé par l’opérateur."
-                          : afribaOtp?.ussdCode
-                          ? <>Code obtenu en composant <strong>{afribaOtp.ussdCode}</strong>.</>
                           : <>Code obtenu en composant <strong>#144*82#</strong>.</>}
                       </FormDescription>
                       <FormMessage />

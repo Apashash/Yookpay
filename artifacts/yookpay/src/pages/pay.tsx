@@ -871,6 +871,8 @@ export default function Pay() {
                   <Label>
                     {usesAfribapayApiOtp
                       ? "Code Afribapay"
+                      : isAfribapay
+                      ? "Code OTP Mobile Money"
                       : isPaydunyaSoftPay && operator !== "ORANGE"
                       ? "Code de paiement Mobile Money"
                       : "Code de paiement Orange Money"}
@@ -891,12 +893,14 @@ export default function Pay() {
                   <p className="text-xs text-muted-foreground">
                     {usesAfribapayApiOtp
                       ? "Demandez le code à Afribapay, puis saisissez-le ici."
+                      : isAfribapay
+                      ? afribaOtp?.ussdCode
+                        ? <>Obtenez le code avec <strong>{afribaOtp.ussdCode}</strong>, puis saisissez-le ici.</>
+                        : "Suivez la procédure OTP indiquée par Afribapay pour cet opérateur."
                       : isPaydunyaSoftPay && country === "CI"
                       ? <>Générez le code avec <strong>#144*82#</strong>, puis saisissez-le ici.</>
                       : isPaydunyaSoftPay
                       ? "Saisissez le code de paiement demandé par l’opérateur."
-                      : afribaOtp?.ussdCode
-                      ? <>Code obtenu en composant <strong>{afribaOtp.ussdCode}</strong>.</>
                       : <>Code obtenu en composant <strong>#144*82#</strong>.</>}
                   </p>
                 </div>
