@@ -1,18 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
-import { AlertTriangle, CheckCircle2, Loader2, Settings2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,87 +59,44 @@ export default function AdminSettings() {
   const enabled = data?.enabled ?? false;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-5 px-4 sm:px-0">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Paramètres</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Contrôlez l’accès des utilisateurs pendant une intervention sur la plateforme.
-        </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Settings2 className="h-5 w-5 text-primary" />
-            Mode maintenance
-          </CardTitle>
-          <CardDescription>
-            Les administrateurs gardent l’accès au panneau pour gérer la plateforme et désactiver la maintenance.
-          </CardDescription>
+          <CardTitle className="text-lg">Mode maintenance</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-5">
+        <CardContent>
           {isError ? (
-            <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+            <div className="min-w-0 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
               <p className="font-medium">Impossible de charger ce réglage.</p>
-              <Button className="mt-3" variant="outline" size="sm" onClick={() => refetch()}>
+              <Button
+                className="mt-3"
+                variant="outline"
+                size="sm"
+                onClick={() => refetch()}
+                data-testid="button-retry-maintenance"
+              >
                 Réessayer
               </Button>
             </div>
           ) : (
-            <>
-              <div
-                className={`flex items-center justify-between gap-4 rounded-xl border p-4 ${
-                  enabled
-                    ? "border-amber-300 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30"
-                    : "border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/20"
-                }`}
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <div className="mt-0.5">
-                    {enabled ? (
-                      <AlertTriangle className="h-5 w-5 text-amber-600" />
-                    ) : (
-                      <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                    )}
-                  </div>
-                  <div>
-                    <p className="font-semibold">
-                      {enabled ? "Maintenance active" : "Plateforme accessible"}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {enabled
-                        ? "Les comptes non administrateurs sont déconnectés et leurs requêtes sont refusées."
-                        : "Les utilisateurs peuvent se connecter et utiliser leur compte."}
-                    </p>
-                  </div>
-                </div>
-                <Badge variant={enabled ? "destructive" : "secondary"}>
-                  {enabled ? "Active" : "Inactive"}
-                </Badge>
-              </div>
-
-              <div className="flex items-center justify-between gap-4 rounded-xl border p-4">
-                <div>
-                  <p className="font-medium">Activer le mode maintenance</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    L’accès des comptes non administrateurs sera suspendu sur l’application et l’API.
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-                  <Switch
-                    checked={enabled}
-                    disabled={isLoading || mutation.isPending || isError}
-                    aria-label="Activer ou désactiver le mode maintenance"
-                    onCheckedChange={(nextEnabled) => {
-                      if (nextEnabled) setConfirmOpen(true);
-                      else mutation.mutate(false);
-                    }}
-                  />
-                </div>
-              </div>
-
-            </>
+            <Button
+              className="h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-center leading-snug"
+              variant={enabled ? "destructive" : "default"}
+              disabled={isLoading || mutation.isPending}
+              aria-busy={mutation.isPending}
+              data-testid="button-maintenance-toggle"
+              onClick={() => {
+                if (enabled) mutation.mutate(false);
+                else setConfirmOpen(true);
+              }}
+            >
+              {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />}
+              {enabled ? "Désactiver le mode maintenance" : "Activer le mode maintenance"}
+            </Button>
           )}
         </CardContent>
       </Card>
@@ -157,7 +106,7 @@ export default function AdminSettings() {
           <AlertDialogHeader>
             <AlertDialogTitle>Activer la maintenance ?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tous les comptes non administrateurs seront immédiatement déconnectés. Leurs accès à l’application et à l’API seront refusés jusqu’à la désactivation de ce mode. Les administrateurs resteront connectés.
+              Les utilisateurs non administrateurs seront déconnectés et bloqués jusqu’à la désactivation du mode maintenance.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
