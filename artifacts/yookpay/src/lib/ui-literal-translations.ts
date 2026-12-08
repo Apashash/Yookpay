@@ -1008,7 +1008,6 @@ export const uiLiteralTranslations: Readonly<Record<string, string>> = {
   "GBP : Livre sterling": "GBP: British Pound",
   "CAD : Dollar canadien": "CAD: Canadian Dollar",
   "USDT : Tether": "USDT: Tether",
-  "Créez des liens de paiement à partager avec vos clients": "Create payment links to share with your customers",
   "Nouveau lien": "New link",
   "Aucun lien de paiement": "No payment links",
   "Créez votre premier lien YookLink et partagez-le avec vos clients.": "Create your first YookLink and share it with your customers.",

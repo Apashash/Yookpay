@@ -115,18 +115,16 @@ export default function YookLink() {
     <KycGate level="kyc">
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Link2 className="w-6 h-6 text-primary" />
             YookLink
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Créez des liens de paiement à partager avec vos clients
-          </p>
         </div>
         <Button
-          className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2"
+          className="shrink-0 whitespace-nowrap bg-primary px-4 hover:bg-primary/90 text-primary-foreground font-semibold gap-2 sm:px-6"
+          data-testid="button-create-payment-link"
           onClick={() => setShowCreate(true)}
         >
           <Plus className="w-4 h-4" />
