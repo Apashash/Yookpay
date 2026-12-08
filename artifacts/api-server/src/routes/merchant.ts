@@ -480,16 +480,26 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
         });
       } catch (error) {
         const definitive = isMeSombDefinitiveFailure(error);
-        const errorCode = error instanceof MeSombApiError ? error.code ?? "REQUEST_FAILED" : "REQUEST_FAILED";
+        const providerError = error instanceof MeSombApiError ? error : undefined;
+        const errorCode = providerError?.code ?? "REQUEST_FAILED";
+        const providerDiagnostics = {
+          ...(providerError?.status ? { mesombHttpStatus: providerError.status } : {}),
+          ...(providerError?.diagnosticCode ? { mesombDiagnosticCode: providerError.diagnosticCode } : {}),
+          ...(providerError?.requestId ? { mesombRequestId: providerError.requestId } : {}),
+        };
         await db.update(transactionsTable).set({
           status: definitive ? "FAILED" : "PENDING",
           metadata: {
             ...transactionMetadata,
             ...(definitive ? { mesombErrorCode: errorCode } : { mesombTransportErrorCode: errorCode }),
+            ...providerDiagnostics,
           },
           updatedAt: new Date(),
         }).where(and(eq(transactionsTable.id, tx!.id), eq(transactionsTable.status, "PENDING")));
-        logger.warn({ reference, transactionId: tx!.id, errorCode }, "MeSomb merchant payin did not return a verified result");
+        logger.warn(
+          { reference, transactionId: tx!.id, errorCode, ...providerDiagnostics },
+          "MeSomb merchant payin did not return a verified result",
+        );
         res.status(definitive ? 422 : 202).json({
           ...resp,
           success: !definitive,

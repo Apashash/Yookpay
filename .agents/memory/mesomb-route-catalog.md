@@ -3,20 +3,22 @@ name: MeSomb route catalog
 description: MeSomb v1.1 route availability and the payout recipient-field mismatch in the official docs.
 ---
 
-MeSomb v1.1 payment requests use the `/api/v1.1/payment/` path prefix. The payment documentation lists country and service enums for collect and deposit but does not define an account-specific live route catalog or a generic status endpoint as a route catalog. YookPay eligibility should combine those documented enums with its own country/operator routes and configured credentials. This makes a route selectable; it does not prove that the merchant's MeSomb account has activated that method.
+The current public developer documentation uses `https://api.mesomb.com/v1.1/payment/...` without an extra `/api` prefix. The business-portal signature tool and npm SDK v3.0.2 use legacy `/api/v1.1` paths, and that SDK defaults to `https://mesomb.hachther.com` with HMAC-SHA1. Do not combine the legacy prefix or SDK behavior with the current API host without provider confirmation.
 
-**Why:** treating a guessed status endpoint as a catalog can return an empty list and hide every otherwise supported route.
+**Why:** MeSomb's public developer docs, business portal tool, and older SDK do not agree on host, path prefix, or signature algorithm; a mixed configuration can fail even when credentials are correct.
 
-**How to apply:** Keep the `/api` prefix in the URL and signature path. Use the documented enums unless MeSomb publishes a real account-level catalog. Confirm merchant-side activation separately before claiming a live route is ready.
+**How to apply:** When the user specifies the current public developer docs, follow its base URL and endpoint examples. Call out source conflicts instead of silently switching to a legacy SDK or path.
 
-The deposit endpoint's parameter table calls the recipient `payer`, while its official JavaScript SDK example calls it `receiver`. Keep YookPay's `receiver` field unless MeSomb clarifies the raw REST contract.
+The payment documentation lists country and service enums for collect and deposit but does not define an account-specific live route catalog. Those enums and YookPay's own country/operator routes make a method selectable; they do not prove that the merchant's MeSomb account has activated it.
 
-**Why:** the official schema and SDK example disagree, and changing a payout recipient field without provider confirmation risks failed or misdirected payouts.
+The public authentication guide says the environment is determined from the API key for signature diagnostics and that every `x-mesomb-*` header sent must be signed. The business portal example separately shows `X-MeSomb-Environment`; if YookPay sends it, include it in the canonical signed headers.
 
-**How to apply:** Recheck the current REST example and SDK contract before changing the payout recipient property; do not validate with a live payout without explicit authorization.
+**Why:** the public guide and portal example differ on whether the environment header is needed, but the signing rule is explicit for any such header that is sent.
 
-MeSomb requests must include the `X-MeSomb-Environment` routing header (`live` for the live application), alongside the application identifier and signed authorization. Keep the Application Key, Access Key, and Secret from the same application and environment.
+**How to apply:** Do not treat an old `signature_access_key_not_found` result as proof that an environment header is missing; confirm the exact request and signature before changing credentials or sending a live payment.
 
-**Why:** Omitting the environment header can make a valid live Access Key appear unknown to the API, producing `signature_access_key_not_found`.
+The public REST parameter table names the payout recipient `payer`, while the official JavaScript SDK example uses `receiver`. The SDK also uses a legacy host/path and HMAC-SHA1, so its behavior should not be mixed into current REST calls.
 
-**How to apply:** Set the environment header on every MeSomb API request, including read-only status checks, and use the provider's signing tool to determine which headers belong in the canonical signature.
+**Why:** the REST schema and SDK example disagree, and changing a payout recipient field without provider confirmation risks failed or misdirected payouts.
+
+**How to apply:** Recheck the current REST schema and SDK contract before changing the payout recipient property; never validate with a live payout without explicit authorization.

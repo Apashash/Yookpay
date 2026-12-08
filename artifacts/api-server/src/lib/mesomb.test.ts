@@ -42,7 +42,7 @@ test("MeSomb country list follows the documented payment country enum", () => {
 test("MeSomb signs POST bodies with SHA-256 and includes required headers", () => {
   const signed = buildMeSombAuthorization({
     method: "POST",
-    url: new URL("https://api.mesomb.com/api/v1.1/payment/collect/"),
+    url: new URL("https://api.mesomb.com/v1.1/payment/collect/"),
     date: "1760000000000",
     nonce: "unique-request-nonce",
     applicationKey: "application",
@@ -56,15 +56,17 @@ test("MeSomb signs POST bodies with SHA-256 and includes required headers", () =
       trxID: "YP123",
     },
     transactionId: "YP123",
+    operationMode: "asynchronous",
   });
 
   assert.match(signed.authorization, /^HMAC-SHA256 Credential=access\/\d{8}\/payment\/mesomb_request,/);
   assert.match(signed.authorization, /Signature=[0-9a-f]{64}$/);
   assert.equal(
     signed.signedHeaders,
-    "content-type;host;x-mesomb-application;x-mesomb-date;x-mesomb-nonce;x-mesomb-operationmode;x-mesomb-trxid",
+    "content-type;host;x-mesomb-application;x-mesomb-date;x-mesomb-environment;x-mesomb-nonce;x-mesomb-operationmode;x-mesomb-trxid",
   );
-  assert.match(signed.canonicalRequest, /^POST\n\/api\/v1\.1\/payment\/collect\/\n\n/);
+  assert.match(signed.canonicalRequest, /^POST\n\/v1\.1\/payment\/collect\/\n\n/);
+  assert.match(signed.canonicalRequest, /x-mesomb-environment:live/);
 });
 
 test("MeSomb collect and payout requests carry documented nonce, mode and external ID", async () => {
@@ -124,20 +126,23 @@ test("MeSomb collect and payout requests carry documented nonce, mode and extern
     });
     await checkMeSombTransactions("YP-STATUS-1");
 
-    assert.equal(new URL(requests[0].url).pathname, "/api/v1.1/payment/collect/");
+    assert.equal(new URL(requests[0].url).pathname, "/v1.1/payment/collect/");
     assert.equal(requests[0].body.mode, "asynchronous");
     assert.equal(requests[0].body.trxID, "YP-COLLECT-1");
     assert.equal(requests[0].body.nonce, requests[0].headers.get("x-mesomb-nonce"));
     assert.equal(requests[0].headers.get("x-mesomb-environment"), "live");
+    assert.match(requests[0].headers.get("authorization") ?? "", /x-mesomb-environment/);
+    assert.equal(requests[0].headers.get("x-mesomb-operationmode"), "asynchronous");
+    assert.equal(requests[0].headers.get("x-mesomb-trxid"), "YP-COLLECT-1");
     assert.equal(requests[0].body.amount_currency, undefined);
 
-    assert.equal(new URL(requests[1].url).pathname, "/api/v1.1/payment/deposit/");
+    assert.equal(new URL(requests[1].url).pathname, "/v1.1/payment/deposit/");
     assert.equal(requests[1].body.mode, "asynchronous");
     assert.equal(requests[1].body.trxID, "YP-PAYOUT-1");
     assert.equal(requests[1].body.receiver, "670000000");
     assert.equal(requests[1].headers.get("x-mesomb-environment"), "live");
 
-    assert.equal(new URL(requests[2].url).pathname, "/api/v1.1/payment/transactions/check/");
+    assert.equal(new URL(requests[2].url).pathname, "/v1.1/payment/transactions/check/");
     assert.equal(requests[2].headers.get("x-mesomb-environment"), "live");
 
     returnError = true;
@@ -171,7 +176,7 @@ test("MeSomb collect and payout requests carry documented nonce, mode and extern
 test("MeSomb check requests support a signed GET without a nonce", () => {
   const signed = buildMeSombAuthorization({
     method: "GET",
-    url: new URL("https://api.mesomb.com/api/v1.1/payment/transactions/check/?ids=YP123&source=EXTERNAL"),
+    url: new URL("https://api.mesomb.com/v1.1/payment/transactions/check/?ids=YP123&source=EXTERNAL"),
     date: "1760000000",
     nonce: "",
     applicationKey: "application",
@@ -179,7 +184,10 @@ test("MeSomb check requests support a signed GET without a nonce", () => {
     secretKey: "secret",
   });
 
-  assert.equal(signed.signedHeaders, "host;x-mesomb-application;x-mesomb-date");
+  assert.equal(
+    signed.signedHeaders,
+    "host;x-mesomb-application;x-mesomb-date;x-mesomb-environment",
+  );
   assert.match(signed.canonicalRequest, /\nids=YP123&source=EXTERNAL\n/);
 });
 

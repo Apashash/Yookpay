@@ -6,7 +6,8 @@ import {
 } from "node:crypto";
 
 const API_ORIGIN = "https://api.mesomb.com";
-const API_PAYMENT_PATH = "/api/v1.1/payment";
+const API_PAYMENT_PATH = "/v1.1/payment";
+const MESOMB_ENVIRONMENT = "live";
 const PAYMENT_SERVICE = "payment";
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -178,6 +179,7 @@ export function buildMeSombAuthorization(input: SignatureInput): {
     host: `${input.url.protocol}//${input.url.host}`,
     "x-mesomb-application": input.applicationKey,
     "x-mesomb-date": input.date,
+    "x-mesomb-environment": MESOMB_ENVIRONMENT,
   };
   if (input.method === "POST") {
     headers["content-type"] = "application/json";
@@ -265,7 +267,7 @@ async function requestMeSomb<T>(
   const headers: Record<string, string> = {
     Accept: "application/json",
     "X-MeSomb-Application": credentials.applicationKey,
-    "X-MeSomb-Environment": "live",
+    "X-MeSomb-Environment": MESOMB_ENVIRONMENT,
     "X-MeSomb-Date": date,
     Authorization: signed.authorization,
   };
