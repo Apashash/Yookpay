@@ -932,7 +932,7 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
     );
 
     if (provider === "AFRIBAPAY" && afribaRoute) {
-      const afribapayMetadata = {
+      let afribapayMetadata: Record<string, unknown> = {
         ...(tx.metadata as Record<string, unknown>),
         provider: "AFRIBAPAY",
         afribapayOrderId: reference,
@@ -1635,7 +1635,7 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
     );
 
     if (provider === "AFRIBAPAY" && afribaRoute) {
-      const afribapayMetadata = {
+      let afribapayMetadata: Record<string, unknown> = {
         ...(tx.metadata as Record<string, unknown>),
         provider: "AFRIBAPAY",
         afribapayOrderId: reference,
@@ -1657,24 +1657,65 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
           orderId: reference,
           referenceId: reference,
         });
+        afribapayMetadata = {
+          ...afribapayMetadata,
+          afribapaySubmissionStatus: "RESPONSE_RECEIVED",
+        };
       } catch (error) {
+        const submissionError = error instanceof AfribapayApiError ? error : null;
+        afribapayMetadata = {
+          ...afribapayMetadata,
+          afribapaySubmissionStatus: "UNCONFIRMED",
+          ...(submissionError?.statusCode !== null && submissionError?.statusCode !== undefined
+            ? { afribapaySubmissionHttpStatus: submissionError.statusCode }
+            : {}),
+          ...(submissionError?.requestId
+            ? { afribapaySubmissionRequestId: submissionError.requestId }
+            : {}),
+        };
+        await db.update(transactionsTable)
+          .set({ metadata: afribapayMetadata, updatedAt: new Date() })
+          .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
         req.log.warn(
           {
             txId: tx.id,
-            statusCode: error instanceof AfribapayApiError ? error.statusCode : null,
-            requestId: error instanceof AfribapayApiError ? error.requestId : undefined,
+            statusCode: submissionError?.statusCode ?? null,
+            requestId: submissionError?.requestId,
           },
           "Afribapay payout request outcome is being reconciled",
         );
         try {
           result = await getAfribapayTransactionStatus({ orderId: reference });
-        } catch {
+          afribapayMetadata = {
+            ...afribapayMetadata,
+            afribapayStatusLookupStatus: "RESPONSE_RECEIVED",
+            afribapayStatusCheckAttemptedAt: new Date().toISOString(),
+          };
+        } catch (statusError) {
+          const statusLookupError = statusError instanceof AfribapayApiError ? statusError : null;
+          afribapayMetadata = {
+            ...afribapayMetadata,
+            afribapayStatusLookupStatus: "UNAVAILABLE",
+            afribapayStatusCheckAttemptedAt: new Date().toISOString(),
+            ...(statusLookupError?.statusCode !== null && statusLookupError?.statusCode !== undefined
+              ? { afribapayStatusLookupHttpStatus: statusLookupError.statusCode }
+              : {}),
+            ...(statusLookupError?.requestId
+              ? { afribapayStatusLookupRequestId: statusLookupError.requestId }
+              : {}),
+          };
+          await db.update(transactionsTable)
+            .set({ metadata: afribapayMetadata, updatedAt: new Date() })
+            .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
           // Keep the reserved withdrawal pending until Afribapay confirms its status.
         }
       }
 
       if (result) {
         try {
+          await db.update(transactionsTable)
+            .set({ metadata: afribapayMetadata, updatedAt: new Date() })
+            .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
           await settleAfribapayResult({ ...tx, metadata: afribapayMetadata }, result);
         } catch (error) {
           req.log.error({ txId: tx.id, err: error }, "Afribapay payout result did not match the transaction");

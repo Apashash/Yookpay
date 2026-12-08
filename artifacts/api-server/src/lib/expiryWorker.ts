@@ -8,6 +8,8 @@ import { settleProviderTransaction } from "./walletSettlement";
 import { accountPePayoutFinalStatus, AccountPeError, getAccountPePayoutStatus } from "./accountpe";
 import { reconcilePaydunyaTransaction } from "./paydunyaSettlement";
 import { reconcileMeSombTransaction } from "./mesombSettlement";
+import { AfribapayApiError, getAfribapayTransactionStatus } from "./afribapay";
+import { settleAfribapayResult } from "./afribapaySettlement";
 
 const EXPIRY_MINUTES = 8;
 const WORKER_INTERVAL_MS = 30_000; // check every 30 seconds
@@ -67,6 +69,48 @@ async function reconcileAccountPePayout(tx: typeof transactionsTable.$inferSelec
         "Expiry worker: AccountPe payout verification unavailable; keeping transaction pending",
       );
     }
+  }
+}
+
+async function reconcileAfribapayTransaction(tx: typeof transactionsTable.$inferSelect): Promise<void> {
+  const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+  const lastCheckedAt = Date.parse(String(
+    metadata.afribapayStatusCheckAttemptedAt ?? metadata.afribapayLastVerifiedAt ?? "",
+  ));
+  if (Number.isFinite(lastCheckedAt) && Date.now() - lastCheckedAt < 60_000) return;
+
+  const attemptedAt = new Date();
+  const attemptedMetadata = {
+    ...metadata,
+    afribapayStatusCheckAttemptedAt: attemptedAt.toISOString(),
+  };
+  await db.update(transactionsTable).set({
+    metadata: attemptedMetadata,
+    updatedAt: attemptedAt,
+  }).where(and(
+    eq(transactionsTable.id, tx.id),
+    eq(transactionsTable.status, "PENDING"),
+  ));
+
+  try {
+    const orderId = String(metadata.afribapayOrderId ?? tx.reference);
+    const result = await getAfribapayTransactionStatus({ orderId });
+    const reconciliation = await settleAfribapayResult(
+      { ...tx, metadata: attemptedMetadata, updatedAt: attemptedAt },
+      result,
+    );
+    logger.info(
+      { txId: tx.id, providerStatus: result.status, settled: reconciliation.settled },
+      "Expiry worker: Afribapay status reconciled",
+    );
+  } catch (providerErr) {
+    const diagnostic = providerErr instanceof AfribapayApiError
+      ? { statusCode: providerErr.statusCode, requestId: providerErr.requestId }
+      : {};
+    logger.warn(
+      { txId: tx.id, ...diagnostic },
+      "Expiry worker: Afribapay status unavailable; keeping transaction pending",
+    );
   }
 }
 
@@ -201,6 +245,13 @@ async function expireStaleTransactions(): Promise<void> {
         const isPaydunya = String(metadata.provider ?? "").toUpperCase() === "PAYDUNYA";
         const isMeSomb = String(metadata.provider ?? "").toUpperCase() === "MESOMB";
         if (isAccountPePayout || isPaydunya || isMeSomb) continue;
+
+        // Afribapay PENDING is not a final outcome. Reconcile with the provider
+        // before settling; HTTP errors and timeouts must never release a payout.
+        if (String(metadata.provider ?? "").toUpperCase() === "AFRIBAPAY") {
+          await reconcileAfribapayTransaction(tx);
+          continue;
+        }
 
         // pawaPay may legitimately remain ACCEPTED for longer than our local
         // timeout. Never fail/refund it without an authoritative provider
