@@ -381,6 +381,7 @@ router.get("/public/:token", publicReadRateLimit, async (req, res) => {
       priceAmount: row.price_amount ? parseFloat(row.price_amount) : null,
       currency: row.currency,
       countries: parseCountries(row.countries),
+      merchantName: String(row.merchant_name ?? "").trim() || null,
       merchantFirstName: String(row.merchant_name ?? "").trim().split(/\s+/)[0] || null,
     });
   } catch (err) {

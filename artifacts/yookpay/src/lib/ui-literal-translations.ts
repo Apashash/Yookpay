@@ -806,6 +806,7 @@ export const uiLiteralTranslations: Readonly<Record<string, string>> = {
   "Vous allez recevoir une invitation SMS ou USSD de votre opérateur. Confirmez pour finaliser.": "You will receive an SMS or USSD prompt from your operator. Confirm to finalize.",
   "Vous recevrez une notification sur votre téléphone, entrez votre PIN pour confirmer.": "You will receive a notification on your phone, enter your PIN to confirm.",
   "Paiement sécurisé par YookPay": "Payment secured by YookPay",
+  "Nom complet du commerçant": "Full merchant name",
   "Paiement USDT confirmé !": "USDT payment confirmed!",
   "Votre paiement USDT pour": "Your USDT payment for",
   "a été confirmé. Merci !": "has been confirmed. Thank you!",

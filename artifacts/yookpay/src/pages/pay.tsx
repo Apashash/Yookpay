@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Loader2, ShieldCheck, Clock, CheckCircle2, XCircle, Link2,
   AlertTriangle, Copy, Check, Info, ExternalLink,
@@ -36,7 +37,7 @@ type LinkData = {
   priceAmount: number | null;
   currency: string | null;
   countries: string[];
-  merchantFirstName: string | null;
+  merchantName: string | null;
 };
 
 type PollStatus  = "PENDING" | "SUCCESS" | "FAILED";
@@ -622,16 +623,29 @@ export default function Pay() {
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-10 border-b border-border bg-background/80 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-4 h-14 flex items-center gap-3">
-          <Link2 className="w-4 h-4 text-primary" />
-          <YookPayLogo size="sm" />
-          <div className="ml-auto flex items-center gap-2">
-            {linkData.merchantFirstName && (
-              <span className="max-w-[40%] truncate text-sm font-semibold text-foreground">
-                {linkData.merchantFirstName}
-              </span>
+        <div className="mx-auto flex h-14 max-w-5xl min-w-0 flex-nowrap items-center gap-2 px-3 sm:gap-3 sm:px-4">
+          <Link2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <YookPayLogo size="sm" className="shrink-0 whitespace-nowrap gap-1.5" />
+          <div className="ml-auto flex min-w-0 items-center gap-1">
+            {linkData.merchantName && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="h-9 min-w-0 max-w-[64px] truncate whitespace-nowrap rounded-md px-1 text-xs font-semibold text-foreground underline decoration-dotted underline-offset-4 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-[140px] sm:px-2 sm:text-sm"
+                    aria-label={`Afficher le nom complet de ${linkData.merchantName}`}
+                    title={linkData.merchantName}
+                  >
+                    <span className="block truncate">{linkData.merchantName}</span>
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="max-w-[calc(100vw-2rem)] break-words">
+                  <p className="text-xs text-muted-foreground">Nom complet du commerçant</p>
+                  <p className="mt-1 break-words font-semibold text-foreground">{linkData.merchantName}</p>
+                </PopoverContent>
+              </Popover>
             )}
-            <ThemeControls />
+            <ThemeControls className="shrink-0 gap-1" />
           </div>
         </div>
       </header>

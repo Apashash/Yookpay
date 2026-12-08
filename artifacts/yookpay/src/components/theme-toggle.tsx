@@ -17,7 +17,7 @@ interface ThemeControlsProps {
 
 export function ThemeControls({ className, themeClassName }: ThemeControlsProps) {
   return (
-    <div className={cn("inline-flex items-center gap-2", className)}>
+    <div className={cn("inline-flex shrink-0 items-center gap-2", className)}>
       <LanguagePicker />
       <ThemeToggle className={themeClassName} />
     </div>
@@ -34,7 +34,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       type="button"
       variant="ghost"
       size="icon"
-      className={className}
+      className={cn("shrink-0", className)}
       onClick={() => {
         const nextTheme = isDark ? "light" : "dark";
         setTheme(nextTheme);
