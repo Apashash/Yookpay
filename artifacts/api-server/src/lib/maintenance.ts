@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { db } from "@workspace/db";
-import { adminMfaTable, platformConfigTable, usersTable } from "@workspace/db/schema";
+import { platformConfigTable, usersTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { getJwtSecret, isSessionBoundToPassword } from "../middlewares/authMiddleware";
 import { getRequestSessionToken } from "./authCookies";
@@ -20,13 +20,20 @@ export async function isMaintenanceEnabled(): Promise<boolean> {
   return setting?.value === "true";
 }
 
-function isMaintenanceExemptPath(path: string): boolean {
+export function isMaintenanceExemptPath(path: string): boolean {
   return path === "/healthz" ||
     path === "/maintenance/status" ||
     path === "/auth/login" ||
     path === "/auth/register" ||
+    path === "/auth/admin-mfa/enable" ||
     path.startsWith("/ipn/") ||
     path === "/izipay/webhook";
+}
+
+export function isMaintenanceAdminUser(
+  user: { role?: string; status?: string } | null | undefined,
+): boolean {
+  return user?.role === "ADMIN" && user.status === "ACTIVE";
 }
 
 /**
@@ -65,19 +72,11 @@ export async function maintenanceMiddleware(
             .where(eq(usersTable.id, payload.userId!))
             .limit(1);
           if (
-            user?.role === "ADMIN" &&
-            user.status === "ACTIVE" &&
+            isMaintenanceAdminUser(user) &&
             isSessionBoundToPassword(payload.session, user.passwordHash, secret)
           ) {
-            const [mfa] = await db
-              .select({ enabledAt: adminMfaTable.enabledAt })
-              .from(adminMfaTable)
-              .where(eq(adminMfaTable.userId, payload.userId!))
-              .limit(1);
-            if (mfa?.enabledAt) {
-              next();
-              return;
-            }
+            next();
+            return;
           }
         }
       } catch {
