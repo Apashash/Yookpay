@@ -51,6 +51,7 @@ import {
   Eye,
   EyeOff,
   ShieldCheck,
+  Copy,
 } from "lucide-react";
 
 const passwordSchema = z.object({
@@ -67,15 +68,41 @@ const passwordSchema = z.object({
 
 type PasswordFormValues = z.infer<typeof passwordSchema>;
 
-function ProfileField({ icon: Icon, label, value }: { icon: ElementType; label: string; value: string }) {
+function ProfileField({
+  icon: Icon,
+  label,
+  value,
+  onCopy,
+}: {
+  icon: ElementType;
+  label: string;
+  value: string;
+  onCopy?: () => void;
+}) {
   return (
     <div className="flex items-start gap-3 py-3">
       <div className="mt-0.5 h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
         <Icon className="h-4 w-4 text-primary" />
       </div>
-      <div>
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-sm font-medium mt-0.5">{value}</p>
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">{label}</p>
+          <p className="mt-0.5 break-all text-sm font-medium">{value}</p>
+        </div>
+        {onCopy && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 shrink-0 rounded-md"
+            onClick={onCopy}
+            aria-label={`Copier ${label.toLowerCase()}`}
+            title="Copier l’ID du compte"
+            data-testid="button-copy-account-number"
+          >
+            <Copy className="h-4 w-4" />
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -205,7 +232,26 @@ export default function Settings() {
           <CardTitle className="text-base">Informations du profil</CardTitle>
         </CardHeader>
         <CardContent className="divide-y divide-border">
-          <ProfileField icon={Hash} label="ID du compte" value={user?.accountNumber ?? "—"} />
+          <ProfileField
+            icon={Hash}
+            label="ID du compte"
+            value={user?.accountNumber ?? "—"}
+            onCopy={user?.accountNumber
+              ? async () => {
+                  try {
+                    if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+                    await navigator.clipboard.writeText(user.accountNumber);
+                    toast({ title: "ID du compte copié" });
+                  } catch {
+                    toast({
+                      title: "Copie impossible",
+                      description: "Le navigateur n’a pas pu accéder au presse-papiers.",
+                      variant: "destructive",
+                    });
+                  }
+                }
+              : undefined}
+          />
           <ProfileField icon={User}     label="Nom complet"   value={user?.name ?? "—"} />
           <ProfileField icon={Mail}     label="Adresse e-mail" value={user?.email ?? "—"} />
           <ProfileField icon={Phone}    label="Téléphone"      value={(user as { phone?: string })?.phone ?? "—"} />
