@@ -70918,15 +70918,27 @@ function getMeSombSettlementAmountDiagnostic(error62) {
   if (!details) return null;
   return [
     `expected=${formatDiagnosticAmount(details.expectedAmount)}`,
-    `received=${formatDiagnosticAmount(details.receivedAmount)}`,
+    `compare=${formatDiagnosticAmount(details.comparedAmount)}`,
+    `field=${details.comparisonField}`,
+    `amount=${formatDiagnosticAmount(details.amount)}`,
     `fees=${formatDiagnosticAmount(details.fees)}`,
-    `trxamount=${formatDiagnosticAmount(details.transactionAmountAfterFees)}`
+    `trxamount=${formatDiagnosticAmount(details.trxamount)}`
   ].join(" ");
 }
 
 // src/lib/mesombSettlement.ts
 var import_drizzle_orm39 = require("drizzle-orm");
 init_schema();
+
+// src/lib/mesombSettlementAmount.ts
+function getMeSombSettlementAmount(transactionType, transaction) {
+  const hasTransactionAmount = transactionType === "DEPOSIT" && transaction.trxamount != null;
+  const field = hasTransactionAmount ? "trxamount" : "amount";
+  const rawAmount = hasTransactionAmount ? transaction.trxamount : transaction.amount;
+  return { amount: Number(rawAmount), field };
+}
+
+// src/lib/mesombSettlement.ts
 function getMetadata2(tx) {
   return tx.metadata ?? {};
 }
@@ -70938,23 +70950,24 @@ function assertTransactionMatches(tx, providerTransaction) {
   const expectedAmount = Number(
     metadata.providerAmount ?? (tx.type === "DEPOSIT" ? tx.amount : tx.netAmount)
   );
-  const receivedAmount = Number(providerTransaction.amount);
+  const providerAmount = Number(providerTransaction.amount);
+  const received = getMeSombSettlementAmount(tx.type, providerTransaction);
+  const receivedFees = providerTransaction.fees == null ? null : Number(providerTransaction.fees);
+  const receivedTransactionAmount = providerTransaction.trxamount == null ? null : Number(providerTransaction.trxamount);
   const expectedService = getMeSombService(tx.country ?? "", tx.operator ?? "");
   const reference = String(providerTransaction.reference ?? "");
   const type = String(providerTransaction.type ?? "").toUpperCase();
   if (reference !== tx.reference) {
     throw new MeSombSettlementError("reference_mismatch");
   }
-  if (!Number.isFinite(receivedAmount) || !Number.isFinite(expectedAmount) || Math.abs(receivedAmount - expectedAmount) > 0.01) {
-    const feesValue = providerTransaction.fees;
-    const transactionAmountAfterFeesValue = providerTransaction.trxamount;
-    const fees = feesValue == null ? null : Number(feesValue);
-    const transactionAmountAfterFees = transactionAmountAfterFeesValue == null ? null : Number(transactionAmountAfterFeesValue);
+  if (!Number.isFinite(received.amount) || !Number.isFinite(expectedAmount) || Math.abs(received.amount - expectedAmount) > 0.01) {
     throw new MeSombSettlementError("amount_mismatch", {
       expectedAmount,
-      receivedAmount,
-      fees,
-      transactionAmountAfterFees
+      comparedAmount: received.amount,
+      comparisonField: received.field,
+      amount: providerAmount,
+      fees: receivedFees,
+      trxamount: receivedTransactionAmount
     });
   }
   if (providerTransaction.currency && providerTransaction.currency.toUpperCase() !== tx.currency.toUpperCase()) {

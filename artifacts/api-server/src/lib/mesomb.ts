@@ -33,6 +33,7 @@ export interface MeSombTransaction {
   type?: string;
   amount?: number | string;
   fees?: number | string;
+  trxamount?: number | string;
   b_party?: string | null;
   message?: string | null;
   service?: string;

@@ -10,6 +10,7 @@ import {
   meSombFinalStatus,
   type MeSombTransaction,
 } from "./mesomb";
+import { getMeSombSettlementAmount } from "./mesombSettlementAmount";
 import { MeSombSettlementError } from "./mesombSettlementErrors";
 
 export type MeSombSettlementResult =
@@ -33,7 +34,12 @@ function assertTransactionMatches(
   const expectedAmount = Number(
     metadata.providerAmount ?? (tx.type === "DEPOSIT" ? tx.amount : tx.netAmount),
   );
-  const receivedAmount = Number(providerTransaction.amount);
+  const providerAmount = Number(providerTransaction.amount);
+  const received = getMeSombSettlementAmount(tx.type as "DEPOSIT" | "WITHDRAWAL", providerTransaction);
+  const receivedFees = providerTransaction.fees == null ? null : Number(providerTransaction.fees);
+  const receivedTransactionAmount = providerTransaction.trxamount == null
+    ? null
+    : Number(providerTransaction.trxamount);
   const expectedService = getMeSombService(tx.country ?? "", tx.operator ?? "");
   const reference = String(providerTransaction.reference ?? "");
   const type = String(providerTransaction.type ?? "").toUpperCase();
@@ -42,21 +48,17 @@ function assertTransactionMatches(
     throw new MeSombSettlementError("reference_mismatch");
   }
   if (
-    !Number.isFinite(receivedAmount) ||
+    !Number.isFinite(received.amount) ||
     !Number.isFinite(expectedAmount) ||
-    Math.abs(receivedAmount - expectedAmount) > 0.01
+    Math.abs(received.amount - expectedAmount) > 0.01
   ) {
-    const feesValue = providerTransaction.fees;
-    const transactionAmountAfterFeesValue = providerTransaction.trxamount;
-    const fees = feesValue == null ? null : Number(feesValue);
-    const transactionAmountAfterFees = transactionAmountAfterFeesValue == null
-      ? null
-      : Number(transactionAmountAfterFeesValue);
     throw new MeSombSettlementError("amount_mismatch", {
       expectedAmount,
-      receivedAmount,
-      fees,
-      transactionAmountAfterFees,
+      comparedAmount: received.amount,
+      comparisonField: received.field,
+      amount: providerAmount,
+      fees: receivedFees,
+      trxamount: receivedTransactionAmount,
     });
   }
   if (

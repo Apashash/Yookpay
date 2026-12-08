@@ -33,13 +33,15 @@ test("MeSomb settlement diagnostics return safe categorized failures", () => {
 test("MeSomb amount mismatch diagnostics contain only sanitized numeric fields", () => {
   const error = new MeSombSettlementError("amount_mismatch", {
     expectedAmount: 104,
-    receivedAmount: 102,
+    comparedAmount: 104,
+    comparisonField: "trxamount",
+    amount: 102,
     fees: 2,
-    transactionAmountAfterFees: 102,
+    trxamount: 104,
   });
   assert.equal(
     getMeSombSettlementAmountDiagnostic(error),
-    "expected=104.00 received=102.00 fees=2.00 trxamount=102.00",
+    "expected=104.00 compare=104.00 field=trxamount amount=102.00 fees=2.00 trxamount=104.00",
   );
   assert.equal(
     getMeSombSettlementAmountDiagnostic(new MeSombSettlementError("reference_mismatch")),
@@ -48,11 +50,13 @@ test("MeSomb amount mismatch diagnostics contain only sanitized numeric fields",
   assert.equal(
     getMeSombSettlementAmountDiagnostic(new MeSombSettlementError("amount_mismatch", {
       expectedAmount: Number.NaN,
-      receivedAmount: Number.POSITIVE_INFINITY,
+      comparedAmount: Number.POSITIVE_INFINITY,
+      comparisonField: "amount",
+      amount: Number.POSITIVE_INFINITY,
       fees: null,
-      transactionAmountAfterFees: 0,
+      trxamount: 0,
     })),
-    "expected=invalid received=invalid fees=unavailable trxamount=0.00",
+    "expected=invalid compare=invalid field=amount amount=invalid fees=unavailable trxamount=0.00",
   );
 });
 

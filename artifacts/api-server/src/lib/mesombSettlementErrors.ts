@@ -12,9 +12,11 @@ export type MeSombSettlementFailureCode =
 
 export type MeSombAmountDiagnostics = {
   expectedAmount: number;
-  receivedAmount: number;
+  comparedAmount: number;
+  comparisonField: "amount" | "trxamount";
+  amount: number;
   fees: number | null;
-  transactionAmountAfterFees: number | null;
+  trxamount: number | null;
 };
 
 export class MeSombSettlementError extends Error {
@@ -67,8 +69,10 @@ export function getMeSombSettlementAmountDiagnostic(error: unknown): string | nu
   if (!details) return null;
   return [
     `expected=${formatDiagnosticAmount(details.expectedAmount)}`,
-    `received=${formatDiagnosticAmount(details.receivedAmount)}`,
+    `compare=${formatDiagnosticAmount(details.comparedAmount)}`,
+    `field=${details.comparisonField}`,
+    `amount=${formatDiagnosticAmount(details.amount)}`,
     `fees=${formatDiagnosticAmount(details.fees)}`,
-    `trxamount=${formatDiagnosticAmount(details.transactionAmountAfterFees)}`,
+    `trxamount=${formatDiagnosticAmount(details.trxamount)}`,
   ].join(" ");
 }
