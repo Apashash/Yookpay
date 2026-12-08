@@ -28,6 +28,7 @@ import {
   meSombFinalStatus,
 } from "../lib/mesomb";
 import {
+  getMeSombSettlementAmountDiagnostic,
   getMeSombSettlementFailureCode,
   getSafeMeSombLogReference,
 } from "../lib/mesombSettlementErrors";
@@ -155,15 +156,18 @@ router.post("/mesomb", async (req: Request, res: Response) => {
     res.status(200).json({ ok: true, processed: finalStatus });
   } catch (error) {
     const failureCode = getMeSombSettlementFailureCode(error);
+    const amountDiagnostic = getMeSombSettlementAmountDiagnostic(error);
     const safeReference = getSafeMeSombLogReference(reference);
+    const amountDetails = amountDiagnostic ? ` ${amountDiagnostic}` : "";
     req.log?.error(
       {
         reference,
         eventId,
         processingStage,
         failureCode,
+        ...(amountDiagnostic ? { amountDiagnostic } : {}),
       },
-      `MeSomb webhook processing failed ref=${safeReference} stage=${processingStage} code=${failureCode}; returning 503`,
+      `MeSomb webhook processing failed ref=${safeReference} stage=${processingStage} code=${failureCode}${amountDetails}; returning 503`,
     );
     res.status(503).json({ ok: false, error: "temporary_processing_failure" });
   }

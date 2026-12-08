@@ -93,6 +93,7 @@ import {
   type MeSombService,
 } from "../lib/mesomb";
 import {
+  getMeSombSettlementAmountDiagnostic,
   getMeSombSettlementFailureCode,
   getSafeMeSombLogReference,
 } from "../lib/mesombSettlementErrors";
@@ -891,13 +892,16 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
             });
           } catch (error) {
             const failureCode = getMeSombSettlementFailureCode(error);
+            const amountDiagnostic = getMeSombSettlementAmountDiagnostic(error);
+            const amountDetails = amountDiagnostic ? ` ${amountDiagnostic}` : "";
             req.log.warn(
               {
                 txId: tx.id,
                 reference,
                 failureCode,
+                ...(amountDiagnostic ? { amountDiagnostic } : {}),
               },
-              `MeSomb deposit response could not be verified ref=${getSafeMeSombLogReference(reference)} code=${failureCode}; keeping transaction pending`,
+              `MeSomb deposit response could not be verified ref=${getSafeMeSombLogReference(reference)} code=${failureCode}${amountDetails}; keeping transaction pending`,
             );
           }
         }

@@ -46,7 +46,18 @@ function assertTransactionMatches(
     !Number.isFinite(expectedAmount) ||
     Math.abs(receivedAmount - expectedAmount) > 0.01
   ) {
-    throw new MeSombSettlementError("amount_mismatch");
+    const feesValue = providerTransaction.fees;
+    const transactionAmountAfterFeesValue = providerTransaction.trxamount;
+    const fees = feesValue == null ? null : Number(feesValue);
+    const transactionAmountAfterFees = transactionAmountAfterFeesValue == null
+      ? null
+      : Number(transactionAmountAfterFeesValue);
+    throw new MeSombSettlementError("amount_mismatch", {
+      expectedAmount,
+      receivedAmount,
+      fees,
+      transactionAmountAfterFees,
+    });
   }
   if (
     providerTransaction.currency &&

@@ -10,8 +10,18 @@ export type MeSombSettlementFailureCode =
   | "missing_country"
   | "wallet_missing";
 
+export type MeSombAmountDiagnostics = {
+  expectedAmount: number;
+  receivedAmount: number;
+  fees: number | null;
+  transactionAmountAfterFees: number | null;
+};
+
 export class MeSombSettlementError extends Error {
-  constructor(readonly failureCode: MeSombSettlementFailureCode) {
+  constructor(
+    readonly failureCode: MeSombSettlementFailureCode,
+    readonly amountDiagnostics?: MeSombAmountDiagnostics,
+  ) {
     super(failureCode);
     this.name = "MeSombSettlementError";
   }
@@ -41,4 +51,24 @@ export function getMeSombSettlementFailureCode(error: unknown): string {
   }
 
   return "unexpected_processing_error";
+}
+
+function formatDiagnosticAmount(value: number | null): string {
+  if (value === null) return "unavailable";
+  if (!Number.isFinite(value) || Math.abs(value) > 1_000_000_000_000) return "invalid";
+  return value.toFixed(2);
+}
+
+export function getMeSombSettlementAmountDiagnostic(error: unknown): string | null {
+  if (!(error instanceof MeSombSettlementError) || error.failureCode !== "amount_mismatch") {
+    return null;
+  }
+  const details = error.amountDiagnostics;
+  if (!details) return null;
+  return [
+    `expected=${formatDiagnosticAmount(details.expectedAmount)}`,
+    `received=${formatDiagnosticAmount(details.receivedAmount)}`,
+    `fees=${formatDiagnosticAmount(details.fees)}`,
+    `trxamount=${formatDiagnosticAmount(details.transactionAmountAfterFees)}`,
+  ].join(" ");
 }

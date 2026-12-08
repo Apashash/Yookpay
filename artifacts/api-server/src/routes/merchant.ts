@@ -72,6 +72,7 @@ import {
   type MeSombService,
 } from "../lib/mesomb";
 import {
+  getMeSombSettlementAmountDiagnostic,
   getMeSombSettlementFailureCode,
   getSafeMeSombLogReference,
 } from "../lib/mesombSettlementErrors";
@@ -463,13 +464,16 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
             });
           } catch (error) {
             const failureCode = getMeSombSettlementFailureCode(error);
+            const amountDiagnostic = getMeSombSettlementAmountDiagnostic(error);
+            const amountDetails = amountDiagnostic ? ` ${amountDiagnostic}` : "";
             logger.warn(
               {
                 reference,
                 transactionId: tx!.id,
                 failureCode,
+                ...(amountDiagnostic ? { amountDiagnostic } : {}),
               },
-              `MeSomb merchant deposit response could not be verified ref=${getSafeMeSombLogReference(reference)} code=${failureCode}; keeping transaction pending`,
+              `MeSomb merchant deposit response could not be verified ref=${getSafeMeSombLogReference(reference)} code=${failureCode}${amountDetails}; keeping transaction pending`,
             );
           }
         }

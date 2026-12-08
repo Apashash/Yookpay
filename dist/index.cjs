@@ -70875,12 +70875,14 @@ function getMeSombWebhookSignatureFailure(input2) {
 
 // src/lib/mesombSettlementErrors.ts
 var MeSombSettlementError = class extends Error {
-  constructor(failureCode) {
+  constructor(failureCode, amountDiagnostics) {
     super(failureCode);
     this.failureCode = failureCode;
+    this.amountDiagnostics = amountDiagnostics;
     this.name = "MeSombSettlementError";
   }
   failureCode;
+  amountDiagnostics;
 };
 function getSafeMeSombLogReference(reference) {
   return /^[A-Za-z0-9_-]{1,80}$/.test(reference) ? reference : "invalid";
@@ -70902,6 +70904,24 @@ function getMeSombSettlementFailureCode(error62) {
     }
   }
   return "unexpected_processing_error";
+}
+function formatDiagnosticAmount(value) {
+  if (value === null) return "unavailable";
+  if (!Number.isFinite(value) || Math.abs(value) > 1e12) return "invalid";
+  return value.toFixed(2);
+}
+function getMeSombSettlementAmountDiagnostic(error62) {
+  if (!(error62 instanceof MeSombSettlementError) || error62.failureCode !== "amount_mismatch") {
+    return null;
+  }
+  const details = error62.amountDiagnostics;
+  if (!details) return null;
+  return [
+    `expected=${formatDiagnosticAmount(details.expectedAmount)}`,
+    `received=${formatDiagnosticAmount(details.receivedAmount)}`,
+    `fees=${formatDiagnosticAmount(details.fees)}`,
+    `trxamount=${formatDiagnosticAmount(details.transactionAmountAfterFees)}`
+  ].join(" ");
 }
 
 // src/lib/mesombSettlement.ts
@@ -70926,7 +70946,16 @@ function assertTransactionMatches(tx, providerTransaction) {
     throw new MeSombSettlementError("reference_mismatch");
   }
   if (!Number.isFinite(receivedAmount) || !Number.isFinite(expectedAmount) || Math.abs(receivedAmount - expectedAmount) > 0.01) {
-    throw new MeSombSettlementError("amount_mismatch");
+    const feesValue = providerTransaction.fees;
+    const transactionAmountAfterFeesValue = providerTransaction.trxamount;
+    const fees = feesValue == null ? null : Number(feesValue);
+    const transactionAmountAfterFees = transactionAmountAfterFeesValue == null ? null : Number(transactionAmountAfterFeesValue);
+    throw new MeSombSettlementError("amount_mismatch", {
+      expectedAmount,
+      receivedAmount,
+      fees,
+      transactionAmountAfterFees
+    });
   }
   if (providerTransaction.currency && providerTransaction.currency.toUpperCase() !== tx.currency.toUpperCase()) {
     throw new MeSombSettlementError("currency_mismatch");
@@ -71664,13 +71693,16 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
             });
           } catch (error62) {
             const failureCode = getMeSombSettlementFailureCode(error62);
+            const amountDiagnostic = getMeSombSettlementAmountDiagnostic(error62);
+            const amountDetails = amountDiagnostic ? ` ${amountDiagnostic}` : "";
             req.log.warn(
               {
                 txId: tx.id,
                 reference,
-                failureCode
+                failureCode,
+                ...amountDiagnostic ? { amountDiagnostic } : {}
               },
-              `MeSomb deposit response could not be verified ref=${getSafeMeSombLogReference(reference)} code=${failureCode}; keeping transaction pending`
+              `MeSomb deposit response could not be verified ref=${getSafeMeSombLogReference(reference)} code=${failureCode}${amountDetails}; keeping transaction pending`
             );
           }
         }
@@ -77605,15 +77637,18 @@ router11.post("/mesomb", async (req, res) => {
     res.status(200).json({ ok: true, processed: finalStatus });
   } catch (error62) {
     const failureCode = getMeSombSettlementFailureCode(error62);
+    const amountDiagnostic = getMeSombSettlementAmountDiagnostic(error62);
     const safeReference = getSafeMeSombLogReference(reference);
+    const amountDetails = amountDiagnostic ? ` ${amountDiagnostic}` : "";
     req.log?.error(
       {
         reference,
         eventId,
         processingStage,
-        failureCode
+        failureCode,
+        ...amountDiagnostic ? { amountDiagnostic } : {}
       },
-      `MeSomb webhook processing failed ref=${safeReference} stage=${processingStage} code=${failureCode}; returning 503`
+      `MeSomb webhook processing failed ref=${safeReference} stage=${processingStage} code=${failureCode}${amountDetails}; returning 503`
     );
     res.status(503).json({ ok: false, error: "temporary_processing_failure" });
   }
@@ -79941,13 +79976,16 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
             });
           } catch (error62) {
             const failureCode = getMeSombSettlementFailureCode(error62);
+            const amountDiagnostic = getMeSombSettlementAmountDiagnostic(error62);
+            const amountDetails = amountDiagnostic ? ` ${amountDiagnostic}` : "";
             logger.warn(
               {
                 reference,
                 transactionId: tx.id,
-                failureCode
+                failureCode,
+                ...amountDiagnostic ? { amountDiagnostic } : {}
               },
-              `MeSomb merchant deposit response could not be verified ref=${getSafeMeSombLogReference(reference)} code=${failureCode}; keeping transaction pending`
+              `MeSomb merchant deposit response could not be verified ref=${getSafeMeSombLogReference(reference)} code=${failureCode}${amountDetails}; keeping transaction pending`
             );
           }
         }

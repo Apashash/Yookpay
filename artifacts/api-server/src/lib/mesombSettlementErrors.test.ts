@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  getMeSombSettlementAmountDiagnostic,
   getSafeMeSombLogReference,
   getMeSombSettlementFailureCode,
   MeSombSettlementError,
@@ -26,6 +27,32 @@ test("MeSomb settlement diagnostics return safe categorized failures", () => {
   assert.equal(
     getMeSombSettlementFailureCode(new Error("message that must not be logged")),
     "unexpected_processing_error",
+  );
+});
+
+test("MeSomb amount mismatch diagnostics contain only sanitized numeric fields", () => {
+  const error = new MeSombSettlementError("amount_mismatch", {
+    expectedAmount: 104,
+    receivedAmount: 102,
+    fees: 2,
+    transactionAmountAfterFees: 102,
+  });
+  assert.equal(
+    getMeSombSettlementAmountDiagnostic(error),
+    "expected=104.00 received=102.00 fees=2.00 trxamount=102.00",
+  );
+  assert.equal(
+    getMeSombSettlementAmountDiagnostic(new MeSombSettlementError("reference_mismatch")),
+    null,
+  );
+  assert.equal(
+    getMeSombSettlementAmountDiagnostic(new MeSombSettlementError("amount_mismatch", {
+      expectedAmount: Number.NaN,
+      receivedAmount: Number.POSITIVE_INFINITY,
+      fees: null,
+      transactionAmountAfterFees: 0,
+    })),
+    "expected=invalid received=invalid fees=unavailable trxamount=0.00",
   );
 });
 
