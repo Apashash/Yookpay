@@ -210,12 +210,12 @@ export default function Dashboard() {
           <div className="flex flex-wrap items-center gap-2">
 
             {/* Period quick-select pills */}
-            <div className="flex items-center gap-1 rounded-lg bg-muted/50 p-1">
+            <div className="grid w-full min-w-0 grid-cols-4 items-center gap-1 rounded-lg bg-muted/50 p-1 sm:flex sm:w-auto">
               {PERIODS.map(({ key, label }) => (
                 <button
                   key={key}
                   onClick={() => { setPeriod(key); setCustomRange(undefined); }}
-                  className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  className={`min-w-0 whitespace-nowrap px-1.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
                     period === key && key !== "custom"
                       ? "bg-foreground text-background"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted"
