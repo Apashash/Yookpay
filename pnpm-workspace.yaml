@@ -63,6 +63,7 @@ overrides:
   qs: ^6.17.1
   source-map-js: ^1.2.2
   proxy-addr: 2.0.8
+  cross-spawn: 7.1.1
   '@expo/ngrok-bin>@expo/ngrok-bin-darwin-arm64': '-'
   '@expo/ngrok-bin>@expo/ngrok-bin-darwin-x64': '-'
   '@expo/ngrok-bin>@expo/ngrok-bin-freebsd-ia32': '-'

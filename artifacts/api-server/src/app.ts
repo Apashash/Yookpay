@@ -34,7 +34,13 @@ app.use((req, res, next) => {
     req.path !== "/healthz" &&
     req.path !== "/api/healthz"
   ) {
-    res.redirect(308, `https://${hostname}${req.originalUrl}`);
+    const secureOrigin = `https://${hostname}`;
+    const secureTarget = new URL(req.originalUrl, secureOrigin);
+    if (secureTarget.origin !== secureOrigin) {
+      res.status(400).end();
+      return;
+    }
+    res.redirect(308, secureTarget.href);
     return;
   }
 

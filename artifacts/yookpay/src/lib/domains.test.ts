@@ -60,3 +60,16 @@ test("admin user-space link opens the user portal with an explicit selection", (
     "https://backoffice-ashtech.yookpay.com/dashboard?portal=user",
   );
 });
+
+test("surface links reject paths that try to change the destination host", () => {
+  assert.throws(
+    () =>
+      getSurfaceUrl(
+        "user",
+        "//evil.example/path",
+        "ashtech-backadmin.yookpay.com",
+        "https://ashtech-backadmin.yookpay.com",
+      ),
+    /Invalid app redirect destination/,
+  );
+});

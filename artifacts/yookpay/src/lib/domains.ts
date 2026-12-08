@@ -92,5 +92,14 @@ export function getSurfaceUrl(
       ? currentOrigin
       : `https://${YOOKPAY_DOMAINS[target]}`;
 
-  return `${origin}${normalizedPath}`;
+  const base = new URL(origin);
+  const destination = new URL(normalizedPath, base);
+  if (
+    (base.protocol !== "https:" && base.protocol !== "http:") ||
+    destination.origin !== base.origin
+  ) {
+    throw new Error("Invalid app redirect destination");
+  }
+
+  return destination.href;
 }
