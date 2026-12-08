@@ -746,16 +746,16 @@ export default function Kyc() {
       {profile && (
         <Card>
           <CardContent className="pt-4 pb-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+              <div className="min-w-0 space-y-2">
                 <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Identité (KYC)</p>
-                <Badge variant="outline" className={`text-xs ${kycConf.className}`}>
+                <Badge variant="outline" className={`w-fit max-w-full whitespace-normal break-words py-1 text-left leading-tight ${kycConf.className}`}>
                   {kycConf.label}
                 </Badge>
               </div>
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-2">
                 <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Entreprise (KYB)</p>
-                <Badge variant="outline" className={`text-xs ${kybConf.className}`}>
+                <Badge variant="outline" className={`w-fit max-w-full whitespace-normal break-words py-1 text-left leading-tight ${kybConf.className}`}>
                   {kybConf.label}
                 </Badge>
               </div>
