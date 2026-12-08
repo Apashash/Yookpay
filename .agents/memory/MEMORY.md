@@ -5,7 +5,7 @@
 - [Hostinger runtime dependencies](hostinger-runtime-dependencies.md) — Node packages externalized from the API bundle must also be dependencies of the workspace root for Hostinger runtime resolution.
 - [PixPay on Hostinger](pixpay-hostinger-env.md) — Hostinger may omit `PIXPAY_ENV` on a worker restart; infer production only from verified Hostinger MySQL and PixPay configuration.
 - [pawaPay direct production](pawapay-direct-production.md) — use pawaPay’s direct production deposit/payout API; do not route customers through hosted Checkout.
-- [MeSomb route catalog](mesomb-route-catalog.md) — current docs use api.mesomb.com/v1.1 without /api; portal and older SDK examples may use legacy paths.
+- [MeSomb route catalog](mesomb-route-catalog.md) — use api.mesomb.com/v1.1; webhook amounts expose both fees and post-fee trxamount.
 - [PayDunya production keys](paydunya-configuration.md) — always include the public key with master, private, and token; current PayIn/Payout checks use the other three.
 - [Visual reference](visual-reference.md) — match YookPay's colors and responsive references; preserve existing landing structure, typography, and logos on copy-only edits.
 - [Identifiants publics YookPay](public-account-numbers.md) — IDs de compte publics à 9 chiffres; pour les dépôts, la référence suffit, pas l’ID interne.

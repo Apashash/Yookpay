@@ -22,3 +22,9 @@ The public REST parameter table names the payout recipient `payer`, while the of
 **Why:** the REST schema and SDK example disagree, and changing a payout recipient field without provider confirmation risks failed or misdirected payouts.
 
 **How to apply:** Recheck the current REST schema and SDK contract before changing the payout recipient property; never validate with a live payout without explicit authorization.
+
+Payment transaction webhooks expose `amount`, `fees`, and `trxamount`; the current event catalog describes `trxamount` as the amount after fees. Do not substitute one field for another in settlement checks without confirming how the requested fee mode is represented.
+
+**Why:** a successful MeSomb collection can show distinct gross, net, and fee values, while YookPay must settle only the amount its transaction record expects.
+
+**How to apply:** When a MeSomb amount comparison fails, inspect the expected amount and the webhook's `amount`, `fees`, and `trxamount` before changing wallet settlement logic.
