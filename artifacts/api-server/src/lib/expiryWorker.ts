@@ -8,7 +8,12 @@ import { settleProviderTransaction } from "./walletSettlement";
 import { accountPePayoutFinalStatus, AccountPeError, getAccountPePayoutStatus } from "./accountpe";
 import { reconcilePaydunyaTransaction } from "./paydunyaSettlement";
 import { reconcileMeSombTransaction } from "./mesombSettlement";
-import { AfribapayApiError, getAfribapayTransactionStatus } from "./afribapay";
+import {
+  afribapayStatusLookupFailureMetadata,
+  AfribapayApiError,
+  getAfribapayTransactionStatus,
+  isAfribapayStatusLookupNotFound,
+} from "./afribapay";
 import { settleAfribapayResult } from "./afribapaySettlement";
 
 const EXPIRY_MINUTES = 8;
@@ -74,6 +79,13 @@ async function reconcileAccountPePayout(tx: typeof transactionsTable.$inferSelec
 
 async function reconcileAfribapayTransaction(tx: typeof transactionsTable.$inferSelect): Promise<void> {
   const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+  if (isAfribapayStatusLookupNotFound(metadata)) {
+    logger.warn(
+      { txId: tx.id },
+      "Expiry worker: Afribapay payout was not found; keeping pending without another status lookup",
+    );
+    return;
+  }
   const lastCheckedAt = Date.parse(String(
     metadata.afribapayStatusCheckAttemptedAt ?? metadata.afribapayLastVerifiedAt ?? "",
   ));
@@ -104,6 +116,15 @@ async function reconcileAfribapayTransaction(tx: typeof transactionsTable.$infer
       "Expiry worker: Afribapay status reconciled",
     );
   } catch (providerErr) {
+    const checkedAt = new Date();
+    const lookupMetadata = afribapayStatusLookupFailureMetadata(metadata, providerErr, checkedAt);
+    await db.update(transactionsTable).set({
+      metadata: lookupMetadata,
+      updatedAt: checkedAt,
+    }).where(and(
+      eq(transactionsTable.id, tx.id),
+      eq(transactionsTable.status, "PENDING"),
+    ));
     const diagnostic = providerErr instanceof AfribapayApiError
       ? { statusCode: providerErr.statusCode, requestId: providerErr.requestId }
       : {};
@@ -248,7 +269,10 @@ async function expireStaleTransactions(): Promise<void> {
 
         // Afribapay PENDING is not a final outcome. Reconcile with the provider
         // before settling; HTTP errors and timeouts must never release a payout.
-        if (String(metadata.provider ?? "").toUpperCase() === "AFRIBAPAY") {
+        if (
+          String(metadata.provider ?? "").toUpperCase() === "AFRIBAPAY" &&
+          tx.type === "WITHDRAWAL"
+        ) {
           await reconcileAfribapayTransaction(tx);
           continue;
         }

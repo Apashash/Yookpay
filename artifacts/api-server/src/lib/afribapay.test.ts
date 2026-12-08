@@ -2,10 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import {
+  afribapayStatusLookupFailureMetadata,
   getAfribapayRoute,
+  isAfribapayStatusLookupNotFound,
   isAfribapayConfigured,
   parseAfribapayTransaction,
   verifyAfribapayWebhookSignature,
+  AfribapayApiError,
 } from "./afribapay";
 
 test("Afribapay webhook signature verifies the exact raw JSON body", () => {
@@ -23,6 +26,22 @@ test("Afribapay transaction parser accepts only documented states", () => {
   assert.equal(parseAfribapayTransaction({ status: "PENDING", order_id: "order-1" }).status, "PENDING");
   assert.equal(parseAfribapayTransaction({ status: "success" }).status, "SUCCESS");
   assert.throws(() => parseAfribapayTransaction({ status: "PROCESSING" }), /unknown transaction status/i);
+});
+
+test("Afribapay payout status 404 is recorded and stops repeat lookups", () => {
+  const checkedAt = new Date("2026-12-08T20:47:25.039Z");
+  const metadata = afribapayStatusLookupFailureMetadata(
+    { provider: "AFRIBAPAY", afribapayOrderId: "order-1" },
+    new AfribapayApiError("not found", 404, "request-1"),
+    checkedAt,
+  );
+
+  assert.equal(metadata.afribapayStatusLookupStatus, "NOT_FOUND");
+  assert.equal(metadata.afribapayStatusLookupHttpStatus, 404);
+  assert.equal(metadata.afribapayStatusLookupRequestId, "request-1");
+  assert.equal(metadata.afribapayStatusCheckAttemptedAt, checkedAt.toISOString());
+  assert.equal(isAfribapayStatusLookupNotFound(metadata), true);
+  assert.equal(isAfribapayStatusLookupNotFound({ afribapayStatusLookupHttpStatus: 500 }), false);
 });
 
 test("Afribapay special pay-in routes do not imply payout support", async () => {

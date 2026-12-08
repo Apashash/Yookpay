@@ -102,8 +102,10 @@ import {
   createAfribapayPayin,
   createAfribapayPayout,
   AfribapayApiError,
+  afribapayStatusLookupFailureMetadata,
   getAfribapayRoute,
   getAfribapayTransactionStatus,
+  isAfribapayStatusLookupNotFound,
   isAfribapayConfigured,
   requestAfribapayWalletOtp,
   type AfribapayTransaction,
@@ -396,15 +398,33 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
           newStatus = pawaFinalStatus(state.status);
           syncMeta = { pawaStatusSynced: state.status, syncedAt: new Date().toISOString() };
         } else if (txProv === "AFRIBAPAY") {
-          const lastVerifiedAt = Date.parse(String(meta.afribapayLastVerifiedAt ?? ""));
-          if (!Number.isFinite(lastVerifiedAt) || Date.now() - lastVerifiedAt >= 30_000) {
+          const lookupPaused = tx.type === "WITHDRAWAL" && isAfribapayStatusLookupNotFound(meta);
+          const lastCheckedAt = Date.parse(String(
+            tx.type === "WITHDRAWAL"
+              ? meta.afribapayStatusCheckAttemptedAt ?? meta.afribapayLastVerifiedAt ?? ""
+              : meta.afribapayLastVerifiedAt ?? "",
+          ));
+          if (!lookupPaused && (!Number.isFinite(lastCheckedAt) || Date.now() - lastCheckedAt >= 30_000)) {
             const orderId = String(meta.afribapayOrderId ?? tx.reference);
-            const result = await getAfribapayTransactionStatus({ orderId });
-            await settleAfribapayResult(tx, result);
-            const [updated] = await db.select().from(transactionsTable)
-              .where(eq(transactionsTable.id, tx.id))
-              .limit(1);
-            if (updated) { res.json(formatTx(updated)); return; }
+            try {
+              const result = await getAfribapayTransactionStatus({ orderId });
+              await settleAfribapayResult(tx, result);
+              const [updated] = await db.select().from(transactionsTable)
+                .where(eq(transactionsTable.id, tx.id))
+                .limit(1);
+              if (updated) { res.json(formatTx(updated)); return; }
+            } catch (statusError) {
+              if (tx.type !== "WITHDRAWAL") throw statusError;
+              const checkedAt = new Date();
+              const lookupMetadata = afribapayStatusLookupFailureMetadata(meta, statusError, checkedAt);
+              await db.update(transactionsTable).set({
+                metadata: lookupMetadata,
+                updatedAt: checkedAt,
+              }).where(and(
+                eq(transactionsTable.id, tx.id),
+                eq(transactionsTable.status, "PENDING"),
+              ));
+            }
           }
         } else if (txProv === "ACCOUNTPE" && tx.type === "WITHDRAWAL") {
           const lastSyncedAt = Date.parse(String(meta.accountPePayoutStatusSyncedAt ?? ""));
@@ -1695,8 +1715,7 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
           const statusLookupError = statusError instanceof AfribapayApiError ? statusError : null;
           afribapayMetadata = {
             ...afribapayMetadata,
-            afribapayStatusLookupStatus: "UNAVAILABLE",
-            afribapayStatusCheckAttemptedAt: new Date().toISOString(),
+            ...afribapayStatusLookupFailureMetadata(afribapayMetadata, statusError),
             ...(statusLookupError?.statusCode !== null && statusLookupError?.statusCode !== undefined
               ? { afribapayStatusLookupHttpStatus: statusLookupError.statusCode }
               : {}),

@@ -81,6 +81,32 @@ export class AfribapayApiError extends Error {
   }
 }
 
+export function isAfribapayStatusLookupNotFound(metadata: unknown): boolean {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return false;
+  const values = metadata as Record<string, unknown>;
+  return Number(values.afribapayStatusLookupHttpStatus) === 404 ||
+    String(values.afribapayStatusLookupStatus ?? "").toUpperCase() === "NOT_FOUND";
+}
+
+export function afribapayStatusLookupFailureMetadata(
+  metadata: Record<string, unknown>,
+  error: unknown,
+  checkedAt = new Date(),
+): Record<string, unknown> {
+  const apiError = error instanceof AfribapayApiError ? error : null;
+  return {
+    ...metadata,
+    afribapayStatusLookupStatus: apiError?.statusCode === 404 ? "NOT_FOUND" : "UNAVAILABLE",
+    afribapayStatusCheckAttemptedAt: checkedAt.toISOString(),
+    ...(apiError?.statusCode !== null && apiError?.statusCode !== undefined
+      ? { afribapayStatusLookupHttpStatus: apiError.statusCode }
+      : {}),
+    ...(apiError?.requestId
+      ? { afribapayStatusLookupRequestId: apiError.requestId }
+      : {}),
+  };
+}
+
 const documentedPayoutRoutes = new Set([
   "CI:ORANGE", "CI:MOOV", "CI:MTN", "CI:WAVE",
   "BF:ORANGE", "BF:MOOV", "BF:WAVE",
