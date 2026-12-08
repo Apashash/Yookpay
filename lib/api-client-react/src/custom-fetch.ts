@@ -426,7 +426,9 @@ export async function customFetch<T = unknown>(
       errorCode === "MaintenanceMode" &&
       typeof window !== "undefined"
     ) {
-      window.dispatchEvent(new CustomEvent("yookpay:maintenance"));
+      window.dispatchEvent(
+        new CustomEvent("yookpay:maintenance", { detail: requestInfo }),
+      );
     }
     throw new ApiError(response, errorData, requestInfo);
   }

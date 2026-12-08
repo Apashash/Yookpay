@@ -57,14 +57,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const handleMaintenance = () => {
+    const handleMaintenance = (event: Event) => {
       localStorage.removeItem("yookpay_token");
       setToken(null);
       setUser(null);
-      queryClient.clear();
       resetCsrfToken();
-      if (shouldRedirectToMaintenance(location)) {
+      const requestUrl = (event as CustomEvent<{ url?: string }>).detail?.url;
+      if (shouldRedirectToMaintenance(location, requestUrl)) {
+        queryClient.clear();
         setLocation("/maintenance");
+      } else {
+        queryClient.removeQueries({
+          predicate: (query) =>
+            query.queryKey.length !== 1 || query.queryKey[0] !== "maintenance-status",
+        });
       }
     };
 

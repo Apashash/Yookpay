@@ -1,7 +1,8 @@
 import { useAuth } from "@/lib/auth";
 import { useForm, type FieldErrors, type Resolver } from "react-hook-form";
 import { z } from "zod";
-import { useRegister } from "@workspace/api-client-react";
+import { customFetch, useRegister } from "@workspace/api-client-react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -42,6 +43,11 @@ const createRegisterSchema = (t: (key: TranslationKey) => string) => z
 
 type RegisterFormValues = z.infer<ReturnType<typeof createRegisterSchema>>;
 
+interface MaintenanceStatus {
+  enabled: boolean;
+  message: string | null;
+}
+
 export default function Register() {
   const { t, language } = useLanguage();
   const { token, isLoading } = useAuth();
@@ -54,6 +60,12 @@ export default function Register() {
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [registrationComplete, setRegistrationComplete] = useState(false);
   const [formError, setFormError] = useState("");
+  const { data: maintenance } = useQuery<MaintenanceStatus>({
+    queryKey: ["maintenance-status"],
+    queryFn: () => customFetch<MaintenanceStatus>("/api/maintenance/status"),
+    refetchInterval: 10_000,
+    staleTime: 0,
+  });
 
   const registerSchema = useMemo(() => createRegisterSchema(t), [t]);
   const registerResolver = useMemo<Resolver<RegisterFormValues>>(
@@ -216,6 +228,17 @@ export default function Register() {
 
         {/* Card */}
         <div className="mt-6 mx-4 sm:mx-auto sm:w-full sm:max-w-md">
+          {maintenance?.enabled && (
+            <div
+              role="status"
+              className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+            >
+              <p className="font-semibold">{t("auth.login.maintenance")}</p>
+              <p className="mt-1">
+                {maintenance.message ?? t("auth.login.maintenanceDefault")}
+              </p>
+            </div>
+          )}
           <div className="rounded-[14px] border border-border bg-card px-4 py-8 shadow sm:px-8">
           <Form {...form}>
             <form
