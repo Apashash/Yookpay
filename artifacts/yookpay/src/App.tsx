@@ -277,7 +277,22 @@ function HostDomainPolicy({ children }: { children: React.ReactNode }) {
 }
 
 function Router() {
-  return (
+  const [location] = useLocation();
+  const surface = getAppSurface(window.location.hostname);
+  const isAdminRoute = location.startsWith("/admin") || location === "/admin-recovery";
+  const isPublicRoute =
+    location === "/" ||
+    location === "/docs" ||
+    location === "/legal" ||
+    location === "/health" ||
+    location === "/maintenance" ||
+    location.startsWith("/pay/");
+  const useUserScale =
+    (surface === "user" || surface === "development") &&
+    !isAdminRoute &&
+    !isPublicRoute;
+
+  const routes = (
     <Switch>
       <Route path="/" component={Landing} />
       <Route path="/health" component={Health} />
@@ -332,6 +347,8 @@ function Router() {
       <Route component={NotFound} />
     </Switch>
   );
+
+  return useUserScale ? <div className="yp-user-surface">{routes}</div> : routes;
 }
 
 function App() {
