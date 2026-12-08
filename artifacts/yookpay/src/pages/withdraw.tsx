@@ -21,6 +21,7 @@ import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import { OperatorPicker } from "@/components/operator-picker";
 import { NetworkPicker } from "@/components/network-picker";
+import { PaymentModeSelector } from "@/components/payment-mode-selector";
 import { getOperatorFlow } from "@/lib/operator-flow";
 
 import {
@@ -52,7 +53,6 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ExternalLink, Clock, Info, Copy, Check } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { CountryPicker } from "@/components/country-picker";
 import { ToastAction } from "@/components/ui/toast";
 
@@ -528,18 +528,14 @@ export default function Withdraw() {
     <KycGate level="kyc">
     <div className="max-w-2xl mx-auto space-y-4">
 
-      {/* ── Mode Toggle ── */}
-      <div className="flex rounded-xl border border-input overflow-hidden bg-muted/40 p-1 gap-1">
-        <button type="button" onClick={() => setWithdrawMode("mobile")}
-          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all ${withdrawMode === "mobile" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-          Mobile Money
-        </button>
-        <button type="button" onClick={() => setWithdrawMode("crypto")}
-          className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 ${withdrawMode === "crypto" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-          <span>Retrait Crypto</span>
-          <Badge className={`text-[10px] px-1.5 py-0 ${withdrawMode === "crypto" ? "bg-primary-foreground/10 text-primary-foreground border-primary-foreground/20" : "bg-primary/15 text-primary-ink border-primary/30"}`}>USDT</Badge>
-        </button>
-      </div>
+      <PaymentModeSelector
+        value={withdrawMode}
+        modes={["mobile", "crypto"]}
+        ariaLabel="Modes de retrait"
+        onChange={(mode) => {
+          if (mode !== "card") setWithdrawMode(mode);
+        }}
+      />
 
       {/* ── Crypto Withdraw Form ── */}
       {withdrawMode === "crypto" && (

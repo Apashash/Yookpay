@@ -36,12 +36,25 @@ const PAYMENT_MODES: Array<{
 interface PaymentModeSelectorProps {
   value: PaymentMode;
   onChange: (mode: PaymentMode) => void;
+  modes?: readonly PaymentMode[];
+  ariaLabel?: string;
 }
 
-export function PaymentModeSelector({ value, onChange }: PaymentModeSelectorProps) {
+export function PaymentModeSelector({
+  value,
+  onChange,
+  modes = ["mobile", "card", "crypto"],
+  ariaLabel = "Modes de paiement",
+}: PaymentModeSelectorProps) {
+  const visibleModes = PAYMENT_MODES.filter((mode) => modes.includes(mode.value));
+
   return (
-    <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3" role="group" aria-label="Modes de paiement">
-      {PAYMENT_MODES.map((mode) => {
+    <div
+      className={`grid min-w-0 gap-2 sm:gap-3 ${visibleModes.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}
+      role="group"
+      aria-label={ariaLabel}
+    >
+      {visibleModes.map((mode) => {
         const selected = value === mode.value;
         const isCrypto = mode.value === "crypto";
         const Icon = mode.icon;
