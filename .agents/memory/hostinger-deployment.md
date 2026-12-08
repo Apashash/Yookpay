@@ -11,7 +11,7 @@ Production is managed in Hostinger hPanel, not Plesk. Use Hostinger's Node.js an
 
 **How to apply:** Before publishing, verify Hostinger's source branch and deployed commit, confirm the intended commit fast-forwards the remote production branch, push the exact approved commit as `HEAD:main`, then verify the completed build and live HTTP responses. Avoid starting a second Hostinger deployment if the push already triggered one. Hostinger's Node.js environment-variable API replaces the entire set, while list responses mask values; do not use it for a partial update. If cloning fails repeatedly, verify the repository access and use an explicit Node.js Git build with the verified installation rather than force-pushing.
 
-The YookPay Hostinger root, API, backoffice, and admin subdomains currently share the same `public_html` directory. A successful build from one domain can publish the shared files for all of them, but restart any separate Node.js app whose own automatic build failed.
+The YookPay Hostinger root, API, backoffice, admin, and payment subdomains currently share the same `public_html` directory. A successful build from one domain can publish the shared files for all of them, but restart any separate Node.js app whose own automatic build failed.
 
 **Why:** A production push triggered one clone failure and one successful build. The successful build updated the shared public root, after which restarting the other app and checking each live domain verified the release without starting a duplicate build.
 
