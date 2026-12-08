@@ -1,0 +1,1133 @@
+openapi: 3.1.0
+info:
+  title: YookPay Merchant API
+  version: "1.0.0"
+  description: |-
+    # 📗 Guide d’intégration API marchande YookPay
+
+    Créez des dépôts, des retraits et des paiements YookLink. Cette collection
+    décrit les contrats publics de YookPay v1. Les exemples utilisent des
+    données fictives : remplacez `user_id`, les numéros et les références par
+    vos propres valeurs.
+
+    > ⚠️ Les requêtes PayIn et Payout exécutent une vraie opération lorsqu’elles
+    > sont envoyées avec une clé valide. Ne lancez pas ces exemples sur la
+    > production pour un test. Les tests enregistrés dans cette collection
+    > n’envoient pas de paiements.
+
+    ## 🔐 Accès et identité
+
+    - Envoyez la clé API dans l’en-tête `x-api-key`.
+    - Utilisez une clé `YKP_IN_…` pour PayIn et OTP Afribapay, et une clé
+      `YKP_OUT_…` pour Payout. L’une ou l’autre peut lire le statut de ses
+      transactions.
+    - Les corps PayIn et Payout exigent `user_id` : l’ID numérique du compte
+      marchand YookPay propriétaire de la clé, récupérable dans `GET /api/auth/me`.
+      Ce n’est pas le numéro de compte public à neuf chiffres.
+    - YookPay choisit le fournisseur, la route et les frais depuis la
+      configuration active. Ne transmettez pas de fournisseur ni de frais dans
+      ces requêtes. Les changements d’administration s’appliquent aux prochains
+      appels.
+
+    ## 🔄 Confirmation des transactions
+
+    Une réponse `PENDING` n’est pas une confirmation de paiement ou de retrait.
+    Attendez le webhook signé `transaction.status_update` ou interrogez
+    `GET /api/merchant/v1/transaction/{reference}`. Les statuts finaux sont
+    `SUCCESS`, `FAILED` ou `EXPIRED`.
+
+    ## 🌐 Disponibilité
+
+    Les pays, opérateurs et fournisseurs actifs varient selon la configuration
+    YookPay. Consultez `GET /api/services/available-operators` et confirmez
+    l’activation de la route avant l’intégration.
+  contact:
+    name: Support YookPay
+    url: https://yookpay.com
+servers:
+  - url: https://api.yookpay.com
+    description: API YookPay
+tags:
+  - name: "🌍 Pays & routes"
+    description: |-
+      Routes actuellement activées par pays, opérateur, type de paiement et fournisseur.
+      Cette réponse dynamique fait foi sur la disponibilité de production.
+  - name: "💳 Dépôts (PayIn)"
+    description: |-
+      Encaissez depuis un compte Mobile Money. Le client confirme l’opération sur
+      son téléphone; le statut reste `PENDING` jusqu’à la confirmation fournisseur.
+  - name: "🔢 OTP Afribapay"
+    description: |-
+      Demandez un code Wallet LigdiCash Afribapay uniquement pour une route de
+      dépôt Afribapay activée qui exige l’envoi OTP par API.
+  - name: "💸 Retraits (Payout)"
+    description: |-
+      Envoyez des fonds depuis le portefeuille marchand. Les frais et le
+      fournisseur sont sélectionnés côté YookPay.
+  - name: "🔎 Suivi"
+    description: |-
+      Consultez les transactions appartenant au compte propriétaire de la clé API.
+  - name: "🔗 Liens YookLink"
+    description: |-
+      Points d’accès publics utilisés par la page de paiement hébergée. Aucun
+      `x-api-key` marchand n’est requis; le jeton du lien protège les opérations.
+paths:
+  /api/services/available-operators:
+    get:
+      tags: ["🌍 Pays & routes"]
+      operationId: listAvailablePaymentRoutes
+      summary: "🌍 Lister les routes de paiement actives"
+      description: |-
+        Retourne les opérateurs actifs par pays, séparés entre dépôts et retraits,
+        avec les fournisseurs disponibles et les informations OTP Afribapay.
+        La liste dépend de la configuration courante; ne la remplacez pas par un
+        catalogue statique dans votre application.
+      responses:
+        "200":
+          description: Routes actuellement disponibles.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailableOperatorsResponse"
+              example:
+                CM:
+                  deposit: ["MTN", "ORANGE"]
+                  withdrawal: ["MTN"]
+                  providers:
+                    "MTN:DEPOSIT": ["PIXPAY"]
+                    "MTN:WITHDRAWAL": ["AFRIBAPAY"]
+                  otp: {}
+                CI:
+                  deposit: ["WAVE", "ORANGE"]
+                  withdrawal: ["WAVE"]
+                  providers:
+                    "WAVE:DEPOSIT": ["PIXPAY"]
+                    "ORANGE:DEPOSIT": ["AFRIBAPAY"]
+                  otp:
+                    "ORANGE:DEPOSIT":
+                      required: true
+                      mode: "USSD"
+                      ussdCode: "*#144*82#"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/merchant/v1/afribapay/otp:
+    post:
+      tags: ["🔢 OTP Afribapay"]
+      operationId: requestAfribapayWalletOtp
+      summary: "🔢 Demander un OTP Wallet LigdiCash"
+      description: |-
+        Demande l’envoi du code Wallet LigdiCash Afribapay. La route doit être
+        activée pour les dépôts et sélectionnée pour le pays et l’opérateur.
+        Après réception, faites saisir le code au client puis envoyez-le dans
+        `omOtp` lors de l’appel PayIn. Le code est à usage unique et expire vite.
+
+        Cette opération utilise une clé PayIn. Elle n’exige pas `user_id`; cette
+        exigence concerne les corps PayIn et Payout.
+      security:
+        - PayinKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AfribapayOtpRequest"
+            example:
+              country: "BF"
+              operator: "WLIGDICASH"
+              phone: "22670123456"
+              amount: 5000
+      responses:
+        "202":
+          description: Demande OTP acceptée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpAccepted"
+              example:
+                success: true
+                sent: true
+                message: "Le code Afribapay a été envoyé."
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Afribapay n’est pas sélectionné ou cette route ne requiert pas cet OTP.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "502":
+          description: Le fournisseur n’a pas pu envoyer le code.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/merchant/v1/payin:
+    post:
+      tags: ["💳 Dépôts (PayIn)"]
+      operationId: createPayin
+      summary: "💳 Initier un dépôt Mobile Money"
+      description: |-
+        Crée une transaction de dépôt et retourne sa référence YookPay.
+        L’opérateur demande ensuite au client de confirmer par USSD, OTP ou
+        redirection Wave selon la route active. `flow` et `smsLink` dans la
+        réponse indiquent l’action à présenter au client.
+
+        **Important :** `user_id` est obligatoire, doit être un entier positif
+        et doit correspondre au compte propriétaire de la clé PayIn. Le
+        fournisseur et les frais viennent de la configuration YookPay active.
+        Ne passez pas de champs `provider` ou `feeAmount`.
+
+        Le corps de paiement utilise des montants entiers en devise locale,
+        les codes pays ISO à deux lettres en majuscules et les opérateurs en
+        majuscules. La disponibilité réelle est dynamique.
+      security:
+        - PayinKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayinRequest"
+            example:
+              user_id: 99
+              country: "CM"
+              operator: "MTN"
+              phone: "237687194830"
+              amount: 5000
+              name: "Jane Doe"
+              email: "jane@example.com"
+              notificationUrl: "https://merchant.example/webhooks/yookpay"
+              metadata:
+                orderId: "ORDER-1042"
+      responses:
+        "201":
+          description: Dépôt créé. Le statut peut être encore PENDING.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayinResponse"
+              examples:
+                standard:
+                  summary: Flux standard (exemple fictif)
+                  value:
+                    success: true
+                    reference: "YPY-M9X1A2-K7TQ"
+                    status: "PENDING"
+                    flow: "STANDARD"
+                    amount: 5000
+                    netAmount: 4925
+                    feeAmount: 75
+                    feeRate: 0.015
+                    currency: "XAF"
+                    transactionId: 412
+                    provider: "PIXPAY"
+                wave:
+                  summary: Flux Wave (exemple fictif)
+                  value:
+                    success: true
+                    reference: "YPY-W4A2B1-K9PQ"
+                    status: "PENDING"
+                    flow: "WAVE"
+                    smsLink: "https://wave.com/pay/example"
+                    amount: 5000
+                    netAmount: 4925
+                    feeAmount: 75
+                    currency: "XOF"
+                    transactionId: 415
+                    provider: "PIXPAY"
+        "400":
+          description: Corps invalide, identité invalide, OTP requis ou champ requis par le fournisseur absent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: "ValidationError"
+                message: "user_id doit être un identifiant marchand YookPay positif."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: `user_id` ne correspond pas au propriétaire de la clé.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: "MerchantIdentityMismatch"
+                message: "user_id ne correspond pas au propriétaire de cette clé API."
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          description: Échec de l’envoi ou erreur du fournisseur.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/merchant/v1/payout:
+    post:
+      tags: ["💸 Retraits (Payout)"]
+      operationId: createPayout
+      summary: "💸 Envoyer un retrait Mobile Money"
+      description: |-
+        Envoie de l’argent depuis le portefeuille marchand vers le bénéficiaire.
+        La réponse initiale est `PENDING`; attendez la confirmation fournisseur.
+        En cas d’échec final, YookPay applique le remboursement prévu par le
+        traitement de la transaction.
+
+        **Important :** `user_id` est obligatoire et doit correspondre au
+        propriétaire de la clé Payout. Le fournisseur et les frais sont choisis
+        depuis la configuration active, pas dans le corps de la requête.
+
+        `feeBearer=SENDER` (défaut) débite `amount + frais` et le destinataire
+        reçoit `amount`. `feeBearer=RECIPIENT` débite `amount` et déduit les frais
+        du montant reçu. `beneficiaryName` est requis pour les routes AccountPe;
+        `bankCode` et `accountNumber` sont requis pour un virement bancaire
+        AccountPe au Nigeria.
+      security:
+        - PayoutKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayoutRequest"
+            example:
+              user_id: 99
+              country: "CM"
+              operator: "MTN"
+              phone: "237687194830"
+              amount: 5000
+              feeBearer: "SENDER"
+              metadata:
+                orderId: "ORDER-REFUND-12"
+      responses:
+        "201":
+          description: Retrait créé. Le statut initial reste PENDING.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutResponse"
+              example:
+                success: true
+                reference: "YPY-M9X1A2-K8PL"
+                status: "PENDING"
+                amount: 5075
+                phoneReceives: 5000
+                feeAmount: 75
+                feeRate: 0.015
+                currency: "XAF"
+                transactionId: 413
+                provider: "AFRIBAPAY"
+        "400":
+          description: Solde insuffisant, champ invalide ou données bénéficiaire manquantes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: "InsufficientFunds"
+                message: "Solde insuffisant."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: `user_id` ne correspond pas au propriétaire de la clé.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: "MerchantIdentityMismatch"
+                message: "user_id ne correspond pas au propriétaire de cette clé API."
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          description: Erreur lors de la soumission du retrait.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/merchant/v1/transaction/{reference}:
+    get:
+      tags: ["🔎 Suivi"]
+      operationId: getMerchantTransaction
+      summary: "🔎 Vérifier une transaction YookPay"
+      description: |-
+        Lit une transaction appartenant au compte associé à la clé. Une clé
+        PayIn ou Payout est acceptée. Une transaction d’un autre marchand
+        retourne 404 pour ne pas révéler son existence.
+      security:
+        - PayinKey: []
+        - PayoutKey: []
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          description: Référence YookPay retournée lors de la création.
+          schema:
+            type: string
+            pattern: "^YPY-"
+          example: "YPY-M9X1A2-K7TQ"
+      responses:
+        "200":
+          description: Transaction trouvée pour ce compte.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
+              example:
+                success: true
+                id: 412
+                reference: "YPY-M9X1A2-K7TQ"
+                providerReference: "TXN-20240516-001"
+                status: "PENDING"
+                type: "DEPOSIT"
+                amount: 5000
+                netAmount: 4925
+                feeAmount: 75
+                feeRate: 0.015
+                currency: "XAF"
+                country: "CM"
+                operator: "MTN"
+                phone: "237687194830"
+                metadata:
+                  orderId: "ORDER-1042"
+                createdAt: "2026-12-08T10:22:00.000Z"
+                updatedAt: "2026-12-08T10:23:47.000Z"
+        "400":
+          description: Format de référence invalide.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Référence inconnue ou transaction d’un autre compte.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/payment-links/public/{token}:
+    get:
+      tags: ["🔗 Liens YookLink"]
+      operationId: getPublicPaymentLink
+      summary: "🔗 Lire les détails d’un lien de paiement"
+      description: |-
+        Retourne les détails publics d’un YookLink actif. Aucun compte marchand
+        ni clé API n’est requis. L’ouverture incrémente le compteur de clics.
+      parameters:
+        - $ref: "#/components/parameters/PaymentLinkToken"
+      responses:
+        "200":
+          description: Lien actif.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentLinkDetails"
+        "404":
+          description: Lien introuvable, désactivé ou expiré.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/payment-links/public/{token}/afribapay/otp:
+    post:
+      tags: ["🔗 Liens YookLink"]
+      operationId: requestPaymentLinkAfribapayOtp
+      summary: "🔢 Demander un OTP Afribapay pour un YookLink"
+      description: |-
+        Envoie un code Wallet LigdiCash pour le paiement public du lien. La route
+        doit être active et configurée sur Afribapay. Aucun en-tête `x-api-key`
+        marchand n’est requis.
+      parameters:
+        - $ref: "#/components/parameters/PaymentLinkToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentLinkAfribapayOtpRequest"
+            example:
+              amount: 5000
+              country: "BF"
+              operator: "WLIGDICASH"
+              phone: "22670123456"
+      responses:
+        "202":
+          description: Demande OTP acceptée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpAccepted"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          description: Lien introuvable ou inactif.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Afribapay n’est pas le fournisseur actif de cette route.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "502":
+          description: Échec d’envoi OTP chez le fournisseur.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/payment-links/public/{token}/pay:
+    post:
+      tags: ["🔗 Liens YookLink"]
+      operationId: payPublicPaymentLink
+      summary: "💳 Payer un YookLink par Mobile Money"
+      description: |-
+        Lance le paiement du client final sur un lien actif. Aucun `x-api-key`
+        n’est requis. `customerName` et `email` sont obligatoires. Le montant doit
+        correspondre au prix du lien s’il est fixe; le pays doit être autorisé.
+
+        Suivez le `flow` retourné : STANDARD, OTP, WAVE, QMONEY ou un flux
+        fournisseur. Pour Wave, redirigez le client vers `smsLink` lorsqu’il est
+        fourni. La réponse initiale ne confirme pas le paiement.
+      parameters:
+        - $ref: "#/components/parameters/PaymentLinkToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentLinkPayRequest"
+            example:
+              amount: 5000
+              country: "CM"
+              operator: "MTN"
+              phone: "237687194830"
+              customerName: "Jane Doe"
+              email: "jane@example.com"
+              feeBearer: "RECIPIENT"
+      responses:
+        "201":
+          description: Transaction créée; l’état peut rester PENDING.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentLinkPayResponse"
+              example:
+                transaction:
+                  id: 412
+                  amount: 5000
+                  currency: "XAF"
+                  status: "PENDING"
+                flow: "STANDARD"
+                smsLink: null
+                actionLinks: []
+                qrCodeDataUrl: null
+                pending: true
+                message: "Votre paiement est en cours de traitement."
+        "400":
+          description: Corps invalide, pays non autorisé ou montant incorrect.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Lien introuvable ou inactif.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          description: Échec de création de la transaction.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/payment-links/public/tx/{transactionId}:
+    get:
+      tags: ["🔗 Liens YookLink"]
+      operationId: getPaymentLinkTransactionStatus
+      summary: "🔎 Suivre un paiement YookLink"
+      description: |-
+        Interrogez ce point d’accès public toutes les cinq secondes, au maximum
+        pendant dix minutes. Le jeton du lien doit être envoyé dans
+        `X-Payment-Link-Token` (pas dans un paramètre `token` de l’URL).
+        Arrêtez le polling après SUCCESS, FAILED ou EXPIRED.
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          description: ID de transaction retourné dans la réponse du paiement.
+          schema:
+            type: integer
+          example: 412
+        - name: X-Payment-Link-Token
+          in: header
+          required: true
+          description: Jeton du YookLink utilisé lors du paiement.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: État courant de la transaction liée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentLinkStatusResponse"
+              example:
+                status: "PENDING"
+                amount: 5000
+                currency: "XAF"
+        "400":
+          description: ID invalide ou en-tête jeton manquant.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Transaction ou jeton de lien introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  securitySchemes:
+    PayinKey:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Clé marchande PayIn `YKP_IN_…`. Gardez sa valeur secrète.
+    PayoutKey:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Clé marchande Payout `YKP_OUT_…`. Gardez sa valeur secrète.
+  parameters:
+    PaymentLinkToken:
+      name: token
+      in: path
+      required: true
+      description: Jeton public du lien YookLink.
+      schema:
+        type: string
+      example: "link_token_example"
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          description: Code machine stable.
+        message:
+          type: string
+          description: Description lisible de l’erreur.
+      example:
+        error: "Unauthorized"
+        message: "En-tête x-api-key manquant."
+    PayinRequest:
+      type: object
+      required: [user_id, country, operator, amount]
+      properties:
+        user_id:
+          type: integer
+          minimum: 1
+          description: ID numérique du compte marchand YookPay, égal au propriétaire de la clé PayIn.
+          example: 99
+        country:
+          type: string
+          minLength: 2
+          maxLength: 2
+          description: Code ISO à deux lettres, en majuscules.
+          example: "CM"
+        operator:
+          type: string
+          minLength: 2
+          maxLength: 20
+          description: Code opérateur en majuscules, selon les routes activées.
+          example: "MTN"
+        phone:
+          type: string
+          minLength: 6
+          maxLength: 20
+          description: Numéro avec indicatif pays, sans le signe +. Requis pour les routes Mobile Money; certaines routes hébergées peuvent ne pas le demander.
+          example: "237687194830"
+        amount:
+          type: integer
+          minimum: 1
+          description: Montant entier dans la devise locale, sans décimales.
+          example: 5000
+        name:
+          type: string
+          maxLength: 100
+          description: Nom du payeur; requis pour certains fournisseurs, notamment AccountPe et PayDunya.
+          example: "Jane Doe"
+        email:
+          type: string
+          format: email
+          description: Email du payeur; requis par certaines routes fournisseur.
+          example: "jane@example.com"
+        omOtp:
+          type: string
+          description: Code saisi par le client, uniquement lorsque le flux actif le demande.
+          example: "123456"
+        notificationUrl:
+          type: string
+          format: uri
+          description: URL HTTPS publique pour recevoir les notifications marchandes signées.
+          example: "https://merchant.example/webhooks/yookpay"
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Données libres de rapprochement marchand, renvoyées au suivi.
+          example:
+            orderId: "ORDER-1042"
+    PayoutRequest:
+      type: object
+      required: [user_id, country, operator, phone, amount]
+      properties:
+        user_id:
+          type: integer
+          minimum: 1
+          description: ID numérique du compte marchand YookPay, égal au propriétaire de la clé Payout.
+          example: 99
+        country:
+          type: string
+          minLength: 2
+          maxLength: 2
+          description: Code ISO à deux lettres, en majuscules.
+          example: "CM"
+        operator:
+          type: string
+          minLength: 2
+          maxLength: 20
+          description: Code opérateur en majuscules, selon les routes activées.
+          example: "MTN"
+        phone:
+          type: string
+          minLength: 6
+          maxLength: 20
+          description: Numéro du bénéficiaire avec indicatif pays.
+          example: "237687194830"
+        beneficiaryName:
+          type: string
+          minLength: 2
+          maxLength: 120
+          description: Nom complet du bénéficiaire; obligatoire pour certaines routes AccountPe.
+          example: "Jane Doe"
+        bankCode:
+          type: string
+          maxLength: 20
+          description: Code bancaire requis avec accountNumber pour certains virements au Nigeria.
+          example: "058"
+        accountNumber:
+          type: string
+          maxLength: 32
+          description: Numéro bancaire requis avec bankCode pour certains virements au Nigeria.
+          example: "0123456789"
+        amount:
+          type: integer
+          minimum: 1
+          description: Montant entier dans la devise locale, sans décimales.
+          example: 5000
+        feeBearer:
+          type: string
+          enum: [SENDER, RECIPIENT]
+          default: SENDER
+          description: Qui supporte les frais; SENDER débite les frais en plus, RECIPIENT les déduit du reçu.
+        notificationUrl:
+          type: string
+          format: uri
+          description: URL HTTPS publique pour recevoir les notifications marchandes signées.
+          example: "https://merchant.example/webhooks/yookpay"
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Données libres de rapprochement marchand.
+          example:
+            orderId: "ORDER-REFUND-12"
+    AfribapayOtpRequest:
+      type: object
+      required: [country, operator, phone, amount]
+      properties:
+        country:
+          type: string
+          minLength: 2
+          maxLength: 2
+          example: "BF"
+        operator:
+          type: string
+          minLength: 2
+          maxLength: 20
+          example: "WLIGDICASH"
+        phone:
+          type: string
+          minLength: 6
+          maxLength: 20
+          example: "22670123456"
+        amount:
+          type: number
+          exclusiveMinimum: 0
+          example: 5000
+    OtpAccepted:
+      type: object
+      required: [success, sent, message]
+      properties:
+        success:
+          type: boolean
+        sent:
+          type: boolean
+        message:
+          type: string
+    PayinResponse:
+      type: object
+      required: [success, reference, status, flow, amount, netAmount, feeAmount, feeRate, currency, transactionId, provider]
+      properties:
+        success:
+          type: boolean
+        reference:
+          type: string
+          description: Référence YookPay à enregistrer immédiatement.
+          example: "YPY-M9X1A2-K7TQ"
+        providerReference:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [PENDING, SUCCESS, FAILED, EXPIRED]
+        flow:
+          type: string
+          description: Flux déclenché par la route active.
+          enum: [STANDARD, OTP, WAVE, QMONEY, REDIRECT, TWO_STEP, SOFTPAY]
+        smsLink:
+          type: [string, "null"]
+          description: Lien de redirection client, notamment pour Wave.
+        paymentLink:
+          type: [string, "null"]
+        actionLinks:
+          type: [array, "null"]
+          items:
+            type: object
+            additionalProperties: true
+        qrCodeDataUrl:
+          type: [string, "null"]
+        amount:
+          type: number
+        netAmount:
+          type: number
+        feeAmount:
+          type: number
+        feeRate:
+          type: number
+        currency:
+          type: string
+        transactionId:
+          type: integer
+        provider:
+          type: string
+          enum: [PIXPAY, MAVIANCE, PAWAPAY, ACCOUNTPE, PAYDUNYA, MESOMB, AFRIBAPAY]
+    PayoutResponse:
+      type: object
+      required: [success, reference, status, amount, phoneReceives, feeAmount, feeRate, currency, transactionId, provider]
+      properties:
+        success:
+          type: boolean
+        reference:
+          type: string
+          example: "YPY-M9X1A2-K8PL"
+        providerReference:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [PENDING, SUCCESS, FAILED, EXPIRED]
+        amount:
+          type: number
+          description: Débit wallet total, frais inclus si feeBearer=SENDER.
+        phoneReceives:
+          type: number
+          description: Montant reçu par le bénéficiaire après application de feeBearer.
+        feeAmount:
+          type: number
+        feeRate:
+          type: number
+        currency:
+          type: string
+        transactionId:
+          type: integer
+        provider:
+          type: string
+          enum: [PIXPAY, MAVIANCE, PAWAPAY, ACCOUNTPE, PAYDUNYA, MESOMB, AFRIBAPAY]
+    TransactionResponse:
+      type: object
+      required: [success, id, reference, status, type, amount, netAmount, feeAmount, feeRate, currency, country, operator, createdAt, updatedAt]
+      properties:
+        success:
+          type: boolean
+        id:
+          type: integer
+        reference:
+          type: string
+        providerReference:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [PENDING, SUCCESS, FAILED, EXPIRED]
+        type:
+          type: string
+          enum: [DEPOSIT, WITHDRAWAL]
+        amount:
+          type: number
+        netAmount:
+          type: number
+        feeAmount:
+          type: number
+        feeRate:
+          type: number
+        currency:
+          type: string
+        country:
+          type: string
+        operator:
+          type: string
+        phone:
+          type: [string, "null"]
+        metadata:
+          type: [object, "null"]
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AvailableOperatorsResponse:
+      type: object
+      description: Objet dont les clés sont des codes pays ISO.
+      additionalProperties:
+        type: object
+        required: [deposit, withdrawal, providers, otp]
+        properties:
+          deposit:
+            type: array
+            items:
+              type: string
+          withdrawal:
+            type: array
+            items:
+              type: string
+          providers:
+            type: object
+            additionalProperties:
+              type: array
+              items:
+                type: string
+          otp:
+            type: object
+            additionalProperties:
+              type: object
+              properties:
+                required:
+                  type: boolean
+                mode:
+                  type: [string, "null"]
+                ussdCode:
+                  type: [string, "null"]
+    PaymentLinkDetails:
+      type: object
+      required: [token, title, priceType, countries]
+      properties:
+        token:
+          type: string
+        title:
+          type: string
+        description:
+          type: [string, "null"]
+        photoData:
+          type: [string, "null"]
+        priceType:
+          type: string
+          enum: [FIXED, FREE]
+        priceAmount:
+          type: [number, "null"]
+        currency:
+          type: [string, "null"]
+        countries:
+          type: array
+          items:
+            type: string
+        merchantName:
+          type: [string, "null"]
+        merchantFirstName:
+          type: [string, "null"]
+    PaymentLinkAfribapayOtpRequest:
+      type: object
+      required: [amount, country, operator, phone]
+      properties:
+        amount:
+          type: number
+          exclusiveMinimum: 0
+        country:
+          type: string
+          minLength: 2
+          maxLength: 2
+        operator:
+          type: string
+          minLength: 2
+          maxLength: 30
+        phone:
+          type: string
+          minLength: 6
+          maxLength: 32
+    PaymentLinkPayRequest:
+      type: object
+      required: [amount, country, operator, phone, customerName, email]
+      properties:
+        amount:
+          type: number
+          minimum: 1
+        country:
+          type: string
+          minLength: 2
+        operator:
+          type: string
+          minLength: 2
+        phone:
+          type: string
+          minLength: 6
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 50
+        email:
+          type: string
+          format: email
+        feeBearer:
+          type: string
+          enum: [SENDER, RECIPIENT]
+          default: RECIPIENT
+        omOtp:
+          type: string
+          description: OTP demandé par la route active.
+    PaymentLinkPayResponse:
+      type: object
+      properties:
+        transaction:
+          type: object
+          properties:
+            id:
+              type: integer
+            amount:
+              type: number
+            currency:
+              type: string
+            status:
+              type: string
+              enum: [PENDING, SUCCESS, FAILED, EXPIRED]
+        flow:
+          type: string
+        smsLink:
+          type: [string, "null"]
+        actionLinks:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        qrCodeDataUrl:
+          type: [string, "null"]
+        pending:
+          type: boolean
+        message:
+          type: string
+    PaymentLinkStatusResponse:
+      type: object
+      required: [status, amount, currency]
+      properties:
+        status:
+          type: string
+          enum: [PENDING, SUCCESS, FAILED, EXPIRED]
+        amount:
+          type: number
+        currency:
+          type: string
+        reference:
+          type: string
+        providerReference:
+          type: [string, "null"]
+        failureReason:
+          type: [string, "null"]
+  responses:
+    Unauthorized:
+      description: Clé API absente, invalide ou de mauvais type.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "Unauthorized"
+            message: "En-tête x-api-key manquant."
+    ValidationError:
+      description: Corps ou paramètres invalides.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    TooManyRequests:
+      description: Limite de requêtes atteinte; attendez avant de réessayer.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ServiceUnavailable:
+      description: Route, service ou configuration fournisseur indisponible.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalError:
+      description: Erreur interne YookPay.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
