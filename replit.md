@@ -57,6 +57,7 @@ vite.config.ts    ← Vite config → dist/public/
 - `backoffice-ashtech.yookpay.com` — user portal.
 - `ashtech-backadmin.yookpay.com` — admin portal.
 - `api.yookpay.com` — API and provider callbacks only; it does not serve the portal.
+- `docs.yookpay.com` — public merchant API documentation.
 
 The production frontend sends API requests to `https://api.yookpay.com`; local Replit development keeps using the Vite `/api` proxy. The Replit `APP_URL` points to the landing page for customer redirects, while Maviance, PixPay, and AccountPe callbacks point to the API host.
 
