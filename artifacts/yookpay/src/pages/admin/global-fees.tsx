@@ -816,6 +816,7 @@ export function AdminFeeOperatorEditor() {
                 role="tab"
                 aria-selected={editingOperation === operation.value}
                 variant={editingOperation === operation.value ? "default" : "ghost"}
+                className="min-w-0 whitespace-nowrap px-2 text-xs sm:text-sm"
                 onClick={() => setEditingOperation(operation.value)}
                 data-testid={`tab-fees-${operation.value.toLowerCase()}`}
               >

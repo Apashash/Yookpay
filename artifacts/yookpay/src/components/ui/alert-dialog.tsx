@@ -63,7 +63,7 @@ const AlertDialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-row justify-end gap-2 [&>*]:min-w-0 [&>*]:flex-1 sm:[&>*]:flex-none",
+      "flex flex-col justify-end gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*]:flex-none sm:flex-row sm:[&>*]:w-auto",
       className
     )}
     {...props}

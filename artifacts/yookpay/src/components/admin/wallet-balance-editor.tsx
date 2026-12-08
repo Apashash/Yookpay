@@ -132,7 +132,7 @@ export function WalletBalanceEditor({
                     type="button"
                     size="sm"
                     variant={operation === nextOperation ? "default" : "outline"}
-                    className="h-auto min-h-14 min-w-0 flex-col gap-1 whitespace-normal px-1.5 py-2 text-[11px] leading-tight"
+                    className="h-9 min-h-9 min-w-0 flex-row gap-1 whitespace-nowrap px-1.5 py-1 text-[10px] leading-none sm:text-xs"
                     aria-pressed={operation === nextOperation}
                     data-testid={`button-wallet-operation-${nextOperation.toLowerCase()}`}
                     disabled={mutation.isPending}

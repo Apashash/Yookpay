@@ -643,6 +643,7 @@ export default function Transactions() {
                 <Button
                   variant="outline"
                   size="sm"
+                  className="min-h-8 whitespace-nowrap px-2 text-xs"
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
                 >
@@ -652,6 +653,7 @@ export default function Transactions() {
                 <Button
                   variant="outline"
                   size="sm"
+                  className="min-h-8 whitespace-nowrap px-2 text-xs"
                   onClick={() => setPage((p) => Math.min(data.totalPages, p + 1))}
                   disabled={page === data.totalPages}
                 >

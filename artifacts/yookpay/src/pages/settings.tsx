@@ -306,11 +306,11 @@ export default function Settings() {
               <Button
                 type="submit"
                 disabled={isRequestingCode}
-                className="w-full min-w-0 whitespace-normal text-center leading-tight sm:w-auto"
+                className="w-full min-w-0 whitespace-nowrap text-center text-sm sm:w-auto"
                 data-testid="button-request-password-code"
               >
                 <ShieldCheck className="h-4 w-4 shrink-0" />
-                <span className="min-w-0 whitespace-normal text-center leading-tight">
+                <span className="min-w-0 whitespace-nowrap text-center">
                   {isRequestingCode ? "Envoi du code..." : "Mettre à jour le mot de passe"}
                 </span>
               </Button>
@@ -365,7 +365,7 @@ export default function Settings() {
                 <AlertDialogCancel
                   onClick={() => setDeletePassword("")}
                   disabled={isRequestingCode}
-                  className="w-full whitespace-normal"
+                  className="w-full whitespace-nowrap"
                 >
                   Annuler
                 </AlertDialogCancel>
@@ -374,7 +374,7 @@ export default function Settings() {
                   variant="destructive"
                   onClick={onRequestDeleteCode}
                   disabled={!deletePassword || isRequestingCode}
-                  className="w-full min-w-0 whitespace-normal text-center leading-tight"
+                  className="w-full min-w-0 whitespace-nowrap text-center text-sm"
                   data-testid="button-request-delete-code"
                 >
                   {isRequestingCode ? "Envoi du code..." : "Envoyer le code"}
@@ -449,7 +449,7 @@ export default function Settings() {
               <Button
                 type="submit"
                 variant={securityCodeAction === "deleteAccount" ? "destructive" : "default"}
-                className="w-full min-w-0 whitespace-normal text-center leading-tight sm:w-auto"
+                className="w-full min-w-0 whitespace-nowrap text-center text-sm sm:w-auto"
                 disabled={securityCode.length !== 6 || isVerifyingCode}
                 data-testid="button-verify-account-security-code"
               >

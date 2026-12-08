@@ -743,10 +743,10 @@ export default function AdminTransactions() {
             Page {data.page} / {data.pages} · {data.total} transactions
           </p>
           <div className="flex gap-1.5">
-            <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            <Button size="sm" variant="outline" className="h-8 min-h-8 gap-1 whitespace-nowrap px-2 text-[11px] sm:text-xs" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
               <ChevronLeft className="h-3 w-3" /> Préc.
             </Button>
-            <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" disabled={page >= (data.pages ?? 1)} onClick={() => setPage((p) => p + 1)}>
+            <Button size="sm" variant="outline" className="h-8 min-h-8 gap-1 whitespace-nowrap px-2 text-[11px] sm:text-xs" disabled={page >= (data.pages ?? 1)} onClick={() => setPage((p) => p + 1)}>
               Suiv. <ChevronRight className="h-3 w-3" />
             </Button>
           </div>

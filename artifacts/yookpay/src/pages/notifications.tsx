@@ -186,7 +186,7 @@ export function NotificationsPage({ isAdmin }: { isAdmin: boolean }) {
                 aria-selected={filter === value}
                 onClick={() => setFilter(value)}
                 data-testid={`tab-notifications-${value.toLowerCase()}`}
-                className={`inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors ${filter === value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                className={`inline-flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors ${filter === value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
               >
                 {label}{value === "UNREAD" && unreadCount > 0 && <span className="rounded-full bg-primary/30 px-1.5 py-0.5 text-[10px] tabular-nums text-primary-ink">{unreadCount}</span>}
               </button>
@@ -298,8 +298,8 @@ export function NotificationsPage({ isAdmin }: { isAdmin: boolean }) {
             <AlertDialogDescription>Cette action supprimera définitivement {notifications.length} notification{notifications.length > 1 ? "s" : ""}. Elle est irréversible.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row [&>*]:w-full [&>*]:flex-none sm:[&>*]:w-auto">
-            <AlertDialogCancel className="whitespace-normal px-3 leading-tight sm:whitespace-nowrap sm:px-6" data-testid="button-cancel-clear-notifications">Conserver les notifications</AlertDialogCancel>
-            <AlertDialogAction onClick={(event) => { event.preventDefault(); deleteAll.mutate(); }} disabled={deleteAll.isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 whitespace-normal px-3 leading-tight sm:whitespace-nowrap sm:px-6" data-testid="button-confirm-clear-notifications">
+            <AlertDialogCancel className="whitespace-nowrap px-3 text-sm sm:px-6" data-testid="button-cancel-clear-notifications">Conserver les notifications</AlertDialogCancel>
+            <AlertDialogAction onClick={(event) => { event.preventDefault(); deleteAll.mutate(); }} disabled={deleteAll.isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 whitespace-nowrap px-3 text-sm sm:px-6" data-testid="button-confirm-clear-notifications">
               {deleteAll.isPending ? "Suppression…" : "Vider la boîte"}
             </AlertDialogAction>
           </AlertDialogFooter>

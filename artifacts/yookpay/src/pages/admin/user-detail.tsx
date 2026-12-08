@@ -827,7 +827,7 @@ export default function AdminUserDetail() {
               <p className="text-xs text-muted-foreground mb-1.5">Rôle</p>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="outline" size="sm" className="w-full h-auto py-2 whitespace-normal text-xs leading-tight">
+                  <Button variant="outline" size="sm" className="w-full h-auto whitespace-nowrap px-2 py-2 text-xs">
                     {user.role === "ADMIN" ? "Rétrograder en utilisateur" : "Promouvoir en admin"}
                   </Button>
                 </AlertDialogTrigger>
@@ -854,7 +854,7 @@ export default function AdminUserDetail() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className={`w-full h-auto py-2 gap-1.5 whitespace-normal text-xs leading-tight ${user.status === "BANNED" ? "border-green-300 text-green-700 hover:bg-green-50" : "border-red-200 text-red-700 hover:bg-red-50"}`}
+                    className={`w-full h-auto whitespace-nowrap px-2 py-2 text-xs ${user.status === "BANNED" ? "border-green-300 text-green-700 hover:bg-green-50" : "border-red-200 text-red-700 hover:bg-red-50"}`}
                     disabled={banMutation.isPending}
                   >
                     {user.status === "BANNED"
@@ -943,7 +943,7 @@ export default function AdminUserDetail() {
                 <Button asChild variant="outline" className="h-auto min-h-9 w-full gap-2 py-2">
                   <Link href={`/admin/kyc/${userId}`} data-testid="button-view-user-documents">
                     <FileText className="h-4 w-4 shrink-0" />
-                    <span className="whitespace-normal">Voir les documents</span>
+                    <span className="whitespace-nowrap">Voir les documents</span>
                   </Link>
                 </Button>
                 <AlertDialog open={kybOverrideOpen} onOpenChange={setKybOverrideOpen}>

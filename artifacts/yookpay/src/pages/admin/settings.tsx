@@ -84,7 +84,7 @@ export default function AdminSettings() {
             </div>
           ) : (
             <Button
-              className="h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-center leading-snug"
+              className="min-h-10 w-full whitespace-nowrap px-3 py-2 text-sm"
               variant={enabled ? "destructive" : "default"}
               disabled={isLoading || mutation.isPending}
               aria-busy={mutation.isPending}

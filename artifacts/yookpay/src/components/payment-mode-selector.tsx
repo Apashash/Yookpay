@@ -99,7 +99,7 @@ export function PaymentModeSelector({
             >
               <Icon className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 lg:h-10 lg:w-10" />
             </span>
-            <span className="mt-2 block w-full min-w-0 break-words text-[11px] font-bold leading-tight text-foreground sm:text-base md:text-xl lg:text-3xl">
+            <span className="mt-2 block w-full min-w-0 whitespace-nowrap text-[10px] font-bold leading-tight text-foreground sm:text-sm md:text-lg lg:text-2xl">
               {mode.label}
             </span>
             <img

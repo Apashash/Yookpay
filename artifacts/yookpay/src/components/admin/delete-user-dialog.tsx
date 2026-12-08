@@ -46,7 +46,7 @@ export function DeleteUserDialog({ userId, email }: { userId: number; email: str
       <AlertDialogTrigger asChild>
         <Button variant="outline" className="h-auto min-h-9 w-full gap-2 py-2 text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive" data-testid="button-delete-user">
           <Trash2 className="h-4 w-4 shrink-0" />
-          <span className="whitespace-normal">Supprimer le compte</span>
+          <span className="whitespace-nowrap">Supprimer le compte</span>
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
