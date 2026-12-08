@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isMaintenanceAdminUser, isMaintenanceExemptPath } from "./maintenance";
+import {
+  isMaintenanceAdminUser,
+  isMaintenanceBlockedCheckoutPath,
+  isMaintenanceExemptPath,
+} from "./maintenance";
 
 test("allows active administrators through maintenance without requiring MFA enrollment", () => {
   assert.equal(isMaintenanceAdminUser({ role: "ADMIN", status: "ACTIVE" }), true);
@@ -17,4 +21,8 @@ test("allows the signed-token administrator MFA setup route during maintenance",
 test("keeps the landing page support links public but still blocks checkout APIs", () => {
   assert.equal(isMaintenanceExemptPath("/support-links"), true);
   assert.equal(isMaintenanceExemptPath("/payment-links/public/example-token/pay"), false);
+  assert.equal(isMaintenanceBlockedCheckoutPath("/payment-links/public/example-token"), true);
+  assert.equal(isMaintenanceBlockedCheckoutPath("/payment-links/public/example-token/pay-card"), true);
+  assert.equal(isMaintenanceBlockedCheckoutPath("/payment-links/public/tx/42"), true);
+  assert.equal(isMaintenanceBlockedCheckoutPath("/payment-links/42"), false);
 });

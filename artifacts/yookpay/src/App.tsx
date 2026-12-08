@@ -9,6 +9,7 @@ import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LanguageProvider } from "@/components/language-provider";
 import { DocumentTranslator } from "@/components/document-translator";
+import { shouldShowMaintenancePage } from "@/lib/maintenance-navigation";
 import {
   ADMIN_USER_PORTAL_SESSION_KEY,
   getAppSurface,
@@ -22,12 +23,6 @@ import Maintenance from "@/pages/maintenance";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
-const PUBLIC_AUTH_PATHS = new Set([
-  "/login",
-  "/forgot-password",
-  "/reset-password",
-  "/reset-password/new-password",
-]);
 
 type RoutePage = React.ComponentType<any>;
 
@@ -152,6 +147,10 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const role = (user as (typeof user & { role?: string }) | null)?.role;
   const [location, setLocation] = useLocation();
+  const surface = getAppSurface(window.location.hostname);
+  const redirectsToAnotherSurface = Boolean(
+    getDomainRedirect(surface, window.location.pathname, role),
+  );
   const { data } = useQuery<MaintenanceStatus>({
     queryKey: ["maintenance-status"],
     queryFn: () => customFetch<MaintenanceStatus>("/api/maintenance/status"),
@@ -159,27 +158,26 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
     refetchOnWindowFocus: true,
     staleTime: 0,
   });
+  const showMaintenance = Boolean(
+    data?.enabled &&
+      shouldShowMaintenancePage(surface, location, role, redirectsToAnotherSurface),
+  );
 
   useEffect(() => {
     if (data?.enabled) {
-      if (user && role !== "ADMIN") {
+      if (showMaintenance && user && role !== "ADMIN") {
         window.dispatchEvent(new CustomEvent("yookpay:maintenance"));
-      } else if (role === "ADMIN" && location === "/maintenance") {
-        setLocation("/admin");
-      } else if (
-        !user &&
-        location !== "/maintenance" &&
-        !PUBLIC_AUTH_PATHS.has(location)
-      ) {
+      } else if (showMaintenance && !user && location !== "/maintenance") {
         setLocation("/maintenance");
+      } else if (surface === "admin" && role === "ADMIN" && location === "/maintenance") {
+        setLocation("/admin");
       }
       return;
     }
 
     if (data && !data.enabled && location === "/maintenance") {
-      const surface = getAppSurface(window.location.hostname);
       setLocation(
-        surface === "public"
+        surface === "public" || surface === "pay"
           ? "/"
           : role === "ADMIN"
             ? "/admin"
@@ -188,9 +186,9 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
               : "/login",
       );
     }
-  }, [data, user, role, location, setLocation]);
+  }, [data, user, role, location, setLocation, showMaintenance, surface]);
 
-  if (data?.enabled && role !== "ADMIN" && !PUBLIC_AUTH_PATHS.has(location)) {
+  if (showMaintenance) {
     return <Maintenance />;
   }
 

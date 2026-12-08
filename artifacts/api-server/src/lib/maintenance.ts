@@ -31,6 +31,10 @@ export function isMaintenanceExemptPath(path: string): boolean {
     path === "/izipay/webhook";
 }
 
+export function isMaintenanceBlockedCheckoutPath(path: string): boolean {
+  return path === "/payment-links/public" || path.startsWith("/payment-links/public/");
+}
+
 export function isMaintenanceAdminUser(
   user: { role?: string; status?: string } | null | undefined,
 ): boolean {
@@ -54,6 +58,15 @@ export async function maintenanceMiddleware(
 
     if (!(await isMaintenanceEnabled())) {
       next();
+      return;
+    }
+
+    if (isMaintenanceBlockedCheckoutPath(req.path)) {
+      res.status(503).json({
+        error: "MaintenanceMode",
+        maintenance: true,
+        message: MAINTENANCE_MESSAGE,
+      });
       return;
     }
 
