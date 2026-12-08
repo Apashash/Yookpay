@@ -33,9 +33,70 @@ import {
   getSafeMeSombLogReference,
 } from "../lib/mesombSettlementErrors";
 import { settleMeSombTransaction } from "../lib/mesombSettlement";
+import {
+  parseAfribapayTransaction,
+  verifyAfribapayWebhookSignature,
+} from "../lib/afribapay";
+import { settleAfribapayResult } from "../lib/afribapaySettlement";
 
 const router = Router();
 router.use(providerWebhookRateLimit);
+
+router.post("/afribapay", async (req: Request, res: Response) => {
+  const request = req as Request & { rawBody?: Buffer };
+  const apiKey = process.env.AFRIBAPAY_API_KEY;
+  if (!verifyAfribapayWebhookSignature(
+    request.rawBody,
+    req.headers["afribapay-sign"],
+    apiKey,
+  )) {
+    res.status(apiKey ? 401 : 503).json({
+      ok: false,
+      error: apiKey ? "invalid_signature" : "webhook_secret_not_configured",
+    });
+    return;
+  }
+
+  let event;
+  try {
+    event = parseAfribapayTransaction(req.body);
+  } catch {
+    res.status(400).json({ ok: false, error: "invalid_payload" });
+    return;
+  }
+  const orderId = String(event.order_id ?? "").trim();
+  if (!orderId) {
+    res.status(400).json({ ok: false, error: "missing_order_id" });
+    return;
+  }
+
+  try {
+    const [tx] = await db.select().from(transactionsTable)
+      .where(eq(transactionsTable.reference, orderId))
+      .limit(1);
+    if (!tx) {
+      res.status(404).json({ ok: false, error: "transaction_not_found" });
+      return;
+    }
+    const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+    if (String(metadata.provider ?? "").toUpperCase() !== "AFRIBAPAY") {
+      res.status(409).json({ ok: false, error: "provider_mismatch" });
+      return;
+    }
+
+    const result = await settleAfribapayResult(tx, event, {
+      requireCallbackFields: event.status !== "PENDING",
+    });
+    req.log?.info(
+      { transactionId: tx.id, status: result.status, settled: result.settled },
+      "Afribapay webhook processed",
+    );
+    res.status(200).json({ ok: true, processed: result.status, settled: result.settled });
+  } catch (error) {
+    req.log?.warn({ error, orderId }, "Afribapay webhook rejected or not yet reconciled");
+    res.status(400).json({ ok: false, error: "transaction_validation_failed" });
+  }
+});
 
 router.post("/mesomb", async (req: Request, res: Response) => {
   const request = req as Request & { rawBody?: Buffer };

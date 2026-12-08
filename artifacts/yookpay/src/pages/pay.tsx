@@ -101,6 +101,8 @@ export default function Pay() {
   const [amount,     setAmount]     = useState("");
   const [omOtp,      setOmOtp]      = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [afribaOtpSending, setAfribaOtpSending] = useState(false);
+  const [afribaOtpSent, setAfribaOtpSent] = useState(false);
 
   // ── Mobile result ──
   const [mobileResult, setMobileResult] = useState<MobileResult | null>(null);
@@ -129,11 +131,12 @@ export default function Pay() {
     deposit: string[];
     withdrawal: string[];
     providers?: Record<string, string[]>;
+    otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
   }> | null>(null);
   useEffect(() => {
     fetch(apiUrl("/api/services/available-operators"))
       .then((r) => r.json())
-      .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[]; providers?: Record<string, string[]> }> }) => setActiveOps(d.available))
+      .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[]; providers?: Record<string, string[]>; otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }> }> }) => setActiveOps(d.available))
       .catch(() => {});
   }, []);
 
@@ -178,9 +181,16 @@ export default function Pay() {
     ? activeOps?.[country]?.providers?.[`${operator}:DEPOSIT`] ?? []
     : [];
   const isPaydunyaSoftPay = selectedDepositProviders.includes("PAYDUNYA");
-  const requiresOtp = isPaydunyaSoftPay
+  const isAfribapay = selectedDepositProviders.includes("AFRIBAPAY");
+  const afribaOtp = country && operator
+    ? activeOps?.[country]?.otp?.[`${operator}:DEPOSIT`]
+    : undefined;
+  const requiresOtp = isAfribapay
+    ? Boolean(afribaOtp?.required)
+    : isPaydunyaSoftPay
     ? operator === "ORANGE" && ["CI", "BF"].includes(country)
     : flow === "OTP" && country !== "CM";
+  const usesAfribapayApiOtp = isAfribapay && afribaOtp?.mode === "API";
   const cardSelectedCountry = selectedCountry;
 
   const handleCardSubmit = async (e: React.FormEvent) => {
@@ -250,8 +260,8 @@ export default function Pay() {
   }, [token]);
 
   // ── Reset operator on country change ──
-  useEffect(() => { setOperator(""); setOmOtp(""); }, [country]);
-  useEffect(() => { setOmOtp(""); }, [operator]);
+  useEffect(() => { setOperator(""); setOmOtp(""); setAfribaOtpSent(false); }, [country]);
+  useEffect(() => { setOmOtp(""); setAfribaOtpSent(false); }, [operator]);
 
   // ── Pre-fill amount for fixed-price links ──
   useEffect(() => {
@@ -309,6 +319,34 @@ export default function Pay() {
     setTimeout(() => setCopied(false), 2000);
   }, []);
 
+  const sendAfribapayOtp = async () => {
+    const parsedAmount = Number(amount);
+    if (!country || !operator || !phone || !Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      toast({ variant: "destructive", title: "Informations requises", description: "Saisissez le montant et le numéro avant de demander le code." });
+      return;
+    }
+    setAfribaOtpSending(true);
+    try {
+      const response = await fetch(apiUrl(`/api/payment-links/public/${token}/afribapay/otp`), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: parsedAmount, country, operator, phone }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.message ?? "Afribapay n’a pas pu envoyer le code.");
+      setAfribaOtpSent(true);
+      toast({ title: "Code Afribapay envoyé", description: "Saisissez le code reçu sur votre téléphone." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Envoi impossible",
+        description: error instanceof Error ? error.message : "Afribapay n’a pas pu envoyer le code.",
+      });
+    } finally {
+      setAfribaOtpSending(false);
+    }
+  };
+
   // ── Submit mobile ──
   const handleMobileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -317,7 +355,13 @@ export default function Pay() {
       return;
     }
     if (requiresOtp && !omOtp) {
-      toast({ variant: "destructive", title: "Code OTP requis", description: "Composez #144*82# sur votre téléphone Orange." });
+      toast({
+        variant: "destructive",
+        title: "Code OTP requis",
+        description: usesAfribapayApiOtp
+          ? "Demandez votre code Afribapay puis saisissez-le."
+          : "Saisissez le code de paiement demandé par votre opérateur.",
+      });
       return;
     }
     setSubmitting(true);
@@ -804,22 +848,6 @@ export default function Pay() {
                 </div>
               )}
 
-              {/* OTP is hidden for Orange Money in Cameroon. */}
-              {requiresOtp && (
-                <div className="space-y-1.5">
-                  <Label>Code de paiement Orange Money</Label>
-                  <Input type="text" inputMode="numeric" maxLength={8} placeholder="Code reçu"
-                    value={omOtp} onChange={(e) => setOmOtp(e.target.value)} />
-                  <p className="text-xs text-muted-foreground">
-                    {isPaydunyaSoftPay && country === "CI"
-                      ? <>Générez le code avec <strong>#144*82#</strong>, puis saisissez-le ici.</>
-                      : isPaydunyaSoftPay
-                      ? "Saisissez le code de paiement demandé par Orange Money."
-                      : <>Code obtenu en composant <strong>#144*82#</strong>.</>}
-                  </p>
-                </div>
-              )}
-
               {/* Amount */}
               {operator && (
                 <div className="space-y-1.5">
@@ -835,6 +863,42 @@ export default function Pay() {
                     className={linkData.priceType === "FIXED" ? "bg-muted cursor-not-allowed" : ""}
                   />
                   {selectedCountry && <p className="text-xs text-muted-foreground">Minimum : 50 {selectedCountry.currency}</p>}
+                </div>
+              )}
+
+              {requiresOtp && (
+                <div className="space-y-1.5">
+                  <Label>
+                    {usesAfribapayApiOtp
+                      ? "Code Afribapay"
+                      : isPaydunyaSoftPay && operator !== "ORANGE"
+                      ? "Code de paiement Mobile Money"
+                      : "Code de paiement Orange Money"}
+                  </Label>
+                  {usesAfribapayApiOtp && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={afribaOtpSending || !phone || !amount}
+                      onClick={() => void sendAfribapayOtp()}
+                    >
+                      {afribaOtpSending ? "Envoi en cours..." : afribaOtpSent ? "Renvoyer le code" : "Envoyer le code"}
+                    </Button>
+                  )}
+                  <Input type="text" inputMode="numeric" maxLength={8} placeholder="Code reçu"
+                    value={omOtp} onChange={(e) => setOmOtp(e.target.value)} />
+                  <p className="text-xs text-muted-foreground">
+                    {usesAfribapayApiOtp
+                      ? "Demandez le code à Afribapay, puis saisissez-le ici."
+                      : isPaydunyaSoftPay && country === "CI"
+                      ? <>Générez le code avec <strong>#144*82#</strong>, puis saisissez-le ici.</>
+                      : isPaydunyaSoftPay
+                      ? "Saisissez le code de paiement demandé par l’opérateur."
+                      : afribaOtp?.ussdCode
+                      ? <>Code obtenu en composant <strong>{afribaOtp.ussdCode}</strong>.</>
+                      : <>Code obtenu en composant <strong>#144*82#</strong>.</>}
+                  </p>
                 </div>
               )}
 

@@ -27,7 +27,7 @@ import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import { AdminQueryErrorDetail } from "@/components/admin/admin-query-error-detail";
 
-type Provider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB";
+type Provider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB" | "AFRIBAPAY";
 type TransactionType = "DEPOSIT" | "WITHDRAWAL";
 
 interface OperationDraft {
@@ -65,6 +65,9 @@ interface OperatorFeesResponse {
   paydunyaWithdrawalConfigured: boolean;
   mesombConfigured: boolean;
   mesombCountries: string[];
+  afribaPayConfigured: boolean;
+  afribaPayDepositConfigured: boolean;
+  afribaPayWithdrawalConfigured: boolean;
 }
 
 interface AccountPeActivationResult {
@@ -118,6 +121,7 @@ const PROVIDERS: { value: Provider; label: string }[] = [
   { value: "ACCOUNTPE", label: "AccountPe · Mobile Money" },
   { value: "PAYDUNYA", label: "PayDunya" },
   { value: "MESOMB", label: "MeSomb" },
+  { value: "AFRIBAPAY", label: "Afribapay" },
 ];
 
 const PROVIDER_LABELS: Record<Provider, string> = {
@@ -127,6 +131,7 @@ const PROVIDER_LABELS: Record<Provider, string> = {
   ACCOUNTPE: "AccountPe",
   PAYDUNYA: "PayDunya",
   MESOMB: "MeSomb",
+  AFRIBAPAY: "Afribapay",
 };
 
 function percent(rate: number) {
@@ -873,20 +878,27 @@ export function AdminFeeOperatorEditor() {
                           : feesQuery.data?.paydunyaWithdrawalConfigured
                       );
                       const meSombNotReady = item.value === "MESOMB" && !feesQuery.data?.mesombConfigured;
+                      const afribaPayNotReady = item.value === "AFRIBAPAY" && !(
+                        editingOperation === "DEPOSIT"
+                          ? feesQuery.data?.afribaPayDepositConfigured
+                          : feesQuery.data?.afribaPayWithdrawalConfigured
+                      );
                       const unavailableLabel = item.value === "PAYDUNYA"
                         ? editingOperation === "DEPOSIT"
                           ? " · route de dépôt non disponible"
                           : " · route de retrait non disponible"
                         : item.value === "MESOMB"
                           ? " · route non disponible"
+                          : item.value === "AFRIBAPAY"
+                            ? " · route non disponible"
                           : " · service non actif";
                       return (
                         <SelectItem
                           key={item.value}
                           value={item.value}
-                          disabled={accountPeNotReady || paydunyaNotReady || meSombNotReady || !available}
+                          disabled={accountPeNotReady || paydunyaNotReady || meSombNotReady || afribaPayNotReady || !available}
                         >
-                          {item.label}{accountPeNotReady || paydunyaNotReady || meSombNotReady ? " · configuration requise" : available ? "" : unavailableLabel}
+                          {item.label}{accountPeNotReady || paydunyaNotReady || meSombNotReady || afribaPayNotReady ? " · configuration requise" : available ? "" : unavailableLabel}
                         </SelectItem>
                       );
                     })}
@@ -913,6 +925,15 @@ export function AdminFeeOperatorEditor() {
                     MeSomb requiert MESOMB_APPLICATION_KEY, MESOMB_ACCESS_KEY et MESOMB_SECRET_KEY dans l’environnement de l’API.
                   </span>
                 )}
+                {provider === "AFRIBAPAY" && !(
+                  editingOperation === "DEPOSIT"
+                    ? feesQuery.data?.afribaPayDepositConfigured
+                    : feesQuery.data?.afribaPayWithdrawalConfigured
+                ) && (
+                  <span className="block text-xs text-amber-700 dark:text-amber-400">
+                    Afribapay requiert ses identifiants, les URL HTTPS de production et l’URL de webhook configurées dans l’environnement sécurisé de l’API.
+                  </span>
+                )}
                 {provider === "ACCOUNTPE" && activeProviders.includes("ACCOUNTPE") && (
                   <span className="block text-xs text-amber-700 dark:text-amber-400">
                     Route configurée depuis la liste vérifiée. La connexion de production à AccountPe reste à confirmer.
@@ -928,6 +949,11 @@ export function AdminFeeOperatorEditor() {
                 {provider === "MESOMB" && activeProviders.includes("MESOMB") && (
                   <span className="block text-xs text-amber-700 dark:text-amber-400">
                     Les dépôts et retraits MeSomb sont traités directement par API, puis confirmés par webhook ou vérification de statut.
+                  </span>
+                )}
+                {provider === "AFRIBAPAY" && activeProviders.includes("AFRIBAPAY") && (
+                  <span className="block text-xs text-amber-700 dark:text-amber-400">
+                    Les routes sont vérifiées avec le catalogue Afribapay; les retraits suivent uniquement les opérateurs documentés comme disponibles.
                   </span>
                 )}
               </label>

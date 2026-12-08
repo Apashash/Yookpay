@@ -69,6 +69,16 @@ import {
   type MeSombService,
 } from "../lib/mesomb";
 import { settleMeSombTransaction } from "../lib/mesombSettlement";
+import {
+  AfribapayApiError,
+  createAfribapayPayin,
+  getAfribapayRoute,
+  getAfribapayTransactionStatus,
+  isAfribapayConfigured,
+  requestAfribapayWalletOtp,
+  type AfribapayTransaction,
+} from "../lib/afribapay";
+import { settleAfribapayResult } from "../lib/afribapaySettlement";
 
 const router = Router();
 
@@ -128,7 +138,7 @@ async function getProviderForRoute(
   country: string,
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
-): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB"> {
+): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB" | "AFRIBAPAY"> {
   try {
     const r = await pgQuery<{ provider: string }>(
       `SELECT provider FROM payment_provider_config
@@ -139,6 +149,7 @@ async function getProviderForRoute(
     if (provider === "ACCOUNTPE" && type === "DEPOSIT") return "ACCOUNTPE";
     if (provider === "PAYDUNYA") return "PAYDUNYA";
     if (provider === "MESOMB") return "MESOMB";
+    if (provider === "AFRIBAPAY") return "AFRIBAPAY";
     if (provider === "MAVIANCE" || provider === "PAWAPAY" || provider === "PIXPAY") return provider;
   } catch {
     // Use the environment fallback when the route table is unavailable.
@@ -390,6 +401,82 @@ router.get("/public/:token", publicReadRateLimit, async (req, res) => {
 });
 
 // POST /api/pl/:token/pay  — public: client pays via a payment link
+router.post("/public/:token/afribapay/otp", publicPaymentRateLimit, async (req, res) => {
+  const parsed = z.object({
+    amount: z.number().positive(),
+    country: z.string().length(2),
+    operator: z.string().min(2).max(30),
+    phone: z.string().min(6).max(32),
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "ValidationError", message: "Les informations nécessaires à l’envoi du code sont invalides." });
+    return;
+  }
+
+  const linkResult = await pgQuery<{
+    id: number;
+    price_type: string;
+    price_amount: string | null;
+    countries: string;
+    is_active: boolean | number;
+  }>(
+    "SELECT id, price_type, price_amount, countries, is_active FROM payment_links WHERE token = $1",
+    [req.params.token],
+  );
+  const link = linkResult.rows[0];
+  if (!link || !link.is_active) {
+    res.status(404).json({ error: "NotFound", message: "Lien de paiement introuvable ou expiré." });
+    return;
+  }
+  if (!parseCountries(link.countries).includes(parsed.data.country) && parseCountries(link.countries).length > 0) {
+    res.status(400).json({ error: "CountryNotAllowed", message: "Ce pays n’est pas accepté pour ce lien." });
+    return;
+  }
+  if (link.price_type === "FIXED" && link.price_amount &&
+    Math.abs(parsed.data.amount - Number(link.price_amount)) > 1) {
+    res.status(400).json({ error: "InvalidAmount", message: "Le montant ne correspond pas à ce lien." });
+    return;
+  }
+  if (await getProviderForRoute(parsed.data.country, parsed.data.operator, "DEPOSIT") !== "AFRIBAPAY") {
+    res.status(409).json({ error: "ProviderNotSelected", message: "Afribapay n’est pas sélectionné pour cette route." });
+    return;
+  }
+  if (!isAfribapayConfigured("DEPOSIT")) {
+    res.status(503).json({ error: "ProviderNotConfigured", message: "Afribapay n’est pas configuré pour les dépôts." });
+    return;
+  }
+  const currency = CURRENCY_MAP[parsed.data.country.toUpperCase() as Country];
+  if (!currency) {
+    res.status(400).json({ error: "UnsupportedCountry", message: "Ce pays n’est pas pris en charge." });
+    return;
+  }
+
+  try {
+    const route = await getAfribapayRoute(parsed.data.country, parsed.data.operator, currency, "DEPOSIT");
+    if (!route?.otpRequired || route.otpMode !== "API") {
+      res.status(400).json({ error: "OtpNotRequired", message: "Cette route ne demande pas l’envoi d’un code par API." });
+      return;
+    }
+    await requestAfribapayWalletOtp({
+      country: parsed.data.country,
+      operator: parsed.data.operator,
+      phoneNumber: parsed.data.phone,
+      amount: parsed.data.amount,
+      currency,
+    });
+    res.status(202).json({ success: true, sent: true, message: "Le code Afribapay a été envoyé." });
+  } catch {
+    req.log?.warn(
+      { country: parsed.data.country, operator: parsed.data.operator },
+      "Afribapay payment-link OTP request failed",
+    );
+    res.status(502).json({
+      error: "ProviderError",
+      message: "Afribapay n’a pas pu envoyer le code. Vérifiez le numéro et réessayez.",
+    });
+  }
+});
+
 router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
   const schema = z.object({
     amount:   z.number().min(1),
@@ -476,8 +563,27 @@ router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
     });
     return;
   }
+  if (provider === "AFRIBAPAY" && !isAfribapayConfigured("DEPOSIT")) {
+    res.status(503).json({
+      error: "ProviderNotConfigured",
+      message: "Afribapay n’est pas configuré pour les paiements par lien.",
+    });
+    return;
+  }
+  const afribaRoute = provider === "AFRIBAPAY"
+    ? await getAfribapayRoute(country, operator, currency, "DEPOSIT").catch(() => null)
+    : null;
+  if (provider === "AFRIBAPAY" && (!afribaRoute || !afribaRoute.supportsPayin)) {
+    res.status(503).json({
+      error: "ServiceNotAvailable",
+      message: "Afribapay ne confirme pas cette route de dépôt.",
+    });
+    return;
+  }
   const requiresOtp = provider === "PAYDUNYA"
     ? paydunyaSoftPayRequiresOtp(country, operator)
+    : provider === "AFRIBAPAY"
+    ? Boolean(afribaRoute?.otpRequired)
     : flow === "OTP" && provider !== "ACCOUNTPE";
   if (requiresOtp && !omOtp &&
       (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
@@ -489,6 +595,8 @@ router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
     : null;
   const serviceId = provider === "ACCOUNTPE"
     ? accountPeMethod?.payment_method ?? null
+    : provider === "AFRIBAPAY"
+    ? afribaRoute?.providerCode ?? null
     : provider === "PAYDUNYA"
     ? getPaydunyaChannel(country, operator, "DEPOSIT")
     : provider === "MESOMB"
@@ -547,6 +655,84 @@ router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
       [txIns.insertId]
     );
     const tx = txSel.rows[0];
+
+    if (provider === "AFRIBAPAY" && afribaRoute) {
+      const [fullTx] = await db.select().from(transactionsTable)
+        .where(eq(transactionsTable.id, tx.id))
+        .limit(1);
+      if (!fullTx) throw new Error("YookPay payment-link transaction was not found.");
+      const afribapayMetadata = {
+        ...((fullTx.metadata as Record<string, unknown> | null) ?? {}),
+        provider: "AFRIBAPAY",
+        afribapayOrderId: reference,
+        afribapayOperatorCode: afribaRoute.providerCode,
+        afribapayInitiatedAt: new Date().toISOString(),
+      };
+      await db.update(transactionsTable)
+        .set({ metadata: afribapayMetadata, updatedAt: new Date() })
+        .where(eq(transactionsTable.id, fullTx.id));
+
+      const configuredPaymentPageBaseUrl = process.env["YOOKLINK_BASE_URL"]?.trim();
+      const paymentPageBaseUrl = configuredPaymentPageBaseUrl ||
+        (process.env.NODE_ENV === "production"
+          ? "https://pay.yookpay.com"
+          : process.env["APP_URL"] ?? `https://${process.env["REPLIT_DOMAINS"]?.split(",")[0] ?? "localhost:5000"}`);
+      const paymentReturnUrl =
+        `${paymentPageBaseUrl.replace(/\/+$/, "")}/pay/${encodeURIComponent(String(token))}?tx=${tx.id}`;
+      let result: AfribapayTransaction | null = null;
+      try {
+        result = await createAfribapayPayin({
+          country,
+          operator,
+          currency,
+          phoneNumber: phone,
+          amount: providerAmount,
+          orderId: reference,
+          referenceId: reference,
+          otpCode: omOtp || undefined,
+          returnUrl: paymentReturnUrl,
+          cancelUrl: paymentReturnUrl,
+        });
+      } catch (error) {
+        req.log?.warn(
+          {
+            transactionId: tx.id,
+            statusCode: error instanceof AfribapayApiError ? error.statusCode : null,
+            requestId: error instanceof AfribapayApiError ? error.requestId : undefined,
+          },
+          "Afribapay payment-link request outcome is being reconciled",
+        );
+        try {
+          result = await getAfribapayTransactionStatus({ orderId: reference });
+        } catch {
+          // Keep the transaction pending; a timeout or HTTP error is not a final failure.
+        }
+      }
+
+      if (result) {
+        try {
+          await settleAfribapayResult({ ...fullTx, metadata: afribapayMetadata }, result);
+        } catch (error) {
+          req.log?.error({ transactionId: tx.id, err: error }, "Afribapay payment-link result did not match");
+          result = null;
+        }
+      }
+      const [currentTx] = await db.select().from(transactionsTable)
+        .where(eq(transactionsTable.id, tx.id))
+        .limit(1);
+      const status = currentTx?.status ?? "PENDING";
+      const paymentLink = result?.provider_link ?? result?.payment_link ?? undefined;
+      res.status(status === "PENDING" ? 202 : 201).json({
+        transaction: { id: tx.id, amount: Number(tx.amount), currency: tx.currency, status },
+        provider: "AFRIBAPAY",
+        pending: status === "PENDING",
+        ...(paymentLink ? { paymentLink } : {}),
+        message: status === "PENDING"
+          ? "Validez le paiement sur votre téléphone ou le lien Afribapay. Le statut sera confirmé automatiquement."
+          : "Paiement confirmé par Afribapay.",
+      });
+      return;
+    }
 
     if (provider === "MESOMB") {
       try {
@@ -1221,6 +1407,36 @@ router.get("/public/tx/:txId", publicReadRateLimit, async (req, res) => {
         }
       } catch (err) {
         req.log?.warn({ err, txId }, "Payment-link Maviance status check failed");
+      }
+    }
+
+    if (status === "PENDING" && String(meta.provider ?? "").toUpperCase() === "AFRIBAPAY") {
+      const lastVerifiedAt = Date.parse(String(meta.afribapayLastVerifiedAt ?? ""));
+      if (!Number.isFinite(lastVerifiedAt) || Date.now() - lastVerifiedAt >= 30_000) {
+        try {
+          const [fullTx] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, row.id))
+            .limit(1);
+          if (fullTx) {
+            const result = await getAfribapayTransactionStatus({
+              orderId: String(meta.afribapayOrderId ?? row.reference),
+            });
+            await settleAfribapayResult(fullTx, result);
+            const [fresh] = await db.select().from(transactionsTable)
+              .where(eq(transactionsTable.id, row.id))
+              .limit(1);
+            if (fresh) {
+              status = fresh.status;
+              const freshMeta = (fresh.metadata as Record<string, unknown> | null) ?? {};
+              failureReason = status === "FAILED" ? "Afribapay n’a pas confirmé le paiement." : null;
+              if (status === "PENDING") {
+                meta.afribapayLastVerifiedAt = freshMeta.afribapayLastVerifiedAt;
+              }
+            }
+          }
+        } catch (err) {
+          req.log?.warn({ err, txId }, "Payment-link Afribapay status check failed");
+        }
       }
     }
 

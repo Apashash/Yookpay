@@ -151,7 +151,8 @@ const preserveSignedWebhookBody = (
   if (
     request.originalUrl?.startsWith("/api/izipay/webhook") ||
     request.originalUrl?.startsWith("/api/ipn/accountpe") ||
-    request.originalUrl?.startsWith("/api/ipn/mesomb")
+    request.originalUrl?.startsWith("/api/ipn/mesomb") ||
+    request.originalUrl?.startsWith("/api/ipn/afribapay")
   ) {
     request.rawBody = body;
   }

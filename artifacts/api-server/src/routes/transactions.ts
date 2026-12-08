@@ -98,6 +98,17 @@ import {
   getSafeMeSombLogReference,
 } from "../lib/mesombSettlementErrors";
 import { settleMeSombTransaction } from "../lib/mesombSettlement";
+import {
+  createAfribapayPayin,
+  createAfribapayPayout,
+  AfribapayApiError,
+  getAfribapayRoute,
+  getAfribapayTransactionStatus,
+  isAfribapayConfigured,
+  requestAfribapayWalletOtp,
+  type AfribapayTransaction,
+} from "../lib/afribapay";
+import { settleAfribapayResult } from "../lib/afribapaySettlement";
 
 const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
 
@@ -314,11 +325,13 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
       return;
     }
 
-    // Auto-sync when transaction is stuck in PENDING — checks provider from metadata
-    if (tx.status === "PENDING" && tx.providerReference) {
+    // Auto-sync pending provider transactions using their documented identifiers.
+    const txMetaForSync = (tx.metadata as Record<string, unknown> | null) ?? {};
+    const txProviderForSync = String(txMetaForSync.provider ?? "PIXPAY").toUpperCase();
+    if (tx.status === "PENDING" && (tx.providerReference || txProviderForSync === "AFRIBAPAY")) {
       try {
-        const meta     = (tx.metadata as Record<string, unknown> | null) ?? {};
-        const txProv   = String(meta["provider"] ?? "PIXPAY").toUpperCase();
+        const meta     = txMetaForSync;
+        const txProv   = txProviderForSync;
         let   newStatus: "SUCCESS" | "FAILED" | null = null;
         let   syncMeta: Record<string, unknown> = {};
 
@@ -372,12 +385,27 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
             req.log.info({ txId: tx.id, mavStatus: mavStatus.status, trid: tx.reference, newStatus }, "Auto-sync from Maviance verifyTx");
           }
         } else if (txProv === "PAWAPAY") {
+          if (!tx.providerReference) {
+            res.json(formatTx(tx));
+            return;
+          }
           const pawaStatus = tx.type === "WITHDRAWAL"
             ? await pawaPayoutStatus(tx.providerReference)
             : await pawaDepositStatus(tx.providerReference);
           const state = pawaResultStatus(pawaStatus);
           newStatus = pawaFinalStatus(state.status);
           syncMeta = { pawaStatusSynced: state.status, syncedAt: new Date().toISOString() };
+        } else if (txProv === "AFRIBAPAY") {
+          const lastVerifiedAt = Date.parse(String(meta.afribapayLastVerifiedAt ?? ""));
+          if (!Number.isFinite(lastVerifiedAt) || Date.now() - lastVerifiedAt >= 30_000) {
+            const orderId = String(meta.afribapayOrderId ?? tx.reference);
+            const result = await getAfribapayTransactionStatus({ orderId });
+            await settleAfribapayResult(tx, result);
+            const [updated] = await db.select().from(transactionsTable)
+              .where(eq(transactionsTable.id, tx.id))
+              .limit(1);
+            if (updated) { res.json(formatTx(updated)); return; }
+          }
         } else if (txProv === "ACCOUNTPE" && tx.type === "WITHDRAWAL") {
           const lastSyncedAt = Date.parse(String(meta.accountPePayoutStatusSyncedAt ?? ""));
           if (!Number.isFinite(lastSyncedAt) || Date.now() - lastSyncedAt >= 60_000) {
@@ -396,6 +424,10 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
           }
         } else {
           // PixPay: verify by transaction ID
+          if (!tx.providerReference) {
+            res.json(formatTx(tx));
+            return;
+          }
           const pixStatus = await getPixPayTransactionStatus(tx.providerReference, tx.currency);
           if (pixStatus) {
             if (pixStatus.isSuccess) { newStatus = "SUCCESS"; }
@@ -594,7 +626,7 @@ async function getProviderForRoute(
   country: string,
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
-): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB"> {
+): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB" | "AFRIBAPAY"> {
   // Saved operator routing applies platform-wide; the environment setting is a fallback.
   try {
     const result = await pgQuery<{ provider: string }>(
@@ -610,6 +642,7 @@ async function getProviderForRoute(
       if (p === "ACCOUNTPE") return "ACCOUNTPE";
       if (p === "PAYDUNYA") return "PAYDUNYA";
       if (p === "MESOMB") return "MESOMB";
+      if (p === "AFRIBAPAY") return "AFRIBAPAY";
       if (p === "PIXPAY") return "PIXPAY";
     }
   } catch {
@@ -689,6 +722,48 @@ router.post("/pixpay/qmoney/confirm", authMiddleware, transactionRateLimit, asyn
   }
 });
 
+router.post("/afribapay/otp", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
+  const parsed = z.object({
+    amount: z.number().positive(),
+    country: z.string().length(2),
+    operator: z.string().min(2).max(30),
+    phone: z.string().min(6).max(32),
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "ValidationError", message: "Les informations nécessaires à l’envoi du code sont invalides." });
+    return;
+  }
+  if (!isAfribapayConfigured("DEPOSIT")) {
+    res.status(503).json({ error: "ProviderNotConfigured", message: "Afribapay n’est pas configuré pour les dépôts." });
+    return;
+  }
+  const currency = CURRENCY_MAP[parsed.data.country.toUpperCase() as Country];
+  if (!currency) {
+    res.status(400).json({ error: "UnsupportedCountry", message: "Ce pays n’est pas pris en charge." });
+    return;
+  }
+  try {
+    await requestAfribapayWalletOtp({
+      amount: parsed.data.amount,
+      country: parsed.data.country,
+      operator: parsed.data.operator,
+      phoneNumber: parsed.data.phone,
+      currency,
+    });
+    res.status(202).json({ success: true, sent: true, message: "Le code Afribapay a été envoyé." });
+  } catch (error) {
+    const status = error instanceof AfribapayApiError && error.statusCode === 400 ? 400 : 502;
+    req.log.warn(
+      { userId: req.userId, country: parsed.data.country, operator: parsed.data.operator, statusCode: status },
+      "Afribapay wallet OTP request failed",
+    );
+    res.status(status).json({
+      error: "ProviderError",
+      message: "Afribapay n’a pas pu envoyer le code. Vérifiez le numéro et réessayez.",
+    });
+  }
+});
+
 // POST /transactions/deposit
 router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
   const schema = z.object({
@@ -759,12 +834,25 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       });
       return;
     }
+    if (provider === "AFRIBAPAY" && !isAfribapayConfigured("DEPOSIT")) {
+      res.status(503).json({ error: "ProviderNotConfigured", message: "Afribapay n’est pas configuré pour les dépôts." });
+      return;
+    }
     if (!isAccountPeHostedNigeria && phone.length < 6) {
       res.status(400).json({ error: "PhoneRequired", message: "Un numéro de téléphone valide est requis pour ce dépôt." });
       return;
     }
+    const afribaRoute = provider === "AFRIBAPAY"
+      ? await getAfribapayRoute(country, operator, currency, "DEPOSIT").catch(() => null)
+      : null;
+    if (provider === "AFRIBAPAY" && (!afribaRoute || !afribaRoute.supportsPayin)) {
+      res.status(503).json({ error: "ServiceNotAvailable", message: "Afribapay ne confirme pas cette route de dépôt." });
+      return;
+    }
     const requiresOtp = provider === "PAYDUNYA"
       ? paydunyaSoftPayRequiresOtp(country, operator)
+      : provider === "AFRIBAPAY"
+      ? Boolean(afribaRoute?.otpRequired)
       : flow === "OTP" && provider !== "ACCOUNTPE";
     if (requiresOtp && !omOtp &&
         (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
@@ -781,6 +869,8 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       : null;
     const serviceId = provider === "ACCOUNTPE"
       ? accountPeMethod?.payment_method ?? null
+      : provider === "AFRIBAPAY"
+      ? afribaRoute?.providerCode ?? null
       : provider === "PAYDUNYA"
       ? getPaydunyaChannel(country, operator, "DEPOSIT")
       : provider === "MESOMB"
@@ -840,6 +930,72 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       { txId: tx.id, reference, userId: req.userId, amount, providerAmount, walletNetAmount, currency, operator, country, flow, feeBearer, provider },
       `Deposit transaction created — calling ${provider}`
     );
+
+    if (provider === "AFRIBAPAY" && afribaRoute) {
+      const afribapayMetadata = {
+        ...(tx.metadata as Record<string, unknown>),
+        provider: "AFRIBAPAY",
+        afribapayOrderId: reference,
+        afribapayOperatorCode: afribaRoute.providerCode,
+        afribapayInitiatedAt: new Date().toISOString(),
+      };
+      await db.update(transactionsTable)
+        .set({ metadata: afribapayMetadata, updatedAt: new Date() })
+        .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+
+      let result: AfribapayTransaction | null = null;
+      try {
+        result = await createAfribapayPayin({
+          country,
+          operator,
+          currency,
+          phoneNumber: phone,
+          amount: providerAmount,
+          orderId: reference,
+          referenceId: reference,
+          otpCode: omOtp || undefined,
+        });
+      } catch (error) {
+        req.log.warn(
+          {
+            txId: tx.id,
+            statusCode: error instanceof AfribapayApiError ? error.statusCode : null,
+            requestId: error instanceof AfribapayApiError ? error.requestId : undefined,
+          },
+          "Afribapay pay-in request outcome is being reconciled",
+        );
+        try {
+          result = await getAfribapayTransactionStatus({ orderId: reference });
+        } catch {
+          // A timeout or HTTP error does not prove the payment failed.
+        }
+      }
+
+      if (result) {
+        try {
+          await settleAfribapayResult({ ...tx, metadata: afribapayMetadata }, result);
+        } catch (error) {
+          req.log.error({ txId: tx.id, err: error }, "Afribapay pay-in result did not match the transaction");
+          result = null;
+        }
+      }
+
+      const [updatedTx] = await db.select().from(transactionsTable)
+        .where(eq(transactionsTable.id, tx.id))
+        .limit(1);
+      const currentTx = updatedTx ?? tx;
+      const externalPaymentUrl = result?.provider_link ?? result?.payment_link ?? undefined;
+      res.status(currentTx.status === "PENDING" ? 202 : 200).json({
+        success: true,
+        pending: currentTx.status === "PENDING",
+        transaction: formatTx(currentTx),
+        ...(externalPaymentUrl ? { paymentLink: externalPaymentUrl } : {}),
+        message: currentTx.status === "PENDING"
+          ? "Demande envoyée. Le statut sera confirmé par Afribapay."
+          : undefined,
+      });
+      return;
+    }
 
     if (provider === "MESOMB") {
       try {
@@ -1342,7 +1498,24 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
       });
       return;
     }
+    if (provider === "AFRIBAPAY" && !isAfribapayConfigured("WITHDRAWAL")) {
+      res.status(503).json({
+        error: "ProviderNotConfigured",
+        message: "Afribapay n’est pas configuré pour les retraits.",
+      });
+      return;
+    }
 
+    const afribaRoute = provider === "AFRIBAPAY"
+      ? await getAfribapayRoute(country, operator, currency, "WITHDRAWAL").catch(() => null)
+      : null;
+    if (provider === "AFRIBAPAY" && (!afribaRoute || !afribaRoute.supportsPayout)) {
+      res.status(503).json({
+        error: "ServiceNotAvailable",
+        message: "Afribapay ne confirme pas cette route de retrait.",
+      });
+      return;
+    }
     const accountPeMethod = provider === "ACCOUNTPE"
       ? await getAccountPeMethod(country, operator).catch(() => null)
       : null;
@@ -1351,6 +1524,8 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
       operator.toUpperCase() === "BANK_TRANSFER";
     const serviceId = provider === "ACCOUNTPE"
       ? accountPeMethod?.payment_method ?? null
+      : provider === "AFRIBAPAY"
+      ? afribaRoute?.providerCode ?? null
       : provider === "PAYDUNYA"
       ? getPaydunyaChannel(country, operator, "WITHDRAWAL")
       : provider === "MESOMB"
@@ -1414,7 +1589,7 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
 
     // Deduct wallet BEFORE calling provider (IPN/expiry will refund on FAILED)
     const newBalance = parseFloat(wallet.balance) - walletDebit;
-    if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE" && provider !== "PAYDUNYA" && provider !== "MESOMB") await db
+    if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE" && provider !== "PAYDUNYA" && provider !== "MESOMB" && provider !== "AFRIBAPAY") await db
       .update(walletsTable)
       .set({ balance: Math.max(newBalance, 0).toFixed(2), updatedAt: new Date() })
       .where(eq(walletsTable.id, wallet.id));
@@ -1435,7 +1610,7 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
         yookpayMargin: yookpayMarginAmount.toString(),
         metadata: { initiatedAt: new Date().toISOString(), feeBearer, flow, walletDebit, providerAmount: pixPayAmount, provider },
       });
-    if (provider === "PAWAPAY" || provider === "ACCOUNTPE" || provider === "PAYDUNYA" || provider === "MESOMB") {
+    if (provider === "PAWAPAY" || provider === "ACCOUNTPE" || provider === "PAYDUNYA" || provider === "MESOMB" || provider === "AFRIBAPAY") {
       try {
         await reserveWithdrawal(tx.id, wallet.id, walletDebit);
       } catch {
@@ -1458,6 +1633,69 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
       { txId: tx.id, reference, userId: req.userId, amount, providerAmount: pixPayAmount, walletDebit, currency, operator, flow, feeBearer, provider },
       `Withdrawal transaction created — wallet reserved — calling ${provider}`
     );
+
+    if (provider === "AFRIBAPAY" && afribaRoute) {
+      const afribapayMetadata = {
+        ...(tx.metadata as Record<string, unknown>),
+        provider: "AFRIBAPAY",
+        afribapayOrderId: reference,
+        afribapayOperatorCode: afribaRoute.providerCode,
+        afribapayInitiatedAt: new Date().toISOString(),
+      };
+      await db.update(transactionsTable)
+        .set({ metadata: afribapayMetadata, updatedAt: new Date() })
+        .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+
+      let result: AfribapayTransaction | null = null;
+      try {
+        result = await createAfribapayPayout({
+          country,
+          operator,
+          currency,
+          phoneNumber: phone,
+          amount: phoneNetAmount,
+          orderId: reference,
+          referenceId: reference,
+        });
+      } catch (error) {
+        req.log.warn(
+          {
+            txId: tx.id,
+            statusCode: error instanceof AfribapayApiError ? error.statusCode : null,
+            requestId: error instanceof AfribapayApiError ? error.requestId : undefined,
+          },
+          "Afribapay payout request outcome is being reconciled",
+        );
+        try {
+          result = await getAfribapayTransactionStatus({ orderId: reference });
+        } catch {
+          // Keep the reserved withdrawal pending until Afribapay confirms its status.
+        }
+      }
+
+      if (result) {
+        try {
+          await settleAfribapayResult({ ...tx, metadata: afribapayMetadata }, result);
+        } catch (error) {
+          req.log.error({ txId: tx.id, err: error }, "Afribapay payout result did not match the transaction");
+          result = null;
+        }
+      }
+
+      const [updatedTx] = await db.select().from(transactionsTable)
+        .where(eq(transactionsTable.id, tx.id))
+        .limit(1);
+      const currentTx = updatedTx ?? tx;
+      res.status(currentTx.status === "PENDING" ? 202 : 200).json({
+        success: true,
+        pending: currentTx.status === "PENDING",
+        transaction: formatTx(currentTx),
+        message: currentTx.status === "PENDING"
+          ? "Demande envoyée. Le statut sera confirmé par Afribapay."
+          : undefined,
+      });
+      return;
+    }
 
     if (provider === "MESOMB") {
       const initialMetadata = {

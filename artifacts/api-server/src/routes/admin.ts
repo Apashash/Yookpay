@@ -46,6 +46,11 @@ import {
   isMeSombConfigured,
 } from "../lib/mesomb";
 import {
+  getAfribapayRoute,
+  getAfribapayRouteCatalog,
+  isAfribapayConfigured,
+} from "../lib/afribapay";
+import {
   getPixPayDocumentedServiceId,
   isPixPayDocumentedRouteImplemented,
   PIXPAY_DOCUMENTED_CATALOG,
@@ -2184,6 +2189,14 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
     const paydunyaWithdrawalConfigured = isPaydunyaConfigured("WITHDRAWAL");
     const meSombCredentialsConfigured = isMeSombConfigured();
     const meSombCountries: string[] = await getMeSombAvailableCountries().catch((): string[] => []);
+    const afribaPayRoutes = isAfribapayConfigured("DEPOSIT")
+      ? await getAfribapayRouteCatalog((code) => CURRENCY_MAP[code as Country]).catch(() => [])
+      : [];
+    const afribaPayRoutesByKey = new Map(
+      afribaPayRoutes.map((route) => [`${route.country}:${route.operator}`, route]),
+    );
+    const afribaPayDepositConfigured = isAfribapayConfigured("DEPOSIT");
+    const afribaPayWithdrawalConfigured = isAfribapayConfigured("WITHDRAWAL");
     // MeSomb documents country/service enums but no live route-catalog endpoint.
     // Keep route eligibility based on those enums; account-level activation is provider-side.
 
@@ -2229,6 +2242,15 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
           ) {
             available.push("MESOMB");
           }
+          const afribaPayRoute = afribaPayRoutesByKey.get(`${country.toUpperCase()}:${operator.toUpperCase()}`);
+          if (
+            afribaPayRoute &&
+            (type === "DEPOSIT"
+              ? afribaPayDepositConfigured && afribaPayRoute.supportsPayin
+              : afribaPayWithdrawalConfigured && afribaPayRoute.supportsPayout)
+          ) {
+            available.push("AFRIBAPAY");
+          }
           return available;
         };
         const availableProvidersDeposit = availableProvidersFor("DEPOSIT");
@@ -2241,7 +2263,7 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
           providerWithdrawal: withdrawalProvider ?? "PIXPAY",
           providerMatchesBothRoutes: !depositProvider || !withdrawalProvider || depositProvider === withdrawalProvider,
           providerIsPayinOnly:
-            (depositProvider === "ACCOUNTPE" || depositProvider === "PAYDUNYA") &&
+            (depositProvider === "ACCOUNTPE" || depositProvider === "PAYDUNYA" || depositProvider === "AFRIBAPAY") &&
             withdrawalProvider !== depositProvider,
           availableProvidersDeposit,
           availableProvidersWithdrawal,
@@ -2274,6 +2296,9 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
       paydunyaWithdrawalConfigured,
       mesombConfigured: meSombCredentialsConfigured,
       mesombCountries: meSombCountries,
+      afribaPayConfigured: afribaPayDepositConfigured,
+      afribaPayDepositConfigured,
+      afribaPayWithdrawalConfigured,
     });
   } catch (err) {
     req.log.error({ err }, "Admin global operator fee list error");
@@ -2286,7 +2311,7 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
   const schema = z.object({
     country: z.string().length(2),
     operator: z.string().min(2).max(30),
-    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE", "PAYDUNYA", "MESOMB"]),
+    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE", "PAYDUNYA", "MESOMB", "AFRIBAPAY"]),
     transactionType: z.enum(["DEPOSIT", "WITHDRAWAL"]),
     providerFeePercent: z.number().min(0).max(100),
     yookMarginPercent: z.number().min(0).max(50),
@@ -2355,6 +2380,26 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
         res.status(400).json({
           error: "ServiceNotAvailable",
           message: "MeSomb ne confirme pas ce pays ou cet opérateur pour l’application configurée.",
+        });
+        return;
+      }
+    }
+    if (provider === "AFRIBAPAY") {
+      if (!isAfribapayConfigured(transactionType)) {
+        res.status(503).json({
+          error: "ProviderNotConfigured",
+          message: "Configurez les identifiants Afribapay, les URL API requises et le webhook HTTPS.",
+        });
+        return;
+      }
+      const currency = CURRENCY_MAP[normalizedCountry as Country];
+      const route = currency
+        ? await getAfribapayRoute(normalizedCountry, normalizedOperator, currency, transactionType)
+        : null;
+      if (!route || (transactionType === "DEPOSIT" ? !route.supportsPayin : !route.supportsPayout)) {
+        res.status(400).json({
+          error: "ServiceNotAvailable",
+          message: "Afribapay ne confirme pas cette route pour cette opération.",
         });
         return;
       }
@@ -2522,6 +2567,9 @@ router.get("/provider-config", async (_req, res) => {
       paydunyaWithdrawalConfigured: isPaydunyaConfigured("WITHDRAWAL"),
       mesombConfigured: isMeSombConfigured(),
       mesombCountries: await getMeSombAvailableCountries().catch((): string[] => []),
+      afribaPayConfigured: isAfribapayConfigured("DEPOSIT"),
+      afribaPayDepositConfigured: isAfribapayConfigured("DEPOSIT"),
+      afribaPayWithdrawalConfigured: isAfribapayConfigured("WITHDRAWAL"),
     });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la configuration des fournisseurs" });
@@ -2534,7 +2582,7 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
     country:  z.string().length(2).toUpperCase(),
     operator: z.string().min(2).toUpperCase(),
     type:     z.enum(["DEPOSIT", "WITHDRAWAL"]),
-    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE", "PAYDUNYA", "MESOMB"]),
+    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "ACCOUNTPE", "PAYDUNYA", "MESOMB", "AFRIBAPAY"]),
   });
 
   const parse = schema.safeParse(req.body);
@@ -2596,6 +2644,28 @@ router.put("/provider-config", async (req: AuthRequest, res) => {
         res.status(400).json({
           error: "ServiceNotAvailable",
           message: "MeSomb ne confirme pas ce pays ou cet opérateur pour l’application configurée.",
+        });
+        return;
+      }
+    }
+    if (provider === "AFRIBAPAY") {
+      if (!isAfribapayConfigured(type)) {
+        res.status(503).json({
+          error: "ProviderNotConfigured",
+          message: type === "DEPOSIT"
+            ? "Configurez les identifiants Afribapay, l’URL de production et le webhook HTTPS."
+            : "Configurez aussi l’URL API de retrait Afribapay.",
+        });
+        return;
+      }
+      const currency = CURRENCY_MAP[country as Country];
+      const route = currency
+        ? await getAfribapayRoute(country, operator, currency, type)
+        : null;
+      if (!route || (type === "DEPOSIT" ? !route.supportsPayin : !route.supportsPayout)) {
+        res.status(400).json({
+          error: "ServiceNotAvailable",
+          message: "Afribapay ne confirme pas cette route pour cette opération.",
         });
         return;
       }

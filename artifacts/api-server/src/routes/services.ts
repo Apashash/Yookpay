@@ -23,6 +23,11 @@ import {
   isPixPayDocumentedRouteImplemented,
   PIXPAY_DOCUMENTED_CATALOG,
 } from "../lib/pixpay-catalog";
+import {
+  getAfribapayRouteCatalog,
+  isAfribapayConfigured,
+  type AfribapayRoute,
+} from "../lib/afribapay";
 
 const router = Router();
 
@@ -298,7 +303,7 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
 router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
   try {
     // Merge services from all configured providers; operator appears once.
-    const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes, paydunyaRoutes, meSombRoutes] = await Promise.all([
+    const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes, paydunyaRoutes, meSombRoutes, afribaPayRoutes] = await Promise.all([
       db.execute<{ operator: string; country: string; type: string }>(
         sql`SELECT operator, country, type FROM pixpay_services WHERE active = true`
       ),
@@ -320,10 +325,23 @@ router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
       pgQuery<{ country: string; operator: string; type: string }>(
         "SELECT country, operator, type FROM payment_provider_config WHERE type IN ('DEPOSIT','WITHDRAWAL') AND provider='MESOMB'",
       ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; type: string }> })),
+      pgQuery<{ country: string; operator: string; type: string }>(
+        "SELECT country, operator, type FROM payment_provider_config WHERE type IN ('DEPOSIT','WITHDRAWAL') AND provider='AFRIBAPAY'",
+      ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; type: string }> })),
     ]);
     const meSombAvailableCountries: string[] = await getMeSombAvailableCountries().catch((): string[] => []);
+    const afribaPayConfiguredForDeposit = isAfribapayConfigured("DEPOSIT");
+    const afribaPayConfiguredForWithdrawal = isAfribapayConfigured("WITHDRAWAL");
+    const afribaPayCatalog: AfribapayRoute[] = afribaPayConfiguredForDeposit
+      ? await getAfribapayRouteCatalog((country) => CURRENCY_MAP[country as keyof typeof CURRENCY_MAP]).catch(() => [])
+      : [];
 
-    const map: Record<string, { deposit: string[]; withdrawal: string[]; providers: Record<string, string[]> }> = {};
+    const map: Record<string, {
+      deposit: string[];
+      withdrawal: string[];
+      providers: Record<string, string[]>;
+      otp: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
+    }> = {};
     const disabledOperators = new Set(
       statusResult.rows
         .filter((row) => Number(row.active) === 0)
@@ -338,8 +356,11 @@ router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
     const meSombRouteKeys = new Set(
       meSombRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`),
     );
+    const afribaPayRouteKeys = new Set(
+      afribaPayRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`),
+    );
 
-    const addRow = (row: { operator: string; country: string | null; type: string }, source: string) => {
+    const addRow = (row: { operator: string; country: string | null; type: string }, source: string, afribaRoute?: AfribapayRoute) => {
       const country  = row.country?.toUpperCase();
       const operator = row.operator?.toUpperCase();
       const type     = row.type?.toUpperCase();
@@ -349,13 +370,21 @@ router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
       if (accountPeRouteKeys.has(`${country}:${operator}:${type}`) && source !== "ACCOUNTPE") return;
       if (paydunyaRouteKeys.has(`${country}:${operator}:${type}`) && source !== "PAYDUNYA") return;
       if (meSombRouteKeys.has(`${country}:${operator}:${type}`) && source !== "MESOMB") return;
-      if (!map[country]) map[country] = { deposit: [], withdrawal: [], providers: {} };
+      if (afribaPayRouteKeys.has(`${country}:${operator}:${type}`) && source !== "AFRIBAPAY") return;
+      if (!map[country]) map[country] = { deposit: [], withdrawal: [], providers: {}, otp: {} };
       if (type === "DEPOSIT"    && !map[country].deposit.includes(operator))    map[country].deposit.push(operator);
       if (type === "WITHDRAWAL" && !map[country].withdrawal.includes(operator)) map[country].withdrawal.push(operator);
       // Track which providers support each operator
       const pKey = `${operator}:${type}`;
       if (!map[country].providers[pKey]) map[country].providers[pKey] = [];
       if (!map[country].providers[pKey].includes(source)) map[country].providers[pKey].push(source);
+      if (source === "AFRIBAPAY" && afribaRoute) {
+        map[country].otp[pKey] = {
+          required: afribaRoute.otpRequired,
+          mode: afribaRoute.otpMode,
+          ussdCode: afribaRoute.ussdCode,
+        };
+      }
     };
 
     for (const row of pixResult.rows as Array<{ operator: string; country: string | null; type: string }>) {
@@ -406,6 +435,19 @@ router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
       if (!meSombAvailableCountries.includes(country) || !getMeSombService(country, operator)) continue;
       if (disabledOperators.has(`${country}:${operator}`)) continue;
       addRow({ ...row, type }, "MESOMB");
+    }
+    const afribaRoutesByKey = new Map(
+      afribaPayCatalog.map((route) => [`${route.country}:${route.operator}`, route]),
+    );
+    for (const row of afribaPayRoutes.rows) {
+      const country = row.country.toUpperCase();
+      const operator = row.operator.toUpperCase();
+      const type = row.type.toUpperCase() as "DEPOSIT" | "WITHDRAWAL";
+      const ready = type === "DEPOSIT" ? afribaPayConfiguredForDeposit : afribaPayConfiguredForWithdrawal;
+      const route = afribaRoutesByKey.get(`${country}:${operator}`);
+      if (!ready || !route) continue;
+      if (type === "DEPOSIT" ? !route.supportsPayin : !route.supportsPayout) continue;
+      addRow({ ...row, type }, "AFRIBAPAY", route);
     }
 
     res.json({ available: map });

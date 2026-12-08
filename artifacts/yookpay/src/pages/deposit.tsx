@@ -109,6 +109,8 @@ export default function Deposit() {
   const [pollStatus, setPollStatus] = useState<PollStatus>("PENDING");
   const [timeLeft, setTimeLeft] = useState(COUNTDOWN_SECONDS);
   const [failureReason, setFailureReason] = useState<string | null>(null);
+  const [afribaOtpSending, setAfribaOtpSending] = useState(false);
+  const [afribaOtpSent, setAfribaOtpSent] = useState(false);
 
   // ─── Crypto deposit mode ──────────────────────────────────────────────────
   const [depositMode, setDepositMode] = useState<PaymentMode>("mobile");
@@ -362,11 +364,12 @@ export default function Deposit() {
     deposit: string[];
     withdrawal: string[];
     providers?: Record<string, string[]>;
+    otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
   }> | null>(null);
   useEffect(() => {
     fetch(apiUrl("/api/services/available-operators"))
       .then((r) => r.json())
-      .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[]; providers?: Record<string, string[]> }> }) => setActiveOps(d.available))
+      .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[]; providers?: Record<string, string[]>; otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }> }> }) => setActiveOps(d.available))
       .catch(() => {});
   }, []);
 
@@ -380,9 +383,14 @@ export default function Deposit() {
     Boolean(activeOps?.[country]?.providers?.["BANK_TRANSFER:DEPOSIT"]?.includes("ACCOUNTPE"));
   const flow = operator ? getOperatorFlow(operator, country) : null;
   const isPaydunyaRoute = Boolean(activeOps?.[country]?.providers?.[`${operator}:DEPOSIT`]?.includes("PAYDUNYA"));
-  const requiresOtp = isPaydunyaRoute
+  const isAfribapayRoute = Boolean(activeOps?.[country]?.providers?.[`${operator}:DEPOSIT`]?.includes("AFRIBAPAY"));
+  const afribaOtp = activeOps?.[country]?.otp?.[`${operator}:DEPOSIT`];
+  const requiresOtp = isAfribapayRoute
+    ? Boolean(afribaOtp?.required)
+    : isPaydunyaRoute
     ? operator === "ORANGE" && ["CI", "BF"].includes(country)
     : flow === "OTP" && country !== "CM";
+  const usesAfribapayApiOtp = isAfribapayRoute && afribaOtp?.mode === "API";
 
   useEffect(() => {
     form.setValue("operator", "");
@@ -393,7 +401,35 @@ export default function Deposit() {
 
   useEffect(() => {
     form.setValue("omOtp", "");
+    setAfribaOtpSent(false);
   }, [operator]);
+
+  const sendAfribapayOtp = async () => {
+    const phone = form.getValues("phone") ?? "";
+    if (!phone || phone.replace(/\D/g, "").length < 6) {
+      form.setError("phone", { message: "Saisissez un numéro valide avant de demander le code." });
+      return;
+    }
+    if (!amount || !country || !operator) return;
+    setAfribaOtpSending(true);
+    try {
+      await customFetch("/api/transactions/afribapay/otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: Number(amount), country, operator, phone }),
+      });
+      setAfribaOtpSent(true);
+      toast({ title: "Code Afribapay envoyé", description: "Saisissez le code reçu sur votre téléphone." });
+    } catch (error) {
+      const message =
+        (error as { error?: { message?: string } })?.error?.message ??
+        (error as { message?: string })?.message ??
+        "Afribapay n’a pas pu envoyer le code.";
+      toast({ title: "Envoi impossible", description: message, variant: "destructive" });
+    } finally {
+      setAfribaOtpSending(false);
+    }
+  };
 
   const countryMinAmount = selectedCountry?.minAmount ?? 200;
 
@@ -450,7 +486,7 @@ export default function Deposit() {
       body.phone = data.phone ?? "";
     }
     // In Cameroon, OTP "0000" is sent automatically and needs no user input.
-    const isCmOtp = !isPaydunyaRoute && flow === "OTP" && data.country === "CM";
+    const isCmOtp = !isPaydunyaRoute && !isAfribapayRoute && flow === "OTP" && data.country === "CM";
     const otpToSend = requiresOtp ? data.omOtp : isCmOtp ? "0000" : undefined;
     if (otpToSend) body["omOtp"] = otpToSend;
 
@@ -916,37 +952,6 @@ export default function Deposit() {
                 />
               )}
 
-              {/* Le code OTP Orange Money est envoyé automatiquement au Cameroun. */}
-              {requiresOtp && (
-                <FormField
-                  control={form.control}
-                  name="omOtp"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Code de paiement Orange Money</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={8}
-                          placeholder="Code reçu"
-                          data-testid="input-otp"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        {isPaydunyaRoute
-                          ? country === "CI"
-                            ? <>Générez le code dans Orange Money avec <strong>#144*82#</strong>, puis saisissez-le ici.</>
-                            : "Saisissez le code de paiement Orange Money demandé par l’opérateur."
-                          : <>Code obtenu en composant <strong>#144*82#</strong>.</>}
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              )}
-
               {/* Montant */}
               <FormField
                 control={form.control}
@@ -970,6 +975,57 @@ export default function Deposit() {
                   </FormItem>
                 )}
               />
+
+              {requiresOtp && (
+                <FormField
+                  control={form.control}
+                  name="omOtp"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {usesAfribapayApiOtp
+                          ? "Code Afribapay"
+                          : isPaydunyaRoute && operator !== "ORANGE"
+                          ? "Code de paiement Mobile Money"
+                          : "Code de paiement Orange Money"}
+                      </FormLabel>
+                      {usesAfribapayApiOtp && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={afribaOtpSending || !form.watch("phone") || !amount}
+                          onClick={() => void sendAfribapayOtp()}
+                        >
+                          {afribaOtpSending ? "Envoi en cours..." : afribaOtpSent ? "Renvoyer le code" : "Envoyer le code"}
+                        </Button>
+                      )}
+                      <FormControl>
+                        <Input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={8}
+                          placeholder="Code reçu"
+                          data-testid="input-otp"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {usesAfribapayApiOtp
+                          ? "Demandez un code à Afribapay, puis saisissez-le ici."
+                          : isPaydunyaRoute
+                          ? country === "CI"
+                            ? <>Générez le code dans Orange Money avec <strong>#144*82#</strong>, puis saisissez-le ici.</>
+                            : "Saisissez le code de paiement demandé par l’opérateur."
+                          : afribaOtp?.ussdCode
+                          ? <>Code obtenu en composant <strong>{afribaOtp.ussdCode}</strong>.</>
+                          : <>Code obtenu en composant <strong>#144*82#</strong>.</>}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <Button
                 type="submit"

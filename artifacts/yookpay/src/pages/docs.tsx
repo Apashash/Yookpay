@@ -381,6 +381,41 @@ const PAYIN_BODY_OTP = `// Orange Money (CM, CI, SN, BF, BJ, ML, TG…)
   "metadata": { "orderId": "CMD-42" }
 }`;
 
+const AFRIBAPAY_OTP_REQUEST = `{
+  "country":  "BF",
+  "operator": "WLIGDICASH",
+  "phone":    "22670123456",
+  "amount":   5000
+}`;
+
+const AFRIBAPAY_OTP_NODE = `// Étape 1 : demander le code Afribapay Wallet LigdiCash
+const otpResponse = await fetch("${BASE}/api/merchant/v1/afribapay/otp", {
+  method: "POST",
+  headers: {
+    "x-api-key": process.env.YOOKPAY_PAYIN_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    country: "BF", operator: "WLIGDICASH",
+    phone: "22670123456", amount: 5000,
+  }),
+});
+if (!otpResponse.ok) throw new Error("OTP request failed");
+
+// Étape 2 : le client saisit le code reçu dans le champ omOtp
+const payment = await fetch("${BASE}/api/merchant/v1/payin", {
+  method: "POST",
+  headers: {
+    "x-api-key": process.env.YOOKPAY_PAYIN_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    country: "BF", operator: "WLIGDICASH",
+    phone: "22670123456", amount: 5000,
+    omOtp: "CODE_SAISI_PAR_LE_CLIENT",
+  }),
+});`;
+
 const PAYIN_BODY_WAVE = `// Wave (Côte d'Ivoire ou Sénégal)
 // Sans omOtp, l'API retourne un smsLink à ouvrir dans l'app Wave.
 {
@@ -1289,6 +1324,18 @@ if (tx.status === "SUCCESS") {
                 response={<CodeBlock lang="json" title="Code Node.js : flux OTP" code={NODE_PAYIN_OTP} />}
               />
 
+              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-5 space-y-3">
+                <h3 className="text-base font-bold text-emerald-300">Wallet LigdiCash · code Afribapay</h3>
+                <p className="text-white/50 text-sm leading-relaxed">
+                  Pour Burkina Faso et <IC>operator = "WLIGDICASH"</IC>, demandez le code avec l’endpoint YookPay ci-dessous, puis transmettez le code saisi par le client dans <IC>omOtp</IC> à <IC>/payin</IC>. Ce flux est distinct du code USSD Orange Money.
+                </p>
+                <EndpointHeader method="POST" path={`merchant/v1/afribapay/otp`} title="Demander le code Wallet LigdiCash Afribapay" color="blue" />
+                <ReqRes
+                  request={<CodeBlock lang="json" title="Paramètres OTP Afribapay" code={AFRIBAPAY_OTP_REQUEST} />}
+                  response={<CodeBlock lang="javascript" title="Demande puis paiement" code={AFRIBAPAY_OTP_NODE} />}
+                />
+              </div>
+
               <Callout type="warn">
                 <strong>Le code OTP expire rapidement</strong> (1 à 5 minutes selon l'opérateur). Votre formulaire doit permettre sa saisie et son envoi rapides. Ne le stockez pas, il ne peut être utilisé qu'une fois.
               </Callout>
@@ -1421,9 +1468,11 @@ if (tx.status === "SUCCESS") {
 
             <RespTable rows={[
               { name: "transaction.id",      type: "integer", desc: "ID de la transaction. Utilisez-le pour le polling de statut." },
-              { name: "transaction.status",  type: "string",  desc: 'Toujours "PENDING" à la réponse initiale.' },
+              { name: "transaction.status",  type: "string",  desc: '"PENDING", "SUCCESS" ou "FAILED" selon la réponse vérifiée du fournisseur.' },
               { name: "flow",                type: "string",  desc: '"STANDARD", "OTP", "WAVE" ou "QMONEY". Indique le mécanisme déclenché.' },
               { name: "smsLink",             type: "string?", desc: 'URL Wave si flow = "WAVE". Redirigez le client vers cette URL.' },
+              { name: "paymentLink",         type: "string?", desc: "Lien externe retourné par un fournisseur comme Afribapay. Redirigez le client lorsqu’il est présent." },
+              { name: "provider",            type: "string?", desc: 'Fournisseur configuré pour la route, par exemple "AFRIBAPAY".' },
               { name: "pending",             type: "boolean", desc: 'true tant que le paiement n\'est pas finalisé.' },
               { name: "message",             type: "string",  desc: "Message lisible à afficher au client." },
             ]} />
