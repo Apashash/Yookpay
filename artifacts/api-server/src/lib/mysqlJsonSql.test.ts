@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { rewritePostgresSqlForMysql } from "./index";
+import { rewritePostgresSqlForMysql } from "@workspace/db";
 
 test("rewrites JSONB metadata merges without MariaDB-incompatible JSON casts", () => {
   const { sql } = rewritePostgresSqlForMysql(
