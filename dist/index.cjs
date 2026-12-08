@@ -65715,6 +65715,7 @@ var SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 var PRODUCTION_HOSTNAMES = /* @__PURE__ */ new Set([
   "yookpay.com",
   "www.yookpay.com",
+  "pay.yookpay.com",
   "backoffice-ashtech.yookpay.com",
   "ashtech-backadmin.yookpay.com"
 ]);
@@ -77690,7 +77691,7 @@ router11.get("/paydunya/return", async (req, res) => {
   const metadata = tx?.metadata ?? {};
   const paymentLinkToken = typeof metadata.paymentLinkToken === "string" ? metadata.paymentLinkToken : "";
   if (paymentLinkToken && tx) {
-    const yookLinkBase = (process.env["PAYDUNYA_YOOKLINK_BASE_URL"] ?? "https://yookpay.com").replace(/\/+$/, "");
+    const yookLinkBase = (process.env["YOOKLINK_BASE_URL"]?.trim() || "https://pay.yookpay.com").replace(/\/+$/, "");
     const yookLinkUrl = new URL(`/pay/${encodeURIComponent(paymentLinkToken)}`, yookLinkBase);
     yookLinkUrl.searchParams.set("tx", String(tx.id));
     res.redirect(302, yookLinkUrl.toString());
@@ -79129,8 +79130,9 @@ router13.post("/public/:token/pay-card", publicPaymentRateLimit, async (req, res
       [txIns.insertId]
     );
     const tx = txSel.rows[0];
-    const appUrl = process.env["APP_URL"] ?? `https://${process.env["REPLIT_DOMAINS"]?.split(",")[0] ?? "localhost:5000"}`;
-    const returnUrl = `${appUrl}/pay/${token}`;
+    const configuredPaymentPageBaseUrl = process.env["YOOKLINK_BASE_URL"]?.trim();
+    const paymentPageBaseUrl = configuredPaymentPageBaseUrl || (process.env.NODE_ENV === "production" ? "https://pay.yookpay.com" : process.env["APP_URL"] ?? `https://${process.env["REPLIT_DOMAINS"]?.split(",")[0] ?? "localhost:5000"}`);
+    const returnUrl = `${paymentPageBaseUrl.replace(/\/+$/, "")}/pay/${token}`;
     const notificationUrl = getMavianceIpnUrl("/api/ipn/enkap");
     let order;
     try {
@@ -80805,6 +80807,7 @@ app.disable("x-powered-by");
 var HTTPS_HOSTNAMES = /* @__PURE__ */ new Set([
   "yookpay.com",
   "www.yookpay.com",
+  "pay.yookpay.com",
   "api.yookpay.com",
   "backoffice-ashtech.yookpay.com",
   "ashtech-backadmin.yookpay.com"
@@ -80879,6 +80882,7 @@ app.use(
 var allowedOrigins = /* @__PURE__ */ new Set([
   "https://yookpay.com",
   "https://www.yookpay.com",
+  "https://pay.yookpay.com",
   "https://backoffice-ashtech.yookpay.com",
   "https://ashtech-backadmin.yookpay.com"
 ]);

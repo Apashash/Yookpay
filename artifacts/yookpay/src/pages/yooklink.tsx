@@ -60,7 +60,7 @@ const CURRENCIES = [
 
 export function getPublicUrl(token: string): string {
   return getSurfaceUrl(
-    "public",
+    "pay",
     `/pay/${encodeURIComponent(token)}`,
     window.location.hostname,
     window.location.origin,

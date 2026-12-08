@@ -962,8 +962,12 @@ router.post("/public/:token/pay-card", publicPaymentRateLimit, async (req, res) 
     );
     const tx = txSel.rows[0];
 
-    const appUrl = process.env["APP_URL"] ?? `https://${process.env["REPLIT_DOMAINS"]?.split(",")[0] ?? "localhost:5000"}`;
-    const returnUrl = `${appUrl}/pay/${token}`;
+    const configuredPaymentPageBaseUrl = process.env["YOOKLINK_BASE_URL"]?.trim();
+    const paymentPageBaseUrl = configuredPaymentPageBaseUrl ||
+      (process.env.NODE_ENV === "production"
+        ? "https://pay.yookpay.com"
+        : process.env["APP_URL"] ?? `https://${process.env["REPLIT_DOMAINS"]?.split(",")[0] ?? "localhost:5000"}`);
+    const returnUrl = `${paymentPageBaseUrl.replace(/\/+$/, "")}/pay/${token}`;
     const notificationUrl = getMavianceIpnUrl("/api/ipn/enkap");
 
     let order: Awaited<ReturnType<typeof enkapPlaceOrder>>;

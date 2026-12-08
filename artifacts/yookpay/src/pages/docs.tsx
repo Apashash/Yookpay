@@ -1389,7 +1389,7 @@ if (tx.status === "SUCCESS") {
                 { n: "1", t: "Tableau de bord → Liens de paiement → Nouveau lien" },
                 { n: "2", t: 'Donnez un titre, une description, une photo (optionnel), sélectionnez les pays acceptés' },
                 { n: "3", t: 'Choisissez "Prix fixe" (avec montant et devise) ou "Libre" (le client saisit le montant)' },
-                { n: "4", t: "Copiez l'URL générée : https://yookpay.com/pay/{token}" },
+                { n: "4", t: "Copiez l'URL générée : https://pay.yookpay.com/pay/{token}" },
                 { n: "5", t: "Partagez le lien avec vos clients. Il est actif immédiatement." },
               ].map(s => (
                 <div key={s.n} className="flex items-start gap-3 text-sm">

@@ -1,6 +1,37 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getDomainRedirect, getSurfaceUrl } from "./domains";
+import { getAppSurface, getDomainRedirect, getSurfaceUrl } from "./domains";
+
+test("public payment links open on the pay subdomain", () => {
+  assert.equal(getAppSurface("pay.yookpay.com"), "pay");
+  assert.deepEqual(getDomainRedirect("public", "/pay/example-token"), {
+    target: "pay",
+    path: "/pay/example-token",
+  });
+  assert.equal(getDomainRedirect("pay", "/pay/example-token"), null);
+  assert.deepEqual(getDomainRedirect("pay", "/"), {
+    target: "public",
+    path: "/",
+  });
+  assert.equal(
+    getSurfaceUrl(
+      "pay",
+      "/pay/example-token",
+      "backoffice-ashtech.yookpay.com",
+      "https://backoffice-ashtech.yookpay.com",
+    ),
+    "https://pay.yookpay.com/pay/example-token",
+  );
+  assert.equal(
+    getSurfaceUrl(
+      "pay",
+      "/pay/example-token",
+      "localhost",
+      "http://localhost:5000",
+    ),
+    "http://localhost:5000/pay/example-token",
+  );
+});
 
 test("notifications route opens on the user panel from the public domain", () => {
   assert.deepEqual(getDomainRedirect("public", "/notifications"), {

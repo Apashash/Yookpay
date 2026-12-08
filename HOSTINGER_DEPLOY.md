@@ -13,11 +13,14 @@ branche `main`. Un push sur `main` déclenche le build et le redémarrage.
 | `backoffice-ashtech.yookpay.com` | Espace utilisateur |
 | `ashtech-backadmin.yookpay.com` | Espace administrateur |
 | `api.yookpay.com` | API uniquement et callbacks des prestataires |
+| `pay.yookpay.com` | Pages publiques des liens de paiement |
 
-Les quatre hôtes sont rattachés au même répertoire Hostinger. Le client web
-utilise `api.yookpay.com` pour ses requêtes API; ce sous-domaine ne doit jamais
-servir la landing page ou les portails. `APP_URL` reste l'URL publique de la
-landing page, tandis que les URL IPN et callbacks utilisent l'hôte API.
+Les hôtes YookPay sont rattachés au même répertoire public Hostinger. Le client
+web utilise `api.yookpay.com` pour ses requêtes API; ce sous-domaine ne doit
+jamais servir la landing page ou les portails. `pay.yookpay.com` sert les pages
+`/pay/{token}` et les nouveaux liens utilisent cet hôte. `APP_URL` reste l'URL
+publique de la landing page, tandis que les URL IPN et callbacks utilisent
+l'hôte API.
 
 Réglages Node.js actuellement utilisés :
 
@@ -56,7 +59,7 @@ d'environnement. Ne copiez jamais les valeurs secrètes dans le dépôt.
 - `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PUBLIC_KEY`, `PAYDUNYA_PRIVATE_KEY` et `PAYDUNYA_TOKEN`
 - `PAYDUNYA_CALLBACK_BASE_URL=https://api.yookpay.com`
 - `PAYDUNYA_RETURN_BASE_URL=https://backoffice-ashtech.yookpay.com`
-- `PAYDUNYA_YOOKLINK_BASE_URL=https://yookpay.com`
+- `YOOKLINK_BASE_URL=https://pay.yookpay.com` (optional; this is also the production default)
 - `MESOMB_APPLICATION_KEY`, `MESOMB_ACCESS_KEY` et `MESOMB_SECRET_KEY`
 - `MESOMB_WEBHOOK_SECRET`
 
@@ -66,7 +69,7 @@ la clé privée, le token de production et `PAYDUNYA_MODE=live`. Ajoutez aussi
 le contrôle actuel des flux PayIn/Payout ne dépend pas de la clé publique. Les variables de
 callback, de retour utilisateur et de paiement YookLink ci-dessus doivent
 rester séparées : callback API sur `api.yookpay.com`, retour client sur le
-backoffice, et liens marchands sur `yookpay.com`. Les retraits sont limités
+backoffice, et liens marchands sur `pay.yookpay.com`. Les retraits sont limités
 aux routes documentées explicitement mappées, dont MTN Cameroun en XAF, et aux montants entiers. N’ajoutez pas les valeurs
 des clés au dépôt Git ou dans le chat.
 

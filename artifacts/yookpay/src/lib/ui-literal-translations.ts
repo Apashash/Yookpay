@@ -1191,7 +1191,7 @@ export const uiLiteralTranslations: Readonly<Record<string, string>> = {
   "Tableau de bord → Liens de paiement → Nouveau lien": "Dashboard → Payment links → New link",
   "Donnez un titre, une description, une photo (optionnel), sélectionnez les pays acceptés": "Give a title, description, photo (optional), and select accepted countries",
   "Choisissez \"Prix fixe\" (avec montant et devise) ou \"Libre\" (le client saisit le montant)": "Choose \"Fixed price\" (with amount and currency) or \"Open\" (client enters amount)",
-  "Copiez l'URL générée : https://yookpay.com/pay/{token}": "Copy the generated URL: https://yookpay.com/pay/{token}",
+  "Copiez l'URL générée : https://pay.yookpay.com/pay/{token}": "Copy the generated URL: https://pay.yookpay.com/pay/{token}",
   "Partagez le lien avec vos clients. Il est actif immédiatement.": "Share the link with your clients. It is active immediately.",
   "POST /payin ou /payout": "POST /payin or /payout",
   "Requête initiée. Le statut PENDING est retourné immédiatement.": "Request initiated. The PENDING status is returned immediately.",

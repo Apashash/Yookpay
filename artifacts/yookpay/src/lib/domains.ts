@@ -1,5 +1,6 @@
 export const YOOKPAY_DOMAINS = {
   public: "yookpay.com",
+  pay: "pay.yookpay.com",
   user: "backoffice-ashtech.yookpay.com",
   admin: "ashtech-backadmin.yookpay.com",
 } as const;
@@ -26,6 +27,7 @@ export function getAppSurface(hostname: string): AppSurface {
     return "public";
   }
 
+  if (normalizedHost === YOOKPAY_DOMAINS.pay) return "pay";
   if (normalizedHost === YOOKPAY_DOMAINS.user) return "user";
   if (normalizedHost === YOOKPAY_DOMAINS.admin) return "admin";
   return "development";
@@ -38,6 +40,24 @@ export function getDomainRedirect(
   allowAdminUserPortal = false,
 ): { target: PortalSurface; path: string } | null {
   if (surface === "development") return null;
+
+  if (surface === "pay") {
+    if (/^\/pay(?:\/|$)/.test(pathname)) return null;
+    if (
+      pathname === "/login" ||
+      pathname === "/register" ||
+      pathname === "/forgot-password" ||
+      pathname === "/reset-password" ||
+      pathname === "/reset-password/new-password" ||
+      USER_ROUTE.test(pathname)
+    ) {
+      return { target: "user", path: pathname };
+    }
+    if (ADMIN_ROUTE.test(pathname) || pathname === "/admin-recovery") {
+      return { target: "admin", path: pathname };
+    }
+    return { target: "public", path: pathname };
+  }
 
   if (surface === "public") {
     if (
@@ -52,6 +72,9 @@ export function getDomainRedirect(
     }
     if (ADMIN_ROUTE.test(pathname) || pathname === "/admin-recovery") {
       return { target: "admin", path: pathname };
+    }
+    if (/^\/pay(?:\/|$)/.test(pathname)) {
+      return { target: "pay", path: pathname };
     }
     return null;
   }

@@ -4,6 +4,7 @@ const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverif
 const PRODUCTION_HOSTNAMES = new Set([
   "yookpay.com",
   "www.yookpay.com",
+  "pay.yookpay.com",
   "backoffice-ashtech.yookpay.com",
   "ashtech-backadmin.yookpay.com",
 ]);

@@ -19,6 +19,7 @@ app.disable("x-powered-by");
 const HTTPS_HOSTNAMES = new Set([
   "yookpay.com",
   "www.yookpay.com",
+  "pay.yookpay.com",
   "api.yookpay.com",
   "backoffice-ashtech.yookpay.com",
   "ashtech-backadmin.yookpay.com",
@@ -102,6 +103,7 @@ app.use(
 const allowedOrigins = new Set([
   "https://yookpay.com",
   "https://www.yookpay.com",
+  "https://pay.yookpay.com",
   "https://backoffice-ashtech.yookpay.com",
   "https://ashtech-backadmin.yookpay.com",
 ]);

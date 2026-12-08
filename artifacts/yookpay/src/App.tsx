@@ -201,7 +201,7 @@ function DomainRedirect({
   target,
   path,
 }: {
-  target: "public" | "user" | "admin";
+  target: "public" | "pay" | "user" | "admin";
   path: string;
 }) {
   useEffect(() => {

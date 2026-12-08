@@ -202,7 +202,7 @@ router.get("/paydunya/return", async (req: Request, res: Response) => {
   const metadata = (tx?.metadata as Record<string, unknown> | null) ?? {};
   const paymentLinkToken = typeof metadata.paymentLinkToken === "string" ? metadata.paymentLinkToken : "";
   if (paymentLinkToken && tx) {
-    const yookLinkBase = (process.env["PAYDUNYA_YOOKLINK_BASE_URL"] ?? "https://yookpay.com").replace(/\/+$/, "");
+    const yookLinkBase = (process.env["YOOKLINK_BASE_URL"]?.trim() || "https://pay.yookpay.com").replace(/\/+$/, "");
     const yookLinkUrl = new URL(`/pay/${encodeURIComponent(paymentLinkToken)}`, yookLinkBase);
     yookLinkUrl.searchParams.set("tx", String(tx.id));
     res.redirect(302, yookLinkUrl.toString());
