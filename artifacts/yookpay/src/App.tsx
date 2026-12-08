@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { Component, lazy, Suspense, useEffect, type ErrorInfo, type ReactNode } from "react";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
@@ -9,6 +9,7 @@ import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LanguageProvider } from "@/components/language-provider";
 import { DocumentTranslator } from "@/components/document-translator";
+import { Button } from "@/components/ui/button";
 import { shouldShowMaintenancePage } from "@/lib/maintenance-navigation";
 import {
   ADMIN_USER_PORTAL_SESSION_KEY,
@@ -89,6 +90,45 @@ function RouteLoading() {
       Chargement…
     </div>
   );
+}
+
+class RouteErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("Page route failed to render", error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 text-center"
+          role="alert"
+          data-testid="route-load-error"
+        >
+          <p className="text-sm text-muted-foreground">
+            Cette page n’a pas pu charger. Actualisez pour réessayer.
+          </p>
+          <Button
+            onClick={() => window.location.reload()}
+            data-testid="button-reload-route"
+          >
+            Actualiser
+          </Button>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
 }
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
@@ -360,9 +400,11 @@ function App() {
               <AuthProvider>
                 <MaintenanceGate>
                   <HostDomainPolicy>
-                    <Suspense fallback={<RouteLoading />}>
-                      <Router />
-                    </Suspense>
+                    <RouteErrorBoundary>
+                      <Suspense fallback={<RouteLoading />}>
+                        <Router />
+                      </Suspense>
+                    </RouteErrorBoundary>
                   </HostDomainPolicy>
                 </MaintenanceGate>
               </AuthProvider>

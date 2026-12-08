@@ -12,13 +12,13 @@ interface KycGateProps {
 }
 
 export function KycGate({ level, children }: KycGateProps) {
-  const { data, isLoading, isFetching, isError, refetch } = useQuery<{ profile: { kycStatus: string; kybStatus: string } | null }>({
+  const { data, isLoading, isFetching, refetch } = useQuery<{ profile: { kycStatus: string; kybStatus: string } | null }>({
     queryKey: ["kyc-status-gate"],
     queryFn: () => customFetch("/api/kyc"),
     staleTime: 0,
   });
 
-  if (isLoading || isFetching) {
+  if (!data && (isLoading || isFetching)) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -26,7 +26,7 @@ export function KycGate({ level, children }: KycGateProps) {
     );
   }
 
-  if (isError || !data) {
+  if (!data) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 text-center">
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
