@@ -49,7 +49,10 @@ app.use((req, res, next) => {
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("X-DNS-Prefetch-Control", "off");
   res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=()",
+  );
   res.setHeader(
     "Content-Security-Policy",
     [
@@ -68,7 +71,10 @@ app.use((req, res, next) => {
     ].join("; "),
   );
   if (req.secure || forwardedProtocol === "https") {
-    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    res.setHeader(
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains",
+    );
   }
   next();
 });
@@ -99,39 +105,46 @@ const allowedOrigins = new Set([
   "https://backoffice-ashtech.yookpay.com",
   "https://ashtech-backadmin.yookpay.com",
 ]);
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.has(origin)) return callback(null, true);
-    if (process.env.NODE_ENV !== "production") {
-      try {
-        const hostname = new URL(origin).hostname.toLowerCase();
-        if (
-          hostname === "localhost" ||
-          hostname === "127.0.0.1" ||
-          hostname.endsWith(".replit.dev") ||
-          hostname.endsWith(".replit.app")
-        ) return callback(null, true);
-      } catch {
-        return callback(null, false);
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.has(origin)) return callback(null, true);
+      if (process.env.NODE_ENV !== "production") {
+        try {
+          const hostname = new URL(origin).hostname.toLowerCase();
+          if (
+            hostname === "localhost" ||
+            hostname === "127.0.0.1" ||
+            hostname.endsWith(".replit.dev") ||
+            hostname.endsWith(".replit.app")
+          )
+            return callback(null, true);
+        } catch {
+          return callback(null, false);
+        }
       }
-    }
-    return callback(null, false);
-  },
-  methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: [
-    "Authorization",
-    "Content-Type",
-    "X-API-Key",
-    "X-Payment-Link-Token",
-    "X-Requested-With",
-    "X-CSRF-Token",
-  ],
-  maxAge: 600,
-  optionsSuccessStatus: 204,
-  credentials: true,
-}));
-const preserveSignedWebhookBody = (req: express.Request, _res: express.Response, body: Buffer): void => {
+      return callback(null, false);
+    },
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Authorization",
+      "Content-Type",
+      "X-API-Key",
+      "X-Payment-Link-Token",
+      "X-Requested-With",
+      "X-CSRF-Token",
+    ],
+    maxAge: 600,
+    optionsSuccessStatus: 204,
+    credentials: true,
+  }),
+);
+const preserveSignedWebhookBody = (
+  req: express.Request,
+  _res: express.Response,
+  body: Buffer,
+): void => {
   const request = req as express.Request & { rawBody?: Buffer };
   if (
     request.originalUrl?.startsWith("/api/izipay/webhook") ||
@@ -142,8 +155,14 @@ const preserveSignedWebhookBody = (req: express.Request, _res: express.Response,
   }
 };
 
-app.use("/api/kyc/identity", express.json({ limit: "50mb", verify: preserveSignedWebhookBody }));
-app.use("/api/kyc/kyb/document", express.json({ limit: "70mb", verify: preserveSignedWebhookBody }));
+app.use(
+  "/api/kyc/identity",
+  express.json({ limit: "50mb", verify: preserveSignedWebhookBody }),
+);
+app.use(
+  "/api/kyc/kyb/document",
+  express.json({ limit: "70mb", verify: preserveSignedWebhookBody }),
+);
 app.use(express.json({ limit: "1mb", verify: preserveSignedWebhookBody }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
@@ -158,7 +177,12 @@ app.get("/api/auth/csrf", (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json({ csrfToken: createCsrfCookie(req, res) });
   } catch {
-    res.status(503).json({ error: "AuthUnavailable", message: "La protection de session n’est pas configurée." });
+    res
+      .status(503)
+      .json({
+        error: "AuthUnavailable",
+        message: "La protection de session n’est pas configurée.",
+      });
   }
 });
 
@@ -206,19 +230,21 @@ const frontendDist = resolveFrontendDist();
 logger.info({ frontendDist }, "Serving frontend from");
 
 const fingerprintedAssets = `${path.join(frontendDist, "assets")}${path.sep}`;
-app.use(express.static(frontendDist, {
-  setHeaders(res, filePath) {
-    const isFingerprint =
-      filePath.startsWith(fingerprintedAssets) &&
-      /-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i.test(path.basename(filePath));
+app.use(
+  express.static(frontendDist, {
+    setHeaders(res, filePath) {
+      const isFingerprint =
+        filePath.startsWith(fingerprintedAssets) &&
+        /-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i.test(path.basename(filePath));
 
-    if (isFingerprint) {
-      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-    } else if (path.basename(filePath) === "index.html") {
-      res.setHeader("Cache-Control", "no-cache, must-revalidate");
-    }
-  },
-}));
+      if (isFingerprint) {
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      } else if (path.basename(filePath) === "index.html") {
+        res.setHeader("Cache-Control", "no-cache, must-revalidate");
+      }
+    },
+  }),
+);
 app.get(/^(?!\/api).*/, (_req, res) => {
   res.setHeader("Cache-Control", "no-cache, must-revalidate");
   res.sendFile(path.join(frontendDist, "index.html"));
