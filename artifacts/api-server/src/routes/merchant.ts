@@ -78,6 +78,7 @@ import {
 } from "../lib/mesombSettlementErrors";
 import { settleMeSombTransaction } from "../lib/mesombSettlement";
 import {
+  afribapayStatusLookupFailureMetadata,
   AfribapayApiError,
   createAfribapayPayin,
   createAfribapayPayout,
@@ -1057,7 +1058,18 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
         );
         try {
           result = await getAfribapayTransactionStatus({ orderId: reference });
-        } catch {
+        } catch (statusError) {
+          const lookupMetadata = afribapayStatusLookupFailureMetadata(
+            (tx!.metadata as Record<string, unknown> | null) ?? {},
+            statusError,
+          );
+          await db.update(transactionsTable).set({
+            metadata: lookupMetadata,
+            updatedAt: new Date(),
+          }).where(and(
+            eq(transactionsTable.id, tx!.id),
+            eq(transactionsTable.status, "PENDING"),
+          ));
           // Preserve the wallet reservation until the provider confirms a final state.
         }
       }

@@ -6,6 +6,7 @@ import {
   getAfribapayRoute,
   isAfribapayStatusLookupNotFound,
   isAfribapayConfigured,
+  normalizeAfribapayPayoutPhoneNumber,
   parseAfribapayTransaction,
   verifyAfribapayWebhookSignature,
   AfribapayApiError,
@@ -42,6 +43,10 @@ test("Afribapay payout status 404 is recorded and stops repeat lookups", () => {
   assert.equal(metadata.afribapayStatusCheckAttemptedAt, checkedAt.toISOString());
   assert.equal(isAfribapayStatusLookupNotFound(metadata), true);
   assert.equal(isAfribapayStatusLookupNotFound({ afribapayStatusLookupHttpStatus: 500 }), false);
+});
+
+test("Afribapay payout phone formatting matches the documented digits-only example", () => {
+  assert.equal(normalizeAfribapayPayoutPhoneNumber("77 000 0000"), "770000000");
 });
 
 test("Afribapay special pay-in routes do not imply payout support", async () => {

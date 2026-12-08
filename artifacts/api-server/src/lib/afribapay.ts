@@ -107,6 +107,12 @@ export function afribapayStatusLookupFailureMetadata(
   };
 }
 
+export function normalizeAfribapayPayoutPhoneNumber(phoneNumber: string): string {
+  const digitsOnly = phoneNumber.replace(/\D/g, "");
+  if (!digitsOnly) throw new AfribapayApiError("Afribapay payout phone number must contain digits.", 400);
+  return digitsOnly;
+}
+
 const documentedPayoutRoutes = new Set([
   "CI:ORANGE", "CI:MOOV", "CI:MTN", "CI:WAVE",
   "BF:ORANGE", "BF:MOOV", "BF:WAVE",
@@ -423,7 +429,7 @@ export async function createAfribapayPayout(input: {
     body: JSON.stringify({
       operator: route.providerCode,
       country: route.country,
-      phone_number: input.phoneNumber,
+      phone_number: normalizeAfribapayPayoutPhoneNumber(input.phoneNumber),
       amount: input.amount,
       currency: route.currency,
       order_id: input.orderId,

@@ -1712,17 +1712,7 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
             afribapayStatusCheckAttemptedAt: new Date().toISOString(),
           };
         } catch (statusError) {
-          const statusLookupError = statusError instanceof AfribapayApiError ? statusError : null;
-          afribapayMetadata = {
-            ...afribapayMetadata,
-            ...afribapayStatusLookupFailureMetadata(afribapayMetadata, statusError),
-            ...(statusLookupError?.statusCode !== null && statusLookupError?.statusCode !== undefined
-              ? { afribapayStatusLookupHttpStatus: statusLookupError.statusCode }
-              : {}),
-            ...(statusLookupError?.requestId
-              ? { afribapayStatusLookupRequestId: statusLookupError.requestId }
-              : {}),
-          };
+          afribapayMetadata = afribapayStatusLookupFailureMetadata(afribapayMetadata, statusError);
           await db.update(transactionsTable)
             .set({ metadata: afribapayMetadata, updatedAt: new Date() })
             .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
