@@ -10,7 +10,7 @@ import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowDownLeft, ArrowUpRight, ArrowLeftRight,
-  ChevronLeft, Copy, Check, ExternalLink,
+  ChevronLeft, ChevronDown, Copy, Check, ExternalLink,
   CheckCircle2, XCircle, Clock, Loader2, ShieldAlert,
 } from "lucide-react";
 import { useState } from "react";
@@ -82,18 +82,113 @@ function typeLabel(t: string) {
   return t;
 }
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({
+  text,
+  label = "Copier",
+  showLabel = false,
+}: {
+  text: string;
+  label?: string;
+  showLabel?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
-  function copy() {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const { toast } = useToast();
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Copie impossible",
+        description: "Le presse-papiers n’est pas accessible dans ce navigateur.",
+      });
+    }
   }
+
   return (
-    <button onClick={copy} className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0">
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={copied ? `${label} — copié` : label}
+      title={copied ? "Copié" : label}
+      className="inline-flex flex-shrink-0 items-center justify-center gap-1.5 rounded-md border bg-background px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+    >
       {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+      {showLabel && (copied ? "Copié" : "Copier")}
     </button>
   );
+}
+
+function CollapsibleJsonSection({
+  title,
+  data,
+  emptyMessage,
+}: {
+  title: string;
+  data: unknown;
+  emptyMessage: string;
+}) {
+  const serialized = data == null ? "" : JSON.stringify(data, null, 2) ?? String(data);
+
+  return (
+    <details className="group rounded-2xl border bg-card">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 [&::-webkit-details-marker]:hidden">
+        <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          {title}
+        </span>
+        <ChevronDown className="h-4 w-4 flex-shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="space-y-3 px-5 pb-5">
+        {data == null ? (
+          <p className="text-sm text-muted-foreground">{emptyMessage}</p>
+        ) : (
+          <>
+            <div className="flex justify-end">
+              <CopyButton text={serialized} label={`Copier ${title.toLowerCase()}`} showLabel />
+            </div>
+            <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-muted p-3 font-mono text-xs">
+              {serialized}
+            </pre>
+          </>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function getProviderResponse(tx: AdminTxDetail): Record<string, unknown> | null {
+  const metadata =
+    tx.metadata && typeof tx.metadata === "object" && !Array.isArray(tx.metadata)
+      ? tx.metadata as Record<string, unknown>
+      : null;
+  const providerCode = String(metadata?.provider ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const response: Record<string, unknown> = {};
+
+  if (tx.providerReference) response.providerTransactionId = tx.providerReference;
+
+  for (const [key, value] of Object.entries(metadata ?? {})) {
+    const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const isGenericProviderResponse = [
+      "providerresponse",
+      "providerstatus",
+      "providertransactionid",
+      "providerrequestid",
+      "providererror",
+    ].includes(normalizedKey);
+    const isProviderStatusField =
+      providerCode.length > 0 &&
+      normalizedKey.startsWith(providerCode) &&
+      /(status|transactionid|requestid|response|error|lastverifiedat)/.test(normalizedKey);
+
+    if (isGenericProviderResponse || isProviderStatusField) {
+      response[key] = value;
+    }
+  }
+
+  return Object.keys(response).length > 0 ? response : null;
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -198,6 +293,12 @@ export default function AdminTransactionDetail() {
   const country = tx.country ? COUNTRIES.find((c) => c.code === tx.country) : null;
   const canManage = tx.type === "DEPOSIT" || tx.type === "WITHDRAWAL";
   const availableActions = (["SUCCESS", "FAILED", "PENDING"] as ActionType[]).filter((a) => a !== tx.status);
+  const metadata =
+    tx.metadata && typeof tx.metadata === "object" && !Array.isArray(tx.metadata)
+      ? tx.metadata as Record<string, unknown>
+      : null;
+  const providerResponse = getProviderResponse(tx);
+  const hasProvider = Boolean(metadata?.provider || tx.providerReference);
 
   return (
     <>
@@ -296,10 +397,10 @@ export default function AdminTransactionDetail() {
           </Row>
 
           {tx.providerReference && (
-            <Row label="Réf. PixPay">
+            <Row label="Réf. fournisseur">
               <div className="flex items-center justify-end gap-1.5">
                 <span className="font-mono text-xs break-all">{tx.providerReference}</span>
-                <CopyButton text={tx.providerReference} />
+                <CopyButton text={tx.providerReference} label="Copier la référence fournisseur" />
               </div>
             </Row>
           )}
@@ -385,12 +486,19 @@ export default function AdminTransactionDetail() {
 
         {/* Metadata */}
         {tx.metadata != null && (
-          <div className="bg-card border rounded-2xl p-5">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Métadonnées</p>
-            <pre className="text-xs font-mono bg-muted rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all">
-              {JSON.stringify(tx.metadata, null, 2)}
-            </pre>
-          </div>
+          <CollapsibleJsonSection
+            title="Métadonnées"
+            data={tx.metadata}
+            emptyMessage="Aucune métadonnée enregistrée."
+          />
+        )}
+
+        {hasProvider && (
+          <CollapsibleJsonSection
+            title="Réponse fournisseur"
+            data={providerResponse}
+            emptyMessage="Aucune réponse fournisseur ni identifiant de transaction n’est enregistré."
+          />
         )}
       </div>
     </>
