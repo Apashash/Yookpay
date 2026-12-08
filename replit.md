@@ -108,9 +108,9 @@ The production frontend sends API requests to `https://api.yookpay.com`; local R
 - `MESOMB_APPLICATION_KEY`, `MESOMB_ACCESS_KEY`, `MESOMB_SECRET_KEY` — MeSomb application credentials; keep them only in the server's secure environment
 - `MESOMB_WEBHOOK_SECRET` — MeSomb webhook signing secret; configure the callback `https://api.yookpay.com/api/ipn/mesomb`; pending transactions are also reconciled by status checks
 - `AFRIBAPAY_API_USERNAME`, `AFRIBAPAY_API_KEY`, `AFRIBAPAY_MERCHANT_KEY` — Afribapay credentials; keep them only in the server's secure environment
-- `AFRIBAPAY_API_BASE_URL`, `AFRIBAPAY_PAYOUT_BASE_URL` — verified HTTPS API roots for pay-in/status/countries and payout
+- `AFRIBAPAY_API_BASE_URL`, `AFRIBAPAY_PAYOUT_BASE_URL` — optional HTTPS overrides; production defaults are `https://api.afribapay.com` and `https://api-payout.afribapay.com`
 - `AFRIBAPAY_CALLBACK_URL` — public HTTPS callback `https://api.yookpay.com/api/ipn/afribapay`
-- Afribapay's public collection documents Sandbox URLs and warns that Sandbox can process real transactions. Do not infer production URLs or send test payments; activate routes only after verified production URLs and credentials are configured.
+- The user confirmed the two production API roots above. Afribapay's public collection documents Sandbox URLs and warns that Sandbox can process real transactions. Do not test payments against Sandbox; routes remain unavailable until credentials and callback configuration are present.
 
 ## Demo / Admin Credentials
 - Demo: demo@yookpay.com / Demo1234!

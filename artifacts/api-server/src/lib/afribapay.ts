@@ -143,14 +143,21 @@ const operatorCodeOverrides: Record<string, string> = {
 let tokenCache: { token: string; expiresAt: number; cacheKey: string } | null = null;
 let countriesCache: { data: Record<string, AfribapayCatalogCountry>; expiresAt: number } | null = null;
 
+const productionBaseUrls = {
+  AFRIBAPAY_API_BASE_URL: "https://api.afribapay.com",
+  AFRIBAPAY_PAYOUT_BASE_URL: "https://api-payout.afribapay.com",
+} as const;
+
 function requiredEnv(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) throw new AfribapayApiError(`Afribapay is missing ${name}.`, null);
   return value;
 }
 
-function normalizeBaseUrl(name: string): string {
-  const raw = requiredEnv(name);
+function normalizeBaseUrl(name: keyof typeof productionBaseUrls): string {
+  const raw = process.env[name]?.trim() ||
+    (process.env.NODE_ENV === "production" ? productionBaseUrls[name] : "");
+  if (!raw) throw new AfribapayApiError(`Afribapay is missing ${name}.`, null);
   let url: URL;
   try {
     url = new URL(raw);
@@ -168,10 +175,8 @@ export function isAfribapayConfigured(operation?: AfribapayOperation): boolean {
     "AFRIBAPAY_API_USERNAME",
     "AFRIBAPAY_API_KEY",
     "AFRIBAPAY_MERCHANT_KEY",
-    "AFRIBAPAY_API_BASE_URL",
     "AFRIBAPAY_CALLBACK_URL",
   ];
-  if (operation === "WITHDRAWAL") required.push("AFRIBAPAY_PAYOUT_BASE_URL");
   if (required.some((name) => !process.env[name]?.trim())) return false;
   try {
     normalizeBaseUrl("AFRIBAPAY_API_BASE_URL");

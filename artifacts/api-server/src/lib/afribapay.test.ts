@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import {
   getAfribapayRoute,
+  isAfribapayConfigured,
   parseAfribapayTransaction,
   verifyAfribapayWebhookSignature,
 } from "./afribapay";
@@ -33,4 +34,41 @@ test("Afribapay special pay-in routes do not imply payout support", async () => 
   const djamoRoute = await getAfribapayRoute("CI", "DJAMO", "XOF", "DEPOSIT");
   assert.equal(djamoRoute?.providerCode, "djamo");
   assert.equal(djamoRoute?.supportsPayout, false);
+});
+
+test("production roots default only in production and still require credentials", () => {
+  const names = [
+    "NODE_ENV",
+    "AFRIBAPAY_API_USERNAME",
+    "AFRIBAPAY_API_KEY",
+    "AFRIBAPAY_MERCHANT_KEY",
+    "AFRIBAPAY_API_BASE_URL",
+    "AFRIBAPAY_PAYOUT_BASE_URL",
+    "AFRIBAPAY_CALLBACK_URL",
+  ] as const;
+  const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  try {
+    process.env.NODE_ENV = "development";
+    process.env.AFRIBAPAY_API_USERNAME = "test-user";
+    process.env.AFRIBAPAY_API_KEY = "test-key";
+    process.env.AFRIBAPAY_MERCHANT_KEY = "test-merchant";
+    process.env.AFRIBAPAY_CALLBACK_URL = "https://api.yookpay.com/api/ipn/afribapay";
+    delete process.env.AFRIBAPAY_API_BASE_URL;
+    delete process.env.AFRIBAPAY_PAYOUT_BASE_URL;
+    assert.equal(isAfribapayConfigured("DEPOSIT"), false);
+    assert.equal(isAfribapayConfigured("WITHDRAWAL"), false);
+
+    process.env.NODE_ENV = "production";
+    assert.equal(isAfribapayConfigured("DEPOSIT"), true);
+    assert.equal(isAfribapayConfigured("WITHDRAWAL"), true);
+
+    delete process.env.AFRIBAPAY_API_KEY;
+    assert.equal(isAfribapayConfigured("DEPOSIT"), false);
+  } finally {
+    for (const name of names) {
+      const value = previous[name];
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
 });
