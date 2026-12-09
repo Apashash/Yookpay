@@ -1,0 +1,23 @@
+$kind: http-request
+url: '{{baseUrl}}/api/merchant/v1/afribapay/otp'
+method: POST
+headers:
+  Content-Type: application/json
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "country": "BF",
+      "operator": "WLIGDICASH",
+      "phone": "22670123456",
+      "amount": 5000
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('OTP marchand refuse une requête sans clé', () => {
+        pm.response.to.have.status(401);
+      });
+order: 4000

@@ -1,0 +1,33 @@
+$kind: http-example
+name: Transaction ou jeton de lien introuvable.
+request:
+  url: "{{baseUrl}}/api/payment-links/public/tx/:transactionId"
+  method: GET
+  headers:
+    - key: X-Payment-Link-Token
+      value: "{{paymentLinkToken}}"
+      disabled: false
+      description: (Required) Jeton du YookLink utilisé lors du paiement.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: transactionId
+      value: "412"
+      disabled: false
+      description: (Required) ID de transaction retourné dans la réponse du paiement.
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": "Unauthorized",
+        "message": "En-tête x-api-key manquant."
+      }
+order: 3000

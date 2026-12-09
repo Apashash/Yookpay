@@ -1,0 +1,5 @@
+$kind: collection
+description: |-
+  Routes actuellement activées par pays, opérateur, type de paiement et fournisseur.
+  Cette réponse dynamique fait foi sur la disponibilité de production.
+order: 2000

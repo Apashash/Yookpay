@@ -1,0 +1,12 @@
+$kind: http-request
+url: '{{baseUrl}}/api/payment-links/public/tx/not-a-number'
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Le polling rejette un ID de transaction invalide', () => {
+        pm.response.to.have.status(400);
+      });
+order: 9000

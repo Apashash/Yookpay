@@ -1,0 +1,24 @@
+$kind: http-request
+url: '{{baseUrl}}/api/merchant/v1/payin'
+method: POST
+headers:
+  Content-Type: application/json
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "user_id": 99,
+      "country": "CM",
+      "operator": "MTN",
+      "phone": "237687194830",
+      "amount": 5000
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('PayIn refuse une requête sans clé', () => {
+        pm.response.to.have.status(401);
+      });
+order: 2000

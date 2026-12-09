@@ -538,15 +538,19 @@ const PL_PAY_BODY = `// POST /api/payment-links/public/{token}/pay
   "country":   "CM",
   "operator":  "MTN",
   "phone":     "237687194830",
+  "customerName": "Jane Doe",
+  "email":     "jane@example.com",
   "feeBearer": "RECIPIENT"
 }
 
-// Pour Orange Money, ajoutez le code OTP :
+// Pour une route Afribapay Wallet LigdiCash qui demande l'OTP :
 {
   "amount":    5000,
-  "country":   "CM",
-  "operator":  "ORANGE",
-  "phone":     "237699123456",
+  "country":   "BF",
+  "operator":  "WLIGDICASH",
+  "phone":     "22670123456",
+  "customerName": "Jane Doe",
+  "email":     "jane@example.com",
   "omOtp":     "123456",
   "feeBearer": "RECIPIENT"
 }`;
@@ -567,12 +571,14 @@ const PL_PAY_RESP = `// HTTP 201 Created
   "message": "Votre paiement est en cours de traitement."
 }`;
 
-const PL_POLL_RESP = `// GET /api/payment-links/public/tx/{transactionId}?token={paymentLinkToken}
+const PL_POLL_RESP = `// GET /api/payment-links/public/tx/{transactionId}
+// En-tête : X-Payment-Link-Token: {paymentLinkToken}
 // Appelez toutes les 5 secondes jusqu'à status ≠ PENDING
 {
   "status":   "SUCCESS",   // PENDING | SUCCESS | FAILED | EXPIRED
   "amount":   5000,
-  "currency": "XAF"
+  "currency": "XAF",
+  "failureReason": null
 }`;
 
 const CURL_PAYOUT = `curl -X POST ${BASE}/api/merchant/v1/payout \\
@@ -1539,17 +1545,22 @@ if (tx.status === "SUCCESS") {
 
             <SubHeading id="pl-pay" label="Endpoint de paiement public (appelé par la page)" />
             <p className="text-white/50 text-sm leading-relaxed">
-              La page de paiement YookLink appelle cet endpoint automatiquement. Vous pouvez aussi l'appeler depuis votre propre interface de paiement. Aucune clé API n'est requise.
+              La page hébergée YookLink appelle cet endpoint depuis <IC>https://pay.yookpay.com</IC>. En production, l'API refuse les requêtes POST venant d'une autre origine. Pour une interface marchande personnalisée, utilisez l'endpoint PayIn côté serveur avec votre clé API.
             </p>
             <EndpointHeader method="POST" path={`payment-links/public/{token}/pay`} title="Initier un paiement via un lien YookLink (public, sans authentification)" color="blue" />
+            <Callout type="info">
+              Pour demander un OTP Afribapay sur un YookLink, récupérez d'abord <IC>GET /api/auth/csrf</IC>, conservez le cookie retourné, puis envoyez <IC>csrfToken</IC> dans l'en-tête <IC>X-CSRF-Token</IC> avec <IC>POST /api/payment-links/public/{"{token}"}/afribapay/otp</IC>.
+            </Callout>
 
             <ParamTable rows={[
               { name: "amount",    type: "number",  req: true,  desc: 'Montant à payer. Si le lien est en "Prix fixe", doit correspondre exactement.', ex: "5000" },
               { name: "country",   type: "string",  req: true,  desc: "Code pays du client (doit faire partie des pays autorisés sur le lien).",        ex: "CM" },
               { name: "operator",  type: "string",  req: true,  desc: "Opérateur Mobile Money du client.",                                               ex: "MTN" },
               { name: "phone",     type: "string",  req: true,  desc: "Numéro Mobile Money du client, avec indicatif pays.",                             ex: "237687194830" },
+              { name: "customerName", type: "string", req: true, desc: "Nom du client, obligatoire.", ex: "Jane Doe" },
+              { name: "email", type: "string", req: true, desc: "Adresse email du client, obligatoire.", ex: "jane@example.com" },
               { name: "feeBearer", type: "string",  req: false, desc: '"SENDER" ou "RECIPIENT" (défaut : RECIPIENT). Le client supporte généralement les frais.', ex: "RECIPIENT" },
-              { name: "omOtp",    type: "string",  req: false, desc: "Code OTP Orange Money si operator = ORANGE. Obligatoire pour ce cas.",             ex: "123456" },
+              { name: "omOtp",    type: "string",  req: false, desc: "Code OTP si le flux de la route active le demande, notamment Wallet LigdiCash Afribapay.", ex: "123456" },
             ]} />
 
             <ReqRes
@@ -1559,8 +1570,8 @@ if (tx.status === "SUCCESS") {
 
             <RespTable rows={[
               { name: "transaction.id",      type: "integer", desc: "ID de la transaction. Utilisez-le pour le polling de statut." },
-              { name: "transaction.status",  type: "string",  desc: '"PENDING", "SUCCESS" ou "FAILED" selon la réponse vérifiée du fournisseur.' },
-              { name: "flow",                type: "string",  desc: '"STANDARD", "OTP", "WAVE" ou "QMONEY". Indique le mécanisme déclenché.' },
+              { name: "transaction.status",  type: "string",  desc: '"PENDING", "SUCCESS", "FAILED" ou "EXPIRED" selon la réponse vérifiée du fournisseur.' },
+              { name: "flow",                type: "string",  desc: '"STANDARD", "OTP", "WAVE", "QMONEY" ou "SOFTPAY". Indique le mécanisme déclenché.' },
               { name: "smsLink",             type: "string?", desc: 'URL Wave si flow = "WAVE". Redirigez le client vers cette URL.' },
               { name: "paymentLink",         type: "string?", desc: "Lien externe retourné par un fournisseur comme Afribapay. Redirigez le client lorsqu’il est présent." },
               { name: "provider",            type: "string?", desc: 'Fournisseur configuré pour la route, par exemple "AFRIBAPAY".' },
@@ -1570,13 +1581,15 @@ if (tx.status === "SUCCESS") {
 
             <SubHeading id="pl-poll" label="Polling de statut (transaction payment link)" />
             <p className="text-white/50 text-sm leading-relaxed">
-              Interrogez cet endpoint toutes les 5 secondes avec le jeton du lien YookLink pour vérifier le paiement. Aucune clé API requise.
+              Interrogez cet endpoint toutes les 5 secondes avec l'en-tête <IC>X-Payment-Link-Token</IC> contenant le jeton du lien YookLink. Aucune clé API marchande n'est requise.
             </p>
-            <EndpointHeader method="GET" path={`payment-links/public/tx/{transactionId}?token={paymentLinkToken}`} title="Vérifier le statut d'une transaction payment link (public)" color="blue" />
+            <EndpointHeader method="GET" path={`payment-links/public/tx/{transactionId}`} title="Vérifier le statut d'une transaction payment link (public)" color="blue" />
             <CodeBlock lang="js" title="Polling Node.js / Browser" code={`// Polling toutes les 5 secondes
 async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
   const interval = setInterval(async () => {
-    const r = await fetch(\`${BASE}/api/payment-links/public/tx/\${txId}?token=\${encodeURIComponent(paymentLinkToken)}\`);
+    const r = await fetch(\`${BASE}/api/payment-links/public/tx/\${txId}\`, {
+      headers: { "X-Payment-Link-Token": paymentLinkToken }
+    });
     const { status } = await r.json();
     if (status === "SUCCESS") { clearInterval(interval); onSuccess(); }
     if (status === "FAILED" || status === "EXPIRED") { clearInterval(interval); onFailed(status); }
@@ -1634,7 +1647,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                   <RefreshCw className="h-4 w-4 text-indigo-400" />
                   <span className="font-bold text-indigo-200 text-sm">Polling (Payment Links)</span>
                 </div>
-                <p className="text-xs text-white/50 leading-relaxed">Pour les paiements via lien YookLink, interrogez <IC>GET /api/payment-links/public/tx/{"{txId}"}?token=paymentLinkToken</IC> toutes les 5 secondes jusqu'à obtenir <IC>status: "SUCCESS"</IC> ou <IC>"FAILED"</IC>.</p>
+                <p className="text-xs text-white/50 leading-relaxed">Pour les paiements via lien YookLink, interrogez <IC>GET /api/payment-links/public/tx/{"{txId}"}</IC> toutes les 5 secondes avec l'en-tête <IC>X-Payment-Link-Token</IC>, jusqu'à obtenir <IC>status: "SUCCESS"</IC>, <IC>"FAILED"</IC> ou <IC>"EXPIRED"</IC>.</p>
                 <Callout type="info">Timeout recommandé : 10 minutes. Au-delà, la transaction sera expirée.</Callout>
               </div>
               <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-5 space-y-3">
@@ -1954,7 +1967,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                 },
                 {
                   q: "Comment savoir si un paiement a finalement réussi ou échoué ?",
-                  a: "Pour les paiements via API merchant : consultez Tableau de bord → Transactions et filtrez par référence (YPY-…). Pour les paiements via YookLink : utilisez le polling GET /api/payment-links/public/tx/{id}?token={paymentLinkToken} toutes les 5 secondes. Dans les deux cas, une notification in-app apparaît dans le tableau de bord dès confirmation.",
+                  a: "Pour les paiements via API merchant : consultez Tableau de bord → Transactions et filtrez par référence (YPY-…). Pour les paiements via YookLink : interrogez GET /api/payment-links/public/tx/{id} toutes les 5 secondes avec l'en-tête X-Payment-Link-Token. Dans les deux cas, une notification in-app apparaît dans le tableau de bord dès confirmation.",
                 },
                 {
                   q: "Que se passe-t-il si une transaction PAYOUT échoue après que le wallet a été débité ?",

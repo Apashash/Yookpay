@@ -1,0 +1,3 @@
+$kind: collection
+description: Consultez les transactions appartenant au compte propriétaire de la clé API.
+order: 6000

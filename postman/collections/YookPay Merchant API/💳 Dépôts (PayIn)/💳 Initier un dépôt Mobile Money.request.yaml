@@ -1,0 +1,45 @@
+$kind: http-request
+description: |-
+  Crée une transaction de dépôt et retourne sa référence YookPay.
+  L’opérateur demande ensuite au client de confirmer par USSD, OTP ou
+  redirection Wave selon la route active. `flow` et `smsLink` dans la
+  réponse indiquent l’action à présenter au client.
+
+  **Important :** `user_id` est obligatoire, doit être un entier positif
+  et doit correspondre au compte propriétaire de la clé PayIn. Le
+  fournisseur et les frais viennent de la configuration YookPay active.
+  Ne passez pas de champs `provider` ou `feeAmount`.
+
+  Le corps de paiement utilise des montants entiers en devise locale,
+  les codes pays ISO à deux lettres en majuscules et les opérateurs en
+  majuscules. La disponibilité réelle est dynamique.
+url: "{{baseUrl}}/api/merchant/v1/payin"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "user_id": 99,
+      "country": "CM",
+      "operator": "MTN",
+      "phone": "237687194830",
+      "amount": 5000,
+      "name": "Jane Doe",
+      "email": "jane@example.com",
+      "notificationUrl": "https://merchant.example/webhooks/yookpay",
+      "metadata": {
+        "orderId": "ORDER-1042"
+      }
+    }
+auth:
+  type: apikey
+  credentials:
+    key: x-api-key
+    value: "{{apiKey}}"
+    in: header
+settings: {}
+examples: ./.resources/💳 Initier un dépôt Mobile Money.resources/examples
+order: 1000

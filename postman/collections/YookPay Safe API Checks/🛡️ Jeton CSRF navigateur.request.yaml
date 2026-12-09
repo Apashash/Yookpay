@@ -1,0 +1,17 @@
+$kind: http-request
+url: '{{baseUrl}}/api/auth/csrf'
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Le point d’accès CSRF retourne HTTP 200', () => {
+        pm.response.to.have.status(200);
+      });
+      pm.test('La réponse fournit un jeton CSRF', () => {
+        const body = pm.response.json();
+        pm.expect(body.csrfToken).to.be.a('string').and.not.empty;
+        pm.collectionVariables.set('csrfToken', body.csrfToken);
+      });
+order: 6500

@@ -1,0 +1,34 @@
+$kind: http-example
+name: État courant de la transaction liée.
+request:
+  url: "{{baseUrl}}/api/payment-links/public/tx/:transactionId"
+  method: GET
+  headers:
+    - key: X-Payment-Link-Token
+      value: "{{paymentLinkToken}}"
+      disabled: false
+      description: (Required) Jeton du YookLink utilisé lors du paiement.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: transactionId
+      value: "412"
+      disabled: false
+      description: (Required) ID de transaction retourné dans la réponse du paiement.
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "status": "PENDING",
+        "amount": 5000,
+        "currency": "XAF"
+      }
+order: 1000

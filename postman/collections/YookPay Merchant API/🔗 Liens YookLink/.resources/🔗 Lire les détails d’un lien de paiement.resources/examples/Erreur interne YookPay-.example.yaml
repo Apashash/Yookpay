@@ -1,0 +1,28 @@
+$kind: http-example
+name: Erreur interne YookPay.
+request:
+  url: "{{baseUrl}}/api/payment-links/public/:token"
+  method: GET
+  headers:
+    Accept: application/json
+  pathVariables:
+    - key: token
+      value: link_token_example
+      disabled: false
+      description: (Required) Jeton public du lien YookLink.
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 500
+  statusText: Internal Server Error
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": "Unauthorized",
+        "message": "En-tête x-api-key manquant."
+      }
+order: 4000

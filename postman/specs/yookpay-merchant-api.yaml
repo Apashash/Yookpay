@@ -12,8 +12,9 @@ info:
 
     > ⚠️ Les requêtes PayIn et Payout exécutent une vraie opération lorsqu’elles
     > sont envoyées avec une clé valide. Ne lancez pas ces exemples sur la
-    > production pour un test. Les tests enregistrés dans cette collection
-    > n’envoient pas de paiements.
+    > production pour un test. La collection séparée `YookPay Safe API Checks`
+    > ne contient aucune clé et vérifie uniquement les réponses sans authentification
+    > et les jetons de lien invalides.
 
     ## 🔐 Accès et identité
 
@@ -48,6 +49,10 @@ servers:
   - url: https://api.yookpay.com
     description: API YookPay
 tags:
+  - name: "🛡️ Sécurité navigateur"
+    description: |-
+      Protection CSRF des requêtes POST de paiement public. Le jeton est lié au
+      cookie retourné par le point d’accès dédié.
   - name: "🌍 Pays & routes"
     description: |-
       Routes actuellement activées par pays, opérateur, type de paiement et fournisseur.
@@ -72,6 +77,32 @@ tags:
       Points d’accès publics utilisés par la page de paiement hébergée. Aucun
       `x-api-key` marchand n’est requis; le jeton du lien protège les opérations.
 paths:
+  /api/auth/csrf:
+    get:
+      tags: ["🛡️ Sécurité navigateur"]
+      operationId: getCsrfToken
+      summary: "🛡️ Initialiser la protection CSRF du navigateur"
+      description: |-
+        Retourne un jeton CSRF et pose le cookie associé. Pour une requête POST
+        vers l’OTP public YookLink, conservez le cookie et renvoyez la valeur
+        `csrfToken` dans l’en-tête `X-CSRF-Token`. Le jeton doit correspondre au
+        cookie; ne le partagez pas et ne le placez pas dans une URL.
+      responses:
+        "200":
+          description: Jeton CSRF prêt; le cookie est défini par l’API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsrfTokenResponse"
+              example:
+                csrfToken: "csrf_token_example"
+        "503":
+          description: Secret de session non configuré.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /api/services/available-operators:
     get:
       tags: ["🌍 Pays & routes"]
@@ -90,24 +121,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/AvailableOperatorsResponse"
               example:
-                CM:
-                  deposit: ["MTN", "ORANGE"]
-                  withdrawal: ["MTN"]
-                  providers:
-                    "MTN:DEPOSIT": ["PIXPAY"]
-                    "MTN:WITHDRAWAL": ["AFRIBAPAY"]
-                  otp: {}
-                CI:
-                  deposit: ["WAVE", "ORANGE"]
-                  withdrawal: ["WAVE"]
-                  providers:
-                    "WAVE:DEPOSIT": ["PIXPAY"]
-                    "ORANGE:DEPOSIT": ["AFRIBAPAY"]
-                  otp:
-                    "ORANGE:DEPOSIT":
-                      required: true
-                      mode: "USSD"
-                      ussdCode: "*#144*82#"
+                available:
+                  CM:
+                    deposit: ["MTN", "ORANGE"]
+                    withdrawal: ["MTN"]
+                    providers:
+                      "MTN:DEPOSIT": ["PIXPAY"]
+                      "MTN:WITHDRAWAL": ["AFRIBAPAY"]
+                    otp: {}
+                  CI:
+                    deposit: ["WAVE", "ORANGE"]
+                    withdrawal: ["WAVE"]
+                    providers:
+                      "WAVE:DEPOSIT": ["PIXPAY"]
+                      "ORANGE:DEPOSIT": ["AFRIBAPAY"]
+                    otp:
+                      "ORANGE:DEPOSIT":
+                        required: true
+                        mode: "USSD"
+                        ussdCode: "*#144*82#"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
@@ -257,7 +289,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
-          description: `user_id` ne correspond pas au propriétaire de la clé.
+          description: "`user_id` ne correspond pas au propriétaire de la clé."
           content:
             application/json:
               schema:
@@ -343,7 +375,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
-          description: `user_id` ne correspond pas au propriétaire de la clé.
+          description: "`user_id` ne correspond pas au propriétaire de la clé."
           content:
             application/json:
               schema:
@@ -464,9 +496,18 @@ paths:
       description: |-
         Envoie un code Wallet LigdiCash pour le paiement public du lien. La route
         doit être active et configurée sur Afribapay. Aucun en-tête `x-api-key`
-        marchand n’est requis.
+        marchand n’est requis. Avant l’appel, récupérez un jeton avec
+        `GET /api/auth/csrf`; conservez le cookie puis envoyez son `csrfToken`
+        dans `X-CSRF-Token`.
       parameters:
         - $ref: "#/components/parameters/PaymentLinkToken"
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: Jeton CSRF obtenu avec GET /api/auth/csrf; le cookie associé doit aussi être envoyé.
+          schema:
+            type: string
+          example: "{{csrfToken}}"
       requestBody:
         required: true
         content:
@@ -493,6 +534,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/CsrfForbidden"
         "409":
           description: Afribapay n’est pas le fournisseur actif de cette route.
           content:
@@ -517,7 +560,13 @@ paths:
       summary: "💳 Payer un YookLink par Mobile Money"
       description: |-
         Lance le paiement du client final sur un lien actif. Aucun `x-api-key`
-        n’est requis. `customerName` et `email` sont obligatoires. Le montant doit
+        n’est requis. En production, l’appel POST est autorisé uniquement depuis
+        l’origine `https://pay.yookpay.com`; le navigateur de la page hébergée
+        ajoute cet en-tête automatiquement. Les autres origines sont refusées
+        par la protection CSRF. Pour une interface marchande personnalisée,
+        utilisez l’endpoint PayIn avec votre clé côté serveur.
+
+        `customerName` et `email` sont obligatoires. Le montant doit
         correspondre au prix du lien s’il est fixe; le pays doit être autorisé.
 
         Suivez le `flow` retourné : STANDARD, OTP, WAVE, QMONEY ou un flux
@@ -525,6 +574,13 @@ paths:
         fourni. La réponse initiale ne confirme pas le paiement.
       parameters:
         - $ref: "#/components/parameters/PaymentLinkToken"
+        - name: Origin
+          in: header
+          required: true
+          description: En production, l’origine autorisée est https://pay.yookpay.com. Le navigateur la renseigne automatiquement.
+          schema:
+            type: string
+            enum: ["https://pay.yookpay.com"]
       requestBody:
         required: true
         content:
@@ -570,6 +626,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/CsrfForbidden"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
@@ -605,6 +663,7 @@ paths:
           description: Jeton du YookLink utilisé lors du paiement.
           schema:
             type: string
+          example: "{{paymentLinkToken}}"
       responses:
         "200":
           description: État courant de la transaction liée.
@@ -655,6 +714,13 @@ components:
         type: string
       example: "link_token_example"
   schemas:
+    CsrfTokenResponse:
+      type: object
+      required: [csrfToken]
+      properties:
+        csrfToken:
+          type: string
+          description: Jeton à renvoyer dans X-CSRF-Token avec le cookie associé.
     ErrorResponse:
       type: object
       required: [error, message]
@@ -944,36 +1010,40 @@ components:
           format: date-time
     AvailableOperatorsResponse:
       type: object
-      description: Objet dont les clés sont des codes pays ISO.
-      additionalProperties:
-        type: object
-        required: [deposit, withdrawal, providers, otp]
-        properties:
-          deposit:
-            type: array
-            items:
-              type: string
-          withdrawal:
-            type: array
-            items:
-              type: string
-          providers:
+      required: [available]
+      properties:
+        available:
+          type: object
+          description: Objet dont les clés sont des codes pays ISO.
+          additionalProperties:
             type: object
-            additionalProperties:
-              type: array
-              items:
-                type: string
-          otp:
-            type: object
-            additionalProperties:
-              type: object
-              properties:
-                required:
-                  type: boolean
-                mode:
-                  type: [string, "null"]
-                ussdCode:
-                  type: [string, "null"]
+            required: [deposit, withdrawal, providers, otp]
+            properties:
+              deposit:
+                type: array
+                items:
+                  type: string
+              withdrawal:
+                type: array
+                items:
+                  type: string
+              providers:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
+              otp:
+                type: object
+                additionalProperties:
+                  type: object
+                  properties:
+                    required:
+                      type: boolean
+                    mode:
+                      type: [string, "null"]
+                    ussdCode:
+                      type: [string, "null"]
     PaymentLinkDetails:
       type: object
       required: [token, title, priceType, countries]
@@ -1082,7 +1152,7 @@ components:
           type: string
     PaymentLinkStatusResponse:
       type: object
-      required: [status, amount, currency]
+      required: [status, amount, currency, failureReason]
       properties:
         status:
           type: string
@@ -1091,13 +1161,22 @@ components:
           type: number
         currency:
           type: string
+        failureReason:
+          type: [string, "null"]
         reference:
           type: string
         providerReference:
           type: [string, "null"]
-        failureReason:
-          type: [string, "null"]
   responses:
+    CsrfForbidden:
+      description: Protection CSRF refusée; origine, en-tête ou cookie invalide.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "CsrfValidationFailed"
+            message: "Requête refusée. Rechargez la page et réessayez."
     Unauthorized:
       description: Clé API absente, invalide ou de mauvais type.
       content:

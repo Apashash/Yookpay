@@ -1,0 +1,5 @@
+$kind: collection
+description: |-
+  Points d’accès publics utilisés par la page de paiement hébergée. Aucun
+  `x-api-key` marchand n’est requis; le jeton du lien protège les opérations.
+order: 7000

@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  Interrogez ce point d’accès public toutes les cinq secondes, au maximum
+  pendant dix minutes. Le jeton du lien doit être envoyé dans
+  `X-Payment-Link-Token` (pas dans un paramètre `token` de l’URL).
+  Arrêtez le polling après SUCCESS, FAILED ou EXPIRED.
+url: "{{baseUrl}}/api/payment-links/public/tx/:transactionId"
+method: GET
+headers:
+  - key: X-Payment-Link-Token
+    value: "{{paymentLinkToken}}"
+    disabled: false
+    description: (Required) Jeton du YookLink utilisé lors du paiement.
+  - key: Accept
+    value: application/json
+pathVariables:
+  - key: transactionId
+    value: "412"
+    disabled: false
+    description: (Required) ID de transaction retourné dans la réponse du paiement.
+settings: {}
+examples: ./.resources/🔎 Suivre un paiement YookLink.resources/examples
+order: 4000

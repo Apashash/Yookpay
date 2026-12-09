@@ -1,0 +1,5 @@
+$kind: collection
+description: |-
+  Envoyez des fonds depuis le portefeuille marchand. Les frais et le
+  fournisseur sont sélectionnés côté YookPay.
+order: 5000

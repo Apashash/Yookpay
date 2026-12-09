@@ -1,0 +1,6 @@
+workflows:
+  syncSpecToCollection:
+    - spec: ../postman/specs/yookpay-merchant-api.yaml
+      collection: ../postman/collections/YookPay Merchant API
+      options:
+        folderStrategy: Tags

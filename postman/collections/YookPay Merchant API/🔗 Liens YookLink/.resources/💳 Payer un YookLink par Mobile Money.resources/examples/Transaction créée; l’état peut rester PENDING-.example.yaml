@@ -1,0 +1,52 @@
+$kind: http-example
+name: Transaction créée; l’état peut rester PENDING.
+request:
+  url: "{{baseUrl}}/api/payment-links/public/:token/pay"
+  method: POST
+  headers:
+    - key: Origin
+      value: https://pay.yookpay.com
+      disabled: false
+      description: (Required) En production, l’origine autorisée est https://pay.yookpay.com. Le navigateur la renseigne automatiquement.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: token
+      value: link_token_example
+      disabled: false
+      description: (Required) Jeton public du lien YookLink.
+  body:
+    type: json
+    content: |-
+      {
+        "amount": 5000,
+        "country": "CM",
+        "operator": "MTN",
+        "phone": "237687194830",
+        "customerName": "Jane Doe",
+        "email": "jane@example.com",
+        "feeBearer": "RECIPIENT"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "transaction": {
+          "id": 412,
+          "amount": 5000,
+          "currency": "XAF",
+          "status": "PENDING"
+        },
+        "flow": "STANDARD",
+        "smsLink": null,
+        "actionLinks": [],
+        "qrCodeDataUrl": null,
+        "pending": true,
+        "message": "Votre paiement est en cours de traitement."
+      }
+order: 1000

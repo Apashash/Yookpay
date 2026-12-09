@@ -1,0 +1,65 @@
+$kind: http-example
+name: Routes actuellement disponibles.
+request:
+  url: "{{baseUrl}}/api/services/available-operators"
+  method: GET
+  headers:
+    Accept: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "available": {
+          "CM": {
+            "deposit": [
+              "MTN",
+              "ORANGE"
+            ],
+            "withdrawal": [
+              "MTN"
+            ],
+            "providers": {
+              "MTN:DEPOSIT": [
+                "PIXPAY"
+              ],
+              "MTN:WITHDRAWAL": [
+                "AFRIBAPAY"
+              ]
+            },
+            "otp": {}
+          },
+          "CI": {
+            "deposit": [
+              "WAVE",
+              "ORANGE"
+            ],
+            "withdrawal": [
+              "WAVE"
+            ],
+            "providers": {
+              "WAVE:DEPOSIT": [
+                "PIXPAY"
+              ],
+              "ORANGE:DEPOSIT": [
+                "AFRIBAPAY"
+              ]
+            },
+            "otp": {
+              "ORANGE:DEPOSIT": {
+                "required": true,
+                "mode": "USSD",
+                "ussdCode": "*#144*82#"
+              }
+            }
+          }
+        }
+      }
+order: 1000

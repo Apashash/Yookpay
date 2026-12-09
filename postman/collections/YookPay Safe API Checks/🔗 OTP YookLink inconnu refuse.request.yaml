@@ -1,0 +1,24 @@
+$kind: http-request
+url: '{{baseUrl}}/api/payment-links/public/yookpay-postman-invalid-token-20261209/afribapay/otp'
+method: POST
+headers:
+  Content-Type: application/json
+  X-CSRF-Token: '{{csrfToken}}'
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "amount": 5000,
+      "country": "BF",
+      "operator": "WLIGDICASH",
+      "phone": "22670123456"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('OTP YookLink refuse un jeton inexistant', () => {
+        pm.response.to.have.status(404);
+      });
+order: 7000

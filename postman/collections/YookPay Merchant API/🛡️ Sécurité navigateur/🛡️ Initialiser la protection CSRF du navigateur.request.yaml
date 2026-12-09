@@ -1,0 +1,13 @@
+$kind: http-request
+description: |-
+  Retourne un jeton CSRF et pose le cookie associé. Pour une requête POST
+  vers l’OTP public YookLink, conservez le cookie et renvoyez la valeur
+  `csrfToken` dans l’en-tête `X-CSRF-Token`. Le jeton doit correspondre au
+  cookie; ne le partagez pas et ne le placez pas dans une URL.
+url: "{{baseUrl}}/api/auth/csrf"
+method: GET
+headers:
+  Accept: application/json
+settings: {}
+examples: ./.resources/🛡️ Initialiser la protection CSRF du navigateur.resources/examples
+order: 1000

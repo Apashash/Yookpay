@@ -1,0 +1,49 @@
+$kind: http-example
+name: Transaction trouvée pour ce compte.
+request:
+  url: "{{baseUrl}}/api/merchant/v1/transaction/:reference"
+  method: GET
+  headers:
+    - key: x-api-key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: reference
+      value: YPY-M9X1A2-K7TQ
+      disabled: false
+      description: (Required) Référence YookPay retournée lors de la création.
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": true,
+        "id": 412,
+        "reference": "YPY-M9X1A2-K7TQ",
+        "providerReference": "TXN-20240516-001",
+        "status": "PENDING",
+        "type": "DEPOSIT",
+        "amount": 5000,
+        "netAmount": 4925,
+        "feeAmount": 75,
+        "feeRate": 0.015,
+        "currency": "XAF",
+        "country": "CM",
+        "operator": "MTN",
+        "phone": "237687194830",
+        "metadata": {
+          "orderId": "ORDER-1042"
+        },
+        "createdAt": "2026-12-08T10:22:00.000Z",
+        "updatedAt": "2026-12-08T10:23:47.000Z"
+      }
+order: 1000

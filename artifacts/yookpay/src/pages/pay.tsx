@@ -327,9 +327,21 @@ export default function Pay() {
     }
     setAfribaOtpSending(true);
     try {
+      const csrfResponse = await fetch(apiUrl("/api/auth/csrf"), {
+        credentials: "include",
+      });
+      const csrfData = await csrfResponse.json() as { csrfToken?: unknown; message?: string };
+      if (!csrfResponse.ok || typeof csrfData.csrfToken !== "string") {
+        throw new Error(csrfData.message ?? "Impossible d'initialiser la protection de la requête.");
+      }
+
       const response = await fetch(apiUrl(`/api/payment-links/public/${token}/afribapay/otp`), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfData.csrfToken,
+        },
         body: JSON.stringify({ amount: parsedAmount, country, operator, phone }),
       });
       const data = await response.json();

@@ -1,0 +1,44 @@
+$kind: collection
+description: |-
+  # 📗 Guide d’intégration API marchande YookPay
+
+  Créez des dépôts, des retraits et des paiements YookLink. Cette collection
+  décrit les contrats publics de YookPay v1. Les exemples utilisent des
+  données fictives : remplacez `user_id`, les numéros et les références par
+  vos propres valeurs.
+
+  > ⚠️ Les requêtes PayIn et Payout exécutent une vraie opération lorsqu’elles
+  > sont envoyées avec une clé valide. Ne lancez pas ces exemples sur la
+  > production pour un test. La collection séparée `YookPay Safe API Checks`
+  > ne contient aucune clé et vérifie uniquement les réponses sans authentification
+  > et les jetons de lien invalides.
+
+  ## 🔐 Accès et identité
+
+  - Envoyez la clé API dans l’en-tête `x-api-key`.
+  - Utilisez une clé `YKP_IN_…` pour PayIn et OTP Afribapay, et une clé
+    `YKP_OUT_…` pour Payout. L’une ou l’autre peut lire le statut de ses
+    transactions.
+  - Les corps PayIn et Payout exigent `user_id` : l’ID numérique du compte
+    marchand YookPay propriétaire de la clé, récupérable dans `GET /api/auth/me`.
+    Ce n’est pas le numéro de compte public à neuf chiffres.
+  - YookPay choisit le fournisseur, la route et les frais depuis la
+    configuration active. Ne transmettez pas de fournisseur ni de frais dans
+    ces requêtes. Les changements d’administration s’appliquent aux prochains
+    appels.
+
+  ## 🔄 Confirmation des transactions
+
+  Une réponse `PENDING` n’est pas une confirmation de paiement ou de retrait.
+  Attendez le webhook signé `transaction.status_update` ou interrogez
+  `GET /api/merchant/v1/transaction/{reference}`. Les statuts finaux sont
+  `SUCCESS`, `FAILED` ou `EXPIRED`.
+
+  ## 🌐 Disponibilité
+
+  Les pays, opérateurs et fournisseurs actifs varient selon la configuration
+  YookPay. Consultez `GET /api/services/available-operators` et confirmez
+  l’activation de la route avant l’intégration.
+variables:
+  baseUrl: https://api.yookpay.com
+  apiKey: ""

@@ -1,0 +1,5 @@
+$kind: collection
+description: |-
+  Encaissez depuis un compte Mobile Money. Le client confirme l’opération sur
+  son téléphone; le statut reste `PENDING` jusqu’à la confirmation fournisseur.
+order: 3000

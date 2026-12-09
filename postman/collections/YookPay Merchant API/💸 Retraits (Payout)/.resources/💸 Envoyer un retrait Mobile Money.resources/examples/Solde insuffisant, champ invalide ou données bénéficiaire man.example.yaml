@@ -1,0 +1,38 @@
+$kind: http-example
+name: Solde insuffisant, champ invalide ou données bénéficiaire manquantes.
+request:
+  url: "{{baseUrl}}/api/merchant/v1/payout"
+  method: POST
+  headers:
+    - key: x-api-key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "user_id": 99,
+        "country": "CM",
+        "operator": "MTN",
+        "phone": "237687194830",
+        "amount": 5000,
+        "feeBearer": "SENDER",
+        "metadata": {
+          "orderId": "ORDER-REFUND-12"
+        }
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": "InsufficientFunds",
+        "message": "Solde insuffisant."
+      }
+order: 2000

@@ -1,0 +1,32 @@
+$kind: http-example
+name: Clé API absente, invalide ou de mauvais type.
+request:
+  url: "{{baseUrl}}/api/merchant/v1/transaction/:reference"
+  method: GET
+  headers:
+    - key: x-api-key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: reference
+      value: YPY-M9X1A2-K7TQ
+      disabled: false
+      description: (Required) Référence YookPay retournée lors de la création.
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 401
+  statusText: Unauthorized
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": "Unauthorized",
+        "message": "En-tête x-api-key manquant."
+      }
+order: 3000

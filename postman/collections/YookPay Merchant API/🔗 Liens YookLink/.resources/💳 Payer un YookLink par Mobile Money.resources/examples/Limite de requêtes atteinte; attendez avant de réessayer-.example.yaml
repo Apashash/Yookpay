@@ -1,0 +1,42 @@
+$kind: http-example
+name: Limite de requêtes atteinte; attendez avant de réessayer.
+request:
+  url: "{{baseUrl}}/api/payment-links/public/:token/pay"
+  method: POST
+  headers:
+    - key: Origin
+      value: https://pay.yookpay.com
+      disabled: false
+      description: (Required) En production, l’origine autorisée est https://pay.yookpay.com. Le navigateur la renseigne automatiquement.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: token
+      value: link_token_example
+      disabled: false
+      description: (Required) Jeton public du lien YookLink.
+  body:
+    type: json
+    content: |-
+      {
+        "amount": 5000,
+        "country": "CM",
+        "operator": "MTN",
+        "phone": "237687194830",
+        "customerName": "Jane Doe",
+        "email": "jane@example.com",
+        "feeBearer": "RECIPIENT"
+      }
+response:
+  statusCode: 429
+  statusText: Too Many Requests
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": "Unauthorized",
+        "message": "En-tête x-api-key manquant."
+      }
+order: 5000

@@ -1,0 +1,22 @@
+$kind: http-example
+name: Jeton CSRF prêt; le cookie est défini par l’API.
+request:
+  url: "{{baseUrl}}/api/auth/csrf"
+  method: GET
+  headers:
+    Accept: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "csrfToken": "csrf_token_example"
+      }
+order: 1000

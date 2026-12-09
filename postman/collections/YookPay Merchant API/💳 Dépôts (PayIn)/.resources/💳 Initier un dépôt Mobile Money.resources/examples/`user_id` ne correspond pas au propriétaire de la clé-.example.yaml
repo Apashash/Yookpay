@@ -1,0 +1,40 @@
+$kind: http-example
+name: "`user_id` ne correspond pas au propriétaire de la clé."
+request:
+  url: "{{baseUrl}}/api/merchant/v1/payin"
+  method: POST
+  headers:
+    - key: x-api-key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "user_id": 99,
+        "country": "CM",
+        "operator": "MTN",
+        "phone": "237687194830",
+        "amount": 5000,
+        "name": "Jane Doe",
+        "email": "jane@example.com",
+        "notificationUrl": "https://merchant.example/webhooks/yookpay",
+        "metadata": {
+          "orderId": "ORDER-1042"
+        }
+      }
+response:
+  statusCode: 403
+  statusText: Forbidden
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": "MerchantIdentityMismatch",
+        "message": "user_id ne correspond pas au propriétaire de cette clé API."
+      }
+order: 4000

@@ -1,0 +1,27 @@
+$kind: http-request
+url: '{{baseUrl}}/api/payment-links/public/yookpay-postman-invalid-token-20261209/pay'
+method: POST
+headers:
+  Content-Type: application/json
+  Origin: https://pay.yookpay.com
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "amount": 5000,
+      "country": "CM",
+      "operator": "MTN",
+      "phone": "237687194830",
+      "customerName": "Postman Test",
+      "email": "postman-test@example.com",
+      "feeBearer": "RECIPIENT"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Le paiement refuse un jeton YookLink inexistant', () => {
+        pm.response.to.have.status(404);
+      });
+order: 8000

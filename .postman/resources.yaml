@@ -2,4 +2,4 @@ workspace:
   id: ""
 resourceNameMappings:
   specs:
-    - ../../../../tmp/tmp.NbggkjFDY7/spec-probe.yaml: Probe API
+    - ../postman/specs/yookpay-merchant-api.yaml: YookPay Merchant API

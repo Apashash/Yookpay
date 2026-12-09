@@ -1,0 +1,5 @@
+$kind: collection
+description: |-
+  Protection CSRF des requêtes POST de paiement public. Le jeton est lié au
+  cookie retourné par le point d’accès dédié.
+order: 1000

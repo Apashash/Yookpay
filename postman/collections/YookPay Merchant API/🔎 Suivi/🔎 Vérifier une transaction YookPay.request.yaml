@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  Lit une transaction appartenant au compte associé à la clé. Une clé
+  PayIn ou Payout est acceptée. Une transaction d’un autre marchand
+  retourne 404 pour ne pas révéler son existence.
+url: "{{baseUrl}}/api/merchant/v1/transaction/:reference"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: reference
+    value: YPY-M9X1A2-K7TQ
+    disabled: false
+    description: (Required) Référence YookPay retournée lors de la création.
+auth:
+  type: apikey
+  credentials:
+    key: x-api-key
+    value: "{{apiKey}}"
+    in: header
+settings: {}
+examples: ./.resources/🔎 Vérifier une transaction YookPay.resources/examples
+order: 1000

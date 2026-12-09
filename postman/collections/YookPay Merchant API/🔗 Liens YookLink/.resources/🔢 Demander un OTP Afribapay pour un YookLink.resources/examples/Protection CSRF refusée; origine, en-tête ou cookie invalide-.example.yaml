@@ -1,0 +1,39 @@
+$kind: http-example
+name: Protection CSRF refusée; origine, en-tête ou cookie invalide.
+request:
+  url: "{{baseUrl}}/api/payment-links/public/:token/afribapay/otp"
+  method: POST
+  headers:
+    - key: X-CSRF-Token
+      value: "{{csrfToken}}"
+      disabled: false
+      description: (Required) Jeton CSRF obtenu avec GET /api/auth/csrf; le cookie associé doit aussi être envoyé.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: token
+      value: link_token_example
+      disabled: false
+      description: (Required) Jeton public du lien YookLink.
+  body:
+    type: json
+    content: |-
+      {
+        "amount": 5000,
+        "country": "BF",
+        "operator": "WLIGDICASH",
+        "phone": "22670123456"
+      }
+response:
+  statusCode: 403
+  statusText: Forbidden
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": "CsrfValidationFailed",
+        "message": "Requête refusée. Rechargez la page et réessayez."
+      }
+order: 3000

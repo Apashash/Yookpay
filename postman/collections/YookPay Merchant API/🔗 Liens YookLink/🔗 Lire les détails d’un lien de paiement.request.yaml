@@ -1,0 +1,16 @@
+$kind: http-request
+description: |-
+  Retourne les détails publics d’un YookLink actif. Aucun compte marchand
+  ni clé API n’est requis. L’ouverture incrémente le compteur de clics.
+url: "{{baseUrl}}/api/payment-links/public/:token"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: token
+    value: link_token_example
+    disabled: false
+    description: (Required) Jeton public du lien YookLink.
+settings: {}
+examples: ./.resources/🔗 Lire les détails d’un lien de paiement.resources/examples
+order: 1000

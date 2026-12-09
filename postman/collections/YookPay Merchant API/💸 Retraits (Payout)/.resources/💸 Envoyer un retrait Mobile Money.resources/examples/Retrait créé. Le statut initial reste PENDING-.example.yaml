@@ -1,0 +1,46 @@
+$kind: http-example
+name: Retrait créé. Le statut initial reste PENDING.
+request:
+  url: "{{baseUrl}}/api/merchant/v1/payout"
+  method: POST
+  headers:
+    - key: x-api-key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "user_id": 99,
+        "country": "CM",
+        "operator": "MTN",
+        "phone": "237687194830",
+        "amount": 5000,
+        "feeBearer": "SENDER",
+        "metadata": {
+          "orderId": "ORDER-REFUND-12"
+        }
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": true,
+        "reference": "YPY-M9X1A2-K8PL",
+        "status": "PENDING",
+        "amount": 5075,
+        "phoneReceives": 5000,
+        "feeAmount": 75,
+        "feeRate": 0.015,
+        "currency": "XAF",
+        "transactionId": 413,
+        "provider": "AFRIBAPAY"
+      }
+order: 1000
