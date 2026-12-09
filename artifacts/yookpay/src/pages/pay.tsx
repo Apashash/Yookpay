@@ -10,6 +10,7 @@ import {
 } from "@/lib/countries";
 import { getOperatorFlow } from "@/lib/operator-flow";
 import { formatCurrency } from "@/lib/format";
+import { sanitizeProviderNames } from "@/lib/public-messages";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { CountryPicker } from "@/components/country-picker";
 import { OperatorPicker } from "@/components/operator-picker";
@@ -216,7 +217,14 @@ export default function Pay() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast({ variant: "destructive", title: "Erreur", description: data?.message ?? "Paiement par carte impossible." });
+        toast({
+          variant: "destructive",
+          title: "Erreur",
+          description: sanitizeProviderNames(
+            data?.message,
+            "Paiement par carte impossible.",
+          ),
+        });
         return;
       }
       if (data.redirectUrl) {
@@ -284,7 +292,11 @@ export default function Pay() {
         const d = await r.json() as { status: string; failureReason?: string | null };
         if (d.status === "SUCCESS") { setPollStatus("SUCCESS"); clearInterval(poll); clearInterval(timer); }
         else if (d.status === "FAILED") {
-          setFailureReason(d.failureReason ?? null);
+          setFailureReason(
+            d.failureReason
+              ? sanitizeProviderNames(d.failureReason, "La transaction a échoué.")
+              : null,
+          );
           setPollStatus("FAILED");
           clearInterval(poll);
           clearInterval(timer);
@@ -345,14 +357,17 @@ export default function Pay() {
         body: JSON.stringify({ amount: parsedAmount, country, operator, phone }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data?.message ?? "Afribapay n’a pas pu envoyer le code.");
+      if (!response.ok) throw new Error(data?.message ?? "Le code n’a pas pu être envoyé.");
       setAfribaOtpSent(true);
-      toast({ title: "Code Afribapay envoyé", description: "Saisissez le code reçu sur votre téléphone." });
+      toast({ title: "Code envoyé", description: "Saisissez le code reçu sur votre téléphone." });
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Envoi impossible",
-        description: error instanceof Error ? error.message : "Afribapay n’a pas pu envoyer le code.",
+        description: sanitizeProviderNames(
+          error instanceof Error ? error.message : undefined,
+          "Le code n’a pas pu être envoyé.",
+        ),
       });
     } finally {
       setAfribaOtpSending(false);
@@ -371,7 +386,7 @@ export default function Pay() {
         variant: "destructive",
         title: "Code OTP requis",
         description: usesAfribapayApiOtp
-          ? "Demandez votre code Afribapay puis saisissez-le."
+          ? "Demandez un code de vérification puis saisissez-le."
           : "Saisissez le code de paiement demandé par votre opérateur.",
       });
       return;
@@ -395,7 +410,11 @@ export default function Pay() {
       });
       const data = await r.json();
       if (!r.ok) {
-        toast({ variant: "destructive", title: "Paiement échoué", description: data.message ?? "Erreur inconnue" });
+        toast({
+          variant: "destructive",
+          title: "Paiement échoué",
+          description: sanitizeProviderNames(data.message, "Le paiement a échoué."),
+        });
         return;
       }
       if (data.paymentLink) {
@@ -414,7 +433,11 @@ export default function Pay() {
       setMobileResult(mr);
       if (data.transaction.status === "SUCCESS") setPollStatus("SUCCESS");
       else if (data.transaction.status === "FAILED") {
-        setFailureReason(data.transaction.failureReason ?? null);
+        setFailureReason(
+          data.transaction.failureReason
+            ? sanitizeProviderNames(data.transaction.failureReason, "La transaction a échoué.")
+            : null,
+        );
         setPollStatus("FAILED");
       }
       if (data.smsLink || mr.actionLinks?.length) {
@@ -456,7 +479,7 @@ export default function Pay() {
       });
       const data = await r.json();
       if (!r.ok) {
-        const msg = data.message ?? "Erreur inconnue";
+        const msg = sanitizeProviderNames(data.message, "Le paiement crypto a échoué.");
         toast({ variant: "destructive", title: "Erreur", description: msg });
         return;
       }
@@ -518,7 +541,7 @@ export default function Pay() {
             </p>
           ) : failureReason ? (
             <p className="text-muted-foreground text-sm max-w-sm">
-              Transaction refusée par l'opérateur : {failureReason}. Votre téléphone n'a pas été débité.
+              Transaction refusée par l'opérateur : {sanitizeProviderNames(failureReason, "La transaction a été refusée.")}. Votre téléphone n'a pas été débité.
             </p>
           ) : (
             <p className="text-muted-foreground text-sm max-w-sm">
@@ -615,7 +638,10 @@ export default function Pay() {
             <Info className="h-4 w-4 text-amber-600" />
             <AlertTitle className="text-amber-700 dark:text-amber-300">Paiement Mobile Money en cours</AlertTitle>
             <AlertDescription className="text-amber-600 dark:text-amber-400 text-xs">
-              {mobileResult.message ?? "Confirmez la demande sur votre téléphone. Cette page vérifie automatiquement le statut."}
+              {sanitizeProviderNames(
+                mobileResult.message,
+                "Confirmez la demande sur votre téléphone. Cette page vérifie automatiquement le statut.",
+              )}
             </AlertDescription>
           </Alert>
         )}
@@ -882,7 +908,7 @@ export default function Pay() {
                 <div className="space-y-1.5">
                   <Label>
                     {usesAfribapayApiOtp
-                      ? "Code Afribapay"
+                      ? "Code de vérification"
                       : isAfribapay
                       ? "Code OTP Mobile Money"
                       : isPaydunyaSoftPay && operator !== "ORANGE"
@@ -904,11 +930,11 @@ export default function Pay() {
                     value={omOtp} onChange={(e) => setOmOtp(e.target.value)} />
                   <p className="text-xs text-muted-foreground">
                     {usesAfribapayApiOtp
-                      ? "Demandez le code à Afribapay, puis saisissez-le ici."
+                      ? "Demandez un code de vérification, puis saisissez-le ici."
                       : isAfribapay
                       ? afribaOtp?.ussdCode
                         ? <>Obtenez le code avec <strong>{afribaOtp.ussdCode}</strong>, puis saisissez-le ici.</>
-                        : "Suivez la procédure OTP indiquée par Afribapay pour cet opérateur."
+                        : "Suivez la procédure de vérification indiquée par votre opérateur."
                       : isPaydunyaSoftPay && country === "CI"
                       ? <>Générez le code avec <strong>#144*82#</strong>, puis saisissez-le ici.</>
                       : isPaydunyaSoftPay

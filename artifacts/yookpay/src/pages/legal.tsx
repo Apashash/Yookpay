@@ -13,16 +13,6 @@ const legalSections = [
   { id: "mentions-legales", label: "Mentions légales", icon: Building2 },
 ] as const;
 
-const paymentProviders = [
-  "AccountPe",
-  "ENKAP",
-  "IziChangePay (IziPay)",
-  "Maviance / SmobilPay",
-  "PayDunya",
-  "pawaPay",
-  "PixPay",
-];
-
 function LegalSectionTitle({
   number,
   title,
@@ -216,12 +206,9 @@ export default function Legal() {
             <p>
               Les informations strictement nécessaires peuvent être communiquées aux prestataires
               techniques qui hébergent ou maintiennent le service, aux personnes autorisées qui
-              assurent son exploitation, ainsi qu’aux prestataires de paiement impliqués dans
-              l’opération choisie. Les intégrations de paiement présentes dans le code comprennent :
-              {" "}
-              {paymentProviders.join(", ")}. Le prestataire utilisé varie selon le pays, le réseau,
-              le type d’opération et sa disponibilité. Les autorités compétentes peuvent recevoir
-              des informations lorsque la loi l’exige.
+              assurent son exploitation, ainsi qu’aux prestataires de paiement chargés de traiter
+              les opérations. Les autorités compétentes peuvent recevoir des informations lorsque
+              la loi l’exige.
             </p>
             <p>
               Un prestataire ou opérateur situé dans un autre pays peut traiter les données

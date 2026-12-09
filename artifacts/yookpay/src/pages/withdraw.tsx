@@ -14,6 +14,7 @@ import {
   type FeePreviewBodyOperator,
 } from "@workspace/api-client-react";
 import { formatCurrency } from "@/lib/format";
+import { sanitizeProviderNames } from "@/lib/public-messages";
 import { TransactionSummaryRow } from "@/components/transaction-summary-row";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
@@ -160,13 +161,26 @@ export default function Withdraw() {
         "/api/transactions/crypto-withdraw",
         { method: "POST", body: JSON.stringify({ amountUsdt: amt, address: cryptoAddress, networkCode: cryptoNetworkCode }) }
       );
-      toast({ title: "Retrait initié ✓", description: res.message });
+      toast({
+        title: "Retrait initié",
+        description: sanitizeProviderNames(
+          res.message,
+          "Votre retrait a été soumis.",
+        ),
+      });
       refreshWallet();
       void qc.invalidateQueries({ queryKey: getGetTransactionsQueryKey() });
       setLocation("/transactions");
     } catch (err: any) {
       const raw = err?.error?.message || err?.message || "Erreur";
-      toast({ variant: "destructive", title: "Échec du retrait", description: raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "") });
+      toast({
+        variant: "destructive",
+        title: "Échec du retrait",
+        description: sanitizeProviderNames(
+          raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, ""),
+          "Le retrait n’a pas pu être traité.",
+        ),
+      });
     } finally {
       setCryptoLoading(false);
     }
@@ -398,7 +412,10 @@ export default function Withdraw() {
             (err as { error?: { message?: string } })?.error?.message ||
             (err as { message?: string })?.message ||
             "Une erreur s'est produite lors du traitement.";
-          const msg = raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "");
+          const msg = sanitizeProviderNames(
+            raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, ""),
+            "Le retrait n’a pas pu être traité.",
+          );
           toast({ variant: "destructive", title: "Échec du retrait", description: msg });
         },
       }
@@ -687,7 +704,7 @@ export default function Withdraw() {
                   name="operator"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Opérateur destinataire</FormLabel>
+                      <FormLabel>Opérateur</FormLabel>
                       <FormControl>
                         <OperatorPicker
                           operators={operators}
@@ -725,7 +742,7 @@ export default function Withdraw() {
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{isNigeriaAccountPeBankTransfer ? "Numéro de contact du bénéficiaire" : "Numéro Mobile Money destinataire"}</FormLabel>
+                    <FormLabel>Numéro</FormLabel>
                     <FormControl>
                       <div className="flex">
                         {selectedCountry && (
@@ -742,9 +759,6 @@ export default function Withdraw() {
                         />
                       </div>
                     </FormControl>
-                    <FormDescription>
-                      {isNigeriaAccountPeBankTransfer ? "Numéro de contact du titulaire du compte bancaire." : "Le numéro qui recevra les fonds."}
-                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -762,7 +776,7 @@ export default function Withdraw() {
                     />
                     <FormDescription>
                       {nigeriaBanksQuery.isLoading
-                        ? "Chargement de la liste AccountPe…"
+                        ? "Chargement de la liste des banques…"
                         : `${nigeriaBanksQuery.data?.banks.length ?? 0} banques disponibles`}
                     </FormDescription>
                     {nigeriaBanksQuery.isError && (
@@ -804,7 +818,7 @@ export default function Withdraw() {
                         <FormControl>
                           <Input inputMode="numeric" autoComplete="off" placeholder="Numéro de compte" {...field} />
                         </FormControl>
-                        <FormDescription>Le code banque AccountPe sera envoyé avec ce numéro.</FormDescription>
+                        <FormDescription>Le code banque sera transmis avec ce numéro.</FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -827,9 +841,6 @@ export default function Withdraw() {
                           {...field}
                         />
                       </FormControl>
-                      <FormDescription>
-                        AccountPe exige le nom complet du bénéficiaire.
-                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -843,17 +854,13 @@ export default function Withdraw() {
                 render={({ field }) => (
                   <FormItem>
                     <div className="flex items-center justify-between mb-1">
-                      <FormLabel className="mb-0">
-                        {feeBearer === "SENDER"
-                          ? `Montant que le destinataire recevra${currency ? ` (${currency})` : ""}`
-                          : `Montant total à débiter de votre wallet${currency ? ` (${currency})` : ""}`}
-                      </FormLabel>
+                      <FormLabel className="mb-0">Montant</FormLabel>
                       {selectedCountry && (
                         <button
                           type="button"
                           onClick={handleMax}
                           disabled={walletBalance <= 0}
-                          className="text-[11px] font-bold uppercase tracking-wide text-primary hover:text-primary/80 border border-primary/30 hover:border-primary/60 rounded px-2 py-0.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="shrink-0 whitespace-nowrap min-w-[3rem] text-[11px] font-bold uppercase tracking-wide text-primary hover:text-primary/80 border border-primary/30 hover:border-primary/60 rounded px-2 py-0.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           MAX
                         </button>
@@ -862,11 +869,7 @@ export default function Withdraw() {
                     <FormControl>
                       <Input
                         type="number"
-                        placeholder={
-                          selectedCountry && walletBalance > 0
-                            ? `Min. ${countryMinAmount.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")}. Appuyez sur MAX pour utiliser tout le solde`
-                            : "1000"
-                        }
+                        placeholder="1000"
                         data-testid="input-amount"
                         {...field}
                       />

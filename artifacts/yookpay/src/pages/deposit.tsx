@@ -25,6 +25,7 @@ import { YookPayLogo } from "@/components/yookpay-logo";
 import { OperatorPicker } from "@/components/operator-picker";
 import { NetworkPicker } from "@/components/network-picker";
 import { getDepositContinuation } from "@/lib/deposit-flow";
+import { sanitizeProviderNames } from "@/lib/public-messages";
 import { DepositConfirmation } from "@/components/deposit-confirmation";
 import { PaymentModeSelector, type PaymentMode } from "@/components/payment-mode-selector";
 
@@ -153,7 +154,14 @@ export default function Deposit() {
       }
     } catch (err: any) {
       const raw = err?.error?.message || err?.message || "Erreur";
-      toast({ variant: "destructive", title: "Erreur", description: raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "") });
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: sanitizeProviderNames(
+          raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, ""),
+          "Le dépôt par carte n’a pas pu être traité.",
+        ),
+      });
     } finally {
       setCardLoading(false);
     }
@@ -228,7 +236,14 @@ export default function Deposit() {
       toast({ title: "Adresse générée", description: "Envoyez vos USDT à l'adresse ci-dessous." });
     } catch (err: any) {
       const raw = err?.error?.message || err?.message || "Erreur";
-      toast({ variant: "destructive", title: "Erreur", description: raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "") });
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: sanitizeProviderNames(
+          raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, ""),
+          "Le dépôt crypto n’a pas pu être créé.",
+        ),
+      });
     } finally {
       setCryptoLoading(false);
     }
@@ -314,7 +329,10 @@ export default function Deposit() {
       title: isSuccess ? "Dépôt confirmé" : "Dépôt échoué",
       description: isSuccess
         ? "Votre dépôt a été confirmé par l’opérateur."
-        : failureReason ?? "L’opérateur n’a pas validé le dépôt.",
+        : sanitizeProviderNames(
+            failureReason,
+            "L’opérateur n’a pas validé le dépôt.",
+          ),
       variant: isSuccess ? "default" : "destructive",
     });
     refreshWallet();
@@ -345,7 +363,14 @@ export default function Deposit() {
         (error as { error?: { message?: string } })?.error?.message ??
         (error as { message?: string })?.message ??
         "La confirmation QMoney a échoué. Vérifiez le code et réessayez.";
-      toast({ title: "Confirmation impossible", description: message, variant: "destructive" });
+      toast({
+        title: "Confirmation impossible",
+        description: sanitizeProviderNames(
+          message,
+          "La confirmation n’a pas abouti. Vérifiez le code et réessayez.",
+        ),
+        variant: "destructive",
+      });
     } finally {
       setQmoneyConfirming(false);
     }
@@ -419,13 +444,17 @@ export default function Deposit() {
         body: JSON.stringify({ amount: Number(amount), country, operator, phone }),
       });
       setAfribaOtpSent(true);
-      toast({ title: "Code Afribapay envoyé", description: "Saisissez le code reçu sur votre téléphone." });
+      toast({ title: "Code envoyé", description: "Saisissez le code reçu sur votre téléphone." });
     } catch (error) {
       const message =
         (error as { error?: { message?: string } })?.error?.message ??
         (error as { message?: string })?.message ??
-        "Afribapay n’a pas pu envoyer le code.";
-      toast({ title: "Envoi impossible", description: message, variant: "destructive" });
+        "Le code n’a pas pu être envoyé.";
+      toast({
+        title: "Envoi impossible",
+        description: sanitizeProviderNames(message, "Le code n’a pas pu être envoyé."),
+        variant: "destructive",
+      });
     } finally {
       setAfribaOtpSending(false);
     }
@@ -521,7 +550,10 @@ export default function Deposit() {
           } else if (result.transaction.status === "FAILED") {
             toast({
               title: "Dépôt refusé",
-              description: result.message ?? "L’opérateur a refusé le paiement.",
+              description: sanitizeProviderNames(
+                result.message,
+                "L’opérateur a refusé le paiement.",
+              ),
               variant: "destructive",
             });
             refreshWallet();
@@ -544,7 +576,10 @@ export default function Deposit() {
             (err as { error?: { message?: string } })?.error?.message ||
             (err as { message?: string })?.message ||
             "Une erreur s'est produite lors du traitement.";
-          const msg = raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "");
+          const msg = sanitizeProviderNames(
+            raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, ""),
+            "Le dépôt n’a pas pu être traité.",
+          );
           toast({ variant: "destructive", title: "Échec du dépôt", description: msg });
         },
       }
@@ -563,7 +598,11 @@ export default function Deposit() {
       <DepositConfirmation
         pendingResult={pendingResult}
         pollStatus={pollStatus}
-        failureReason={failureReason}
+        failureReason={
+          failureReason
+            ? sanitizeProviderNames(failureReason, "Le dépôt a échoué.")
+            : null
+        }
         timeLeft={timeLeft}
         qmoneyOtp={qmoneyOtp}
         qmoneyConfirming={qmoneyConfirming}
@@ -618,7 +657,7 @@ export default function Deposit() {
               <Info className="h-4 w-4 text-primary-ink" />
               <AlertTitle className="text-foreground text-sm">Paiement sécurisé</AlertTitle>
               <AlertDescription className="text-muted-foreground text-xs mt-1">
-                Vous serez redirigé vers la page de paiement sécurisée e-nkap (Maviance) pour saisir vos informations de carte. Une fois le paiement confirmé, votre wallet sera crédité automatiquement.
+                Vous serez redirigé vers une page de paiement sécurisée pour saisir vos informations de carte. Une fois le paiement confirmé, votre portefeuille sera crédité automatiquement.
               </AlertDescription>
             </Alert>
             <Button className="w-full font-bold" onClick={handleCardDeposit} disabled={cardLoading || !cardAmount}>
@@ -916,7 +955,7 @@ export default function Deposit() {
                   <ExternalLink className="h-4 w-4 text-primary" />
                   <AlertTitle className="text-sm">Paiement par virement bancaire</AlertTitle>
                   <AlertDescription className="text-sm">
-                    Après validation, vous serez redirigé vers la page sécurisée de paiement AccountPe.
+                    Après validation, vous serez redirigé vers la page de paiement sécurisée.
                   </AlertDescription>
                 </Alert>
               )}
@@ -984,7 +1023,7 @@ export default function Deposit() {
                     <FormItem>
                       <FormLabel>
                         {usesAfribapayApiOtp
-                          ? "Code Afribapay"
+                          ? "Code de vérification"
                           : isAfribapayRoute
                           ? "Code OTP Mobile Money"
                           : isPaydunyaRoute && operator !== "ORANGE"
@@ -1014,11 +1053,11 @@ export default function Deposit() {
                       </FormControl>
                       <FormDescription>
                         {usesAfribapayApiOtp
-                          ? "Demandez un code à Afribapay, puis saisissez-le ici."
+                          ? "Demandez un code de vérification, puis saisissez-le ici."
                           : isAfribapayRoute
                           ? afribaOtp?.ussdCode
                             ? <>Obtenez le code avec <strong>{afribaOtp.ussdCode}</strong>, puis saisissez-le ici.</>
-                            : "Suivez la procédure OTP indiquée par Afribapay pour cet opérateur."
+                            : "Suivez la procédure de vérification indiquée par votre opérateur."
                           : isPaydunyaRoute
                           ? country === "CI"
                             ? <>Générez le code dans Orange Money avec <strong>#144*82#</strong>, puis saisissez-le ici.</>

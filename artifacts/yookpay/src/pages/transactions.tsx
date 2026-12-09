@@ -10,6 +10,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { sanitizeProviderNames } from "@/lib/public-messages";
 import { OPERATOR_LABELS } from "@/lib/countries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OperatorLogo } from "@/components/operator-logo";
@@ -213,11 +214,20 @@ function SendNotifButton({ txId }: { txId: number }) {
     try {
       const result = await customFetch(`/api/transactions/${txId}/notify`, { method: "POST" }) as { message?: string };
       setSent(true);
-      toast({ title: "Notification envoyée", description: result?.message ?? "Votre serveur a bien été notifié." });
+      toast({
+        title: "Notification envoyée",
+        description: sanitizeProviderNames(
+          result?.message,
+          "Votre serveur a bien été notifié.",
+        ),
+      });
       setTimeout(() => setSent(false), 4000);
     } catch (err: unknown) {
       const raw = (err as { message?: string })?.message ?? "Erreur inconnue";
-      const msg = raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "");
+      const msg = sanitizeProviderNames(
+        raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, ""),
+        "La notification n’a pas pu être envoyée.",
+      );
       if (msg.includes("NoWebhookUrl")) {
         toast({ variant: "destructive", title: "URL webhook manquante", description: "Configurez une URL webhook dans vos paramètres de compte." });
       } else {

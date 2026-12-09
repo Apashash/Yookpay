@@ -9,11 +9,17 @@ The user chose `api.yookpay.com` as the dedicated API-only hostname. The landing
 
 **How to apply:** Route portal API requests to `https://api.yookpay.com`; keep each portal on its existing hostname and preserve its CDN settings. Put API secrets and settings in the `api.yookpay.com` Node.js app. Since the YookPay hosts share files, normally build the root app once and restart the API process. If the root Git clone fails but an API Git build succeeds, it can publish the same shared files; restart the root Node.js process afterward. Do not run separate builds for the two `other`-type portal hosts.
 
-Public merchant documentation must not identify payment-processing providers, expose provider fields, or explain internal routing. Merchants need only the API fields and steps they use directly.
+Public merchant documentation and customer-facing screens must not identify payment-processing providers, expose provider fields, or explain internal routing. Merchants need only the API fields and steps they use directly.
 
 **Why:** The user explicitly clarified that provider assignment is internal and must not appear in public documentation, then said not to explain routing because it can imply direct operator connectivity.
 
-**How to apply:** Keep provider identities, provider fields, and internal routing explanations out of merchant docs. Document merchant request fields, responses, and customer-facing steps only. Preserve operator names when they are API input values.
+**How to apply:** Keep provider identities, provider fields, and internal routing explanations out of merchant docs and customer-facing copy. Document merchant request fields, responses, and customer-facing steps only. Preserve operator names when they are API input values.
+
+The same restriction applies to the user portal, hosted payment pages, legal pages, transaction status, and error messages. Use generic payment-service wording and sanitize provider-originated messages. Keep provider names available in admin-only screens; preserve customer-visible mobile-money operator names.
+
+**Why:** The user explicitly said internal provider identities must never appear on the user side, not only in public documentation.
+
+**How to apply:** Audit static text and API-derived messages across user-facing routes. Replace provider-specific explanations with generic copy, and sanitize server messages before displaying them. Do not remove operator names customers need to select.
 
 When the internal assignment selects Afribapay, calculate the country tax on the complete merchant fee (provider fee plus margin). Include it in the total rate and fee amount; do not expose a separate tax line.
 

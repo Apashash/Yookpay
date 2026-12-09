@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { sanitizeProviderNames } from "@/lib/public-messages";
 
 type DepositStatus = "PENDING" | "SUCCESS" | "FAILED";
 
@@ -63,13 +64,16 @@ export function DepositConfirmation({
     : pollStatus === "FAILED"
       ? "Dépôt échoué"
       : "Confirmation en attente";
+  const safeFailureReason = failureReason
+    ? sanitizeProviderNames(failureReason, "La transaction a échoué.")
+    : null;
   const description = isSuccess
     ? "Votre wallet a été crédité avec succès."
     : pollStatus === "FAILED"
-      ? failureReason && (failureReason.toLowerCase().includes("solde") || failureReason.toLowerCase().includes("insufficient") || failureReason.toLowerCase().includes("balance") || failureReason.toLowerCase().includes("fonds") || failureReason.toLowerCase().includes("funds"))
+      ? safeFailureReason && (safeFailureReason.toLowerCase().includes("solde") || safeFailureReason.toLowerCase().includes("insufficient") || safeFailureReason.toLowerCase().includes("balance") || safeFailureReason.toLowerCase().includes("fonds") || safeFailureReason.toLowerCase().includes("funds"))
         ? "Solde insuffisant sur votre compte Mobile Money. Rechargez votre compte et réessayez."
-        : failureReason
-          ? `Transaction refusée par l'opérateur : ${failureReason}. Votre wallet n'a pas été débité.`
+        : safeFailureReason
+          ? `Transaction refusée par l'opérateur : ${safeFailureReason}. Votre wallet n'a pas été débité.`
           : "La transaction a été refusée par l'opérateur. Votre wallet n'a pas été débité."
       : "Une dernière étape auprès de votre opérateur.";
   const statusClasses = isSuccess
@@ -193,7 +197,10 @@ export function DepositConfirmation({
                   <div>
                     <p className="text-sm font-semibold">Paiement Mobile Money en cours</p>
                     <p className="mt-1 text-sm leading-relaxed">
-                      {pendingResult.message ?? "Confirmez la demande sur votre téléphone. Le statut se met à jour automatiquement."}
+                      {sanitizeProviderNames(
+                        pendingResult.message,
+                        "Confirmez la demande sur votre téléphone. Le statut se met à jour automatiquement.",
+                      )}
                     </p>
                   </div>
                 </div>
