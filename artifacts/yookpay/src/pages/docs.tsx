@@ -1,6 +1,5 @@
 import { Link } from "wouter";
 import { YookPayLogo } from "@/components/yookpay-logo";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -9,9 +8,9 @@ import {
   Clock, Info, ChevronRight, Terminal, HelpCircle,
   BookOpen, Lock, CircleDot, ArrowRight, Globe2,
   Smartphone, Link2, Bell, ExternalLink, RefreshCw, Search,
-  ChevronDown, Folder, Menu, X, FileText,
+  ChevronDown, Folder, Menu, X,
 } from "lucide-react";
-import { ThemeControls } from "@/components/theme-toggle";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { YOOKPAY_API_ORIGIN } from "@/lib/domains";
 
 /* ═══════════════════════════════════════════════════════════
@@ -28,7 +27,7 @@ function CopyButton({ text, className = "" }: { text: string; className?: string
   const { copied, copy } = useCopy(text);
   return (
     <button type="button" onClick={copy} aria-label={copied ? "Code copié" : "Copier le code"} title={copied ? "Code copié" : "Copier le code"} className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] transition-colors ${copied ? "text-green-400" : "text-white/60 hover:text-white"} ${className}`}>
-      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      {copied ? <Check className="docs-copy-icon h-3.5 w-3.5" /> : <Copy className="docs-copy-icon h-3.5 w-3.5" />}
       <span>{copied ? "Copié" : "Copier"}</span>
     </button>
   );
@@ -38,10 +37,7 @@ function CodeBlock({ code, lang = "bash", title }: { code: string; lang?: string
   return (
     <div className="api-docs-code rounded-lg bg-neutral-950 text-neutral-100 border border-border overflow-hidden text-[13px] font-mono">
       <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-800 bg-neutral-900">
-        <div className="flex items-center gap-2">
-          <div className="flex gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500/60" /><span className="w-2.5 h-2.5 rounded-full bg-yellow-500/60" /><span className="w-2.5 h-2.5 rounded-full bg-green-500/60" /></div>
-          <span className="text-white/55 text-xs ml-1">{title || lang}</span>
-        </div>
+        <span className="text-white/75 text-xs">{title || lang}</span>
         <CopyButton text={code} />
       </div>
       <pre className="p-4 overflow-x-auto leading-relaxed text-white/80 whitespace-pre"><code>{code}</code></pre>
@@ -51,38 +47,23 @@ function CodeBlock({ code, lang = "bash", title }: { code: string; lang?: string
 
 /* Inline code badge */
 function IC({ children }: { children: React.ReactNode }) {
-  return <code className="font-mono text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.5 rounded text-[12px]">{children}</code>;
+  return <code className="docs-inline-code">{children}</code>;
 }
 
-function Callout({ type, children }: { type: "info" | "warn" | "ok" | "err"; children: React.ReactNode }) {
-  const m = {
-    info: { border: "border-blue-500/30",   bg: "bg-blue-500/5",   icon: <Info        className="h-4 w-4 shrink-0 mt-0.5 text-blue-400" />   },
-    warn: { border: "border-amber-500/30",  bg: "bg-amber-500/5",  icon: <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" /> },
-    ok:   { border: "border-green-500/30",  bg: "bg-green-500/5",  icon: <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-green-400" />  },
-    err:  { border: "border-red-500/30",    bg: "bg-red-500/5",    icon: <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-red-400" />   },
-  }[type];
-  return (
-    <div className={`flex gap-3 rounded-lg border p-4 text-sm leading-relaxed text-white/70 ${m.border} ${m.bg}`}>
-      {m.icon}<div>{children}</div>
-    </div>
-  );
+function Callout({ children }: { type: "info" | "warn" | "ok" | "err"; children: React.ReactNode }) {
+  return <aside className="docs-callout">{children}</aside>;
 }
 
-/* ─── Postman-style endpoint header ─────────────────────── */
+/* ─── API endpoint heading ──────────────────────────────── */
 function EndpointHeader({ method, path, title, color }: { method: string; path: string; title: string; color: "blue" | "purple" }) {
-  const colors = {
-    blue:   { badge: "bg-blue-600",   surface: "bg-blue-600/10", border: "border-blue-500/30" },
-    purple: { badge: "bg-purple-600", surface: "bg-purple-600/10", border: "border-purple-500/30" },
-  }[color];
+  void color;
   return (
-    <div className={`rounded-xl border ${colors.border} overflow-hidden`}>
-      <div className={`${colors.surface} px-5 py-4 border-b ${colors.border} flex flex-wrap items-center gap-3`}>
-        <Badge className={`${colors.badge} text-neutral-50 font-bold text-xs tracking-wide px-2.5 shrink-0`}>{method}</Badge>
-        <code className="font-mono text-white/80 text-sm flex-1 min-w-0 break-all">/api/merchant/v1/{path}</code>
+    <div className="docs-endpoint-header">
+      <div className="docs-endpoint-route">
+        <span className={`docs-http-method docs-http-method-${method.toLowerCase()}`}>{method}</span>
+        <code>/api/merchant/v1/{path}</code>
       </div>
-      <div className="px-5 py-3 bg-white/[0.01]">
-        <p className="text-white/50 text-sm">{title}</p>
-      </div>
+      <p>{title}</p>
     </div>
   );
 }
@@ -106,24 +87,24 @@ function ReqRes({ request, response }: { request: React.ReactNode; response: Rea
 /* ─── Parameter / field tables ─── */
 function ParamTable({ rows }: { rows: { name: string; type: string; req?: boolean; desc: string; ex?: string }[] }) {
   return (
-    <div className="rounded-lg border border-white/10 overflow-hidden overflow-x-auto">
-      <table className="w-full text-xs min-w-[500px]">
-        <thead className="bg-white/[0.04] border-b border-white/10">
+    <div className="docs-table-wrap">
+      <table className="docs-table docs-params-table">
+        <thead>
           <tr>
-            {["Champ", "Type", "", "Description / Valeurs acceptées"].map(h => (
-              <th key={h} className="text-left px-4 py-2.5 text-white/40 font-semibold tracking-wide">{h}</th>
+            {["Champ", "Type", "Requis", "Description / Valeurs acceptées"].map(h => (
+              <th key={h}>{h}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map(r => (
-            <tr key={r.name} className="border-b border-white/5 hover:bg-white/[0.015] align-top">
-              <td className="px-4 py-3"><IC>{r.name}</IC></td>
-              <td className="px-4 py-3 text-white/40 whitespace-nowrap font-mono">{r.type}</td>
-              <td className="px-4 py-3 whitespace-nowrap">{r.req ? <span className="text-red-400 font-medium">requis</span> : <span className="text-white/25">optionnel</span>}</td>
-              <td className="px-4 py-3 text-white/55 leading-relaxed">
+            <tr key={r.name}>
+              <td><IC>{r.name}</IC></td>
+              <td className="docs-table-type">{r.type}</td>
+              <td>{r.req ? "Oui" : "Non"}</td>
+              <td>
                 {r.desc}
-                {r.ex && <> Exemple : <span className="font-mono text-emerald-400">{r.ex}</span></>}
+                {r.ex && <> Exemple : <code className="docs-inline-code">{r.ex}</code></>}
               </td>
             </tr>
           ))}
@@ -135,21 +116,21 @@ function ParamTable({ rows }: { rows: { name: string; type: string; req?: boolea
 
 function RespTable({ rows }: { rows: { name: string; type: string; desc: string }[] }) {
   return (
-    <div className="rounded-lg border border-white/10 overflow-hidden overflow-x-auto">
-      <table className="w-full text-xs min-w-[440px]">
-        <thead className="bg-white/[0.04] border-b border-white/10">
+    <div className="docs-table-wrap">
+      <table className="docs-table docs-response-table">
+        <thead>
           <tr>
             {["Champ retourné", "Type", "Description"].map(h => (
-              <th key={h} className="text-left px-4 py-2.5 text-white/40 font-semibold">{h}</th>
+              <th key={h}>{h}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map(r => (
-            <tr key={r.name} className="border-b border-white/5 hover:bg-white/[0.015] align-top">
-              <td className="px-4 py-3"><code className="font-mono text-emerald-300 text-[11px]">{r.name}</code></td>
-              <td className="px-4 py-3 font-mono text-white/35 text-[11px] whitespace-nowrap">{r.type}</td>
-              <td className="px-4 py-3 text-white/55 leading-relaxed">{r.desc}</td>
+            <tr key={r.name}>
+              <td><IC>{r.name}</IC></td>
+              <td className="docs-table-type">{r.type}</td>
+              <td>{r.desc}</td>
             </tr>
           ))}
         </tbody>
@@ -163,12 +144,9 @@ function Section({ id, children }: { id: string; children: React.ReactNode }) {
   return <section id={id} className="scroll-mt-24 space-y-6">{children}</section>;
 }
 function SectionHeading({ icon: Icon, label, color = "text-white" }: { icon: React.ComponentType<{ className?: string }>; label: string; color?: string }) {
-  return (
-    <div className="flex items-center gap-3 mb-1">
-      <Icon className={`h-5 w-5 shrink-0 ${color}`} />
-      <h2 className="text-2xl font-extrabold">{label}</h2>
-    </div>
-  );
+  void Icon;
+  void color;
+  return <h2 className="docs-section-heading">{label}</h2>;
 }
 function SubHeading({ id, label }: { id: string; label: string }) {
   return <h3 id={id} className="text-base font-bold text-white/80 mt-10 mb-3 scroll-mt-24 border-b border-white/5 pb-2">{label}</h3>;
@@ -251,7 +229,7 @@ function DocsSidebar({ onNavigate, mobile = false }: { onNavigate?: () => void; 
             <div id={`docs-tree-${group.id}`} className="docs-tree-children" hidden={!expanded[group.id]}>
               {group.links.map((link) => (
                 <a href={link.href} key={link.href} onClick={onNavigate} className="docs-tree-link">
-                  {link.method ? <span className={`docs-method docs-method-${link.method.toLowerCase()}`}>{link.method}</span> : <FileText className="docs-leaf-icon" aria-hidden="true" />}
+                  {link.method ? <span className={`docs-method docs-method-${link.method.toLowerCase()}`}>{link.method}</span> : <span className="docs-method-spacer" aria-hidden="true" />}
                   <span>{link.label}</span>
                 </a>
               ))}
@@ -263,33 +241,11 @@ function DocsSidebar({ onNavigate, mobile = false }: { onNavigate?: () => void; 
   );
 }
 
-/* ─── Language tabs ─── */
-function LangTabs({ tabs, active, onChange }: { tabs: { id: string; label: string }[]; active: string; onChange: (id: string) => void }) {
-  return (
-    <div className="flex gap-1.5 flex-wrap">
-      {tabs.map(t => (
-        <button key={t.id} onClick={() => onChange(t.id)}
-          className={`px-3 py-1.5 rounded text-xs font-medium transition-all border ${active === t.id ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/40" : "border-white/10 text-white/40 hover:text-white/70 hover:border-white/20"}`}>
-          {t.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /* ─── Divider with label ─── */
 function Divider({ label, icon: Icon, color }: { label: string; icon: React.ComponentType<{ className?: string }>; color: string }) {
-  return (
-    <div className="flex items-center gap-4 py-2">
-      <div className={`flex-1 h-px ${color.replace("text-", "bg-").replace("400", "400/20")}`} />
-      <div className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-bold ${color} border-current/30 bg-current/5`}
-        style={{ background: "rgba(99,102,241,0.07)" }}>
-        <Icon className="h-4 w-4" />
-        {label}
-      </div>
-      <div className={`flex-1 h-px ${color.replace("text-", "bg-").replace("400", "400/20")}`} />
-    </div>
-  );
+  void Icon;
+  void color;
+  return <div className="docs-divider">{label}</div>;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -697,6 +653,51 @@ if (!res.ok) {
 const { reference, phoneReceives, amount } = await res.json();
 console.log(\`Envoyé: \${phoneReceives} XAF | Débité wallet: \${amount} XAF\`);`;
 
+const PYTHON_PAYOUT = `import os, requests
+
+response = requests.post(
+    "${BASE}/api/merchant/v1/payout",
+    headers={
+        "x-api-key": os.environ["YOOKPAY_PAYOUT_KEY"],
+        "Content-Type": "application/json",
+    },
+    json={
+        "user_id": 99,
+        "country": "CM",
+        "operator": "MTN",
+        "phone": "237687194830",
+        "amount": 5000,
+        "beneficiaryName": "Jane Doe",
+        "feeBearer": "SENDER",
+    },
+)
+response.raise_for_status()
+data = response.json()
+print(data["reference"], data["status"], data["phoneReceives"])`;
+
+const PHP_PAYOUT = `<?php
+$ch = curl_init("${BASE}/api/merchant/v1/payout");
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_POST => true,
+    CURLOPT_HTTPHEADER => [
+        "x-api-key: " . getenv("YOOKPAY_PAYOUT_KEY"),
+        "Content-Type: application/json",
+    ],
+    CURLOPT_POSTFIELDS => json_encode([
+        "user_id" => 99,
+        "country" => "CM",
+        "operator" => "MTN",
+        "phone" => "237687194830",
+        "amount" => 5000,
+        "beneficiaryName" => "Jane Doe",
+        "feeBearer" => "SENDER",
+    ]),
+]);
+$body = json_decode(curl_exec($ch), true);
+curl_close($ch);
+echo $body["reference"] . " : " . $body["status"];`;
+
 /* ═══════════════════════════════════════════════════════════
    COUNTRIES DATA (exact from feeService.ts)
 ═══════════════════════════════════════════════════════════ */
@@ -854,9 +855,23 @@ const FLOW_STYLE: Record<string, { label: string; cls: string }> = {
    PAGE
 ═══════════════════════════════════════════════════════════ */
 
+type DocsCodeLanguage = "curl" | "node" | "python" | "php";
+const DOCS_CODE_LANGUAGES: { value: DocsCodeLanguage; label: string }[] = [
+  { value: "curl", label: "cURL" },
+  { value: "node", label: "Node.js" },
+  { value: "python", label: "Python" },
+  { value: "php", label: "PHP" },
+];
+const DOCS_CODE_LANGUAGE_LABELS: Record<DocsCodeLanguage, string> = {
+  curl: "cURL",
+  node: "Node.js",
+  python: "Python",
+  php: "PHP",
+};
+
 export default function Docs() {
-  const [payinLang, setPayinLang]   = useState("curl");
-  const [payoutLang, setPayoutLang] = useState("curl");
+  const [codeLanguage, setCodeLanguage] = useState<DocsCodeLanguage>("curl");
+  const [layoutMode, setLayoutMode] = useState<"double" | "single">("double");
   const [exampleCountry, setExampleCountry] = useState("CM");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -892,8 +907,8 @@ export default function Docs() {
     };
   }, [mobileNavOpen]);
 
-  const payinCode: Record<string, string>  = { curl: CURL_PAYIN, node: NODE_PAYIN, python: PYTHON_PAYIN, php: PHP_PAYIN };
-  const payoutCode: Record<string, string> = { curl: CURL_PAYOUT, node: NODE_PAYOUT };
+  const payinCode: Record<DocsCodeLanguage, string> = { curl: CURL_PAYIN, node: NODE_PAYIN, python: PYTHON_PAYIN, php: PHP_PAYIN };
+  const payoutCode: Record<DocsCodeLanguage, string> = { curl: CURL_PAYOUT, node: NODE_PAYOUT, python: PYTHON_PAYOUT, php: PHP_PAYOUT };
 
   const xafCountries = COUNTRIES.filter(c => c.zone === "XAF");
   const xofCountries = COUNTRIES.filter(c => c.zone === "XOF");
@@ -901,7 +916,7 @@ export default function Docs() {
   const otherCurrencyCountries = COUNTRIES.filter(c => !["XAF", "XOF", "CDF"].includes(c.zone));
 
   return (
-    <div className="api-docs min-h-screen bg-background text-foreground font-sans">
+    <div className={`api-docs min-h-screen bg-background text-foreground font-sans ${layoutMode === "single" ? "layout-single-column" : ""}`}>
 
       {/* ── TOP NAV ── */}
       <header className="docs-header sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md">
@@ -930,8 +945,43 @@ export default function Docs() {
                 <ChevronDown className="docs-settings-chevron" aria-hidden="true" />
               </summary>
               <div className="docs-settings-panel">
-                <p className="docs-settings-panel-heading">Documentation Settings</p>
-                <ThemeControls />
+                <div className="docs-settings-row">
+                  <span className="docs-settings-label">ENVIRONMENT</span>
+                  <span className="docs-settings-static">Production</span>
+                </div>
+                <label className="docs-settings-row" htmlFor="docs-layout-select">
+                  <span className="docs-settings-label">LAYOUT</span>
+                  <select
+                    id="docs-layout-select"
+                    className="docs-settings-select"
+                    value={layoutMode}
+                    onChange={(event) => setLayoutMode(event.target.value as "double" | "single")}
+                  >
+                    <option value="double">Double Column</option>
+                    <option value="single">Single Column</option>
+                  </select>
+                </label>
+                <label className="docs-settings-row" htmlFor="docs-language-select">
+                  <span className="docs-settings-label">LANGUAGE</span>
+                  <select
+                    id="docs-language-select"
+                    className="docs-settings-select"
+                    value={codeLanguage}
+                    onChange={(event) => setCodeLanguage(event.target.value as DocsCodeLanguage)}
+                  >
+                    {DOCS_CODE_LANGUAGES.map((language) => (
+                      <option key={language.value} value={language.value}>{language.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <div className="docs-settings-row docs-settings-theme-row">
+                  <span className="docs-settings-label">THEME</span>
+                  <ThemeToggle className="docs-settings-theme-toggle" />
+                </div>
+                <div className="docs-settings-base">
+                  <span className="docs-settings-label">BASE URL</span>
+                  <code>{BASE}</code>
+                </div>
               </div>
             </details>
           </div>
@@ -972,9 +1022,6 @@ export default function Docs() {
           {/* ═══ INTRODUCTION ═══ */}
           <Section id="intro">
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full">
-                <BookOpen className="h-3.5 w-3.5" /> Documentation de l'API marchande YookPay v1
-              </div>
               <h1 className="text-4xl sm:text-5xl font-extrabold leading-tight">Guide d'intégration</h1>
               <p className="text-lg text-white/55 leading-relaxed max-w-2xl">
                 Créez des paiements et des retraits Mobile Money depuis votre serveur. Cette page décrit les requêtes, les réponses et le suivi des transactions.
@@ -985,36 +1032,24 @@ export default function Docs() {
               <strong>Changement requis :</strong> <IC>user_id</IC> est maintenant obligatoire dans les corps PayIn et Payout v1. Il doit être l’identifiant numérique de votre compte YookPay et correspondre au propriétaire de la clé utilisée. Les intégrations existantes sans ce champ doivent être mises à jour avant leur prochain appel.
             </Callout>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <ul className="docs-intro-facts">
               {[
-                { icon: Zap, title: "Création d'une transaction", desc: "La réponse contient sa référence et son statut PENDING." },
-                { icon: Globe, title: "Routes configurées", desc: "Disponibilité déterminée par le pays, l'opérateur et le fournisseur actif" },
-                { icon: Shield, title: "HTTPS · SHA-256", desc: "Clés hachées, jamais stockées en clair" },
-              ].map(f => (
-                <div key={f.title} className="rounded-xl border border-border bg-card p-4 space-y-3">
-                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/15 text-primary-ink">
-                    <f.icon className="h-4 w-4" />
-                  </span>
-                  <p className="font-bold text-sm">{f.title}</p>
-                  <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                </div>
+                { title: "Création d'une transaction", desc: "La réponse contient sa référence et son statut PENDING." },
+                { title: "Routes configurées", desc: "Disponibilité déterminée par le pays, l'opérateur et le fournisseur actif." },
+                { title: "HTTPS · SHA-256", desc: "Clés hachées, jamais stockées en clair." },
+              ].map((fact) => (
+                <li key={fact.title}><strong>{fact.title} :</strong> {fact.desc}</li>
               ))}
-            </div>
+            </ul>
 
-            <div className="flex flex-wrap gap-4">
-              <div className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3 flex items-center gap-3 flex-1 min-w-[280px]">
-                <Terminal className="h-4 w-4 text-white/30 shrink-0" />
-                <div className="text-sm">
-                  <span className="text-white/35">Base URL</span>
-                  <div className="font-mono text-indigo-300 text-xs mt-0.5 break-all">{BASE}</div>
-                </div>
+            <div className="docs-connection-info">
+              <div>
+                <span>Base URL</span>
+                <code>{BASE}</code>
               </div>
-              <div className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3 flex items-center gap-3">
-                <Lock className="h-4 w-4 text-white/30 shrink-0" />
-                <div className="text-sm">
-                  <span className="text-white/35">Authentification</span>
-                  <div className="font-mono text-yellow-300 text-xs mt-0.5">x-api-key</div>
-                </div>
+              <div>
+                <span>Authentification</span>
+                <code>x-api-key</code>
               </div>
             </div>
           </Section>
@@ -1045,9 +1080,9 @@ export default function Docs() {
                 },
               ].map((s, i, arr) => (
                 <div key={s.n} className="flex gap-4">
-                  <div className="flex flex-col items-center">
-                    <div className="h-8 w-8 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-300 font-bold text-sm shrink-0">{s.n}</div>
-                    {i < arr.length - 1 && <div className="flex-1 w-px bg-white/10 my-1" />}
+                  <div className="docs-step-marker">
+                    <span>{s.n}.</span>
+                    {i < arr.length - 1 && <div className="docs-step-line" />}
                   </div>
                   <div className={`flex-1 ${i < arr.length - 1 ? "pb-6" : ""}`}>
                     <p className="font-semibold text-sm mt-1">{s.title}</p>
@@ -1072,35 +1107,29 @@ export default function Docs() {
               <IC>user_id</IC> est l’ID numérique de votre compte YookPay, pas un identifiant Afribapay. Vous pouvez le retrouver dans la réponse authentifiée de <IC>GET /api/auth/me</IC>. YookPay vérifie qu’il correspond au propriétaire de la clé; il ne permet pas de choisir un autre compte.
             </p>
             <CodeBlock lang="http" title="En-tête requis" code={`POST /api/merchant/v1/payin HTTP/1.1\nHost: api.yookpay.com\nx-api-key: YKP_IN_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nContent-Type: application/json`} />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-blue-500/25 bg-blue-500/5 p-5 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <ArrowDownToLine className="h-4 w-4 text-blue-400" />
-                    <span className="font-bold text-blue-200 text-sm">Clé Payin</span>
-                  </div>
-                  <code className="text-[11px] font-mono text-blue-400 bg-blue-400/10 px-2 py-0.5 rounded">YKP_IN_…</code>
+            <div className="docs-key-types">
+              <article>
+                <div className="docs-key-heading">
+                  <strong>Clé Payin</strong>
+                  <code>YKP_IN_…</code>
                 </div>
-                <ul className="text-xs text-white/50 space-y-1.5 list-none">
-                  <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-blue-500 mt-0.5 shrink-0" />Autorise <strong className="text-white/70">uniquement</strong> POST /v1/payin</li>
-                  <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-blue-500 mt-0.5 shrink-0" />Reçoit les paiements et crédite votre portefeuille</li>
-                  <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-blue-500 mt-0.5 shrink-0" />1 seule clé active par compte</li>
+                <ul>
+                  <li>Autorise uniquement POST /v1/payin.</li>
+                  <li>Reçoit les paiements et crédite votre portefeuille.</li>
+                  <li>Une seule clé active par compte.</li>
                 </ul>
-              </div>
-              <div className="rounded-xl border border-purple-500/25 bg-purple-500/5 p-5 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <ArrowUpFromLine className="h-4 w-4 text-purple-400" />
-                    <span className="font-bold text-purple-200 text-sm">Clé Payout</span>
-                  </div>
-                  <code className="text-[11px] font-mono text-purple-400 bg-purple-400/10 px-2 py-0.5 rounded">YKP_OUT_…</code>
+              </article>
+              <article>
+                <div className="docs-key-heading">
+                  <strong>Clé Payout</strong>
+                  <code>YKP_OUT_…</code>
                 </div>
-                <ul className="text-xs text-white/50 space-y-1.5 list-none">
-                  <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-purple-500 mt-0.5 shrink-0" />Autorise <strong className="text-white/70">uniquement</strong> POST /v1/payout</li>
-                  <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-purple-500 mt-0.5 shrink-0" />Envoie de l'argent et débite votre portefeuille</li>
-                  <li className="flex gap-2"><ArrowRight className="h-3 w-3 text-purple-500 mt-0.5 shrink-0" />1 seule clé active par compte</li>
+                <ul>
+                  <li>Autorise uniquement POST /v1/payout.</li>
+                  <li>Envoie de l'argent et débite votre portefeuille.</li>
+                  <li>Une seule clé active par compte.</li>
                 </ul>
-              </div>
+              </article>
             </div>
             <Callout type="err">
               <strong>Ne jamais exposer vos clés côté client.</strong> Une clé API dans du JavaScript frontend, une application mobile ou un dépôt Git public peut être volée et utilisée pour vider votre wallet. Stockez-la exclusivement dans des <strong>variables d'environnement serveur</strong> (<IC>process.env.YOOKPAY_PAYIN_KEY</IC> en Node.js, <IC>os.environ</IC> en Python, <IC>getenv()</IC> en PHP).
@@ -1119,9 +1148,8 @@ export default function Docs() {
                 { t: "Téléphone avec indicatif", d: 'Incluez le code pays sans le "+". "237687194830" pour le Cameroun (+237).' },
                 { t: "HTTPS obligatoire",        d: "Les requêtes HTTP non chiffrées sont rejetées. Utilisez toujours HTTPS." },
               ].map(i => (
-                <div key={i.t} className="rounded-lg border border-white/10 bg-white/[0.02] p-4 space-y-1">
-                  <p className="text-sm font-semibold flex items-center gap-2"><CircleDot className="h-3 w-3 text-indigo-400" />{i.t}</p>
-                  <p className="text-xs text-white/45 pl-5 leading-relaxed">{i.d}</p>
+                <div key={i.t} className="docs-rule">
+                  <strong>{i.t} :</strong> {i.d}
                 </div>
               ))}
             </div>
@@ -1207,11 +1235,7 @@ export default function Docs() {
             ]} />
 
             <SubHeading id="payin-code" label="Exemples de code" />
-            <LangTabs
-              tabs={[{ id: "curl", label: "cURL" }, { id: "node", label: "Node.js" }, { id: "python", label: "Python" }, { id: "php", label: "PHP" }]}
-              active={payinLang} onChange={setPayinLang}
-            />
-            <CodeBlock lang={payinLang} title={payinLang === "curl" ? "cURL" : payinLang === "node" ? "Node.js / JS" : payinLang === "python" ? "Python" : "PHP"} code={payinCode[payinLang]!} />
+            <CodeBlock lang={codeLanguage} title={DOCS_CODE_LANGUAGE_LABELS[codeLanguage]} code={payinCode[codeLanguage]} />
           </Section>
 
           {/* ═══ PAYOUT ═══ */}
@@ -1317,11 +1341,7 @@ export default function Docs() {
             ]} />
 
             <SubHeading id="payout-code" label="Exemples de code" />
-            <LangTabs
-              tabs={[{ id: "curl", label: "cURL" }, { id: "node", label: "Node.js" }]}
-              active={payoutLang} onChange={setPayoutLang}
-            />
-            <CodeBlock lang={payoutLang} title={payoutLang === "curl" ? "cURL" : "Node.js / JS"} code={payoutCode[payoutLang]!} />
+            <CodeBlock lang={codeLanguage} title={DOCS_CODE_LANGUAGE_LABELS[codeLanguage]} code={payoutCode[codeLanguage]} />
           </Section>
 
           {/* ═══ GET TRANSACTION ═══ */}
@@ -1414,15 +1434,12 @@ if (tx.status === "SUCCESS") {
             {/* Résumé flows */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { id: "STANDARD", ops: "MTN · AIRTEL · MOOV · TOGOCEL · AFRICELL · FREE…", color: "border-emerald-500/30 bg-emerald-500/5 text-emerald-300", icon: "📳", desc: "Push USSD automatique sur le téléphone. Aucune action de votre côté." },
-                { id: "OTP",      ops: "Routes Orange/Afribapay éligibles",                 color: "border-orange-500/30 bg-orange-500/5 text-orange-300",  icon: "🔢", desc: "Si la route active demande un code, transmettez-le dans omOtp." },
-                { id: "WAVE",     ops: "WAVE (CI · SN)",                                   color: "border-blue-500/30 bg-blue-500/5 text-blue-300",          icon: "🌊", desc: "L'API retourne un smsLink. Redirigez le client vers cette URL." },
+                { id: "STANDARD", ops: "MTN · AIRTEL · MOOV · TOGOCEL · AFRICELL · FREE…", desc: "Push USSD automatique sur le téléphone. Aucune action de votre côté." },
+                { id: "OTP",      ops: "Routes Orange/Afribapay éligibles",                 desc: "Si la route active demande un code, transmettez-le dans omOtp." },
+                { id: "WAVE",     ops: "WAVE (CI · SN)",                                   desc: "L'API retourne un smsLink. Redirigez le client vers cette URL." },
               ].map(f => (
-                <div key={f.id} className={`rounded-xl border p-4 space-y-2 ${f.color}`}>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl">{f.icon}</span>
-                    <code className="font-mono font-bold text-sm">{f.id}</code>
-                  </div>
+                <div key={f.id} className="docs-flow-summary">
+                  <p className="font-semibold">{f.id}</p>
                   <p className="text-[11px] opacity-70 font-medium">{f.ops}</p>
                   <p className="text-xs opacity-60 leading-relaxed">{f.desc}</p>
                 </div>
@@ -1587,13 +1604,12 @@ if (tx.status === "SUCCESS") {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { icon: "🔗", title: "Zéro intégration",    desc: "Créez le lien depuis le tableau de bord. Partagez-le par SMS, WhatsApp, email, QR code." },
-                { icon: "🌍", title: "Multi-pays",          desc: "Un seul lien accepte tous vos pays cibles : CI, CM, SN, CD… Le client choisit son pays." },
-                { icon: "💰", title: "Prix fixe ou libre",  desc: "Prix fixe pour une commande précise, ou laissez le client saisir le montant (don, abonnement)." },
+                { title: "Zéro intégration",    desc: "Créez le lien depuis le tableau de bord. Partagez-le par SMS, WhatsApp, email ou QR code." },
+                { title: "Multi-pays",          desc: "Un seul lien accepte tous vos pays cibles : CI, CM, SN, CD. Le client choisit son pays." },
+                { title: "Prix fixe ou libre",  desc: "Prix fixe pour une commande précise, ou laissez le client saisir le montant (don, abonnement)." },
               ].map(f => (
-                <div key={f.title} className="rounded-xl border border-pink-500/20 bg-pink-500/5 p-4 space-y-2">
-                  <span className="text-2xl">{f.icon}</span>
-                  <p className="font-bold text-sm text-pink-200">{f.title}</p>
+                <div key={f.title} className="docs-feature-summary">
+                  <p className="font-semibold">{f.title}</p>
                   <p className="text-xs text-white/45 leading-relaxed">{f.desc}</p>
                 </div>
               ))}
@@ -1823,7 +1839,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                   <tbody>
                     {xafCountries.map(c => (
                       <tr key={c.code} className="border-b border-white/5 hover:bg-white/[0.015]">
-                        <td className="px-4 py-3 whitespace-nowrap">{c.flag} {c.name}</td>
+                        <td className="px-4 py-3 whitespace-nowrap">{c.name}</td>
                         <td className="px-4 py-3"><code className="font-mono font-bold text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded">{c.code}</code></td>
                         <td className="px-4 py-3 text-white/40 font-mono">{c.dial}</td>
                         <td className="px-4 py-3">
@@ -1853,7 +1869,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                   <tbody>
                     {xofCountries.map(c => (
                       <tr key={c.code} className="border-b border-white/5 hover:bg-white/[0.015]">
-                        <td className="px-4 py-3 whitespace-nowrap">{c.flag} {c.name}</td>
+                        <td className="px-4 py-3 whitespace-nowrap">{c.name}</td>
                         <td className="px-4 py-3"><code className="font-mono font-bold text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded">{c.code}</code></td>
                         <td className="px-4 py-3 text-white/40 font-mono">{c.dial}</td>
                         <td className="px-4 py-3">
@@ -1883,7 +1899,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                   <tbody>
                     {cdfCountries.map(c => (
                       <tr key={c.code} className="border-b border-white/5 hover:bg-white/[0.015]">
-                        <td className="px-4 py-3 whitespace-nowrap">{c.flag} {c.name}</td>
+                        <td className="px-4 py-3 whitespace-nowrap">{c.name}</td>
                         <td className="px-4 py-3"><code className="font-mono font-bold text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded">{c.code}</code></td>
                         <td className="px-4 py-3 text-white/40 font-mono">{c.dial}</td>
                         <td className="px-4 py-3">
@@ -1913,7 +1929,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                   <tbody>
                     {otherCurrencyCountries.map(c => (
                       <tr key={c.code} className="border-b border-white/5 hover:bg-white/[0.015]">
-                        <td className="px-4 py-3 whitespace-nowrap">{c.flag} {c.name}</td>
+                        <td className="px-4 py-3 whitespace-nowrap">{c.name}</td>
                         <td className="px-4 py-3"><code className="font-mono font-bold text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded">{c.code}</code></td>
                         <td className="px-4 py-3 text-white/40 font-mono">{c.dial}</td>
                         <td className="px-4 py-3 font-mono text-white/60">{c.zone}</td>
@@ -1962,7 +1978,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                               : "bg-white/[0.03] border-white/10 text-white/60 hover:bg-white/[0.07] hover:text-white/80"
                           }`}
                         >
-                          {c.flag} {c.name}
+                           {c.name}
                         </button>
                       ))}
                     </div>

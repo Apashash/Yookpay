@@ -61,8 +61,8 @@ The user wants every YookPay page to follow the PayDunya screenshots' typography
 
 ## API documentation reference
 
-For YookPay API docs, match the Afribapay references' system-sans typography, compact heading/body scale, charcoal text, light header, hamburger/logo, and “Documentation Settings” dropdown. Keep hierarchical folder navigation, compact HTTP method labels, and dark copyable code panels. Keep YookPay's logo, lime accents, API content, and semantics; do not copy Afribapay branding or provider text. Do not show login or registration buttons in the documentation header.
+For YookPay API docs, match the Afribapay references' system-sans typography, compact heading/body scale, charcoal text, light header, hamburger/logo, and “Documentation Settings” dropdown. Keep the documentation body uniform and neutral: no colored cards or blocks, decorative icons, or emojis; use real thin-bordered tables where structured data needs columns. Keep dark copyable code panels. The settings should expose the production environment, double/single-column layout, shared cURL/Node.js/Python/PHP sample language, and theme. Keep YookPay's logo, API content, and semantics; do not copy Afribapay branding or provider text. Do not show login or registration buttons in the documentation header.
 
-**Why:** The user explicitly asked for the documentation typography, text colors, and header to match Afribapay, without login or registration buttons.
+**Why:** The user explicitly asked for the documentation typography, text colors, settings, and header to match Afribapay, without decorative backgrounds, icons, emojis, login, or registration buttons.
 
-**How to apply:** Reuse the reference's neutral typography and header pattern while retaining YookPay's own logo, accent color, API content, and contract.
+**How to apply:** Use functional folder navigation, method labels, code-copy controls, and the theme toggle; keep the rest of the document plain and consistent.
