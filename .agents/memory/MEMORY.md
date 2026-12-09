@@ -1,6 +1,7 @@
 - [Maviance SmobilPay Integration](maviance-integration.md) — S3P service IDs, HMAC auth, verifytx array responses, provider selection, and e-nkap card collection.
 - [Maviance test phone fields](maviance-test-phone-fields.md) — customer test numbers and operator serviceNumber are distinct fields; never send the scenario phone as both.
 - [Hostinger MySQL migration](hostinger-mysql-migration.md) — the user wants YookPay moved from Replit PostgreSQL to Hostinger MySQL, with the source retained until cutover is verified.
+- [Hostinger SQL access](hostinger-sql-access.md) — Hostinger's integration identifies databases but does not query their schema; local MySQL is not production.
 - [Hostinger deployment](hostinger-deployment.md) — YookPay production builds from GitHub `main`; verify the remote commit and live site after an approved push.
 - [Hostinger runtime dependencies](hostinger-runtime-dependencies.md) — Node packages externalized from the API bundle must also be dependencies of the workspace root for Hostinger runtime resolution.
 - [PixPay on Hostinger](pixpay-hostinger-env.md) — Hostinger may omit `PIXPAY_ENV` on a worker restart; infer production only from verified Hostinger MySQL and PixPay configuration.
