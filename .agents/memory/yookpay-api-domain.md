@@ -9,8 +9,8 @@ The user chose `api.yookpay.com` as the dedicated API-only hostname. The landing
 
 **How to apply:** Route portal API requests to `https://api.yookpay.com`; keep each portal on its existing hostname and preserve its CDN settings. Put API secrets and settings in the `api.yookpay.com` Node.js app. Since the YookPay hosts share files, normally build the root app once and restart the API process. If the root Git clone fails but an API Git build succeeds, it can publish the same shared files; restart the root Node.js process afterward. Do not run separate builds for the two `other`-type portal hosts.
 
-Public merchant documentation must not identify payment-processing providers or expose provider fields. Merchants send the country, operator, and operation type; administrators configure the active route and fees for each combination, and that route applies to all merchants using it. Merchants cannot select or override the processing provider.
+Public merchant documentation must not identify payment-processing providers, expose provider fields, or explain internal routing. Merchants need only the API fields and steps they use directly.
 
-**Why:** The user explicitly clarified that provider assignment and fees are server-administered and must never appear in public documentation.
+**Why:** The user explicitly clarified that provider assignment is internal and must not appear in public documentation, then said not to explain routing because it can imply direct operator connectivity.
 
-**How to apply:** Keep provider identities and selection controls out of merchant docs. Explain only automatic routing by country/operator/operation and admin-managed fees. Preserve operator names as merchant request inputs.
+**How to apply:** Keep provider identities, provider fields, and internal routing explanations out of merchant docs. Document merchant request fields, responses, and customer-facing steps only. Preserve operator names when they are API input values.

@@ -162,7 +162,7 @@ const DOCS_NAV_GROUPS: DocsNavGroup[] = [
     { href: "#tx-get-resp", label: "Réponse" },
     { href: "#tx-get-code", label: "Exemples de code" },
     { href: "#notifications", label: "Callbacks marchands" },
-    { href: "#notif-ipn-payload", label: "Payload webhook" },
+    { href: "#notif-webhook-payload", label: "Payload webhook" },
     { href: "#notif-how", label: "Surveiller les transactions" },
     { href: "#statuses", label: "Statuts" },
   ]},
@@ -236,7 +236,7 @@ const PAYIN_BODY = `{
   "operator": "MTN",
   "phone":    "237687194830",
   "amount":   5000,
-  "name":     "Jane Doe",              // si demandé par la validation de la route
+  "name":     "Jane Doe",              // si demandé par l’API
   "email":    "jane@example.com",      // optionnel
   "metadata": { "orderId": "CMD-42" }  // optionnel
 }`;
@@ -246,7 +246,7 @@ const PAYIN_RESP = `// HTTP 201 Created
   "success":           true,
   "reference":         "YPY-M9X1A2-K7TQ",  // ← à stocker
   "status":            "PENDING",
-  "flow":              "STANDARD",           // flux sélectionné selon la route active
+  "flow":              "STANDARD",           // parcours indiqué dans la réponse
   "amount":            5000,
   "netAmount":         4925,
   "feeAmount":         75,
@@ -260,7 +260,7 @@ const PAYOUT_BODY = `{
   "country":   "CM",
   "operator":  "MTN",
   "phone":     "237687194830",
-  "beneficiaryName": "Jane Doe", // si demandé par la validation de la route
+  "beneficiaryName": "Jane Doe", // si demandé par l’API
   "amount":    5000,
   "feeBearer": "SENDER",       // "SENDER" (défaut) | "RECIPIENT"
   "metadata":  { "orderId": "REMBOURSEMENT-42" } // optionnel
@@ -451,7 +451,7 @@ const res = await fetch("${BASE}/api/merchant/v1/payin", {
     user_id: 99,
     country: "CI", operator: "ORANGE",
     phone: "2250701234568", amount: 5000,
-    omOtp: userOtp,                // si la route active exige un OTP
+    omOtp: userOtp,                // si l’API demande un code OTP
     metadata: { orderId: "CMD-42" },
   }),
 });
@@ -535,7 +535,7 @@ const PL_PAY_RESP = `// HTTP 201 Created
   },
   "flow":    "STANDARD",   // STANDARD | OTP | WAVE | QMONEY | SOFTPAY
   "smsLink": null,         // URL Wave si flow = "WAVE", sinon null
-  "actionLinks": [],       // Liens de l'opérateur pour SoftPay, si requis
+  "actionLinks": [],       // Liens complémentaires retournés par l’API, si disponibles
   "qrCodeDataUrl": null,   // QR code base64 pour SoftPay, si fourni
   "pending": true,
   "message": "Votre paiement est en cours de traitement."
@@ -571,7 +571,7 @@ const NODE_PAYOUT = `const res = await fetch("${BASE}/api/merchant/v1/payout", {
     user_id: 99, // ID de votre compte marchand YookPay
     country: "CM", operator: "MTN",
     phone: "237687194830", amount: 5000,
-    beneficiaryName: "Jane Doe", // si demandé par la validation de la route
+    beneficiaryName: "Jane Doe", // si demandé par l’API
     feeBearer: "SENDER",
     metadata: { userId: 99 },
   }),
@@ -964,15 +964,12 @@ export default function Docs() {
             <ul className="docs-intro-facts">
               {[
                 { title: "Création d'une transaction", desc: "La réponse contient sa référence et son statut PENDING." },
-                { title: "Routage automatique", desc: "L’administration configure les routes et frais par pays, opérateur et type d’opération." },
+                { title: "Paramètres de requête", desc: "Précisez le pays, l’opérateur et le type d’opération dans chaque appel." },
                 { title: "HTTPS · SHA-256", desc: "Clés hachées, jamais stockées en clair." },
               ].map((fact) => (
                 <li key={fact.title}><strong>{fact.title} :</strong> {fact.desc}</li>
               ))}
             </ul>
-            <Callout type="info">
-              <strong>Le routage est géré par YookPay.</strong> Dans vos requêtes, indiquez le pays, l’opérateur et l’opération. L’administration définit la route active et les frais pour chaque combinaison; cette configuration s’applique à tous les marchands qui l’utilisent. Vous ne choisissez pas et ne remplacez pas le service de traitement.
-            </Callout>
 
             <div className="docs-connection-info">
               <div>
@@ -1092,39 +1089,11 @@ export default function Docs() {
 
           <Section id="payin">
             <p className="text-white/55 text-sm leading-relaxed">
-              Initie un encaissement depuis le téléphone du client vers votre wallet YookPay. Le client reçoit une notification USSD/SMS pour confirmer sur son téléphone.
+              Crée une transaction d’encaissement et crédite votre wallet YookPay après confirmation. Le client suit les instructions affichées sur son téléphone.
             </p>
 
-            {/* Flux */}
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
-              <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-4">Flux de la transaction</p>
-              {[
-                { n: "1", from: "Votre serveur",     arrow: "→", to: "YookPay API",      detail: "POST /payin : la clé est validée et le statut PENDING est retourné immédiatement" },
-                { n: "2", from: "YookPay API",       arrow: "→", to: "Opérateur MoMo",  detail: "Requête de paiement transmise au réseau Mobile Money" },
-                { n: "3", from: "Opérateur MoMo",    arrow: "→", to: "Téléphone client", detail: "Notification USSD ou SMS envoyée au client" },
-                { n: "4", from: "Client",            arrow: "→", to: "Téléphone",       detail: "Le client confirme le paiement sur son téléphone" },
-                { n: "5", from: "Opérateur (IPN)",   arrow: "→", to: "YookPay API",    detail: "Confirmation reçue → status → SUCCESS, wallet crédité" },
-              ].map(s => (
-                <div key={s.n} className="flex items-start gap-3 text-sm">
-                  <div className="h-5 w-5 rounded bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-blue-300 text-[11px] font-bold shrink-0 mt-0.5">{s.n}</div>
-                  <div className="flex flex-wrap items-baseline gap-1.5 min-w-0">
-                    <span className="font-semibold text-white/80 text-xs whitespace-nowrap">{s.from}</span>
-                    <span className="text-indigo-400 text-xs">{s.arrow}</span>
-                    <span className="font-semibold text-white/80 text-xs whitespace-nowrap">{s.to}</span>
-                    <span className="text-white/35 text-xs leading-relaxed">{s.detail}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
             <Callout type="info">
-              La réponse est <strong>immédiate</strong> avec <IC>status: "PENDING"</IC>. La confirmation est asynchrone : en général 30 s à 2 min selon le pays et l'opérateur.
-            </Callout>
-            <Callout type="info">
-              La route et les frais viennent de la configuration active à chaque requête. L’administration configure chaque combinaison pays/opérateur/type pour tous les marchands concernés. Les changements s’appliquent aux prochains appels, sans renouveler la clé; aucun champ ne permet de choisir ou remplacer la route.
-            </Callout>
-            <Callout type="warn">
-              Si la validation de la route demande le nom du payeur, envoyez-le dans <IC>name</IC>. <IC>email</IC> reste facultatif sauf indication contraire de la validation. Confirmez toujours le statut final avec le webhook ou l’endpoint de statut.
+              La réponse initiale contient <IC>status: "PENDING"</IC>. Suivez son évolution avec le webhook marchand ou l’endpoint de statut.
             </Callout>
 
             <EndpointHeader method="POST" path="payin" title="Initier un encaissement Mobile Money depuis votre marchand" color="blue" />
@@ -1136,8 +1105,8 @@ export default function Docs() {
               { name: "operator", type: "string",  req: true,  desc: "Opérateur Mobile Money en MAJUSCULES. Voir tableau Pays & Opérateurs.",                                                                        ex: "MTN" },
               { name: "phone",    type: "string",  req: true,  desc: "Numéro du payeur avec indicatif pays, sans le +. Min 6 chiffres, max 20.",                                                                     ex: "237687194830" },
               { name: "amount",   type: "integer", req: true,  desc: "Montant entier en devise locale. Pas de décimales.",                                                                                            ex: "5000" },
-              { name: "name",     type: "string",  req: false, desc: "Nom complet du payeur. À fournir si la validation de la route le demande.",                                                                          ex: "Jane Doe" },
-              { name: "email",    type: "string",  req: false, desc: "Adresse email du payeur. À fournir si la validation de la route le demande.",                                                                       ex: "jane@example.com" },
+              { name: "name",     type: "string",  req: false, desc: "Nom complet du payeur, si demandé par l’API.",                                                                                                     ex: "Jane Doe" },
+              { name: "email",    type: "string",  req: false, desc: "Adresse email du payeur, si demandée par l’API.",                                                                                                  ex: "jane@example.com" },
               { name: "omOtp",   type: "string",  req: false, desc: "Code à usage unique; transmettez-le uniquement si le flux actif le demande.",                                                                         ex: "123456" },
               { name: "notificationUrl", type: "string", req: false, desc: "URL HTTPS publique recevant les notifications signées après une mise à jour de statut.", ex: "https://merchant.example/webhooks/yookpay" },
               { name: "metadata", type: "object",  req: false, desc: "Objet JSON libre pour vos références internes. Renvoyé dans les réponses.",                                                                     ex: '{"orderId":"CMD-42"}' },
@@ -1151,7 +1120,7 @@ export default function Docs() {
             <RespTable rows={[
               { name: "reference",         type: "string",  desc: "Référence unique YookPay (ex: YPY-M9X1A2-K7TQ). Stockez-la en base de données pour le suivi." },
               { name: "status",            type: "string",  desc: 'Statut actuel à la réponse : "PENDING" ou statut final.' },
-              { name: "flow",              type: "string",  desc: '"STANDARD", "OTP", "WAVE", "QMONEY", "REDIRECT", "TWO_STEP" ou "SOFTPAY" selon la route active.' },
+              { name: "flow",              type: "string",  desc: '"STANDARD", "OTP", "WAVE", "QMONEY", "REDIRECT", "TWO_STEP" ou "SOFTPAY". Indique les étapes de validation.' },
               { name: "smsLink",          type: "string?", desc: "Lien externe lorsqu’un flux de redirection le retourne." },
               { name: "paymentLink",      type: "string?", desc: "Lien de paiement externe retourné lorsque le flux actif le demande." },
               { name: "actionLinks",      type: "array?",  desc: "Liens d’action requis par le flux actif, lorsqu’ils sont retournés." },
@@ -1176,38 +1145,14 @@ export default function Docs() {
               Envoie de l'argent depuis votre wallet YookPay vers un numéro Mobile Money. Utilisé pour : remboursements, salaires, commissions, cashback, transferts.
             </p>
 
-            {/* Flux */}
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
-              <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-4">Flux de la transaction</p>
-              {[
-                { n: "1", from: "Votre serveur",      to: "YookPay API",   detail: "POST /payout : clé validée, solde vérifié, portefeuille débité, statut PENDING retourné" },
-                { n: "2", from: "YookPay API",      to: "Opérateur MoMo", detail: "Ordre de virement transmis au réseau Mobile Money" },
-                { n: "3", from: "Opérateur MoMo",   to: "Destinataire",  detail: "L'argent arrive sur le compte Mobile Money du destinataire" },
-                { n: "4", from: "Opérateur (IPN)",  to: "YookPay API",   detail: "Confirmation reçue → status → SUCCESS" },
-              ].map(s => (
-                <div key={s.n} className="flex items-start gap-3 text-sm">
-                  <div className="h-5 w-5 rounded bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 text-[11px] font-bold shrink-0 mt-0.5">{s.n}</div>
-                  <div className="flex flex-wrap items-baseline gap-1.5 min-w-0">
-                    <span className="font-semibold text-white/80 text-xs whitespace-nowrap">{s.from}</span>
-                    <span className="text-purple-400 text-xs">→</span>
-                    <span className="font-semibold text-white/80 text-xs whitespace-nowrap">{s.to}</span>
-                    <span className="text-white/35 text-xs leading-relaxed">{s.detail}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
             <Callout type="warn">
               Le wallet est débité <strong>immédiatement</strong>. En cas de FAILED ou EXPIRED, le montant est automatiquement remboursé par le système d'expiration.
-            </Callout>
-            <Callout type="info">
-              La route de retrait et les frais sont définis par l’administration pour chaque combinaison pays/opérateur/type. Tous les marchands utilisant cette combinaison suivent la configuration active; les changements s’appliquent aux prochains retraits sans changer la clé API.
             </Callout>
 
             {/* feeBearer */}
             <SubHeading id="payout-fearbearer" label="feeBearer : qui paie les frais ?" />
             <p className="text-white/50 text-sm leading-relaxed mb-4">
-              Le champ <IC>feeBearer</IC> détermine si c'est vous (SENDER) ou le destinataire (RECIPIENT) qui supporte les frais configurés sur votre compte.
+              Le champ <IC>feeBearer</IC> détermine si c'est vous (SENDER) ou le destinataire (RECIPIENT) qui supporte les frais de la transaction.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="rounded-xl border border-purple-500/30 bg-purple-500/5 p-5 space-y-3">
@@ -1243,7 +1188,7 @@ export default function Docs() {
               { name: "country",   type: "string",  req: true,  desc: "Code pays ISO-3166 en 2 lettres MAJUSCULES.",                                        ex: "CM" },
               { name: "operator",  type: "string",  req: true,  desc: "Opérateur Mobile Money en MAJUSCULES.",                                              ex: "MTN" },
               { name: "phone",     type: "string",  req: true,  desc: "Numéro du destinataire avec indicatif pays, sans le +.",                             ex: "237687194830" },
-              { name: "beneficiaryName", type: "string", req: false, desc: "Nom complet du bénéficiaire. À fournir si la validation de la route le demande.", ex: "Jane Doe" },
+              { name: "beneficiaryName", type: "string", req: false, desc: "Nom complet du bénéficiaire, si demandé par l’API.", ex: "Jane Doe" },
               { name: "bankCode", type: "string", req: false, desc: "Code bancaire, requis avec accountNumber pour un retrait bancaire au Nigeria.", ex: "058" },
               { name: "accountNumber", type: "string", req: false, desc: "Numéro du compte bancaire, requis avec bankCode pour un retrait bancaire au Nigeria.", ex: "0123456789" },
               { name: "amount",    type: "integer", req: true,  desc: "Montant entier à envoyer en devise locale.",                                          ex: "5000" },
@@ -1317,7 +1262,7 @@ export default function Docs() {
               { name: "phone",             type: "string",   desc: "Numéro de téléphone du client." },
               { name: "metadata",          type: "object?",  desc: "Données personnalisées passées à la création (orderId, userId…)." },
               { name: "createdAt",         type: "datetime", desc: "Horodatage de création (ISO 8601 UTC)." },
-              { name: "updatedAt",         type: "datetime", desc: "Horodatage de dernière mise à jour (passe à SUCCESS/FAILED via IPN)." },
+              { name: "updatedAt",         type: "datetime", desc: "Horodatage de la dernière mise à jour du statut." },
             ]} />
 
             <SubHeading id="tx-get-code" label="Exemples de code" />
@@ -1355,14 +1300,14 @@ if (tx.status === "SUCCESS") {
           <Section id="flows">
             <SectionHeading icon={Smartphone} label="Flux de paiement : validation par le client" color="text-cyan-400" />
             <p className="text-white/55 text-sm leading-relaxed">
-              Le mécanisme dépend de la route active. Le champ <IC>flow</IC> indique le parcours de validation à suivre; l’administration configure ce parcours pour chaque combinaison pays/opérateur/type.
+              Le champ <IC>flow</IC> indique les étapes que votre intégration doit suivre après la réponse.
             </p>
 
             {/* Résumé flows */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
                 { id: "STANDARD", ops: "MTN · AIRTEL · MOOV · TOGOCEL · AFRICELL · FREE…", desc: "Push USSD automatique sur le téléphone. Aucune action de votre côté." },
-                { id: "OTP",      ops: "Routes avec validation par code",                  desc: "Si le parcours actif demande un code, transmettez-le dans omOtp." },
+                { id: "OTP",      ops: "Validation par code",                             desc: "Transmettez le code dans omOtp lorsque l’API le demande." },
                 { id: "WAVE",     ops: "WAVE (CI · SN)",                                   desc: "L'API retourne un smsLink. Redirigez le client vers cette URL." },
               ].map(f => (
                 <div key={f.id} className="docs-flow-summary">
@@ -1375,43 +1320,28 @@ if (tx.status === "SUCCESS") {
 
             {/* STANDARD */}
             <div id="flows-standard" className="scroll-mt-24 space-y-4 pt-4">
-              <h3 className="text-base font-bold text-emerald-300 border-b border-emerald-500/20 pb-2">STANDARD : push USSD (MTN, AIRTEL, MOOV…)</h3>
+              <h3 className="text-base font-bold text-emerald-300 border-b border-emerald-500/20 pb-2">STANDARD : validation sur le téléphone</h3>
               <p className="text-white/50 text-sm leading-relaxed">
-                C'est le flow le plus simple. L'opérateur envoie automatiquement une notification USSD sur le téléphone du client dès que vous appelez <IC>/payin</IC>. Le client voit un menu sur son écran et appuie sur <strong className="text-white/70">OK</strong> (ou tape son PIN) pour confirmer. Aucune étape supplémentaire de votre côté.
+                Après l’appel à <IC>/payin</IC>, le client suit les instructions affichées sur son téléphone pour confirmer le paiement.
               </p>
-              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
-                <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-3">Séquence STANDARD</p>
-                {[
-                  { n: "1", actor: "Votre serveur", to: "POST /payin (MTN, AIRTEL, MOOV…)", color: "bg-emerald-500/20 border-emerald-500/30 text-emerald-300" },
-                  { n: "2", actor: "YookPay → Opérateur", to: "Requête d'encaissement transmise", color: "bg-emerald-500/20 border-emerald-500/30 text-emerald-300" },
-                  { n: "3", actor: "Opérateur → Téléphone", to: "Notification USSD push (*# menu) envoyée au client", color: "bg-emerald-500/20 border-emerald-500/30 text-emerald-300" },
-                  { n: "4", actor: "Client", to: "Appuie OK / entre son PIN → paiement confirmé", color: "bg-emerald-500/20 border-emerald-500/30 text-emerald-300" },
-                  { n: "5", actor: "Opérateur → YookPay (IPN)", to: "status → SUCCESS · wallet crédité", color: "bg-green-500/20 border-green-500/30 text-green-300" },
-                ].map(s => (
-                  <div key={s.n} className="flex items-start gap-3 text-xs">
-                    <div className={`h-5 w-5 rounded border flex items-center justify-center font-bold shrink-0 mt-0.5 ${s.color}`}>{s.n}</div>
-                    <div><span className="font-semibold text-white/70">{s.actor}</span> <span className="text-white/35">: {s.to}</span></div>
-                  </div>
-                ))}
-              </div>
               <ReqRes
                 request={<CodeBlock lang="json" title="Requête STANDARD (MTN)" code={PAYIN_BODY} />}
                 response={<CodeBlock lang="json" title="Réponse : flow STANDARD" code={PAYIN_RESP_STANDARD} />}
               />
               <Callout type="ok">
-                <strong>Aucune action requise</strong> après l'appel API. Le client reçoit la notification automatiquement. Votre wallet est crédité dès réception de la confirmation IPN (30 s à 2 min).
+                Après l’appel, suivez le résultat avec le webhook marchand ou l’endpoint de statut.
               </Callout>
             </div>
 
             {/* OTP */}
             <div id="flows-otp" className="scroll-mt-24 space-y-4 pt-6">
-              <h3 className="text-base font-bold text-orange-300 border-b border-orange-500/20 pb-2">OTP : routes qui demandent un code</h3>
+              <h3 className="text-base font-bold text-orange-300 border-b border-orange-500/20 pb-2">OTP : validation par code</h3>
               <p className="text-white/50 text-sm leading-relaxed">
-                Certaines routes exigent un code à usage unique. Suivez les instructions de validation affichées au client, puis transmettez le code dans <IC>omOtp</IC> lorsque le parcours actif le demande.
+                Si l’API demande un code à usage unique, recueillez-le auprès du client et transmettez-le dans <IC>omOtp</IC>.
               </p>
 
               <Callout type="info">
-                N’ajoutez pas <IC>omOtp</IC> par défaut. Envoyez-le uniquement lorsque le parcours actif le demande.
+                N’ajoutez pas <IC>omOtp</IC> par défaut. Envoyez-le uniquement lorsque l’API le demande.
               </Callout>
 
               <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-5 space-y-4">
@@ -1419,8 +1349,8 @@ if (tx.status === "SUCCESS") {
                 {[
                   { n: "1", t: "Affichez un champ de saisie", d: 'Avant de lancer le paiement, montrez un message à l\'utilisateur : "Composez *#144*82# sur votre téléphone Orange pour obtenir votre code de paiement, puis saisissez-le ici."' },
                   { n: "2", t: "Le client compose et saisit le code", d: "Il compose *#144*82# (ou #144*82# selon le pays), reçoit un code à 6 chiffres par USSD, et l'entre dans votre formulaire." },
-                  { n: "3", t: "Appelez /payin avec omOtp si demandé", d: 'Passez le code fourni par le client. Une route active qui l’exige retourne HTTP 400 OtpRequired lorsqu’il manque.' },
-                  { n: "4", t: "Confirmation asynchrone", d: "Comme pour STANDARD, le statut passe à SUCCESS via IPN. Le code OTP est à usage unique et expire en quelques minutes." },
+                  { n: "3", t: "Appelez /payin avec omOtp si demandé", d: 'Passez le code fourni par le client. L’API retourne HTTP 400 OtpRequired s’il manque.' },
+                  { n: "4", t: "Vérifiez le statut", d: "Suivez la transaction avec le webhook marchand ou l’endpoint de statut. Le code expire après quelques minutes." },
                 ].map(s => (
                   <div key={s.n} className="flex gap-3">
                     <div className="h-6 w-6 rounded-full bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-300 font-bold text-[11px] shrink-0 mt-0.5">{s.n}</div>
@@ -1475,7 +1405,7 @@ if (tx.status === "SUCCESS") {
             <div id="flows-wave" className="scroll-mt-24 space-y-4 pt-6">
               <h3 className="text-base font-bold text-blue-300 border-b border-blue-500/20 pb-2">WAVE : redirection vers l'application (CI · SN)</h3>
               <p className="text-white/50 text-sm leading-relaxed">
-                Wave ne supporte pas le push USSD. À la place, l'API retourne un <IC>smsLink</IC> : une URL vers l'app Wave. Vous devez rediriger le client vers cette URL (web) ou l'ouvrir via deep link (mobile). Le client approuve dans son app Wave, et la confirmation revient via IPN.
+                La réponse peut contenir un <IC>smsLink</IC>. Redirigez le client vers cette URL pour qu’il termine la validation, puis suivez le statut avec le webhook ou l’endpoint de statut.
               </p>
 
               <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-5 space-y-4">
@@ -1484,7 +1414,7 @@ if (tx.status === "SUCCESS") {
                   { n: "1", t: "Appelez /payin normalement", d: 'Passez country="CI" (ou "SN") et operator="WAVE". Pas de omOtp requis.' },
                   { n: "2", t: "Récupérez le smsLink", d: 'La réponse contient flow: "WAVE" et smsLink: "https://wave.com/pay/…". Ce lien est unique à cette transaction.' },
                   { n: "3", t: "Redirigez le client", d: "Web : window.location.href = smsLink. Mobile React Native : Linking.openURL(smsLink). Mobile Flutter : url_launcher. Le client voit la page de confirmation Wave." },
-                  { n: "4", t: "Client approuve dans Wave", d: "Il confirme le paiement dans son app. Wave renvoie la confirmation à YookPay via IPN → status → SUCCESS." },
+                  { n: "4", t: "Client termine la validation", d: "Le client confirme dans l’application indiquée. Suivez ensuite le statut de la transaction." },
                 ].map(s => (
                   <div key={s.n} className="flex gap-3">
                     <div className="h-6 w-6 rounded-full bg-blue-500/20 border border-blue-500/40 flex items-center justify-center text-blue-300 font-bold text-[11px] shrink-0 mt-0.5">{s.n}</div>
@@ -1552,7 +1482,7 @@ if (tx.status === "SUCCESS") {
             </p>
             <EndpointHeader method="POST" path={`payment-links/public/{token}/pay`} title="Initier un paiement via un lien YookLink (public, sans authentification)" color="blue" />
             <Callout type="info">
-              La page YookLink guide le client selon le parcours de validation actif. Le marchand n’a pas à choisir ni à appeler une route de traitement spécifique.
+              La page YookLink guide le client à travers les étapes de paiement.
             </Callout>
 
             <ParamTable rows={[
@@ -1604,35 +1534,12 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
 
           {/* ═══ NOTIFICATIONS ═══ */}
           <Section id="notifications">
-            <SectionHeading icon={Bell} label="Callbacks marchands et IPN" color="text-amber-400" />
+            <SectionHeading icon={Bell} label="Webhooks marchands" color="text-amber-400" />
             <p className="text-white/55 text-sm leading-relaxed">
-              YookPay reçoit la confirmation de transaction, met à jour son statut, puis peut appeler votre serveur avec un webhook signé. Vous n’avez pas à intégrer les callbacks internes de YookPay.
+              Après une mise à jour du statut, YookPay peut envoyer un webhook signé à votre serveur.
             </p>
 
-            {/* Flux IPN */}
-            <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-5 space-y-3">
-              <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-3">Cycle de notification complet</p>
-              {[
-                { n: "1", from: "Votre serveur",          to: "POST /payin ou /payout",        color: "bg-amber-500/20 border-amber-500/30 text-amber-300",  detail: "Requête initiée. La réponse indique le statut actuel." },
-                { n: "2", from: "Opérateur Mobile Money", to: "Téléphone client",               color: "bg-amber-500/20 border-amber-500/30 text-amber-300",  detail: "USSD push / OTP / Wave redirect selon l'opérateur" },
-                { n: "3", from: "Client",                 to: "Confirme sur son téléphone",     color: "bg-amber-500/20 border-amber-500/30 text-amber-300",  detail: "Validation du paiement (PIN / OK / app Wave)" },
-                { n: "4", from: "YookPay",                to: "Confirmation de transaction",    color: "bg-green-500/20 border-green-500/30 text-green-300",   detail: "Le statut est mis à jour après confirmation du réseau." },
-                { n: "5", from: "YookPay",                to: "Mise à jour automatique",        color: "bg-green-500/20 border-green-500/30 text-green-300",   detail: "status → SUCCESS ou FAILED · wallet crédité (DEPOSIT) ou remboursé (WITHDRAWAL FAILED)" },
-                { n: "6", from: "YookPay",                to: "Notification in-app",            color: "bg-indigo-500/20 border-indigo-500/30 text-indigo-300",detail: "Alerte push dans le tableau de bord YookPay (dépôt confirmé / retrait effectué)" },
-              ].map(s => (
-                <div key={s.n} className="flex items-start gap-3 text-xs">
-                  <div className={`h-5 w-5 rounded border flex items-center justify-center font-bold shrink-0 mt-0.5 ${s.color}`}>{s.n}</div>
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-semibold text-white/70">{s.from}</span>
-                    <span className="text-white/30">→</span>
-                    <span className="font-semibold text-white/70">{s.to}</span>
-                    <span className="text-white/35">{s.detail}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <SubHeading id="notif-ipn-payload" label="Webhook marchand signé" />
+            <SubHeading id="notif-webhook-payload" label="Webhook marchand signé" />
             <p className="text-white/50 text-sm leading-relaxed">
               Définissez <IC>notificationUrl</IC> dans le corps PayIn/Payout pour cette transaction. Sans URL par requête, YookPay utilise le webhook enregistré dans votre compte. L’envoi dépend de la configuration du secret de signature côté YookPay.
             </p>
@@ -1673,9 +1580,9 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
             <p className="text-white/50 text-sm">Cycle de vie d'une transaction YookPay :</p>
             <div className="space-y-3">
               {[
-                { s: "PENDING",  c: "text-yellow-400 border-yellow-500/25 bg-yellow-500/5",  desc: "État initial retourné immédiatement par l'API. La transaction est en cours de traitement chez l'opérateur. Le client n'a pas encore confirmé (payin) ou l'argent n'a pas encore été envoyé (payout)." },
-                { s: "SUCCESS",  c: "text-green-400 border-green-500/25 bg-green-500/5",     desc: "Paiement confirmé par l'opérateur via IPN. Payin : votre wallet est crédité du netAmount. Payout : le destinataire a bien reçu l'argent sur son téléphone." },
-                { s: "FAILED",   c: "text-red-400 border-red-500/25 bg-red-500/5",           desc: "La transaction a échoué : refus du client, solde insuffisant côté Mobile Money, numéro invalide, timeout opérateur. Payout : votre wallet est automatiquement remboursé du montant débité." },
+                { s: "PENDING",  c: "text-yellow-400 border-yellow-500/25 bg-yellow-500/5",  desc: "État initial retourné par l'API. La transaction est en cours; suivez son statut avec le webhook ou l’endpoint dédié." },
+                { s: "SUCCESS",  c: "text-green-400 border-green-500/25 bg-green-500/5",     desc: "Transaction confirmée. Payin : votre wallet est crédité du netAmount. Payout : le destinataire reçoit le montant indiqué." },
+                { s: "FAILED",   c: "text-red-400 border-red-500/25 bg-red-500/5",           desc: "La transaction n’a pas abouti. Pour un payout, le montant débité est automatiquement remboursé." },
                 { s: "EXPIRED",  c: "text-white/40 border-white/10 bg-white/[0.02]",         desc: "Aucune confirmation reçue dans le délai imparti (8 minutes). Traité comme un FAILED. Payout : remboursement automatique." },
               ].map(row => (
                 <div key={row.s} className={`flex gap-4 rounded-xl border p-4 ${row.c}`}>
@@ -1709,12 +1616,12 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                     ["400", "ValidationError",   "user_id absent ou invalide",                      "Envoyez un entier positif correspondant à votre ID YookPay."],
                     ["403", "MerchantIdentityMismatch", "user_id ne correspond pas au propriétaire de la clé", "Utilisez la clé du compte YookPay identifié dans le corps."],
                     ["400", "ValidationError",   "Pays ou opérateur non supporté",                   "Vérifiez les valeurs exactes dans le tableau Pays & Opérateurs."],
-                    ["503", "ServiceNotAvailable", "Aucune route active pour cette combinaison", "Vérifiez avec YookPay que le pays, l’opérateur et le type sont activés."],
+                    ["503", "ServiceNotAvailable", "Opération indisponible pour ces paramètres", "Vérifiez les valeurs pays/opérateur et contactez le support YookPay."],
                     ["429", "TooManyRequests",    "Limite de requêtes dépassée",                      "Réduisez la fréquence des appels puis réessayez."],
                     ["400", "InsufficientFunds", "Solde wallet insuffisant (payout)",                 "Rechargez votre wallet YookPay avant de relancer."],
                     ["400", "WalletNotFound",    "Wallet dans cette devise introuvable",             "Contactez le support pour ouvrir un wallet dans la devise souhaitée."],
-                    ["500", "PayinFailed",       "Erreur opérateur ou clé API non configurée",       "Vérifiez la configuration de votre compte. Contactez le support si persistant."],
-                    ["500", "PayoutFailed",      "Erreur opérateur lors de l'envoi",                 "Le wallet sera remboursé automatiquement. Réessayez après quelques minutes."],
+                    ["500", "PayinFailed",       "Échec du traitement de l'encaissement",            "Réessayez plus tard. Contactez le support si le problème persiste."],
+                    ["500", "PayoutFailed",      "Échec du traitement du retrait",                    "Le wallet sera remboursé automatiquement. Réessayez plus tard."],
                   ].map(([code, err, cause, sol]) => (
                     <tr key={err + cause} className="border-b border-white/5 hover:bg-white/[0.015] align-top">
                       <td className="px-4 py-3 font-mono text-red-400 font-bold whitespace-nowrap">{code}</td>
@@ -1732,10 +1639,10 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
           <Section id="countries">
             <SectionHeading icon={Globe} label="Pays & Opérateurs supportés" color="text-emerald-400" />
             <p className="text-white/50 text-sm leading-relaxed">
-              Ces pays et opérateurs illustrent les codes de requête connus par l’application, pas une promesse de disponibilité en production. L’administration active les combinaisons pays/opérateur/type, définit la route et les frais; la configuration courante s’applique à tous les marchands utilisant la même combinaison.
+              Ces tableaux donnent les codes de pays, indicatifs et opérateurs à envoyer dans vos requêtes. La disponibilité peut varier; confirmez-la auprès du support YookPay avant l’intégration.
             </p>
             <Callout type="warn">
-              Les routes et frais sont chargés depuis la configuration active à chaque appel. Une combinaison non activée peut renvoyer <IC>503 ServiceNotAvailable</IC>. Le marchand ne peut pas choisir ni remplacer la route. Vérifiez la disponibilité actuelle auprès de YookPay avant d’intégrer une combinaison précise.
+              Une opération indisponible peut renvoyer <IC>503 ServiceNotAvailable</IC>. Gérez cette réponse dans votre intégration et contactez le support YookPay si nécessaire.
             </Callout>
 
             {/* XAF */}
@@ -1965,7 +1872,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
               {[
                 {
                   q: "Pourquoi status est PENDING et non SUCCESS immédiatement ?",
-                  a: "La confirmation est asynchrone : le client valide sur son téléphone, puis l'opérateur renvoie la confirmation à YookPay. En général 30 secondes à 2 minutes selon l'opérateur et le pays.",
+                  a: "La transaction nécessite un délai de confirmation. Suivez son statut avec votre webhook marchand ou l’endpoint de statut.",
                 },
                 {
                   q: "Comment savoir si un paiement a finalement réussi ou échoué ?",
@@ -1977,7 +1884,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                 },
                 {
                   q: "Puis-je envoyer vers n'importe quel numéro ?",
-                  a: "Le numéro doit être actif sur l'opérateur indiqué dans le même pays. Un numéro inactif, suspendu ou appartenant à un autre opérateur entraînera un FAILED côté opérateur.",
+                  a: "Le numéro doit être actif sur l’opérateur indiqué et dans le pays correspondant. Un numéro inactif ou suspendu peut entraîner un échec.",
                 },
                 {
                   q: "Quelle devise utiliser pour le montant ?",
