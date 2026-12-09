@@ -1,9 +1,16 @@
 import { Link } from "wouter";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { Button } from "@/components/ui/button";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CodeBlock } from "@/components/docs-code-example";
 import {
-  ArrowDownToLine, ArrowUpFromLine, Copy, Check,
+  buildDocsCodeSamples,
+  DOCS_CODE_LANGUAGES,
+  getDocsCodeLanguageLabel,
+  type DocsCodeLanguage,
+} from "@/lib/docs-code-samples";
+import {
+  ArrowDownToLine, ArrowUpFromLine,
   Key, Shield, Zap, Globe, AlertTriangle, CheckCircle2,
   Clock, Info, ChevronRight, Terminal, HelpCircle,
   BookOpen, Lock, CircleDot, ArrowRight, Globe2,
@@ -16,34 +23,6 @@ import { YOOKPAY_API_ORIGIN } from "@/lib/domains";
 /* ═══════════════════════════════════════════════════════════
    PRIMITIVES
 ═══════════════════════════════════════════════════════════ */
-
-function useCopy(text: string) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); };
-  return { copied, copy };
-}
-
-function CopyButton({ text, className = "" }: { text: string; className?: string }) {
-  const { copied, copy } = useCopy(text);
-  return (
-    <button type="button" onClick={copy} aria-label={copied ? "Code copié" : "Copier le code"} title={copied ? "Code copié" : "Copier le code"} className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] transition-colors ${copied ? "text-green-400" : "text-white/60 hover:text-white"} ${className}`}>
-      {copied ? <Check className="docs-copy-icon h-3.5 w-3.5" /> : <Copy className="docs-copy-icon h-3.5 w-3.5" />}
-      <span>{copied ? "Copié" : "Copier"}</span>
-    </button>
-  );
-}
-
-function CodeBlock({ code, lang = "bash", title }: { code: string; lang?: string; title?: string }) {
-  return (
-    <div className="api-docs-code rounded-lg bg-neutral-950 text-neutral-100 border border-border overflow-hidden text-[13px] font-mono">
-      <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-800 bg-neutral-900">
-        <span className="text-white/75 text-xs">{title || lang}</span>
-        <CopyButton text={code} />
-      </div>
-      <pre className="p-4 overflow-x-auto leading-relaxed text-white/80 whitespace-pre"><code>{code}</code></pre>
-    </div>
-  );
-}
 
 /* Inline code badge */
 function IC({ children }: { children: React.ReactNode }) {
@@ -202,10 +181,7 @@ const DOCS_NAV_GROUPS: DocsNavGroup[] = [
 ];
 
 function DocsSidebar({ onNavigate, mobile = false }: { onNavigate?: () => void; mobile?: boolean }) {
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({
-    start: true, "payin-group": true, "payout-group": true, "transactions-group": true,
-    "links-group": false, "reference-group": false,
-  });
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   return (
     <nav aria-label="Navigation des sections de documentation" className={`docs-sidebar ${mobile ? "docs-sidebar-mobile" : ""}`}>
       <div className="docs-sidebar-heading">
@@ -855,22 +831,8 @@ const FLOW_STYLE: Record<string, { label: string; cls: string }> = {
    PAGE
 ═══════════════════════════════════════════════════════════ */
 
-type DocsCodeLanguage = "curl" | "node" | "python" | "php";
-const DOCS_CODE_LANGUAGES: { value: DocsCodeLanguage; label: string }[] = [
-  { value: "curl", label: "cURL" },
-  { value: "node", label: "Node.js" },
-  { value: "python", label: "Python" },
-  { value: "php", label: "PHP" },
-];
-const DOCS_CODE_LANGUAGE_LABELS: Record<DocsCodeLanguage, string> = {
-  curl: "cURL",
-  node: "Node.js",
-  python: "Python",
-  php: "PHP",
-};
-
 export default function Docs() {
-  const [codeLanguage, setCodeLanguage] = useState<DocsCodeLanguage>("curl");
+  const [codeLanguage, setCodeLanguage] = useState<DocsCodeLanguage>("csharp-httpclient");
   const [layoutMode, setLayoutMode] = useState<"double" | "single">("double");
   const [exampleCountry, setExampleCountry] = useState("CM");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -907,8 +869,18 @@ export default function Docs() {
     };
   }, [mobileNavOpen]);
 
-  const payinCode: Record<DocsCodeLanguage, string> = { curl: CURL_PAYIN, node: NODE_PAYIN, python: PYTHON_PAYIN, php: PHP_PAYIN };
-  const payoutCode: Record<DocsCodeLanguage, string> = { curl: CURL_PAYOUT, node: NODE_PAYOUT, python: PYTHON_PAYOUT, php: PHP_PAYOUT };
+  const payinCode = useMemo(() => buildDocsCodeSamples("payin", BASE, {
+    "curl-curl": CURL_PAYIN,
+    "node-native": NODE_PAYIN,
+    "python-requests": PYTHON_PAYIN,
+    "php-curl": PHP_PAYIN,
+  }), []);
+  const payoutCode = useMemo(() => buildDocsCodeSamples("payout", BASE, {
+    "curl-curl": CURL_PAYOUT,
+    "node-native": NODE_PAYOUT,
+    "python-requests": PYTHON_PAYOUT,
+    "php-curl": PHP_PAYOUT,
+  }), []);
 
   const xafCountries = COUNTRIES.filter(c => c.zone === "XAF");
   const xofCountries = COUNTRIES.filter(c => c.zone === "XOF");
@@ -1235,7 +1207,7 @@ export default function Docs() {
             ]} />
 
             <SubHeading id="payin-code" label="Exemples de code" />
-            <CodeBlock lang={codeLanguage} title={DOCS_CODE_LANGUAGE_LABELS[codeLanguage]} code={payinCode[codeLanguage]} />
+            <CodeBlock lang={codeLanguage} title={getDocsCodeLanguageLabel(codeLanguage)} code={payinCode[codeLanguage]} />
           </Section>
 
           {/* ═══ PAYOUT ═══ */}
@@ -1341,7 +1313,7 @@ export default function Docs() {
             ]} />
 
             <SubHeading id="payout-code" label="Exemples de code" />
-            <CodeBlock lang={codeLanguage} title={DOCS_CODE_LANGUAGE_LABELS[codeLanguage]} code={payoutCode[codeLanguage]} />
+            <CodeBlock lang={codeLanguage} title={getDocsCodeLanguageLabel(codeLanguage)} code={payoutCode[codeLanguage]} />
           </Section>
 
           {/* ═══ GET TRANSACTION ═══ */}
