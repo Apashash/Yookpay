@@ -1,6 +1,29 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isPublicWebhookAddress } from "./secureWebhookTarget";
+import { getWebhookSigningSecretForMerchant, isPublicWebhookAddress } from "./secureWebhookTarget";
+
+test("derives stable, separate webhook secrets for each merchant and version", () => {
+  const oldWebhookSecret = process.env.WEBHOOK_SIGNING_SECRET;
+  const oldSessionSecret = process.env.SESSION_SECRET;
+  process.env.WEBHOOK_SIGNING_SECRET = "test-only-master-secret-with-more-than-32-characters";
+  delete process.env.SESSION_SECRET;
+
+  try {
+    const first = getWebhookSigningSecretForMerchant(12, 1);
+    assert.equal(first, getWebhookSigningSecretForMerchant(12, 1));
+    assert.notEqual(first, getWebhookSigningSecretForMerchant(13, 1));
+    assert.notEqual(first, getWebhookSigningSecretForMerchant(12, 2));
+    assert.equal(
+      getWebhookSigningSecretForMerchant(12, 0),
+      process.env.WEBHOOK_SIGNING_SECRET,
+    );
+  } finally {
+    if (oldWebhookSecret === undefined) delete process.env.WEBHOOK_SIGNING_SECRET;
+    else process.env.WEBHOOK_SIGNING_SECRET = oldWebhookSecret;
+    if (oldSessionSecret === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = oldSessionSecret;
+  }
+});
 
 test("rejects loopback, private, link-local and reserved webhook addresses", () => {
   for (const address of [

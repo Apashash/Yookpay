@@ -159,10 +159,13 @@ const DOCS_NAV_GROUPS: DocsNavGroup[] = [
   ]},
   { id: "transactions-group", label: "Transactions", links: [
     { href: "#tx-get", label: "/transaction/{ref}", method: "GET" },
+    { href: "#tx-get-id", label: "/transaction/id/{id}", method: "GET" },
     { href: "#tx-get-resp", label: "Réponse" },
     { href: "#tx-get-code", label: "Exemples de code" },
     { href: "#notifications", label: "Callbacks marchands" },
     { href: "#notif-webhook-payload", label: "Payload webhook" },
+    { href: "#notif-signature", label: "Signature HMAC" },
+    { href: "#notif-idempotency", label: "Éviter les doublons" },
     { href: "#notif-how", label: "Surveiller les transactions" },
     { href: "#statuses", label: "Statuts" },
   ]},
@@ -174,6 +177,8 @@ const DOCS_NAV_GROUPS: DocsNavGroup[] = [
   ]},
   { id: "reference-group", label: "Référence", links: [
     { href: "#errors", label: "Codes d'erreur" },
+    { href: "#amounts-fees", label: "Montants, frais et taxes" },
+    { href: "#catalog", label: "Pays, opérateurs et frais" },
     { href: "#countries", label: "Pays & opérateurs" },
     { href: "#security", label: "Sécurité" },
     { href: "#faq", label: "FAQ" },
@@ -241,7 +246,7 @@ const PAYIN_BODY = `{
   "metadata": { "orderId": "CMD-42" }  // optionnel
 }`;
 
-const PAYIN_RESP = `// HTTP 201 Created
+const PAYIN_RESP = `// HTTP 201 Created : frais illustratifs; consultez /catalog pour votre taux.
 {
   "success":           true,
   "reference":         "YPY-M9X1A2-K7TQ",  // ← à stocker
@@ -266,7 +271,7 @@ const PAYOUT_BODY = `{
   "metadata":  { "orderId": "REMBOURSEMENT-42" } // optionnel
 }`;
 
-const PAYOUT_RESP = `// HTTP 201 Created  (feeBearer: "SENDER")
+const PAYOUT_RESP = `// HTTP 201 Created : frais illustratifs; feeBearer = SENDER. Frais illustratifs.
 {
   "success":           true,
   "reference":         "YPY-M9X1A2-K8PL",
@@ -304,6 +309,139 @@ const TX_GET_404 = `// HTTP 404 : référence inconnue ou appartenant à un autr
   "error":   "NotFound",
   "message": "Transaction YPY-XXXXXX-XXXX introuvable ou n'appartient pas à ce compte."
 }`;
+
+const PAYIN_HEADERS = `POST /api/merchant/v1/payin HTTP/1.1
+Host: api.yookpay.com
+x-api-key: YKP_IN_votre_cle
+Content-Type: application/json
+Accept: application/json`;
+
+const PAYOUT_HEADERS = `POST /api/merchant/v1/payout HTTP/1.1
+Host: api.yookpay.com
+x-api-key: YKP_OUT_votre_cle
+Content-Type: application/json
+Accept: application/json`;
+
+const CATALOG_RESPONSE = `// Exemple de structure. Les routes et frais retournés dépendent de votre compte.
+{
+  "success": true,
+  "countries": {
+    "CM": {
+      "currency": "XAF",
+      "operators": {
+        "MTN": {
+          "payin": {
+            "feeRate": 0.04,
+            "minFee": 1,
+            "maxFee": null
+          },
+          "payout": {
+            "feeRate": 0.04,
+            "minFee": 1,
+            "maxFee": null
+          }
+        },
+        "ORANGE": {
+          "payin": {
+            "feeRate": 0.04,
+            "minFee": 1,
+            "maxFee": null,
+            "otp": {
+              "required": true,
+              "mode": "USSD",
+              "ussdCode": "*#144*82#"
+            }
+          }
+        }
+      }
+    }
+  }
+}`;
+
+const OTP_API_RESPONSE = `// HTTP 202 Accepted
+{
+  "success": true,
+  "sent": true,
+  "message": "Le code de validation a été envoyé au numéro fourni."
+}`;
+
+const OTP_NODE_AXIOS = `import axios from "axios";
+
+const { data } = await axios.post(
+  "${BASE}/api/merchant/v1/otp",
+  {
+    country: "BF",
+    operator: "WLIGDICASH",
+    phone: "22670123456",
+    amount: 5000,
+  },
+  {
+    headers: {
+      "x-api-key": process.env.YOOKPAY_PAYIN_KEY,
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+    },
+  },
+);
+
+console.log(data.sent);`;
+
+const OTP_API_REQUEST = `POST /api/merchant/v1/otp HTTP/1.1
+Host: api.yookpay.com
+x-api-key: YKP_IN_votre_cle
+Content-Type: application/json
+Accept: application/json
+
+{
+  "country": "BF",
+  "operator": "WLIGDICASH",
+  "phone": "22670123456",
+  "amount": 5000
+}`;
+
+const CATALOG_NODE_AXIOS = `import axios from "axios";
+
+const { data } = await axios.get(
+  "${BASE}/api/merchant/v1/catalog",
+  {
+    headers: {
+      "x-api-key": process.env.YOOKPAY_PAYIN_KEY,
+      "Accept": "application/json",
+    },
+  },
+);
+
+console.log(data.countries);`;
+
+const TRANSACTION_ID_NODE_AXIOS = `import axios from "axios";
+
+const transactionId = 412;
+const { data } = await axios.get(
+  \`${BASE}/api/merchant/v1/transaction/id/\${transactionId}\`,
+  {
+    headers: {
+      "x-api-key": process.env.YOOKPAY_PAYIN_KEY,
+      "Accept": "application/json",
+    },
+  },
+);
+
+console.log(data.status, data.reference);`;
+
+const TRANSACTION_REFERENCE_NODE_AXIOS = `import axios from "axios";
+
+const reference = "YPY-M9X1A2-K7TQ";
+const { data } = await axios.get(
+  \`${BASE}/api/merchant/v1/transaction/\${reference}\`,
+  {
+    headers: {
+      "x-api-key": process.env.YOOKPAY_PAYIN_KEY,
+      "Accept": "application/json",
+    },
+  },
+);
+
+console.log(data.status, data.reference);`;
 
 const ERROR_BODY = `// Toutes les erreurs ont ce format
 {
@@ -385,8 +523,8 @@ $body = json_decode(curl_exec($ch), true);
 curl_close($ch);
 echo $body["reference"] . " : " . $body["status"];`;
 
-const PAYIN_BODY_OTP = `// Orange Money (CM, CI, SN, BF, BJ, ML, TG…)
-// Le client compose *#144*82# sur son téléphone, puis vous transmet le code
+const PAYIN_BODY_OTP = `// Exemple USSD : affichez le ussdCode du catalogue au client.
+// Le client compose ce code, puis vous transmet le code de validation.
 {
   "user_id":  99,
   "country":  "CI",
@@ -422,13 +560,12 @@ const PAYIN_RESP_WAVE = `// HTTP 201 Created : la réponse contient flow et smsL
   "transactionId":     415
 }`;
 
-const PAYIN_RESP_STANDARD = `// HTTP 201 Created : exemple MTN, AIRTEL et MOOV (USSD push).
+const PAYIN_RESP_STANDARD = `// HTTP 201 Created : exemple de validation sur le téléphone.
 {
   "success":           true,
   "reference":         "YPY-M9X1A2-K7TQ",
   "status":            "PENDING",
   "flow":              "STANDARD",
-  "smsLink":           null,
   "amount":            5000,
   "netAmount":         4925,
   "feeAmount":         75,
@@ -436,50 +573,58 @@ const PAYIN_RESP_STANDARD = `// HTTP 201 Created : exemple MTN, AIRTEL et MOOV (
   "transactionId":     412
 }`;
 
-const NODE_PAYIN_OTP = `// Étape 1 : demandez le code OTP à votre client
-// (ex: dans un formulaire ou par saisie dans votre app)
-const userOtp = "123456"; // saisi par l'utilisateur
+const NODE_PAYIN_OTP = `import axios from "axios";
 
-// Étape 2 : appelez l'API avec omOtp
-const res = await fetch("${BASE}/api/merchant/v1/payin", {
-  method: "POST",
-  headers: {
-    "x-api-key":    process.env.YOOKPAY_PAYIN_KEY,
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
+// Le client saisit le code reçu après avoir suivi les instructions de la route.
+const userOtp = "123456";
+const { data } = await axios.post(
+  "${BASE}/api/merchant/v1/payin",
+  {
     user_id: 99,
-    country: "CI", operator: "ORANGE",
-    phone: "2250701234568", amount: 5000,
-    omOtp: userOtp,                // si l’API demande un code OTP
+    country: "CI",
+    operator: "ORANGE",
+    phone: "2250701234568",
+    amount: 5000,
+    omOtp: userOtp,
     metadata: { orderId: "CMD-42" },
-  }),
-});
-const { reference, flow } = await res.json();
-console.log(reference, flow); // "YPY-…", "OTP"`;
-
-const NODE_PAYIN_WAVE = `const res = await fetch("${BASE}/api/merchant/v1/payin", {
-  method: "POST",
-  headers: {
-    "x-api-key":    process.env.YOOKPAY_PAYIN_KEY,
-    "Content-Type": "application/json",
   },
-  body: JSON.stringify({
+  {
+    headers: {
+      "x-api-key": process.env.YOOKPAY_PAYIN_KEY,
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+    },
+  },
+);
+console.log(data.reference, data.status);`;
+
+const NODE_PAYIN_WAVE = `import axios from "axios";
+
+const { data } = await axios.post(
+  "${BASE}/api/merchant/v1/payin",
+  {
     user_id: 99,
-    country: "CI", operator: "WAVE",
-    phone: "2250701234567", amount: 5000,
-  }),
-});
-const { reference, flow, smsLink } = await res.json();
+    country: "CI",
+    operator: "WAVE",
+    phone: "2250701234567",
+    amount: 5000,
+  },
+  {
+    headers: {
+      "x-api-key": process.env.YOOKPAY_PAYIN_KEY,
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+    },
+  },
+);
 
-if (flow === "WAVE" && smsLink) {
-  // Redirigez l'utilisateur ou affichez le lien
-  // Ex. React Native: Linking.openURL(smsLink)
-  // Ex. Web: window.location.href = smsLink
-  console.log("Redirect to:", smsLink);
-}`;
+if (data.flow === "WAVE" && data.smsLink) {
+  // Retournez ce lien à votre interface client pour ouvrir le paiement.
+  console.log("Lien de paiement :", data.smsLink);
+}
+console.log(data.reference, data.status);`;
 
-const MERCHANT_WEBHOOK = `// POST envoyé par YookPay après une mise à jour de statut
+const MERCHANT_WEBHOOK_DEPOSIT = `// Même événement pour les notifications de dépôt (PayIn)
 {
   "event": "transaction.status_update",
   "sentAt": "2026-12-08T10:23:47.000Z",
@@ -497,9 +642,71 @@ const MERCHANT_WEBHOOK = `// POST envoyé par YookPay après une mise à jour de
     "createdAt": "2026-12-08T10:22:00.000Z",
     "updatedAt": "2026-12-08T10:23:47.000Z"
   }
-}
+}`;
 
-// En-têtes : X-YookPay-Event et X-YookPay-Signature: sha256=<HMAC-SHA256>`;
+const MERCHANT_WEBHOOK_PAYOUT = `// Même événement pour les notifications de retrait (Payout)
+{
+  "event": "transaction.status_update",
+  "sentAt": "2026-12-08T10:23:47.000Z",
+  "data": {
+    "reference": "YPY-M9X1A2-K8PL",
+    "status": "SUCCESS",
+    "type": "WITHDRAWAL",
+    "amount": "5075",
+    "netAmount": "5000",
+    "fee": "75",
+    "currency": "XAF",
+    "country": "CM",
+    "operator": "MTN",
+    "phone": "237687194830",
+    "createdAt": "2026-12-08T10:22:00.000Z",
+    "updatedAt": "2026-12-08T10:23:47.000Z"
+  }
+}`;
+
+const WEBHOOK_HEADERS = `POST /webhooks/yookpay HTTP/1.1
+Content-Type: application/json
+X-YookPay-Event: transaction.status_update
+X-YookPay-Signature: sha256=<hexadecimal HMAC-SHA256>
+
+{...corps JSON exact...}`;
+
+const NODE_WEBHOOK_VERIFY = `import express from "express";
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+const app = express();
+
+// Monter cette route avant express.json() pour garder les octets du corps original.
+app.post(
+  "/webhooks/yookpay",
+  express.raw({ type: "application/json" }),
+  async (req, res) => {
+    const rawBody = req.body;
+    const received = req.get("X-YookPay-Signature") ?? "";
+    const secret = process.env.YOOKPAY_WEBHOOK_SECRET;
+    if (!secret) return res.sendStatus(500);
+    const expected =
+      "sha256=" +
+      createHmac("sha256", secret)
+        .update(rawBody)
+        .digest("hex");
+
+    const receivedBytes = Buffer.from(received, "utf8");
+    const expectedBytes = Buffer.from(expected, "utf8");
+    if (
+      receivedBytes.length !== expectedBytes.length ||
+      !timingSafeEqual(receivedBytes, expectedBytes)
+    ) {
+      return res.sendStatus(401);
+    }
+
+    const event = JSON.parse(rawBody.toString("utf8"));
+    // Vérifiez reference, type, montant et devise. Dans une transaction DB :
+    // insérez une clé unique (reference:type:status), puis mettez à jour la commande.
+    await saveEventAndUpdateOrderOnce(event);
+    return res.sendStatus(204);
+  },
+);`;
 
 const PL_PAY_BODY = `// POST /api/payment-links/public/{token}/pay
 // Appelé depuis la page de paiement par le client final
@@ -789,7 +996,7 @@ const FLOW_STYLE: Record<string, { label: string; cls: string }> = {
 ═══════════════════════════════════════════════════════════ */
 
 export default function Docs() {
-  const [codeLanguage, setCodeLanguage] = useState<DocsCodeLanguage>("csharp-httpclient");
+  const [codeLanguage, setCodeLanguage] = useState<DocsCodeLanguage>("node-axios");
   const [layoutMode, setLayoutMode] = useState<"double" | "single">("double");
   const [exampleCountry, setExampleCountry] = useState("CM");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -1097,6 +1304,7 @@ export default function Docs() {
             </Callout>
 
             <EndpointHeader method="POST" path="payin" title="Initier un encaissement Mobile Money depuis votre marchand" color="blue" />
+            <CodeBlock lang="http" title="Headers" code={PAYIN_HEADERS} />
 
             <SubHeading id="payin-params" label="Paramètres de la requête (Body JSON)" />
             <ParamTable rows={[
@@ -1181,6 +1389,7 @@ export default function Docs() {
             </div>
 
             <EndpointHeader method="POST" path="payout" title="Envoyer de l'argent vers un numéro Mobile Money" color="purple" />
+            <CodeBlock lang="http" title="Headers" code={PAYOUT_HEADERS} />
 
             <SubHeading id="payout-params" label="Paramètres de la requête (Body JSON)" />
             <ParamTable rows={[
@@ -1217,14 +1426,57 @@ export default function Docs() {
             <CodeBlock lang={codeLanguage} title={getDocsCodeLanguageLabel(codeLanguage)} code={payoutCode[codeLanguage]} />
           </Section>
 
+          <Section id="amounts-fees">
+            <SectionHeading icon={Info} label="Comprendre les montants, frais et taxes" />
+            <p className="text-white/55 text-sm leading-relaxed">
+              Les montants sont des nombres entiers dans la devise de la route. L’API renvoie le taux et le montant exact des frais appliqués à chaque transaction.
+            </p>
+            <div className="docs-table-wrap">
+              <table className="docs-table">
+                <thead>
+                  <tr>
+                    {["Opération", "Montant demandé", "Frais", "Résultat"].map((heading) => <th key={heading}>{heading}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>PayIn</td>
+                    <td><IC>amount</IC> payé par le client</td>
+                    <td><IC>feeAmount</IC></td>
+                    <td><IC>netAmount = amount − feeAmount</IC> crédité au marchand</td>
+                  </tr>
+                  <tr>
+                    <td>Payout · SENDER</td>
+                    <td><IC>amount</IC> reçu par le bénéficiaire</td>
+                    <td><IC>feeAmount</IC> ajouté au débit</td>
+                    <td>Wallet débité de <IC>amount + feeAmount</IC></td>
+                  </tr>
+                  <tr>
+                    <td>Payout · RECIPIENT</td>
+                    <td><IC>amount</IC> débité du wallet</td>
+                    <td><IC>feeAmount</IC> déduit</td>
+                    <td>Bénéficiaire reçoit <IC>amount − feeAmount</IC></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="text-sm text-white/55 leading-relaxed">
+              <IC>feeRate</IC> est une proportion décimale : <IC>0.015</IC> signifie 1,5 %. Le montant final tient aussi compte des règles de frais applicables à votre compte. Consultez <IC>GET /api/merchant/v1/catalog</IC> avant l’intégration, puis utilisez le <IC>feeAmount</IC> de la réponse de transaction comme valeur définitive.
+            </p>
+            <Callout type="info">
+              L’API ne retourne pas de champ de taxe séparé. Elle ne fournit pas de ventilation fiscale : ne déduisez pas une taxe de <IC>feeAmount</IC>.
+            </Callout>
+          </Section>
+
           {/* ═══ GET TRANSACTION ═══ */}
           <Section id="tx-get">
             <SectionHeading icon={Search} label="Vérifier une transaction" color="text-violet-400" />
             <p className="text-white/55 text-sm leading-relaxed">
-              Consultez le statut et les détails de n'importe quelle transaction par sa référence YPY-…, directement depuis votre serveur. Fonctionne avec une clé payin <strong className="text-white/70">ou</strong> payout.
+              Consultez le statut par la référence YPY-… ou par l’identifiant numérique <IC>transactionId</IC>. Les deux endpoints acceptent une clé PayIn ou Payout et ne retournent que les transactions de votre compte.
             </p>
 
             <EndpointHeader method="GET" path="transaction/{reference}" title="Récupérer les détails et le statut d'une transaction par sa référence YPY-…" color="purple" />
+            <CodeBlock lang="http" title="Headers" code={`GET /api/merchant/v1/transaction/YPY-M9X1A2-K7TQ HTTP/1.1\nHost: api.yookpay.com\nx-api-key: YKP_IN_votre_cle\nAccept: application/json`} />
 
             <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-4 flex flex-wrap gap-6 text-sm">
               {[
@@ -1256,7 +1508,7 @@ export default function Docs() {
               { name: "netAmount",         type: "number",   desc: "Montant net après frais." },
               { name: "feeAmount",         type: "number",   desc: "Frais prélevés." },
               { name: "feeRate",           type: "number",   desc: "Taux de frais appliqué." },
-              { name: "currency",          type: "string",   desc: "Devise : XAF, XOF ou CDF." },
+              { name: "currency",          type: "string",   desc: "Devise retournée par le catalogue pour le pays." },
               { name: "country",           type: "string",   desc: "Code pays (CM, SN, CI…)." },
               { name: "operator",          type: "string",   desc: "Opérateur Mobile Money." },
               { name: "phone",             type: "string",   desc: "Numéro de téléphone du client." },
@@ -1269,28 +1521,23 @@ export default function Docs() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <CodeBlock lang="bash" title="cURL" code={`curl -X GET ${BASE}/api/merchant/v1/transaction/YPY-M9X1A2-K7TQ \\
   -H "x-api-key: YKP_IN_votre_cle"`} />
-              <CodeBlock lang="js" title="Node.js / Browser" code={`const ref = "YPY-M9X1A2-K7TQ";
-const res = await fetch(
-  \`${BASE}/api/merchant/v1/transaction/\${ref}\`,
-  { headers: { "x-api-key": process.env.YOOKPAY_API_KEY } }
-);
-const tx = await res.json();
-
-if (tx.status === "SUCCESS") {
-  console.log("Paiement confirmé. Montant net reçu :", tx.netAmount, tx.currency);
-} else if (tx.status === "PENDING") {
-  console.log("En attente de confirmation opérateur…");
-} else {
-  console.log("Transaction échouée ou expirée :", tx.status);
-}`} />
+              <CodeBlock lang="js" title="Node.js Axios : référence" code={TRANSACTION_REFERENCE_NODE_AXIOS} />
             </div>
+
+            <SubHeading id="tx-get-id" label="Consulter par transactionId" />
+            <EndpointHeader method="GET" path="transaction/id/{transactionId}" title="Récupérer le statut avec l’identifiant numérique de la réponse" color="purple" />
+            <CodeBlock lang="http" title="Headers" code={`GET /api/merchant/v1/transaction/id/412 HTTP/1.1\nHost: api.yookpay.com\nx-api-key: YKP_IN_votre_cle\nAccept: application/json`} />
+            <CodeBlock lang="js" title="Node.js Axios" code={TRANSACTION_ID_NODE_AXIOS} />
+            <p className="text-xs text-white/50">
+              Le corps de réponse est le même que pour la recherche par référence. Une transaction inexistante ou appartenant à un autre compte retourne HTTP 404.
+            </p>
 
             <Callout type="info">
               <strong>Cas d'usage principal :</strong> après avoir initié un payin ou payout et stocké la référence YPY-… en base de données, interrogez cet endpoint depuis votre backend pour vérifier le statut sans avoir à ouvrir le tableau de bord.
             </Callout>
 
             <Callout type="warn">
-              <strong>Isolation par compte :</strong> une clé API ne peut accéder qu'aux transactions de son propre compte. Toute tentative d'accès à une référence appartenant à un autre marchand retourne HTTP 404 (jamais 403) pour ne pas révéler l'existence de la transaction.
+              <strong>Isolation par compte :</strong> une clé API ne peut accéder qu'aux transactions de son propre compte. Toute tentative d'accès à une référence ou un identifiant appartenant à un autre marchand retourne HTTP 404.
             </Callout>
           </Section>
 
@@ -1306,9 +1553,9 @@ if (tx.status === "SUCCESS") {
             {/* Résumé flows */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { id: "STANDARD", ops: "MTN · AIRTEL · MOOV · TOGOCEL · AFRICELL · FREE…", desc: "Push USSD automatique sur le téléphone. Aucune action de votre côté." },
-                { id: "OTP",      ops: "Validation par code",                             desc: "Transmettez le code dans omOtp lorsque l’API le demande." },
-                { id: "WAVE",     ops: "WAVE (CI · SN)",                                   desc: "L'API retourne un smsLink. Redirigez le client vers cette URL." },
+                { id: "STANDARD", ops: "Confirmation sur téléphone", desc: "Le client suit les instructions retournées pour confirmer le paiement." },
+                { id: "OTP",      ops: "Code à usage unique",         desc: "Suivez le mode et le code indiqués par le catalogue." },
+                { id: "WAVE",     ops: "Lien de paiement",            desc: "Retournez le smsLink fourni à votre interface client." },
               ].map(f => (
                 <div key={f.id} className="docs-flow-summary">
                   <p className="font-semibold">{f.id}</p>
@@ -1335,105 +1582,42 @@ if (tx.status === "SUCCESS") {
 
             {/* OTP */}
             <div id="flows-otp" className="scroll-mt-24 space-y-4 pt-6">
-              <h3 className="text-base font-bold text-orange-300 border-b border-orange-500/20 pb-2">OTP : validation par code</h3>
+              <h3 className="text-base font-bold text-orange-300 border-b border-orange-500/20 pb-2">OTP / USSD : validation par code</h3>
               <p className="text-white/50 text-sm leading-relaxed">
-                Si l’API demande un code à usage unique, recueillez-le auprès du client et transmettez-le dans <IC>omOtp</IC>.
+                Consultez <IC>GET /api/merchant/v1/catalog</IC> avant le paiement. Une route qui exige un code expose <IC>payin.otp.required</IC>, son <IC>mode</IC> et, pour l’USSD, son <IC>ussdCode</IC>.
               </p>
-
-              <Callout type="info">
-                N’ajoutez pas <IC>omOtp</IC> par défaut. Envoyez-le uniquement lorsque l’API le demande.
-              </Callout>
-
-              <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-5 space-y-4">
-                <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-1">Intégration OTP : étapes côté marchand (hors Cameroun)</p>
-                {[
-                  { n: "1", t: "Affichez un champ de saisie", d: 'Avant de lancer le paiement, montrez un message à l\'utilisateur : "Composez *#144*82# sur votre téléphone Orange pour obtenir votre code de paiement, puis saisissez-le ici."' },
-                  { n: "2", t: "Le client compose et saisit le code", d: "Il compose *#144*82# (ou #144*82# selon le pays), reçoit un code à 6 chiffres par USSD, et l'entre dans votre formulaire." },
-                  { n: "3", t: "Appelez /payin avec omOtp si demandé", d: 'Passez le code fourni par le client. L’API retourne HTTP 400 OtpRequired s’il manque.' },
-                  { n: "4", t: "Vérifiez le statut", d: "Suivez la transaction avec le webhook marchand ou l’endpoint de statut. Le code expire après quelques minutes." },
-                ].map(s => (
-                  <div key={s.n} className="flex gap-3">
-                    <div className="h-6 w-6 rounded-full bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-300 font-bold text-[11px] shrink-0 mt-0.5">{s.n}</div>
-                    <div>
-                      <p className="text-sm font-semibold text-white/80">{s.t}</p>
-                      <p className="text-xs text-white/45 mt-0.5 leading-relaxed">{s.d}</p>
-                    </div>
-                  </div>
-                ))}
+              <div className="space-y-3 text-sm text-white/55 leading-relaxed">
+                <p><strong className="text-white/75">mode = USSD :</strong> affichez le code <IC>ussdCode</IC> renvoyé par le catalogue. Le client le compose sur son téléphone, puis saisit le code reçu dans votre formulaire.</p>
+                <p><strong className="text-white/75">mode = API :</strong> appelez <IC>POST /api/merchant/v1/otp</IC> avec la clé PayIn. Le code est envoyé au numéro; demandez au client de vous le communiquer.</p>
+                <p>Dans les deux cas, transmettez le code dans <IC>omOtp</IC> à <IC>/payin</IC>. Ne l’envoyez pas si le catalogue ne l’exige pas.</p>
               </div>
 
-              <ReqRes
-                request={<CodeBlock lang="json" title="Requête OTP (Orange Money, hors Cameroun)" code={PAYIN_BODY_OTP} />}
-                response={<CodeBlock lang="json" title="Code Node.js : flux OTP" code={NODE_PAYIN_OTP} />}
-              />
-
+              <CodeBlock lang="json" title="PayIn avec le code saisi par le client" code={PAYIN_BODY_OTP} />
+              <CodeBlock lang="http" title="Demander un code lorsque mode = API" code={OTP_API_REQUEST} />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <CodeBlock lang="json" title="Réponse : 202 Accepted" code={OTP_API_RESPONSE} />
+                <CodeBlock lang="js" title="Node.js Axios : demander un code" code={OTP_NODE_AXIOS} />
+              </div>
+              <CodeBlock lang="js" title="Node.js Axios : envoyer omOtp au PayIn" code={NODE_PAYIN_OTP} />
               <Callout type="warn">
-                <strong>Le code OTP expire rapidement</strong> (1 à 5 minutes selon l'opérateur). Votre formulaire doit permettre sa saisie et son envoi rapides. Ne le stockez pas, il ne peut être utilisé qu'une fois.
+                Un code OTP est temporaire et à usage unique. Ne le stockez pas et ne le demandez que si <IC>payin.otp.required</IC> est vrai.
               </Callout>
-
-              <div className="rounded-lg border border-white/10 overflow-hidden overflow-x-auto">
-                <table className="w-full text-xs min-w-[400px]">
-                  <thead className="bg-white/[0.04] border-b border-white/10">
-                    <tr>{["Pays", "country", "Code USSD OTP"].map(h => <th key={h} className="text-left px-4 py-2.5 text-white/40 font-semibold">{h}</th>)}</tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      ["Côte d'Ivoire",  "CI", "*#144*82#"],
-                      ["Sénégal",        "SN", "*#144*82#"],
-                      ["Burkina Faso",   "BF", "*#144*82#"],
-                      ["Bénin",          "BJ", "*#144*82#"],
-                      ["Mali",           "ML", "*#144*82#"],
-                      ["Togo",           "TG", "*#144*82#"],
-                    ].map(([name, code, ussd]) => (
-                      <tr key={code} className="border-b border-white/5 hover:bg-white/[0.015]">
-                        <td className="px-4 py-3 text-white/60">{name}</td>
-                        <td className="px-4 py-3"><code className="font-mono font-bold text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded">{code}</code></td>
-                        <td className="px-4 py-3 font-mono text-orange-300 font-bold">{ussd}</td>
-                      </tr>
-                    ))}
-                    <tr className="border-b border-white/5 bg-white/[0.015]">
-                      <td className="px-4 py-3 text-white/60">Cameroun</td>
-                      <td className="px-4 py-3"><code className="font-mono font-bold text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded">CM</code></td>
-                      <td className="px-4 py-3 text-white/30 italic">STANDARD, sans OTP</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
             </div>
 
             {/* WAVE */}
             <div id="flows-wave" className="scroll-mt-24 space-y-4 pt-6">
-              <h3 className="text-base font-bold text-blue-300 border-b border-blue-500/20 pb-2">WAVE : redirection vers l'application (CI · SN)</h3>
+              <h3 className="text-base font-bold text-blue-300 border-b border-blue-500/20 pb-2">Wave : redirection avec le lien retourné</h3>
               <p className="text-white/50 text-sm leading-relaxed">
-                La réponse peut contenir un <IC>smsLink</IC>. Redirigez le client vers cette URL pour qu’il termine la validation, puis suivez le statut avec le webhook ou l’endpoint de statut.
+                Vérifiez d’abord que Wave apparaît comme actif dans le catalogue. Quand la réponse PayIn contient <IC>flow: "WAVE"</IC> et <IC>smsLink</IC>, transmettez ce lien à votre interface client pour ouvrir la page de paiement.
               </p>
-
-              <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-5 space-y-4">
-                <p className="text-xs font-bold uppercase tracking-widest text-white/25 mb-1">Intégration Wave : étapes côté marchand</p>
-                {[
-                  { n: "1", t: "Appelez /payin normalement", d: 'Passez country="CI" (ou "SN") et operator="WAVE". Pas de omOtp requis.' },
-                  { n: "2", t: "Récupérez le smsLink", d: 'La réponse contient flow: "WAVE" et smsLink: "https://wave.com/pay/…". Ce lien est unique à cette transaction.' },
-                  { n: "3", t: "Redirigez le client", d: "Web : window.location.href = smsLink. Mobile React Native : Linking.openURL(smsLink). Mobile Flutter : url_launcher. Le client voit la page de confirmation Wave." },
-                  { n: "4", t: "Client termine la validation", d: "Le client confirme dans l’application indiquée. Suivez ensuite le statut de la transaction." },
-                ].map(s => (
-                  <div key={s.n} className="flex gap-3">
-                    <div className="h-6 w-6 rounded-full bg-blue-500/20 border border-blue-500/40 flex items-center justify-center text-blue-300 font-bold text-[11px] shrink-0 mt-0.5">{s.n}</div>
-                    <div>
-                      <p className="text-sm font-semibold text-white/80">{s.t}</p>
-                      <p className="text-xs text-white/45 mt-0.5 leading-relaxed">{s.d}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
 
               <ReqRes
                 request={<CodeBlock lang="json" title="Requête Wave (CI)" code={PAYIN_BODY_WAVE} />}
                 response={<CodeBlock lang="json" title="Réponse : flow WAVE et smsLink" code={PAYIN_RESP_WAVE} />}
               />
-              <CodeBlock lang="js" title="Node.js : gestion du smsLink" code={NODE_PAYIN_WAVE} />
-
+              <CodeBlock lang="js" title="Node.js Axios : récupérer le smsLink" code={NODE_PAYIN_WAVE} />
               <Callout type="info">
-                <strong>Le smsLink expire</strong> si le client ne clique pas dans les 15 minutes. En cas d'expiration, la transaction passe à EXPIRED et votre wallet n'est pas débité (payin). Pour une nouvelle tentative, relancez un appel <IC>/payin</IC> complet.
+                Ne construisez pas l’URL et ne supposez pas sa durée de validité. Utilisez le <IC>smsLink</IC> exact renvoyé par YookPay, puis suivez la transaction par webhook ou par endpoint de statut.
               </Callout>
             </div>
           </Section>
@@ -1534,44 +1718,53 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
 
           {/* ═══ NOTIFICATIONS ═══ */}
           <Section id="notifications">
-            <SectionHeading icon={Bell} label="Webhooks marchands" color="text-amber-400" />
+            <SectionHeading icon={Bell} label="Notifications webhook" color="text-amber-400" />
             <p className="text-white/55 text-sm leading-relaxed">
-              Après une mise à jour du statut, YookPay peut envoyer un webhook signé à votre serveur.
+              YookPay utilise le même événement <IC>transaction.status_update</IC> pour les deux opérations. <IC>data.type</IC> distingue un encaissement <IC>DEPOSIT</IC> d’un retrait <IC>WITHDRAWAL</IC>; une même URL peut recevoir les deux.
             </p>
 
-            <SubHeading id="notif-webhook-payload" label="Webhook marchand signé" />
+            <SubHeading id="notif-webhook-payload" label="Corps des notifications" />
             <p className="text-white/50 text-sm leading-relaxed">
-              Définissez <IC>notificationUrl</IC> dans le corps PayIn/Payout pour cette transaction. Sans URL par requête, YookPay utilise le webhook enregistré dans votre compte. L’envoi dépend de la configuration du secret de signature côté YookPay.
+              L’URL <IC>notificationUrl</IC> du PayIn ou Payout remplace l’URL par défaut enregistrée dans <strong className="text-white/70">Paramètres → Webhooks marchands</strong>. YookPay envoie un POST JSON à chaque mise à jour de statut.
             </p>
-            <CodeBlock lang="json" title="Événement transaction.status_update" code={MERCHANT_WEBHOOK} />
-            <Callout type="info">
-              Votre serveur reçoit un POST JSON avec <IC>X-YookPay-Event</IC> et <IC>X-YookPay-Signature</IC>. Vérifiez le HMAC-SHA256 du corps brut avant de traiter l’événement. Les retries ne doivent pas créer de doublons; utilisez <IC>reference</IC> comme identifiant et GET statut pour confirmer.
-            </Callout>
-
-            {/* Comment surveiller */}
-            <SubHeading id="notif-how" label="Comment surveiller vos transactions" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-indigo-500/25 bg-indigo-500/5 p-5 space-y-3">
-                <div className="flex items-center gap-2">
-                  <RefreshCw className="h-4 w-4 text-indigo-400" />
-                  <span className="font-bold text-indigo-200 text-sm">Polling (Payment Links)</span>
-                </div>
-                <p className="text-xs text-white/50 leading-relaxed">Pour les paiements via lien YookLink, interrogez <IC>GET /api/payment-links/public/tx/{"{txId}"}</IC> toutes les 5 secondes avec l'en-tête <IC>X-Payment-Link-Token</IC>, jusqu'à obtenir <IC>status: "SUCCESS"</IC>, <IC>"FAILED"</IC> ou <IC>"EXPIRED"</IC>.</p>
-                <Callout type="info">Timeout recommandé : 10 minutes. Au-delà, la transaction sera expirée.</Callout>
-              </div>
-              <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-5 space-y-3">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                  <span className="font-bold text-emerald-200 text-sm">Tableau de bord</span>
-                </div>
-                <p className="text-xs text-white/50 leading-relaxed">Consultez <strong className="text-white/70">Tableau de bord → Transactions</strong> et filtrez par référence YPY-… pour voir le statut en temps réel. Chaque changement de statut (SUCCESS, FAILED) déclenche aussi une notification in-app.</p>
-                <Callout type="ok">Les notifications push apparaissent dans la cloche en haut à droite du tableau de bord.</Callout>
-              </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <CodeBlock lang="json" title="PayIn : data.type = DEPOSIT" code={MERCHANT_WEBHOOK_DEPOSIT} />
+              <CodeBlock lang="json" title="Payout : data.type = WITHDRAWAL" code={MERCHANT_WEBHOOK_PAYOUT} />
             </div>
+            <RespTable rows={[
+              { name: "event", type: "string", desc: "Nom stable de l’événement : transaction.status_update." },
+              { name: "data.type", type: "string", desc: "DEPOSIT pour PayIn; WITHDRAWAL pour Payout." },
+              { name: "data.reference", type: "string", desc: "Référence YookPay à associer à votre commande." },
+              { name: "data.status", type: "string", desc: "PENDING, SUCCESS, FAILED ou EXPIRED selon le statut transmis." },
+              { name: "data.amount / netAmount / fee", type: "string", desc: "Montants en chaîne dans la devise indiquée par currency." },
+            ]} />
 
+            <SubHeading id="notif-signature" label="Vérifier la signature HMAC-SHA256" />
+            <p className="text-white/50 text-sm leading-relaxed">
+              Dans <strong className="text-white/70">Paramètres → Webhooks marchands</strong>, créez votre secret individuel. Copiez-le dans une variable serveur, par exemple <IC>YOOKPAY_WEBHOOK_SECRET</IC>. Vous pouvez le renouveler; l’ancien secret cesse alors immédiatement de valider les nouveaux envois.
+            </p>
+            <CodeBlock lang="http" title="Headers reçus" code={WEBHOOK_HEADERS} />
+            <CodeBlock lang="js" title="Node.js Express : vérifier la signature" code={NODE_WEBHOOK_VERIFY} />
             <Callout type="info">
-              Si votre application ne reçoit pas le callback, interrogez <IC>GET /api/merchant/v1/transaction/{"{reference}"}</IC> avec votre clé PayIn ou Payout. Cet endpoint ne retourne que les transactions appartenant au compte de la clé.
+              Calculez le HMAC sur les octets exacts du corps HTTP avant tout parsing JSON. Utilisez une comparaison à temps constant. Montez la route webhook avant le middleware général <IC>express.json()</IC>.
             </Callout>
+
+            <SubHeading id="notif-idempotency" label="Éviter les traitements en double" />
+            <p className="text-white/50 text-sm leading-relaxed">
+              Votre endpoint doit être idempotent. Enregistrez atomiquement une clé unique composée de <IC>reference</IC>, <IC>type</IC> et <IC>status</IC>, puis appliquez le changement commercial une seule fois. Une notification répétée déjà enregistrée reçoit une réponse 2xx sans recréditer le client.
+            </p>
+            <CodeBlock lang="text" title="Clé de déduplication conseillée" code={`const dedupeKey = \`\${data.reference}:\${data.type}:\${data.status}\`;\n// Placez dedupeKey dans une colonne avec contrainte UNIQUE.\n// Insérez la clé et mettez à jour votre commande dans la même transaction.`} />
+            <Callout type="warn">
+              Vérifiez la signature et comparez référence, type, montant, devise et statut à votre commande avant toute action financière. Le statut HTTP du callback ne signifie pas que le paiement est réussi.
+            </Callout>
+            <p className="text-sm text-white/50 leading-relaxed">
+              YookPay ne garantit pas de calendrier de nouvelles tentatives automatiques. Si votre serveur était indisponible, gardez la transaction en attente et réconciliez-la avec <IC>GET /api/merchant/v1/transaction/{"{reference}"}</IC> ou <IC>GET /api/merchant/v1/transaction/id/{"{transactionId}"}</IC>. Répondez 2xx après l’enregistrement durable; retournez une erreur si le traitement n’a pas été sauvegardé.
+            </p>
+
+            <SubHeading id="notif-how" label="Suivre une transaction" />
+            <p className="text-sm text-white/50 leading-relaxed">
+              Utilisez le webhook pour recevoir les changements, l’endpoint de statut pour réconcilier une transaction, et le tableau de bord pour la consulter manuellement. Ne considérez que <IC>SUCCESS</IC> comme une confirmation de paiement.
+            </p>
           </Section>
 
           {/* ═══ STATUSES ═══ */}
@@ -1637,13 +1830,34 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
 
           {/* ═══ COUNTRIES ═══ */}
           <Section id="countries">
-            <SectionHeading icon={Globe} label="Pays & Opérateurs supportés" color="text-emerald-400" />
+            <SectionHeading icon={Globe} label="Pays, opérateurs et frais" color="text-emerald-400" />
             <p className="text-white/50 text-sm leading-relaxed">
-              Ces tableaux donnent les codes de pays, indicatifs et opérateurs à envoyer dans vos requêtes. La disponibilité peut varier; confirmez-la auprès du support YookPay avant l’intégration.
+              Utilisez le catalogue marchand pour connaître les routes actives et les frais effectifs de votre compte. Il se met à jour selon les routes disponibles.
             </p>
-            <Callout type="warn">
-              Une opération indisponible peut renvoyer <IC>503 ServiceNotAvailable</IC>. Gérez cette réponse dans votre intégration et contactez le support YookPay si nécessaire.
+            <SubHeading id="catalog" label="GET /catalog : routes et frais actifs" />
+            <p className="text-sm text-white/55 leading-relaxed">
+              Cet endpoint requiert une clé API PayIn ou Payout. Il retourne, par pays, la devise, les opérateurs actuellement actifs, les types d’opération et le taux total configuré pour votre compte. Il ne retourne pas de détails internes de traitement.
+            </p>
+            <EndpointHeader method="GET" path="catalog" title="Lister les routes et frais disponibles pour votre compte" color="purple" />
+            <CodeBlock lang="http" title="Headers" code={`GET /api/merchant/v1/catalog HTTP/1.1\nHost: api.yookpay.com\nx-api-key: YKP_IN_votre_cle\nAccept: application/json`} />
+            <CodeBlock lang="js" title="Node.js Axios" code={CATALOG_NODE_AXIOS} />
+            <CodeBlock lang="json" title="Réponse : structure du catalogue" code={CATALOG_RESPONSE} />
+            <RespTable rows={[
+              { name: "countries", type: "object", desc: "Pays présents dans le catalogue actif de votre compte." },
+              { name: "currency", type: "string", desc: "Devise utilisée par le pays pour les transactions marchandes." },
+              { name: "operators", type: "object", desc: "Opérateurs actifs; chaque entrée peut contenir payin, payout ou les deux." },
+              { name: "payin.feeRate", type: "number", desc: "Taux total effectif pour les encaissements; 0.015 signifie 1,5 %." },
+              { name: "payout.feeRate", type: "number", desc: "Taux total effectif pour les retraits." },
+              { name: "minFee / maxFee", type: "number?", desc: "Plancher et plafond éventuel du frais, exprimés dans la devise du pays." },
+              { name: "payin.otp", type: "object?", desc: "Instructions OTP si la route active en publie : required, mode et ussdCode." },
+            ]} />
+            <Callout type="info">
+              Les taux du catalogue sont les frais totaux de votre compte, sans ventilation interne. La réponse de chaque transaction reste la référence pour son <IC>feeAmount</IC> exact.
             </Callout>
+
+            <p className="text-white/50 text-sm leading-relaxed">
+              Les tableaux suivants donnent des exemples de codes pays et opérateurs. Ils ne remplacent pas le catalogue dynamique, qui fait foi pour votre compte.
+            </p>
 
             {/* XAF */}
             <div className="space-y-3">
@@ -1888,7 +2102,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                 },
                 {
                   q: "Quelle devise utiliser pour le montant ?",
-                  a: "La devise dépend du pays : CM, CG et GA utilisent XAF; les autres pays utilisent XOF; CD utilise CDF. Saisissez le montant en unité locale, par exemple 5 000 pour 5 000 XAF. Les centimes ne sont pas pris en charge.",
+                  a: "La devise est renvoyée dans le catalogue et dans la réponse de transaction. Ne déduisez pas la devise à partir du seul code pays. Envoyez un montant entier dans cette devise.",
                 },
                 {
                   q: "Existe-t-il un environnement sandbox pour tester ?",
@@ -1901,6 +2115,26 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                 {
                   q: "Que signifie le champ metadata et comment l'utiliser ?",
                   a: "C'est un objet JSON libre que vous associez à la transaction pour vos références internes (id commande, id utilisateur, etc.). Il est stocké et renvoyé dans la réponse. Il n'est pas utilisé par YookPay lui-même.",
+                },
+                {
+                  q: "Comment lire les frais et les taxes ?",
+                  a: "feeRate est le taux total appliqué à votre compte et feeAmount est le montant exact de la transaction. Le catalogue marchand donne les taux actifs. L’API ne retourne pas de champ de taxe séparé.",
+                },
+                {
+                  q: "Un même webhook peut-il recevoir PayIn et Payout ?",
+                  a: "Oui. Les deux utilisent transaction.status_update. Lisez data.type : DEPOSIT correspond au PayIn et WITHDRAWAL au Payout.",
+                },
+                {
+                  q: "Comment éviter de traiter deux fois un webhook ?",
+                  a: "Enregistrez reference, type et status avec une contrainte unique et appliquez la mise à jour commerciale dans la même transaction. Un doublon déjà enregistré ne doit pas recréditer une commande.",
+                },
+                {
+                  q: "Puis-je retrouver une transaction avec son ID numérique ?",
+                  a: "Oui. Utilisez GET /api/merchant/v1/transaction/id/{transactionId}, ou recherchez par référence avec GET /api/merchant/v1/transaction/{reference}.",
+                },
+                {
+                  q: "YookPay renvoie-t-il automatiquement un webhook échoué ?",
+                  a: "Aucun calendrier de nouvelles tentatives automatiques n’est garanti. Gardez votre transaction en attente et consultez l’endpoint de statut si le callback n’a pas été reçu.",
                 },
               ].map((item, i) => (
                 <details key={i} className="rounded-lg border border-white/10 bg-white/[0.02] group">

@@ -400,8 +400,8 @@ router.get("/public/:token", publicReadRateLimit, async (req, res) => {
   }
 });
 
-// POST /api/pl/:token/pay  — public: client pays via a payment link
-router.post("/public/:token/afribapay/otp", publicPaymentRateLimit, async (req, res) => {
+// Provider-neutral OTP alias for public payment links; retain the old path for existing clients.
+const handlePublicPaymentLinkOtp = async (req: import("express").Request, res: import("express").Response) => {
   const parsed = z.object({
     amount: z.number().positive(),
     country: z.string().length(2),
@@ -438,11 +438,11 @@ router.post("/public/:token/afribapay/otp", publicPaymentRateLimit, async (req, 
     return;
   }
   if (await getProviderForRoute(parsed.data.country, parsed.data.operator, "DEPOSIT") !== "AFRIBAPAY") {
-    res.status(409).json({ error: "ProviderNotSelected", message: "Afribapay n’est pas sélectionné pour cette route." });
+    res.status(409).json({ error: "OtpNotAvailable", message: "L’envoi d’un code par API n’est pas disponible pour cette route." });
     return;
   }
   if (!isAfribapayConfigured("DEPOSIT")) {
-    res.status(503).json({ error: "ProviderNotConfigured", message: "Afribapay n’est pas configuré pour les dépôts." });
+    res.status(503).json({ error: "OtpServiceUnavailable", message: "Le service d’envoi de code est temporairement indisponible." });
     return;
   }
   const currency = CURRENCY_MAP[parsed.data.country.toUpperCase() as Country];
@@ -464,19 +464,23 @@ router.post("/public/:token/afribapay/otp", publicPaymentRateLimit, async (req, 
       amount: parsed.data.amount,
       currency,
     });
-    res.status(202).json({ success: true, sent: true, message: "Le code Afribapay a été envoyé." });
+    res.status(202).json({ success: true, sent: true, message: "Le code de validation a été envoyé au numéro fourni." });
   } catch {
     req.log?.warn(
       { country: parsed.data.country, operator: parsed.data.operator },
-      "Afribapay payment-link OTP request failed",
+      "Payment-link OTP request failed",
     );
     res.status(502).json({
-      error: "ProviderError",
-      message: "Afribapay n’a pas pu envoyer le code. Vérifiez le numéro et réessayez.",
+      error: "OtpRequestFailed",
+      message: "Impossible d’envoyer le code de validation. Vérifiez le numéro et réessayez.",
     });
   }
-});
+};
 
+router.post("/public/:token/otp", publicPaymentRateLimit, handlePublicPaymentLinkOtp);
+router.post("/public/:token/afribapay/otp", publicPaymentRateLimit, handlePublicPaymentLinkOtp);
+
+// POST /api/pl/:token/pay — public: client pays via a payment link
 router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
   const schema = z.object({
     amount:   z.number().min(1),

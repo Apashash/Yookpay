@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import { db, pgQuery, insertAndSelect } from "@workspace/db";
-import { apiKeysTable, userFeesTable, transactionsTable, walletsTable } from "@workspace/db/schema";
+import { apiKeysTable, userFeesTable, transactionsTable, walletsTable, usersTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { affectedRows } from "../lib/dbResult";
 import { createHash, randomUUID } from "crypto";
@@ -10,6 +10,7 @@ import { getMissingVerification, verificationRequiredError } from "../middleware
 import { merchantApiRateLimit } from "../middlewares/rateLimitMiddleware";
 import {
   calculateFeeWithRate,
+  FEE_TABLE,
   generateReference,
   CURRENCY_MAP,
   type Country,
@@ -37,6 +38,7 @@ import {
   pawaResultStatus,
 } from "../lib/pawapay";
 import { getGlobalOperatorFeeBreakdown, isGlobalOperatorEnabled } from "../lib/globalOperatorFees";
+import { getDefaultMargin } from "../lib/marginCache";
 import { reserveWithdrawal, settleProviderTransaction } from "../lib/walletSettlement";
 import {
   accountPePayoutFinalStatus,
@@ -97,6 +99,7 @@ import {
   resolveMerchantFeeBreakdown,
   resolvePaymentProvider,
 } from "../lib/merchantApiContract";
+import { getAvailableOperatorMap } from "./services";
 
 const router = Router();
 
@@ -231,6 +234,176 @@ async function getMerchantFeeBreakdown(
   return resolveMerchantFeeBreakdown(null, legacyRate, globalFee);
 }
 
+type AvailableMerchantRoute = {
+  deposit: string[];
+  withdrawal: string[];
+  otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
+};
+
+type MerchantCatalogFee = {
+  feeRate: number;
+  minFee: number;
+  maxFee: number | null;
+  otp?: { required: boolean; mode: string | null; ussdCode: string | null };
+};
+
+async function buildMerchantOperatorCatalog(
+  userId: number,
+  available: Record<string, AvailableMerchantRoute>,
+) {
+  const [customFeeResult, legacyFeeRows, globalFeeResult, defaultMargin] = await Promise.all([
+    pgQuery<{
+      country: string;
+      operator: string;
+      pixpay_deposit: string;
+      pixpay_withdrawal: string;
+      margin_deposit: string;
+      margin_withdrawal: string;
+    }>(
+      `SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal
+       FROM user_operator_fees
+       WHERE user_id = $1`,
+      [userId],
+    ),
+    db.select().from(userFeesTable).where(eq(userFeesTable.userId, userId)),
+    pgQuery<{
+      country: string;
+      operator: string;
+      provider_fee_deposit: string | null;
+      provider_fee_withdrawal: string | null;
+      yook_margin_deposit: string | null;
+      yook_margin_withdrawal: string | null;
+    }>(
+      `SELECT country, operator,
+         COALESCE(provider_fee_deposit, provider_fee) AS provider_fee_deposit,
+         COALESCE(provider_fee_withdrawal, provider_fee) AS provider_fee_withdrawal,
+         COALESCE(yook_margin_deposit, yook_margin) AS yook_margin_deposit,
+         COALESCE(yook_margin_withdrawal, yook_margin) AS yook_margin_withdrawal
+       FROM global_operator_fees`,
+    ),
+    getDefaultMargin(),
+  ]);
+
+  const customFees = new Map<string, { deposit: { total: number; providerFee: number; margin: number }; withdrawal: { total: number; providerFee: number; margin: number } }>();
+  for (const row of customFeeResult.rows) {
+    const providerDeposit = Number(row.pixpay_deposit);
+    const providerWithdrawal = Number(row.pixpay_withdrawal);
+    const marginDeposit = Number(row.margin_deposit);
+    const marginWithdrawal = Number(row.margin_withdrawal);
+    customFees.set(`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`, {
+      deposit: {
+        total: providerDeposit + marginDeposit,
+        providerFee: providerDeposit,
+        margin: marginDeposit,
+      },
+      withdrawal: {
+        total: providerWithdrawal + marginWithdrawal,
+        providerFee: providerWithdrawal,
+        margin: marginWithdrawal,
+      },
+    });
+  }
+
+  const legacyFees = new Map(
+    legacyFeeRows.map((row) => [
+      `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.transactionType.toUpperCase()}`,
+      Number(row.rate),
+    ]),
+  );
+  const globalFees = new Map(
+    globalFeeResult.rows.map((row) => [
+      `${row.country.toUpperCase()}:${row.operator.toUpperCase()}`,
+      {
+        deposit: {
+          providerFee: Number(row.provider_fee_deposit),
+          margin: Number(row.yook_margin_deposit),
+        },
+        withdrawal: {
+          providerFee: Number(row.provider_fee_withdrawal),
+          margin: Number(row.yook_margin_withdrawal),
+        },
+      },
+    ]),
+  );
+
+  const catalog: Record<string, {
+    currency: string;
+    operators: Record<string, { payin?: MerchantCatalogFee; payout?: MerchantCatalogFee }>;
+  }> = {};
+
+  for (const [rawCountry, routes] of Object.entries(available)) {
+    const country = rawCountry.toUpperCase() as Country;
+    const currency = CURRENCY_MAP[country];
+    if (!currency) continue;
+
+    const operators = new Set([...routes.deposit, ...routes.withdrawal].map((operator) => operator.toUpperCase()));
+    for (const operatorName of operators) {
+      const operator = operatorName as Operator;
+      const key = `${country}:${operator}`;
+      const custom = customFees.get(key);
+      const global = globalFees.get(key);
+      const item: { payin?: MerchantCatalogFee; payout?: MerchantCatalogFee } = {};
+
+      for (const transactionType of ["DEPOSIT", "WITHDRAWAL"] as const) {
+        const isPayin = transactionType === "DEPOSIT";
+        const enabled = isPayin
+          ? routes.deposit.some((value) => value.toUpperCase() === operator)
+          : routes.withdrawal.some((value) => value.toUpperCase() === operator);
+        const config = FEE_TABLE[country]?.[operator]?.[transactionType];
+        if (!enabled || !config) continue;
+
+        const customFee = custom?.[isPayin ? "deposit" : "withdrawal"] ?? null;
+        const legacyRate = legacyFees.get(`${key}:${transactionType}`) ?? null;
+        const globalPart = global?.[isPayin ? "deposit" : "withdrawal"];
+        const globalFee = globalPart
+          ? {
+              providerFee: globalPart.providerFee,
+              margin: globalPart.margin,
+              total: globalPart.providerFee + globalPart.margin,
+            }
+          : {
+              providerFee: config.rate,
+              margin: defaultMargin,
+              total: config.rate + defaultMargin,
+            };
+        const resolved = resolveMerchantFeeBreakdown(customFee, legacyRate, globalFee);
+        const fee = {
+          feeRate: resolved?.total ?? config.rate,
+          minFee: config.minFee,
+          maxFee: config.maxFee,
+        };
+        if (isPayin) {
+          const otp = routes.otp?.[`${operator}:DEPOSIT`];
+          item.payin = {
+            ...fee,
+            ...(otp ? { otp: { required: otp.required, mode: otp.mode, ussdCode: otp.ussdCode } } : {}),
+          };
+        }
+        else item.payout = fee;
+      }
+
+      if (item.payin || item.payout) {
+        catalog[rawCountry] ??= { currency, operators: {} };
+        catalog[rawCountry].operators[operator] = item;
+      }
+    }
+  }
+
+  return Object.fromEntries(
+    Object.entries(catalog)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([country, value]) => [
+        country,
+        {
+          currency: value.currency,
+          operators: Object.fromEntries(
+            Object.entries(value.operators).sort(([left], [right]) => left.localeCompare(right)),
+          ),
+        },
+      ]),
+  );
+}
+
 async function resolveMerchantFromKey(rawKey: string): Promise<{ userId: number; keyId: number } | null> {
   const hash = createHash("sha256").update(rawKey).digest("hex");
   const [key] = await db
@@ -255,13 +428,13 @@ async function resolveMerchantFromAnyKey(rawKey: string): Promise<{ userId: numb
   return { userId: key.userId, keyId: key.id, keyType: key.keyType };
 }
 
-// POST /api/merchant/v1/afribapay/otp — request the documented LigdiCash OTP
-router.post("/v1/afribapay/otp", merchantApiRateLimit, async (req, res) => {
+async function handleMerchantOtpRequest(req: import("express").Request, res: Response) {
   const rawKey = (req.headers["x-api-key"] as string | undefined)?.trim();
   if (!rawKey) {
     res.status(401).json({ error: "Unauthorized", message: "En-tête x-api-key manquant." });
     return;
   }
+
   const merchant = await resolveMerchantFromKey(rawKey).catch(() => null);
   if (!merchant) {
     res.status(401).json({ error: "Unauthorized", message: "Clé API invalide, révoquée ou de type incorrect." });
@@ -273,34 +446,84 @@ router.post("/v1/afribapay/otp", merchantApiRateLimit, async (req, res) => {
     country: z.string().length(2).toUpperCase(),
     operator: z.string().min(2).max(20).toUpperCase(),
     phone: z.string().min(6).max(20),
-    amount: z.number().positive(),
+    amount: z.number().int().positive(),
   }).safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "ValidationError", message: "Les informations nécessaires à l’envoi du code sont invalides." });
+    res.status(400).json({ error: "ValidationError", message: "Pays, opérateur, téléphone ou montant invalide." });
     return;
   }
+
   const { country, operator, phone, amount } = parsed.data;
   const currency = CURRENCY_MAP[country as Country];
-  if (!currency || !isAfribapayConfigured("DEPOSIT")) {
-    res.status(503).json({ error: "ProviderNotConfigured", message: "Afribapay n’est pas configuré pour les dépôts." });
+  if (!currency) {
+    res.status(400).json({ error: "ValidationError", message: "Pays non pris en charge." });
     return;
   }
-  if (await getConfiguredProvider(country, operator, "DEPOSIT") !== "AFRIBAPAY") {
-    res.status(409).json({ error: "ProviderNotSelected", message: "Afribapay n’est pas sélectionné pour cette route." });
-    return;
-  }
+
   try {
-    const route = await getAfribapayRoute(country, operator, currency, "DEPOSIT");
-    if (!route?.otpRequired || route.otpMode !== "API") {
-      res.status(400).json({ error: "OtpNotRequired", message: "Cette route ne demande pas l’envoi d’un code par API." });
+    const selectedProvider = await getConfiguredProvider(country, operator, "DEPOSIT");
+    if (selectedProvider !== "AFRIBAPAY") {
+      res.status(400).json({
+        error: "OtpApiUnavailable",
+        message: "Cette route ne prend pas en charge l’envoi d’un code par API. Consultez le catalogue pour les instructions de validation.",
+      });
       return;
     }
+
+    const route = await getAfribapayRoute(country, operator, currency, "DEPOSIT");
+    if (!route?.otpRequired || route.otpMode !== "API") {
+      res.status(400).json({
+        error: "OtpNotRequired",
+        message: "Cette route ne demande pas l’envoi d’un code par API.",
+      });
+      return;
+    }
+
     await requestAfribapayWalletOtp({ country, operator, phoneNumber: phone, amount, currency });
-    res.status(202).json({ success: true, sent: true, message: "Le code Afribapay a été envoyé." });
+    res.status(202).json({
+      success: true,
+      sent: true,
+      message: "Le code de validation a été envoyé au numéro fourni.",
+    });
   } catch {
-    res.status(502).json({ error: "ProviderError", message: "Afribapay n’a pas pu envoyer le code. Vérifiez le numéro et réessayez." });
+    res.status(502).json({
+      error: "OtpRequestFailed",
+      message: "Impossible d’envoyer le code de validation. Vérifiez les informations et réessayez.",
+    });
+  }
+}
+
+// GET /api/merchant/v1/catalog — active country/operator routes and merchant fees.
+router.get("/v1/catalog", merchantApiRateLimit, async (req, res) => {
+  const rawKey = (req.headers["x-api-key"] as string | undefined)?.trim();
+  if (!rawKey) {
+    res.status(401).json({ error: "Unauthorized", message: "En-tête x-api-key manquant." });
+    return;
+  }
+
+  const merchant = await resolveMerchantFromAnyKey(rawKey).catch(() => null);
+  if (!merchant) {
+    res.status(401).json({ error: "Unauthorized", message: "Clé API invalide ou révoquée." });
+    return;
+  }
+  if (await rejectUnverifiedMerchant(res, merchant.userId)) return;
+
+  try {
+    const available = await getAvailableOperatorMap();
+    const countries = await buildMerchantOperatorCatalog(merchant.userId, available);
+    res.json({ success: true, countries });
+  } catch (err) {
+    logger.error({ err, merchantUserId: merchant.userId }, "Merchant catalog error");
+    res.status(503).json({
+      error: "CatalogUnavailable",
+      message: "Le catalogue marchand est temporairement indisponible.",
+    });
   }
 });
+
+router.post("/v1/otp", merchantApiRateLimit, handleMerchantOtpRequest);
+// Legacy alias retained for existing clients; public docs use the provider-neutral route above.
+router.post("/v1/afribapay/otp", merchantApiRateLimit, handleMerchantOtpRequest);
 
 // POST /api/merchant/v1/payin
 router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
@@ -1518,6 +1741,85 @@ router.get("/v1/transaction/:reference", merchantApiRateLimit, async (req, res) 
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Erreur interne";
     logger.error({ err, merchantUserId: merchant.userId, reference }, "Merchant get transaction error");
+    res.status(500).json({ error: "InternalError", message });
+  }
+});
+
+// GET /api/merchant/v1/transaction/id/:transactionId
+router.get("/v1/transaction/id/:transactionId", merchantApiRateLimit, async (req, res) => {
+  const rawKey = (req.headers["x-api-key"] as string | undefined)?.trim();
+  if (!rawKey) {
+    res.status(401).json({ error: "Unauthorized", message: "En-tête x-api-key manquant." });
+    return;
+  }
+
+  const merchant = await resolveMerchantFromAnyKey(rawKey).catch(() => null);
+  if (!merchant) {
+    res.status(401).json({ error: "Unauthorized", message: "Clé API invalide ou révoquée." });
+    return;
+  }
+  if (await rejectUnverifiedMerchant(res, merchant.userId)) return;
+
+  const transactionId = Number(req.params.transactionId);
+  if (!Number.isSafeInteger(transactionId) || transactionId <= 0) {
+    res.status(400).json({ error: "ValidationError", message: "ID de transaction invalide." });
+    return;
+  }
+
+  try {
+    const [tx] = await db
+      .select({
+        id:                transactionsTable.id,
+        reference:         transactionsTable.reference,
+        providerReference: transactionsTable.providerReference,
+        status:            transactionsTable.status,
+        type:              transactionsTable.type,
+        amount:            transactionsTable.amount,
+        netAmount:         transactionsTable.netAmount,
+        fee:               transactionsTable.fee,
+        feeRate:           transactionsTable.feeRate,
+        currency:          transactionsTable.currency,
+        country:            transactionsTable.country,
+        operator:           transactionsTable.operator,
+        phone:              transactionsTable.phone,
+        metadata:           transactionsTable.metadata,
+        createdAt:          transactionsTable.createdAt,
+        updatedAt:          transactionsTable.updatedAt,
+      })
+      .from(transactionsTable)
+      .where(and(
+        eq(transactionsTable.id, transactionId),
+        eq(transactionsTable.userId, merchant.userId),
+      ))
+      .limit(1);
+
+    if (!tx) {
+      res.status(404).json({ error: "NotFound", message: "Transaction introuvable ou n'appartient pas à ce compte." });
+      return;
+    }
+
+    res.json({
+      success: true,
+      id: tx.id,
+      reference: tx.reference,
+      providerReference: tx.providerReference,
+      status: tx.status,
+      type: tx.type,
+      amount: Number(tx.amount),
+      netAmount: Number(tx.netAmount),
+      feeAmount: Number(tx.fee),
+      feeRate: Number(tx.feeRate ?? 0),
+      currency: tx.currency,
+      country: tx.country,
+      operator: tx.operator,
+      phone: tx.phone,
+      metadata: tx.metadata ?? null,
+      createdAt: tx.createdAt,
+      updatedAt: tx.updatedAt,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Erreur interne";
+    logger.error({ err, merchantUserId: merchant.userId, transactionId }, "Merchant get transaction by ID error");
     res.status(500).json({ error: "InternalError", message });
   }
 });

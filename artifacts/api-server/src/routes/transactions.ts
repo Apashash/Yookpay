@@ -57,7 +57,7 @@ import { getOrCreateWallet } from "../lib/wallets";
 import { createAdminNotification, createNotification } from "../lib/notify";
 import { initiateDeposit as pawaDeposit, initiatePayout as pawaPayout, getDepositStatus as pawaDepositStatus, getPayoutStatus as pawaPayoutStatus, normalizePawaPayPhone, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
 import { buildTxPayload, dispatchWebhook, getNotificationUrl } from "../lib/webhookDispatch";
-import { getWebhookSigningSecret, postSignedWebhook } from "../lib/secureWebhookTarget";
+import { getWebhookSigningSecretForMerchant, postSignedWebhook } from "../lib/secureWebhookTarget";
 import {
   accountPePayoutFinalStatus,
   AccountPeError,
@@ -3198,14 +3198,16 @@ router.post("/:id/notify", authMiddleware, async (req: AuthRequest, res) => {
     }
 
     // Fetch user's webhook URL
-    const { usersTable } = await import("@workspace/db/schema");
     const [user] = await db
-      .select({ webhookUrl: (usersTable as any).webhookUrl })
+      .select({
+        webhookUrl: usersTable.webhookUrl,
+        webhookSecretVersion: usersTable.webhookSecretVersion,
+      })
       .from(usersTable)
-      .where(eq((usersTable as any).id, req.userId!))
+      .where(eq(usersTable.id, req.userId!))
       .limit(1);
 
-    const webhookUrl = (user as any)?.webhookUrl as string | null;
+    const webhookUrl = user?.webhookUrl ?? null;
     if (!webhookUrl) {
       res.status(400).json({ error: "NoWebhookUrl", message: "Aucune URL webhook configurée. Ajoutez-en une dans les paramètres de votre compte." });
       return;
@@ -3239,7 +3241,10 @@ router.post("/:id/notify", authMiddleware, async (req: AuthRequest, res) => {
     let webhookError: string | null = null;
 
     try {
-      const webhookSecret = getWebhookSigningSecret();
+      const webhookSecret = getWebhookSigningSecretForMerchant(
+        req.userId!,
+        Number(user?.webhookSecretVersion ?? 0),
+      );
       if (!webhookSecret) throw new Error("Configuration de signature webhook manquante.");
       const webhookRes = await postSignedWebhook(
         webhookUrl,

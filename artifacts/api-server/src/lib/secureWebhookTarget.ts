@@ -18,6 +18,18 @@ export function getWebhookSigningSecret(): string | null {
   return null;
 }
 
+export function getWebhookSigningSecretForMerchant(userId: number, version: number): string | null {
+  const masterSecret = getWebhookSigningSecret();
+  if (!masterSecret) return null;
+  if (!Number.isSafeInteger(userId) || userId <= 0) return null;
+  if (!Number.isSafeInteger(version) || version < 0) return null;
+  if (version === 0) return masterSecret;
+
+  return createHmac("sha256", masterSecret)
+    .update(`yookpay:webhook:v1:${userId}:${version}`)
+    .digest("hex");
+}
+
 export function isPublicWebhookAddress(address: string): boolean {
   if (isIP(address) === 4) {
     const [a, b] = address.split(".").map(Number);

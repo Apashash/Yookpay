@@ -2,7 +2,7 @@ import { db } from "@workspace/db";
 import { usersTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
-import { getWebhookSigningSecret, postSignedWebhook } from "./secureWebhookTarget";
+import { getWebhookSigningSecretForMerchant, postSignedWebhook } from "./secureWebhookTarget";
 
 export interface WebhookTxData {
   reference:   string;
@@ -43,22 +43,23 @@ export function dispatchWebhook(
 ): void {
   void (async () => {
     try {
-      let url = notificationUrl ?? null;
-
-      // Fall back to the user's stored webhook URL if no per-transaction URL
-      if (!url) {
-        const [user] = await db
-          .select({ webhookUrl: usersTable.webhookUrl })
-          .from(usersTable)
-          .where(eq(usersTable.id, userId))
-          .limit(1);
-        url = user?.webhookUrl ?? null;
-      }
+      const [user] = await db
+        .select({
+          webhookUrl: usersTable.webhookUrl,
+          webhookSecretVersion: usersTable.webhookSecretVersion,
+        })
+        .from(usersTable)
+        .where(eq(usersTable.id, userId))
+        .limit(1);
+      const url = notificationUrl ?? user?.webhookUrl ?? null;
 
       if (!url) return;
 
       const body   = JSON.stringify(payload);
-      const secret = getWebhookSigningSecret();
+      const secret = getWebhookSigningSecretForMerchant(
+        userId,
+        Number(user?.webhookSecretVersion ?? 0),
+      );
       if (!secret) {
         logger.warn({ userId }, "Webhook not dispatched because signing is not configured");
         return;

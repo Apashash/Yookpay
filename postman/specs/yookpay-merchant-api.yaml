@@ -19,29 +19,25 @@ info:
     ## 🔐 Accès et identité
 
     - Envoyez la clé API dans l’en-tête `x-api-key`.
-    - Utilisez une clé `YKP_IN_…` pour PayIn et OTP Afribapay, et une clé
+    - Utilisez une clé `YKP_IN_…` pour PayIn et OTP, et une clé
       `YKP_OUT_…` pour Payout. L’une ou l’autre peut lire le statut de ses
       transactions.
     - Les corps PayIn et Payout exigent `user_id` : l’ID numérique du compte
       marchand YookPay propriétaire de la clé, récupérable dans `GET /api/auth/me`.
       Ce n’est pas le numéro de compte public à neuf chiffres.
-    - YookPay choisit le fournisseur, la route et les frais depuis la
-      configuration active. Ne transmettez pas de fournisseur ni de frais dans
-      ces requêtes. Les changements d’administration s’appliquent aux prochains
-      appels.
-
     ## 🔄 Confirmation des transactions
 
     Une réponse `PENDING` n’est pas une confirmation de paiement ou de retrait.
     Attendez le webhook signé `transaction.status_update` ou interrogez
-    `GET /api/merchant/v1/transaction/{reference}`. Les statuts finaux sont
+    `GET /api/merchant/v1/transaction/{reference}` ou
+    `GET /api/merchant/v1/transaction/id/{transactionId}`. Les statuts finaux sont
     `SUCCESS`, `FAILED` ou `EXPIRED`.
 
     ## 🌐 Disponibilité
 
-    Les pays, opérateurs et fournisseurs actifs varient selon la configuration
-    YookPay. Consultez `GET /api/services/available-operators` et confirmez
-    l’activation de la route avant l’intégration.
+    Consultez `GET /api/merchant/v1/catalog` pour les pays, opérateurs, types
+    d’opération, devises, frais totaux et instructions OTP disponibles pour
+    votre compte.
   contact:
     name: Support YookPay
     url: https://yookpay.com
@@ -53,22 +49,21 @@ tags:
     description: |-
       Protection CSRF des requêtes POST de paiement public. Le jeton est lié au
       cookie retourné par le point d’accès dédié.
-  - name: "🌍 Pays & routes"
+  - name: "🌍 Catalogue marchand"
     description: |-
-      Routes actuellement activées par pays, opérateur, type de paiement et fournisseur.
-      Cette réponse dynamique fait foi sur la disponibilité de production.
+      Pays, opérateurs, devises et frais actuellement disponibles pour le compte
+      propriétaire de la clé API.
   - name: "💳 Dépôts (PayIn)"
     description: |-
       Encaissez depuis un compte Mobile Money. Le client confirme l’opération sur
-      son téléphone; le statut reste `PENDING` jusqu’à la confirmation fournisseur.
-  - name: "🔢 OTP Afribapay"
+       son téléphone; le statut reste `PENDING` jusqu’à sa confirmation.
+  - name: "🔢 Validation par code"
     description: |-
-      Demandez un code Wallet LigdiCash Afribapay uniquement pour une route de
-      dépôt Afribapay activée qui exige l’envoi OTP par API.
+      Demandez un code à usage unique pour une route qui indique une validation
+      par API dans le catalogue marchand.
   - name: "💸 Retraits (Payout)"
     description: |-
-      Envoyez des fonds depuis le portefeuille marchand. Les frais et le
-      fournisseur sont sélectionnés côté YookPay.
+      Envoyez des fonds depuis le portefeuille marchand.
   - name: "🔎 Suivi"
     description: |-
       Consultez les transactions appartenant au compte propriétaire de la clé API.
@@ -103,58 +98,69 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
-  /api/services/available-operators:
+  /api/merchant/v1/catalog:
     get:
-      tags: ["🌍 Pays & routes"]
-      operationId: listAvailablePaymentRoutes
-      summary: "🌍 Lister les routes de paiement actives"
+      tags: ["🌍 Catalogue marchand"]
+      operationId: getMerchantCatalog
+      summary: "🌍 Lister les pays, opérateurs et frais disponibles"
       description: |-
-        Retourne les opérateurs actifs par pays, séparés entre dépôts et retraits,
-        avec les fournisseurs disponibles et les informations OTP Afribapay.
-        La liste dépend de la configuration courante; ne la remplacez pas par un
-        catalogue statique dans votre application.
+        Retourne les pays, devises et opérateurs actuellement disponibles pour
+        le compte marchand, avec les opérations autorisées, les frais totaux et
+        les instructions OTP lorsqu’elles sont publiées. Aucune ventilation
+        interne n’est fournie.
+      security:
+        - PayinKey: []
+        - PayoutKey: []
       responses:
         "200":
-          description: Routes actuellement disponibles.
+          description: Catalogue actif du compte marchand.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AvailableOperatorsResponse"
+                $ref: "#/components/schemas/MerchantCatalogResponse"
               example:
-                available:
+                success: true
+                countries:
                   CM:
-                    deposit: ["MTN", "ORANGE"]
-                    withdrawal: ["MTN"]
-                    providers:
-                      "MTN:DEPOSIT": ["PIXPAY"]
-                      "MTN:WITHDRAWAL": ["AFRIBAPAY"]
-                    otp: {}
+                    currency: "XAF"
+                    operators:
+                      MTN:
+                        payin:
+                          feeRate: 0.04
+                          minFee: 1
+                          maxFee: null
+                        payout:
+                          feeRate: 0.04
+                          minFee: 1
+                          maxFee: null
                   CI:
-                    deposit: ["WAVE", "ORANGE"]
-                    withdrawal: ["WAVE"]
-                    providers:
-                      "WAVE:DEPOSIT": ["PIXPAY"]
-                      "ORANGE:DEPOSIT": ["AFRIBAPAY"]
-                    otp:
-                      "ORANGE:DEPOSIT":
-                        required: true
-                        mode: "USSD"
-                        ussdCode: "*#144*82#"
+                    currency: "XOF"
+                    operators:
+                      ORANGE:
+                        payin:
+                          feeRate: 0.04
+                          minFee: 1
+                          maxFee: null
+                          otp:
+                            required: true
+                            mode: "USSD"
+                            ussdCode: "*#144*82#"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
 
-  /api/merchant/v1/afribapay/otp:
+  /api/merchant/v1/otp:
     post:
-      tags: ["🔢 OTP Afribapay"]
-      operationId: requestAfribapayWalletOtp
-      summary: "🔢 Demander un OTP Wallet LigdiCash"
+      tags: ["🔢 Validation par code"]
+      operationId: requestMerchantOtp
+      summary: "🔢 Demander un code de validation"
       description: |-
-        Demande l’envoi du code Wallet LigdiCash Afribapay. La route doit être
-        activée pour les dépôts et sélectionnée pour le pays et l’opérateur.
-        Après réception, faites saisir le code au client puis envoyez-le dans
-        `omOtp` lors de l’appel PayIn. Le code est à usage unique et expire vite.
+        Demande l’envoi d’un code uniquement lorsque le catalogue indique
+        `payin.otp.mode: API`. Après réception, faites saisir le code au client
+        puis transmettez-le dans `omOtp` lors de l’appel PayIn.
 
         Cette opération utilise une clé PayIn. Elle n’exige pas `user_id`; cette
         exigence concerne les corps PayIn et Payout.
@@ -165,7 +171,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AfribapayOtpRequest"
+              $ref: "#/components/schemas/MerchantOtpRequest"
             example:
               country: "BF"
               operator: "WLIGDICASH"
@@ -181,13 +187,13 @@ paths:
               example:
                 success: true
                 sent: true
-                message: "Le code Afribapay a été envoyé."
+                message: "Le code de validation a été envoyé au numéro fourni."
         "400":
           $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
-          description: Afribapay n’est pas sélectionné ou cette route ne requiert pas cet OTP.
+          description: L’envoi de code par API n’est pas disponible pour cette route.
           content:
             application/json:
               schema:
@@ -195,7 +201,7 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "502":
-          description: Le fournisseur n’a pas pu envoyer le code.
+          description: Échec de l’envoi du code.
           content:
             application/json:
               schema:

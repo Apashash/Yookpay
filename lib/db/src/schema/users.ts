@@ -14,6 +14,7 @@ export const usersTable = mysqlTable("users", {
   role: varchar("role", { length: 20 }).notNull().default("USER"),
   status: varchar("status", { length: 20 }).notNull().default("ACTIVE"),
   webhookUrl: text("webhook_url"),
+  webhookSecretVersion: int("webhook_secret_version").notNull().default(0),
   createdAt: datetime("created_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
   updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
 }, (table) => [

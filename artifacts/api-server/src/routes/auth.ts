@@ -23,7 +23,11 @@ import {
 import { requireTurnstile } from "../middlewares/turnstileMiddleware";
 import { isMaintenanceEnabled, MAINTENANCE_MESSAGE } from "../lib/maintenance";
 import { createAdminNotification } from "../lib/notify";
-import { isSafeWebhookTarget } from "../lib/secureWebhookTarget";
+import {
+  getWebhookSigningSecretForMerchant,
+  getWebhookSigningSecret,
+  isSafeWebhookTarget,
+} from "../lib/secureWebhookTarget";
 import { generateAccountNumber, isAccountNumberDuplicateError } from "../lib/accountNumber";
 import {
   ACCOUNT_SECURITY_CODE_TTL_MS,
@@ -1369,6 +1373,71 @@ router.patch("/profile", authMiddleware, async (req: AuthRequest, res) => {
   } catch (err) {
     req.log.error({ err }, "Profile update error");
     res.status(500).json({ error: "InternalError", message: "Échec de la mise à jour." });
+  }
+});
+
+router.get("/webhook-secret", authMiddleware, async (req: AuthRequest, res) => {
+  try {
+    const [user] = await db
+      .select({ webhookSecretVersion: usersTable.webhookSecretVersion })
+      .from(usersTable)
+      .where(eq(usersTable.id, req.userId!))
+      .limit(1);
+    if (!user) {
+      res.status(404).json({ error: "NotFound", message: "Compte introuvable." });
+      return;
+    }
+
+    const version = Number(user.webhookSecretVersion ?? 0);
+    res.json({ configured: version > 0, version });
+  } catch (err) {
+    req.log.error({ err }, "Webhook secret status error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de lire l’état du secret webhook." });
+  }
+});
+
+router.post("/webhook-secret/rotate", authMiddleware, async (req: AuthRequest, res) => {
+  if (!getWebhookSigningSecret()) {
+    res.status(503).json({
+      error: "WebhookSigningUnavailable",
+      message: "La signature webhook n’est pas configurée sur le serveur.",
+    });
+    return;
+  }
+
+  try {
+    await db.update(usersTable)
+      .set({ webhookSecretVersion: sql`${usersTable.webhookSecretVersion} + 1`, updatedAt: new Date() })
+      .where(eq(usersTable.id, req.userId!));
+
+    const [user] = await db
+      .select({ webhookSecretVersion: usersTable.webhookSecretVersion })
+      .from(usersTable)
+      .where(eq(usersTable.id, req.userId!))
+      .limit(1);
+    if (!user) {
+      res.status(404).json({ error: "NotFound", message: "Compte introuvable." });
+      return;
+    }
+
+    const version = Number(user.webhookSecretVersion);
+    const secret = getWebhookSigningSecretForMerchant(req.userId!, version);
+    if (!secret) {
+      res.status(503).json({
+        error: "WebhookSigningUnavailable",
+        message: "Impossible de générer le secret webhook.",
+      });
+      return;
+    }
+    res.json({
+      success: true,
+      version,
+      secret,
+      message: "Conservez ce secret maintenant. L’ancien secret ne valide plus les nouvelles notifications.",
+    });
+  } catch (err) {
+    req.log.error({ err, userId: req.userId }, "Webhook secret rotation error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de renouveler le secret webhook." });
   }
 });
 

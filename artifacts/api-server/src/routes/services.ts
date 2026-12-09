@@ -299,9 +299,8 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
   }
 });
 
-// GET /services/available-operators — active operators per country and configured provider
-router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
-  try {
+// Active merchant routes. Internal source details stay out of the merchant API.
+export async function getAvailableOperatorMap() {
     // Merge services from all configured providers; operator appears once.
     const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes, paydunyaRoutes, meSombRoutes, afribaPayRoutes] = await Promise.all([
       db.execute<{ operator: string; country: string; type: string }>(
@@ -450,7 +449,13 @@ router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
       addRow({ ...row, type }, "AFRIBAPAY", route);
     }
 
-    res.json({ available: map });
+    return map;
+}
+
+// GET /services/available-operators — legacy public catalogue.
+router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
+  try {
+    res.json({ available: await getAvailableOperatorMap() });
   } catch {
     res.json({ available: {} });
   }

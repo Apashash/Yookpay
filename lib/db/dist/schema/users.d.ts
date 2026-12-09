@@ -173,6 +173,23 @@ export declare const usersTable: import("drizzle-orm/mysql-core").MySqlTableWith
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
+        webhookSecretVersion: import("drizzle-orm/mysql-core").MySqlColumn<{
+            name: "webhook_secret_version";
+            tableName: "users";
+            dataType: "number";
+            columnType: "MySqlInt";
+            data: number;
+            driverParam: string | number;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
         createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "created_at";
             tableName: "users";
@@ -220,6 +237,7 @@ export declare const insertUserSchema: z.ZodObject<{
     role: z.ZodOptional<z.ZodString>;
     status: z.ZodOptional<z.ZodString>;
     webhookUrl: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    webhookSecretVersion: z.ZodOptional<z.ZodInt>;
 }, {
     out: {};
     in: {};

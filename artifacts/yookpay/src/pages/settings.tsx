@@ -1,4 +1,4 @@
-import { useState, type ElementType, type FormEvent } from "react";
+import { useEffect, useState, type ElementType, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -122,9 +122,34 @@ export default function Settings() {
   const [securityCode, setSecurityCode] = useState("");
   const [isRequestingCode, setIsRequestingCode] = useState(false);
   const [isVerifyingCode, setIsVerifyingCode] = useState(false);
+  const [webhookUrl, setWebhookUrl] = useState("");
+  const [isSavingWebhookUrl, setIsSavingWebhookUrl] = useState(false);
+  const [webhookSecretConfigured, setWebhookSecretConfigured] = useState<boolean | null>(null);
+  const [isRotatingWebhookSecret, setIsRotatingWebhookSecret] = useState(false);
+  const [rotateWebhookSecretOpen, setRotateWebhookSecretOpen] = useState(false);
+  const [newWebhookSecret, setNewWebhookSecret] = useState("");
+  const [showNewWebhookSecret, setShowNewWebhookSecret] = useState(false);
   const country = user
     ? COUNTRIES.find((c) => c.code === (user as { country?: string }).country)
     : null;
+
+  useEffect(() => {
+    setWebhookUrl((user as { webhookUrl?: string | null } | null)?.webhookUrl ?? "");
+  }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    customFetch<{ configured: boolean }>("/api/auth/webhook-secret")
+      .then((result) => {
+        if (active) setWebhookSecretConfigured(result.configured);
+      })
+      .catch(() => {
+        if (active) setWebhookSecretConfigured(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const form = useForm<PasswordFormValues>({
     resolver: zodResolver(passwordSchema),
@@ -212,6 +237,59 @@ export default function Settings() {
     }
   };
 
+  const onSaveWebhookUrl = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsSavingWebhookUrl(true);
+    try {
+      await customFetch("/api/auth/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ webhookUrl }),
+      });
+      toast({ title: "URL webhook enregistrée" });
+    } catch (err: unknown) {
+      const raw = (err as { message?: string })?.message ?? "Une erreur s'est produite.";
+      const msg = raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "");
+      toast({ variant: "destructive", title: "Enregistrement impossible", description: msg });
+    } finally {
+      setIsSavingWebhookUrl(false);
+    }
+  };
+
+  const onRotateWebhookSecret = async () => {
+    setIsRotatingWebhookSecret(true);
+    try {
+      const result = await customFetch<{ secret: string }>("/api/auth/webhook-secret/rotate", {
+        method: "POST",
+        body: "{}",
+      });
+      setWebhookSecretConfigured(true);
+      setNewWebhookSecret(result.secret);
+      setShowNewWebhookSecret(false);
+      setRotateWebhookSecretOpen(false);
+      toast({ title: "Secret webhook renouvelé" });
+    } catch (err: unknown) {
+      const raw = (err as { message?: string })?.message ?? "Une erreur s'est produite.";
+      const msg = raw.replace(/^HTTP\s+\d+[^:]*:\s*/i, "");
+      toast({ variant: "destructive", title: "Renouvellement impossible", description: msg });
+    } finally {
+      setIsRotatingWebhookSecret(false);
+    }
+  };
+
+  const onCopyWebhookSecret = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(newWebhookSecret);
+      toast({ title: "Secret webhook copié" });
+    } catch {
+      toast({
+        title: "Copie impossible",
+        description: "Le navigateur n’a pas pu accéder au presse-papiers.",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="w-full min-w-0 max-w-2xl mx-auto space-y-6 overflow-x-hidden">
 
@@ -267,6 +345,58 @@ export default function Settings() {
             label="Membre depuis"
             value={user ? formatDate((user as { createdAt?: string | Date }).createdAt ?? new Date()) : "—"}
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Webhooks marchands</CardTitle>
+          <CardDescription>
+            Configurez une URL de notification et un secret indépendant pour vérifier les signatures.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <form onSubmit={onSaveWebhookUrl} className="space-y-3">
+            <label htmlFor="webhook-url" className="text-sm font-medium">URL de notification par défaut</label>
+            <Input
+              id="webhook-url"
+              type="url"
+              value={webhookUrl}
+              onChange={(event) => setWebhookUrl(event.target.value)}
+              placeholder="https://merchant.example/webhooks/yookpay"
+              data-testid="input-webhook-url"
+            />
+            <p className="text-xs text-muted-foreground">
+              L’URL doit être publique et utiliser HTTPS. Une URL envoyée dans une requête PayIn ou Payout la remplace pour cette transaction.
+            </p>
+            <Button type="submit" disabled={isSavingWebhookUrl} data-testid="button-save-webhook-url">
+              {isSavingWebhookUrl ? "Enregistrement..." : "Enregistrer l’URL"}
+            </Button>
+          </form>
+
+          <Separator />
+
+          <div className="space-y-3">
+            <div>
+              <p className="text-sm font-medium">Secret de signature</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {webhookSecretConfigured === null
+                  ? "État du secret indisponible."
+                  : webhookSecretConfigured
+                    ? "Un secret individuel est actif pour votre compte."
+                    : "Créez un secret pour vérifier les notifications reçues."}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant={webhookSecretConfigured ? "outline" : "default"}
+              disabled={webhookSecretConfigured === null}
+              onClick={() => setRotateWebhookSecretOpen(true)}
+              data-testid="button-rotate-webhook-secret"
+            >
+              {webhookSecretConfigured ? "Révoquer et renouveler" : "Créer le secret"}
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
@@ -364,6 +494,69 @@ export default function Settings() {
           </Form>
         </CardContent>
       </Card>
+
+      <AlertDialog open={rotateWebhookSecretOpen} onOpenChange={setRotateWebhookSecretOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {webhookSecretConfigured ? "Renouveler le secret webhook ?" : "Créer le secret webhook ?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {webhookSecretConfigured
+                ? "L’ancien secret devient immédiatement invalide. Mettez à jour votre serveur avant de traiter les prochaines notifications."
+                : "Le secret sera affiché une seule fois. Copiez-le et conservez-le côté serveur."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isRotatingWebhookSecret}>Annuler</AlertDialogCancel>
+            <Button
+              type="button"
+              onClick={() => void onRotateWebhookSecret()}
+              disabled={isRotatingWebhookSecret}
+              data-testid="button-confirm-webhook-secret"
+            >
+              {isRotatingWebhookSecret ? "Création..." : "Continuer"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Dialog
+        open={Boolean(newWebhookSecret)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setNewWebhookSecret("");
+            setShowNewWebhookSecret(false);
+          }
+        }}
+      >
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Copiez votre secret webhook</DialogTitle>
+            <DialogDescription>
+              YookPay ne le réaffichera pas. Si vous le perdez, renouvelez-le; l’ancien sera alors révoqué.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2">
+            <Input
+              type={showNewWebhookSecret ? "text" : "password"}
+              readOnly
+              value={newWebhookSecret}
+              className="font-mono"
+              aria-label="Secret de signature webhook"
+            />
+            <Button type="button" variant="outline" onClick={() => setShowNewWebhookSecret((value) => !value)}>
+              {showNewWebhookSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => void onCopyWebhookSecret()} aria-label="Copier le secret webhook">
+              <Copy className="h-4 w-4" />
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button type="button" onClick={() => setNewWebhookSecret("")}>J’ai copié le secret</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Zone danger */}
       <Card className="border-rose-500/30">
