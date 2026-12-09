@@ -18,6 +18,7 @@ jobs:
     name: Build once and restart both apps
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    environment: HOSTINGER_API_TOKEN
     steps:
       - name: Check out the triggering commit
         uses: actions/checkout@v4

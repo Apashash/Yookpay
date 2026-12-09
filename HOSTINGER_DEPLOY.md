@@ -18,11 +18,13 @@ Pour éviter deux builds concurrents, désactivez l'auto-déploiement Git Hostin
 sur `yookpay.com` et `api.yookpay.com`. Les pushes seuls ne publieront alors
 plus le site : le workflow GitHub Actions devient l'unique déclencheur.
 
-Dans GitHub, ouvrez **Settings → Secrets and variables → Actions** et ajoutez
-le secret de dépôt `HOSTINGER_API_TOKEN` avec un jeton API Hostinger limité aux
-permissions nécessaires. Ne placez jamais ce jeton dans Git, les variables
-publiques du workflow ou le chat. Le workflow s'arrête avant le build si le
-secret manque ou si l'auto-déploiement Hostinger reste actif.
+Dans GitHub, créez l'environnement **HOSTINGER_API_TOKEN** dans
+**Settings → Environments**, puis ajoutez-y le secret d'environnement
+`HOSTINGER_API_TOKEN` dans **Environment secrets**. Le workflow cible cet
+environnement afin de lire le jeton API Hostinger sans l'exposer. Ne placez
+jamais ce jeton dans Git, les variables publiques du workflow ou le chat. Le
+workflow s'arrête avant le build si le secret manque ou si l'auto-déploiement
+Hostinger reste actif.
 
 Le workflow vérifie que l'événement correspond toujours au commit courant de
 `main`, évite un build en double pour un commit déjà publié, refuse de démarrer
