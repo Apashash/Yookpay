@@ -51,7 +51,7 @@ id** (used verbatim in the MIGRATION.md coverage table). Kinds and id prefixes:
 - `scenario:<name>`, `group:<name>` — scenarios and groups.
 - `feeder:<file>` and `feed:<n>` — feeder sources and `feed(...)` calls (one logical data source emits both; see `feeders.md`).
 - `timing:<n>` — `pause`, `pace`, `rendezVous`.
-- `flow:<construct>#<n>` — `repeat`, `during`, `forever`, `doIf`, `tryMax`, `exitHereIfFailed`, `doSwitch`, … 
+- `flow:<construct>#<n>` — `repeat`, `during`, `forever`, `doIf`, `tryMax`, `exitHereIfFailed`, `doSwitch`, …
 - `inj#<n>` — each injection step (open or closed model).
 - `throttle#<n>`, `max-duration` — throttle / `maxDuration`.
 - `assert#<n>` — each `setUp(...).assertions(...)` entry.
