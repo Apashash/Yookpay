@@ -7,6 +7,7 @@ import {
   isAfribapayStatusLookupNotFound,
   isAfribapayConfigured,
   normalizeAfribapayPayoutPhoneNumber,
+  parseAfribapayTaxRate,
   parseAfribapayTransaction,
   verifyAfribapayWebhookSignature,
   AfribapayApiError,
@@ -49,10 +50,20 @@ test("Afribapay payout phone formatting matches the documented digits-only examp
   assert.equal(normalizeAfribapayPayoutPhoneNumber("77 000 0000"), "770000000");
 });
 
+test("Afribapay country tax rates accept percentages and reject invalid values", () => {
+  assert.equal(parseAfribapayTaxRate(19.25), 19.25);
+  assert.equal(parseAfribapayTaxRate("18"), 18);
+  assert.equal(parseAfribapayTaxRate(0), 0);
+  assert.equal(parseAfribapayTaxRate(undefined), null);
+  assert.equal(parseAfribapayTaxRate(-1), null);
+  assert.equal(parseAfribapayTaxRate(101), null);
+});
+
 test("Afribapay special pay-in routes do not imply payout support", async () => {
   const walletRoute = await getAfribapayRoute("BF", "WLIGDICASH", "XOF", "DEPOSIT");
   assert.equal(walletRoute?.supportsPayin, true);
   assert.equal(walletRoute?.otpMode, "API");
+  assert.equal(walletRoute?.taxRatePercent, 18);
   assert.equal(await getAfribapayRoute("BF", "WLIGDICASH", "XOF", "WITHDRAWAL"), null);
 
   const djamoRoute = await getAfribapayRoute("CI", "DJAMO", "XOF", "DEPOSIT");

@@ -1,0 +1,3 @@
+$kind: collection
+description: Demandez un code de validation si le catalogue indique le mode API.
+order: 4000

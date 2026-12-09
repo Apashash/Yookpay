@@ -15,6 +15,7 @@ import { convertWithAdminRate, getEffectiveRate, getExchangeFeeRate, getMinimumE
 import {
   calculateFee,
   calculateFeeWithRate,
+  includeTaxInMerchantFee,
   generateReference,
   CURRENCY_MAP,
   type Country,
@@ -824,7 +825,7 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
     const opBreakdown = await getUserOperatorFeeRate(req.userId!, country, operator, "DEPOSIT");
     const legacyRate = opBreakdown !== undefined ? undefined : await getUserFeeRate(req.userId!, country, operator, "DEPOSIT");
     const userRate = opBreakdown?.total ?? legacyRate;
-    const feeBreakdown = userRate !== undefined
+    let feeBreakdown = userRate !== undefined
       ? calculateFeeWithRate(amount, country as Country, operator as Operator, "DEPOSIT", userRate)
       : calculateFee(amount, country as Country, operator as Operator, "DEPOSIT");
     const yookpayMarginAmount = Math.round(amount * (opBreakdown?.margin ?? await getDefaultMargin()));
@@ -865,9 +866,13 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
     const afribaRoute = provider === "AFRIBAPAY"
       ? await getAfribapayRoute(country, operator, currency, "DEPOSIT").catch(() => null)
       : null;
-    if (provider === "AFRIBAPAY" && (!afribaRoute || !afribaRoute.supportsPayin)) {
-      res.status(503).json({ error: "ServiceNotAvailable", message: "Afribapay ne confirme pas cette route de dépôt." });
+    if (provider === "AFRIBAPAY" &&
+        (!afribaRoute || !afribaRoute.supportsPayin || afribaRoute.taxRatePercent === null)) {
+      res.status(503).json({ error: "ServiceNotAvailable", message: "L’opérateur est temporairement indisponible." });
       return;
+    }
+    if (provider === "AFRIBAPAY") {
+      feeBreakdown = includeTaxInMerchantFee(feeBreakdown, "DEPOSIT", afribaRoute!.taxRatePercent!);
     }
     const requiresOtp = provider === "PAYDUNYA"
       ? paydunyaSoftPayRequiresOtp(country, operator)
@@ -1471,10 +1476,10 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
     // ─── Fee semantics based on feeBearer ───────────────────────────────────
     // SENDER pays   → user enters NET (phone receives). Wallet debited net+fee.
     // RECIPIENT pays → user enters GROSS (wallet debit). Phone receives gross-fee.
-    const wdFeeAmt = feeBreakdown.feeAmount;
-    const walletDebit  = feeBearer === "SENDER" ? amount + wdFeeAmt : amount;
-    const pixPayAmount = feeBearer === "SENDER" ? amount             : Math.max(amount - wdFeeAmt, 0);
-    const phoneNetAmount = pixPayAmount; // what phone actually receives
+    let wdFeeAmt = feeBreakdown.feeAmount;
+    let walletDebit  = feeBearer === "SENDER" ? amount + wdFeeAmt : amount;
+    let pixPayAmount = feeBearer === "SENDER" ? amount             : Math.max(amount - wdFeeAmt, 0);
+    let phoneNetAmount = pixPayAmount; // what phone actually receives
     // ─────────────────────────────────────────────────────────────────────────
 
     if (balance < walletDebit) {
@@ -1529,12 +1534,27 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
     const afribaRoute = provider === "AFRIBAPAY"
       ? await getAfribapayRoute(country, operator, currency, "WITHDRAWAL").catch(() => null)
       : null;
-    if (provider === "AFRIBAPAY" && (!afribaRoute || !afribaRoute.supportsPayout)) {
+    if (provider === "AFRIBAPAY" &&
+        (!afribaRoute || !afribaRoute.supportsPayout || afribaRoute.taxRatePercent === null)) {
       res.status(503).json({
         error: "ServiceNotAvailable",
-        message: "Afribapay ne confirme pas cette route de retrait.",
+        message: "L’opérateur est temporairement indisponible.",
       });
       return;
+    }
+    if (provider === "AFRIBAPAY") {
+      feeBreakdown = includeTaxInMerchantFee(feeBreakdown, "WITHDRAWAL", afribaRoute!.taxRatePercent!);
+      wdFeeAmt = feeBreakdown.feeAmount;
+      walletDebit = feeBearer === "SENDER" ? amount + wdFeeAmt : amount;
+      pixPayAmount = feeBearer === "SENDER" ? amount : Math.max(amount - wdFeeAmt, 0);
+      phoneNetAmount = pixPayAmount;
+      if (balance < walletDebit) {
+        res.status(400).json({
+          error: "InsufficientFunds",
+          message: `Solde du portefeuille ${currency} insuffisant pour couvrir le montant${feeBearer === "SENDER" ? " et les frais" : ""} (nécessaire : ${walletDebit.toLocaleString("fr-FR")} ${currency}, disponible : ${balance.toLocaleString("fr-FR")} ${currency})`,
+        });
+        return;
+      }
     }
     const accountPeMethod = provider === "ACCOUNTPE"
       ? await getAccountPeMethod(country, operator).catch(() => null)

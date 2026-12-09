@@ -14,3 +14,9 @@ Public merchant documentation must not identify payment-processing providers, ex
 **Why:** The user explicitly clarified that provider assignment is internal and must not appear in public documentation, then said not to explain routing because it can imply direct operator connectivity.
 
 **How to apply:** Keep provider identities, provider fields, and internal routing explanations out of merchant docs. Document merchant request fields, responses, and customer-facing steps only. Preserve operator names when they are API input values.
+
+When the internal assignment selects Afribapay, calculate the country tax on the complete merchant fee (provider fee plus margin). Include it in the total rate and fee amount; do not expose a separate tax line.
+
+**Why:** The user clarified that taxes apply when Afribapay is internally assigned and selected the complete merchant fee as the tax base.
+
+**How to apply:** Apply the country percentage to the complete pre-tax merchant fee only on the internally assigned route. Describe `feeRate` and `feeAmount` as totals, without exposing provider identity, tax source, or a separate tax field in public documentation.

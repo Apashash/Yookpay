@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
-import { FEE_TABLE, CURRENCY_MAP } from "../services/feeService";
+import { FEE_TABLE, CURRENCY_MAP, type Country, type Operator } from "../services/feeService";
 import { getDefaultMargin } from "../lib/marginCache";
 import { db, pgQuery } from "@workspace/db";
 import { sql } from "drizzle-orm";
@@ -25,9 +25,11 @@ import {
 } from "../lib/pixpay-catalog";
 import {
   getAfribapayRouteCatalog,
+  getAfribapayRoute,
   isAfribapayConfigured,
   type AfribapayRoute,
 } from "../lib/afribapay";
+import { resolvePaymentProvider } from "../lib/merchantApiContract";
 
 const router = Router();
 
@@ -215,6 +217,18 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
         COALESCE(yook_margin_withdrawal, yook_margin) AS yook_margin_withdrawal
       FROM global_operator_fees
     `);
+    const providerConfigRows = await pgQuery<{
+      country: string;
+      operator: string;
+      type: string;
+      provider: string;
+    }>("SELECT country, operator, type, provider FROM payment_provider_config");
+    const providerConfig = new Map(
+      providerConfigRows.rows.map((row) => [
+        `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
+        row.provider,
+      ]),
+    );
     const globalFeeMap: Record<string, {
       providerFeeDeposit: number;
       providerFeeWithdrawal: number;
@@ -257,23 +271,49 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
         const marginD  = override ? override.marginD  : globalFee?.marginDeposit ?? defMargin;
         const marginW  = override ? override.marginW  : globalFee?.marginWithdrawal ?? defMargin;
         const marginT  = override ? override.marginD  : defMargin;
+        const currency = CURRENCY_MAP[country as Country];
+        const getTaxRate = async (type: "DEPOSIT" | "WITHDRAWAL") => {
+          const provider = resolvePaymentProvider(
+            providerConfig.get(`${country}:${operator}:${type}`),
+            process.env["PAYMENT_PROVIDER"],
+          );
+          if (provider !== "AFRIBAPAY") return 0;
+          const route = await getAfribapayRoute(
+            country,
+            operator,
+            currency,
+            type,
+          );
+          if (!route || route.taxRatePercent === null) {
+            throw new Error(`Tax rate unavailable for ${country}/${operator}/${type}.`);
+          }
+          return route.taxRatePercent;
+        };
+        const [depositTaxRate, withdrawalTaxRate] = await Promise.all([
+          getTaxRate("DEPOSIT"),
+          getTaxRate("WITHDRAWAL"),
+        ]);
 
         operators.push({
           name: operator,
           deposit: {
-            rate:    pixpayD + marginD,
+            rate:    (pixpayD + marginD) * (1 + depositTaxRate / 100),
             pixpay:  pixpayD,
             margin:  marginD,
-            minFee:  config.DEPOSIT.minFee,
-            maxFee:  config.DEPOSIT.maxFee,
+            minFee:  config.DEPOSIT.minFee + Math.round(config.DEPOSIT.minFee * depositTaxRate / 100),
+            maxFee:  config.DEPOSIT.maxFee === null
+              ? null
+              : config.DEPOSIT.maxFee + Math.round(config.DEPOSIT.maxFee * depositTaxRate / 100),
             isCustom,
           },
           withdrawal: {
-            rate:    pixpayW + marginW,
+            rate:    (pixpayW + marginW) * (1 + withdrawalTaxRate / 100),
             pixpay:  pixpayW,
             margin:  marginW,
-            minFee:  config.WITHDRAWAL.minFee,
-            maxFee:  config.WITHDRAWAL.maxFee,
+            minFee:  config.WITHDRAWAL.minFee + Math.round(config.WITHDRAWAL.minFee * withdrawalTaxRate / 100),
+            maxFee:  config.WITHDRAWAL.maxFee === null
+              ? null
+              : config.WITHDRAWAL.maxFee + Math.round(config.WITHDRAWAL.maxFee * withdrawalTaxRate / 100),
             isCustom,
           },
           transfer: {

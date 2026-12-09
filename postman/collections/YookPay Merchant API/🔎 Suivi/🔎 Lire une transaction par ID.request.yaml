@@ -1,0 +1,21 @@
+$kind: http-request
+description: |-
+  Retourne les mêmes détails que la recherche par référence. Une clé PayIn ou
+  Payout ne peut lire que les transactions de son propre compte.
+url: "{{baseUrl}}/api/merchant/v1/transaction/id/:transactionId"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: transactionId
+    value: "412"
+    disabled: false
+    description: ID numérique retourné lors de la création.
+auth:
+  type: apikey
+  credentials:
+    key: x-api-key
+    value: "{{apiKey}}"
+    in: header
+settings: {}
+order: 2000

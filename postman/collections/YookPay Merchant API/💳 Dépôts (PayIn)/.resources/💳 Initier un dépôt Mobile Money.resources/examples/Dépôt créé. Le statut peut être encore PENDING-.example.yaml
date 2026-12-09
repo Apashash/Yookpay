@@ -43,7 +43,6 @@ response:
         "feeAmount": 75,
         "feeRate": 0.015,
         "currency": "XAF",
-        "transactionId": 412,
-        "provider": "PIXPAY"
+        "transactionId": 412
       }
 order: 1000

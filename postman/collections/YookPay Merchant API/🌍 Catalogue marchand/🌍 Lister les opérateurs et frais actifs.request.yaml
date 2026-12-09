@@ -1,0 +1,17 @@
+$kind: http-request
+description: |-
+  Retourne les pays, devises, opérateurs, types d’opération et frais totaux
+  actuellement disponibles pour le compte propriétaire de la clé API.
+  Utilisez cette réponse pour choisir les codes pays et opérateurs acceptés.
+url: "{{baseUrl}}/api/merchant/v1/catalog"
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: apikey
+  credentials:
+    key: x-api-key
+    value: "{{apiKey}}"
+    in: header
+settings: {}
+order: 1000

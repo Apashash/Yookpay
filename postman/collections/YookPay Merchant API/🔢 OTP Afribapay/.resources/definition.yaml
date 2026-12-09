@@ -1,5 +1,0 @@
-$kind: collection
-description: |-
-  Demandez un code Wallet LigdiCash Afribapay uniquement pour une route de
-  dépôt Afribapay activée qui exige l’envoi OTP par API.
-order: 4000

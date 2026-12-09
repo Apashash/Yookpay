@@ -147,8 +147,8 @@ const DOCS_NAV_GROUPS: DocsNavGroup[] = [
     { href: "#payin-code", label: "Exemples de code" },
     { href: "#flows", label: "Flows de paiement" },
     { href: "#flows-standard", label: "USSD Standard" },
-    { href: "#flows-otp", label: "OTP Orange Money" },
-    { href: "#flows-wave", label: "Wave Redirect" },
+    { href: "#flows-otp", label: "OTP / USSD" },
+    { href: "#flows-wave", label: "Wave" },
   ]},
   { id: "payout-group", label: "Payout · retraits", links: [
     { href: "#payout", label: "/payout", method: "POST" },
@@ -246,7 +246,8 @@ const PAYIN_BODY = `{
   "metadata": { "orderId": "CMD-42" }  // optionnel
 }`;
 
-const PAYIN_RESP = `// HTTP 201 Created : frais illustratifs; consultez /catalog pour votre taux.
+const PAYIN_RESP = `// HTTP 201 Created (202 Accepted si traitement en attente).
+// Frais illustratifs; consultez /catalog pour les valeurs de votre compte.
 {
   "success":           true,
   "reference":         "YPY-M9X1A2-K7TQ",  // ← à stocker
@@ -271,7 +272,8 @@ const PAYOUT_BODY = `{
   "metadata":  { "orderId": "REMBOURSEMENT-42" } // optionnel
 }`;
 
-const PAYOUT_RESP = `// HTTP 201 Created : frais illustratifs; feeBearer = SENDER. Frais illustratifs.
+const PAYOUT_RESP = `// HTTP 201 Created (202 Accepted si traitement en attente).
+// feeBearer = SENDER. Montants de frais illustratifs.
 {
   "success":           true,
   "reference":         "YPY-M9X1A2-K8PL",
@@ -333,14 +335,24 @@ const CATALOG_RESPONSE = `// Exemple de structure. Les routes et frais retourné
           "payin": {
             "feeRate": 0.04,
             "minFee": 1,
-            "maxFee": null
+            "maxFee": null,
+            "otp": {
+              "required": false,
+              "mode": null,
+              "ussdCode": "*126#"
+            }
           },
           "payout": {
             "feeRate": 0.04,
             "minFee": 1,
             "maxFee": null
           }
-        },
+        }
+      }
+    },
+    "CI": {
+      "currency": "XOF",
+      "operators": {
         "ORANGE": {
           "payin": {
             "feeRate": 0.04,
@@ -354,6 +366,23 @@ const CATALOG_RESPONSE = `// Exemple de structure. Les routes et frais retourné
           }
         }
       }
+    },
+    "BF": {
+      "currency": "XOF",
+      "operators": {
+        "WLIGDICASH": {
+          "payin": {
+            "feeRate": 0.04,
+            "minFee": 1,
+            "maxFee": null,
+            "otp": {
+              "required": true,
+              "mode": "API",
+              "ussdCode": null
+            }
+          }
+        }
+      }
     }
   }
 }`;
@@ -363,6 +392,17 @@ const OTP_API_RESPONSE = `// HTTP 202 Accepted
   "success": true,
   "sent": true,
   "message": "Le code de validation a été envoyé au numéro fourni."
+}`;
+
+const OTP_REQUIRED_RESPONSE = `// HTTP 400 Bad Request : code demandé avant l’encaissement
+{
+  "error": "OtpRequired",
+  "message": "Un code de validation est requis. Consultez le catalogue marchand pour les instructions correspondant à ce pays et cet opérateur.",
+  "otp": {
+    "required": true,
+    "mode": "MANUAL",
+    "ussdCode": "#144*82#"
+  }
 }`;
 
 const OTP_NODE_AXIOS = `import axios from "axios";
@@ -1305,6 +1345,9 @@ export default function Docs() {
 
             <EndpointHeader method="POST" path="payin" title="Initier un encaissement Mobile Money depuis votre marchand" color="blue" />
             <CodeBlock lang="http" title="Headers" code={PAYIN_HEADERS} />
+            <p className="text-xs text-white/50">
+              Selon le résultat, l’API peut répondre HTTP 200, 201, 202 ou 422. Vérifiez toujours le statut dans le corps; <IC>PENDING</IC> ne confirme pas le paiement.
+            </p>
 
             <SubHeading id="payin-params" label="Paramètres de la requête (Body JSON)" />
             <ParamTable rows={[
@@ -1335,7 +1378,7 @@ export default function Docs() {
               { name: "qrCodeDataUrl",    type: "string?", desc: "QR code de paiement encodé en data URL lorsqu’il est fourni." },
               { name: "amount",            type: "integer", desc: "Montant brut envoyé (= votre champ amount)." },
               { name: "netAmount",         type: "integer", desc: "Montant crédité dans votre wallet après frais. netAmount = amount − feeAmount." },
-              { name: "feeAmount",         type: "integer", desc: "Frais prélevés sur cette transaction (selon votre configuration)." },
+              { name: "feeAmount",         type: "integer", desc: "Total des frais appliqués, taxes incluses lorsqu’elles s’appliquent." },
               { name: "feeRate",           type: "number",  desc: "Taux de frais appliqué, en proportion décimale." },
               { name: "currency",          type: "string",  desc: "Devise déduite du pays : XAF (CM/CG/GA), XOF (autres), CDF (CD)." },
               { name: "transactionId",     type: "integer", desc: "Identifiant interne YookPay de la transaction." },
@@ -1390,6 +1433,9 @@ export default function Docs() {
 
             <EndpointHeader method="POST" path="payout" title="Envoyer de l'argent vers un numéro Mobile Money" color="purple" />
             <CodeBlock lang="http" title="Headers" code={PAYOUT_HEADERS} />
+            <p className="text-xs text-white/50">
+              L’API répond généralement HTTP 201 ou 202; un échec confirmé peut retourner HTTP 422. Vérifiez toujours le statut dans le corps.
+            </p>
 
             <SubHeading id="payout-params" label="Paramètres de la requête (Body JSON)" />
             <ParamTable rows={[
@@ -1416,7 +1462,7 @@ export default function Docs() {
               { name: "status",            type: "string",  desc: 'Toujours "PENDING" à la réponse. Évolue en SUCCESS ou FAILED.' },
               { name: "amount",            type: "integer", desc: "Total débité de votre wallet. Inclut les frais si feeBearer = SENDER." },
               { name: "phoneReceives",     type: "integer", desc: "Ce que le destinataire reçoit effectivement sur son téléphone." },
-              { name: "feeAmount",         type: "integer", desc: "Frais prélevés sur cette transaction (selon votre configuration)." },
+              { name: "feeAmount",         type: "integer", desc: "Total des frais appliqués, taxes incluses lorsqu’elles s’appliquent." },
               { name: "feeRate",           type: "number",  desc: "Taux de frais appliqué, en proportion décimale." },
               { name: "currency",          type: "string",  desc: "Devise de la transaction." },
               { name: "transactionId",     type: "integer", desc: "Identifiant interne YookPay." },
@@ -1464,7 +1510,7 @@ export default function Docs() {
               <IC>feeRate</IC> est une proportion décimale : <IC>0.015</IC> signifie 1,5 %. Le montant final tient aussi compte des règles de frais applicables à votre compte. Consultez <IC>GET /api/merchant/v1/catalog</IC> avant l’intégration, puis utilisez le <IC>feeAmount</IC> de la réponse de transaction comme valeur définitive.
             </p>
             <Callout type="info">
-              L’API ne retourne pas de champ de taxe séparé. Elle ne fournit pas de ventilation fiscale : ne déduisez pas une taxe de <IC>feeAmount</IC>.
+              Quand une taxe s’applique, elle est calculée sur les frais marchands avant taxe, pas sur le montant principal. YookPay l’ajoute ensuite aux frais totaux. L’API ne retourne pas de champ de taxe séparé : ne rajoutez pas de montant à <IC>feeAmount</IC>.
             </Callout>
           </Section>
 
@@ -1506,7 +1552,7 @@ export default function Docs() {
               { name: "type",              type: "string",   desc: "DEPOSIT (payin) ou WITHDRAWAL (payout)." },
               { name: "amount",            type: "number",   desc: "Montant brut de la transaction." },
               { name: "netAmount",         type: "number",   desc: "Montant net après frais." },
-              { name: "feeAmount",         type: "number",   desc: "Frais prélevés." },
+              { name: "feeAmount",         type: "number",   desc: "Total des frais appliqués, taxes incluses lorsqu’elles s’appliquent." },
               { name: "feeRate",           type: "number",   desc: "Taux de frais appliqué." },
               { name: "currency",          type: "string",   desc: "Devise retournée par le catalogue pour le pays." },
               { name: "country",           type: "string",   desc: "Code pays (CM, SN, CI…)." },
@@ -1608,6 +1654,7 @@ export default function Docs() {
               </div>
 
               <CodeBlock lang="json" title="PayIn avec le code saisi par le client" code={PAYIN_BODY_OTP} />
+              <CodeBlock lang="json" title="Réponse sans code : OtpRequired" code={OTP_REQUIRED_RESPONSE} />
               <CodeBlock lang="http" title="Demander un code lorsque mode = API" code={OTP_API_REQUEST} />
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <CodeBlock lang="json" title="Réponse : 202 Accepted" code={OTP_API_RESPONSE} />
@@ -1768,7 +1815,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
             <p className="text-white/50 text-sm leading-relaxed">
               Votre endpoint doit être idempotent. Enregistrez atomiquement une clé unique composée de <IC>reference</IC>, <IC>type</IC> et <IC>status</IC>, puis appliquez le changement commercial une seule fois. Une notification répétée déjà enregistrée reçoit une réponse 2xx sans recréditer le client.
             </p>
-            <CodeBlock lang="text" title="Clé de déduplication conseillée" code={`const dedupeKey = \`\${data.reference}:\${data.type}:\${data.status}\`;\n// Placez dedupeKey dans une colonne avec contrainte UNIQUE.\n// Insérez la clé et mettez à jour votre commande dans la même transaction.`} />
+            <CodeBlock lang="javascript" title="Clé de déduplication conseillée" code={`const dedupeKey = \`\${data.reference}:\${data.type}:\${data.status}\`;\n// Placez dedupeKey dans une colonne avec contrainte UNIQUE.\n// Insérez la clé et mettez à jour votre commande dans la même transaction.`} />
             <Callout type="warn">
               Vérifiez la signature et comparez référence, type, montant, devise et statut à votre commande avant toute action financière. Le statut HTTP du callback ne signifie pas que le paiement est réussi.
             </Callout>
@@ -1851,7 +1898,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
             </p>
             <SubHeading id="catalog" label="GET /catalog : routes et frais actifs" />
             <p className="text-sm text-white/55 leading-relaxed">
-              Cet endpoint requiert une clé API PayIn ou Payout. Il retourne, par pays, la devise, les opérateurs actuellement actifs, les types d’opération et le taux total configuré pour votre compte. Il ne retourne pas de détails internes de traitement.
+              Cet endpoint requiert une clé API PayIn ou Payout. Il retourne, par pays, la devise, les opérateurs actuellement actifs, les types d’opération et le taux total appliqué à votre compte, taxes incluses lorsqu’elles s’appliquent. Il ne retourne pas de détails internes de traitement.
             </p>
             <EndpointHeader method="GET" path="catalog" title="Lister les routes et frais disponibles pour votre compte" color="purple" />
             <CodeBlock lang="http" title="Headers" code={`GET /api/merchant/v1/catalog HTTP/1.1\nHost: api.yookpay.com\nx-api-key: YKP_IN_votre_cle\nAccept: application/json`} />
@@ -1861,8 +1908,8 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
               { name: "countries", type: "object", desc: "Pays présents dans le catalogue actif de votre compte." },
               { name: "currency", type: "string", desc: "Devise utilisée par le pays pour les transactions marchandes." },
               { name: "operators", type: "object", desc: "Opérateurs actifs; chaque entrée peut contenir payin, payout ou les deux." },
-              { name: "payin.feeRate", type: "number", desc: "Taux total effectif pour les encaissements; 0.015 signifie 1,5 %." },
-              { name: "payout.feeRate", type: "number", desc: "Taux total effectif pour les retraits." },
+              { name: "payin.feeRate", type: "number", desc: "Taux total appliqué aux encaissements, taxes incluses lorsqu’elles s’appliquent." },
+              { name: "payout.feeRate", type: "number", desc: "Taux total appliqué aux retraits, taxes incluses lorsqu’elles s’appliquent." },
               { name: "minFee / maxFee", type: "number?", desc: "Plancher et plafond éventuel du frais, exprimés dans la devise du pays." },
               { name: "payin.otp", type: "object?", desc: "Instructions OTP si la route active en publie : required, mode et ussdCode." },
             ]} />
@@ -2133,7 +2180,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                 },
                 {
                   q: "Comment lire les frais et les taxes ?",
-                  a: "feeRate est le taux total appliqué à votre compte et feeAmount est le montant exact de la transaction. Le catalogue marchand donne les taux actifs. L’API ne retourne pas de champ de taxe séparé.",
+                  a: "feeRate est le taux total appliqué et feeAmount est le montant exact des frais. Quand une taxe s’applique, elle est calculée sur les frais marchands avant taxe, puis incluse dans ces totaux; l’API ne retourne pas de champ de taxe séparé.",
                 },
                 {
                   q: "Un même webhook peut-il recevoir PayIn et Payout ?",

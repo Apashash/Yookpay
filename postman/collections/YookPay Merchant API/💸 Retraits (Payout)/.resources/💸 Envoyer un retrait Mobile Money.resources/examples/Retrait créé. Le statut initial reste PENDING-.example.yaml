@@ -40,7 +40,6 @@ response:
         "feeAmount": 75,
         "feeRate": 0.015,
         "currency": "XAF",
-        "transactionId": 413,
-        "provider": "AFRIBAPAY"
+        "transactionId": 413
       }
 order: 1000

@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import { db, pgQuery, insertAndSelect } from "@workspace/db";
-import { apiKeysTable, userFeesTable, transactionsTable, walletsTable, usersTable } from "@workspace/db/schema";
+import { apiKeysTable, userFeesTable, transactionsTable, walletsTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { affectedRows } from "../lib/dbResult";
 import { createHash, randomUUID } from "crypto";
@@ -10,6 +10,7 @@ import { getMissingVerification, verificationRequiredError } from "../middleware
 import { merchantApiRateLimit } from "../middlewares/rateLimitMiddleware";
 import {
   calculateFeeWithRate,
+  includeTaxInMerchantFee,
   FEE_TABLE,
   generateReference,
   CURRENCY_MAP,
@@ -351,6 +352,20 @@ async function buildMerchantOperatorCatalog(
           : routes.withdrawal.some((value) => value.toUpperCase() === operator);
         const config = FEE_TABLE[country]?.[operator]?.[transactionType];
         if (!enabled || !config) continue;
+        const selectedProvider = await getConfiguredProvider(country, operator, transactionType);
+        let taxRatePercent = 0;
+        if (selectedProvider === "AFRIBAPAY") {
+          const route = await getAfribapayRoute(
+            country,
+            operator,
+            currency,
+            transactionType,
+          );
+          if (!route || route.taxRatePercent === null) {
+            throw new Error(`Tax rate unavailable for ${country}/${operator}/${transactionType}.`);
+          }
+          taxRatePercent = route.taxRatePercent;
+        }
 
         const customFee = custom?.[isPayin ? "deposit" : "withdrawal"] ?? null;
         const legacyRate = legacyFees.get(`${key}:${transactionType}`) ?? null;
@@ -368,9 +383,11 @@ async function buildMerchantOperatorCatalog(
             };
         const resolved = resolveMerchantFeeBreakdown(customFee, legacyRate, globalFee);
         const fee = {
-          feeRate: resolved?.total ?? config.rate,
-          minFee: config.minFee,
-          maxFee: config.maxFee,
+          feeRate: (resolved?.total ?? config.rate) * (1 + taxRatePercent / 100),
+          minFee: config.minFee + Math.round(config.minFee * taxRatePercent / 100),
+          maxFee: config.maxFee === null
+            ? null
+            : config.maxFee + Math.round(config.maxFee * taxRatePercent / 100),
         };
         if (isPayin) {
           const otp = routes.otp?.[`${operator}:DEPOSIT`];
@@ -568,7 +585,6 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
       return;
     }
     const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
-    const fee = calculateFeeWithRate(amount, country as Country, operator as Operator, "DEPOSIT", feeConfig?.total);
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT");
     const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
     const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country === "NG";
@@ -593,8 +609,9 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
     const afribaRoute = provider === "AFRIBAPAY"
       ? await getAfribapayRoute(country, operator, currency, "DEPOSIT").catch(() => null)
       : null;
-    if (provider === "AFRIBAPAY" && (!afribaRoute || !afribaRoute.supportsPayin)) {
-      res.status(503).json({ error: "ServiceNotAvailable", message: "Afribapay ne confirme pas cette route de dépôt." });
+    if (provider === "AFRIBAPAY" &&
+        (!afribaRoute || !afribaRoute.supportsPayin || afribaRoute.taxRatePercent === null)) {
+      res.status(503).json({ error: "ServiceNotAvailable", message: "L’opérateur est temporairement indisponible." });
       return;
     }
     if (!isAccountPeHostedNigeria && phone.length < 6) {
@@ -610,7 +627,16 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
         (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
       res.status(400).json({
         error: "OtpRequired",
-        message: "Un code OTP Orange Money est requis. Le client doit composer #144*82# pour l'obtenir, puis vous le transmettre.",
+        message: "Un code de validation est requis. Consultez le catalogue marchand pour les instructions correspondant à ce pays et cet opérateur.",
+        ...(afribaRoute?.otpRequired
+          ? {
+              otp: {
+                required: true,
+                mode: afribaRoute.otpMode,
+                ussdCode: afribaRoute.ussdCode,
+              },
+            }
+          : {}),
       });
       return;
     }
@@ -619,6 +645,16 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
       res.status(503).json({ error: "ServiceNotAvailable", message: `Aucun service ${provider} actif pour ${operator} (${country}).` });
       return;
     }
+    const baseFee = calculateFeeWithRate(
+      amount,
+      country as Country,
+      operator as Operator,
+      "DEPOSIT",
+      feeConfig?.total,
+    );
+    const fee = provider === "AFRIBAPAY"
+      ? includeTaxInMerchantFee(baseFee, "DEPOSIT", afribaRoute!.taxRatePercent!)
+      : baseFee;
     if (provider === "ACCOUNTPE" && !name) {
       res.status(400).json({ error: "CustomerNameRequired", message: "Le champ name est requis avec AccountPe." });
       return;
@@ -1088,7 +1124,6 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
 
     const balance = parseFloat(wallet.balance);
     const feeConfig = await getMerchantFeeBreakdown(merchantUserId, country, operator, "WITHDRAWAL");
-    const fee = calculateFeeWithRate(amount, country as Country, operator as Operator, "WITHDRAWAL", feeConfig?.total);
     const provider = await getConfiguredProvider(country, operator, "WITHDRAWAL");
     if (provider === "PAYDUNYA" && !isPaydunyaConfigured("WITHDRAWAL")) {
       res.status(503).json({
@@ -1121,10 +1156,11 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
     const afribaRoute = provider === "AFRIBAPAY"
       ? await getAfribapayRoute(country, operator, currency, "WITHDRAWAL").catch(() => null)
       : null;
-    if (provider === "AFRIBAPAY" && (!afribaRoute || !afribaRoute.supportsPayout)) {
+    if (provider === "AFRIBAPAY" &&
+        (!afribaRoute || !afribaRoute.supportsPayout || afribaRoute.taxRatePercent === null)) {
       res.status(503).json({
         error: "ServiceNotAvailable",
-        message: "Afribapay ne confirme pas cette route de retrait.",
+        message: "L’opérateur est temporairement indisponible.",
       });
       return;
     }
@@ -1145,6 +1181,16 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       res.status(503).json({ error: "ServiceNotAvailable", message: `Aucun service ${provider} actif pour ${operator} (${country}).` });
       return;
     }
+    const baseFee = calculateFeeWithRate(
+      amount,
+      country as Country,
+      operator as Operator,
+      "WITHDRAWAL",
+      feeConfig?.total,
+    );
+    const fee = provider === "AFRIBAPAY"
+      ? includeTaxInMerchantFee(baseFee, "WITHDRAWAL", afribaRoute!.taxRatePercent!)
+      : baseFee;
     let paydunyaAccountAlias: string | null = null;
     if (provider === "PAYDUNYA") {
       try {

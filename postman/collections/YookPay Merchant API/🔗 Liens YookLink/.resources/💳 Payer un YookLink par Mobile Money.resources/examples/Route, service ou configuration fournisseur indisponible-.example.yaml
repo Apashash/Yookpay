@@ -1,5 +1,5 @@
 $kind: http-example
-name: Route, service ou configuration fournisseur indisponible.
+name: Opérateur temporairement indisponible.
 request:
   url: "{{baseUrl}}/api/payment-links/public/:token/pay"
   method: POST
@@ -36,7 +36,7 @@ response:
     type: json
     content: |-
       {
-        "error": "Unauthorized",
-        "message": "En-tête x-api-key manquant."
+        "error": "OperatorDisabled",
+        "message": "Cet opérateur est temporairement indisponible."
       }
 order: 7000

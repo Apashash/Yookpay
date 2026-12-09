@@ -1,0 +1,12 @@
+$kind: http-request
+url: '{{baseUrl}}/api/merchant/v1/catalog'
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Catalogue marchand refuse une requête sans clé', () => {
+        pm.response.to.have.status(401);
+      });
+order: 1000

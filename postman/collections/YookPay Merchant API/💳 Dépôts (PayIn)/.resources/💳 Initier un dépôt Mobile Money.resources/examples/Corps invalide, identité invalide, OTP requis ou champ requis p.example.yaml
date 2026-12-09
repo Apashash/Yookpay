@@ -1,5 +1,5 @@
 $kind: http-example
-name: Corps invalide, identité invalide, OTP requis ou champ requis par le fournisseur absent.
+name: Corps invalide, identité invalide, OTP requis ou information manquante.
 request:
   url: "{{baseUrl}}/api/merchant/v1/payin"
   method: POST

@@ -1,5 +1,5 @@
 $kind: collection
 description: |-
-  Envoyez des fonds depuis le portefeuille marchand. Les frais et le
-  fournisseur sont sélectionnés côté YookPay.
+  Envoyez des fonds depuis le portefeuille marchand. Consultez le catalogue
+  marchand pour vérifier les pays, opérateurs et frais disponibles.
 order: 5000

@@ -6,9 +6,7 @@ description: |-
   réponse indiquent l’action à présenter au client.
 
   **Important :** `user_id` est obligatoire, doit être un entier positif
-  et doit correspondre au compte propriétaire de la clé PayIn. Le
-  fournisseur et les frais viennent de la configuration YookPay active.
-  Ne passez pas de champs `provider` ou `feeAmount`.
+  et doit correspondre au compte propriétaire de la clé PayIn.
 
   Le corps de paiement utilise des montants entiers en devise locale,
   les codes pays ISO à deux lettres en majuscules et les opérateurs en

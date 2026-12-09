@@ -1,19 +1,17 @@
 $kind: http-request
 description: |-
   Envoie de l’argent depuis le portefeuille marchand vers le bénéficiaire.
-  La réponse initiale est `PENDING`; attendez la confirmation fournisseur.
+  La réponse initiale est `PENDING`; attendez la mise à jour du statut.
   En cas d’échec final, YookPay applique le remboursement prévu par le
   traitement de la transaction.
 
   **Important :** `user_id` est obligatoire et doit correspondre au
-  propriétaire de la clé Payout. Le fournisseur et les frais sont choisis
-  depuis la configuration active, pas dans le corps de la requête.
+  propriétaire de la clé Payout.
 
   `feeBearer=SENDER` (défaut) débite `amount + frais` et le destinataire
   reçoit `amount`. `feeBearer=RECIPIENT` débite `amount` et déduit les frais
-  du montant reçu. `beneficiaryName` est requis pour les routes AccountPe;
-  `bankCode` et `accountNumber` sont requis pour un virement bancaire
-  AccountPe au Nigeria.
+  du montant reçu. Selon le pays et le type de compte, des informations
+  de bénéficiaire ou des coordonnées bancaires peuvent être requises.
 url: "{{baseUrl}}/api/merchant/v1/payout"
 method: POST
 headers:

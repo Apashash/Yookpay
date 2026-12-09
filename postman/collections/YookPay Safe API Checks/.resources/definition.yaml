@@ -3,8 +3,7 @@ name: YookPay Safe API Checks
 description: |-
   Vérifications locales non destructives. Cette collection ne contient aucune
   clé API. Elle confirme les réponses de refus d’accès et l’absence de lien de
-  paiement de test. Elle ne teste pas la réussite d’un dépôt ou d’un retrait
-  chez un fournisseur.
+  paiement de test. Elle ne teste pas la réussite d’un dépôt ou d’un retrait.
 variables:
   baseUrl: ""
   csrfToken: ""

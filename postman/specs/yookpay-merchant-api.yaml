@@ -143,14 +143,26 @@ paths:
                           maxFee: null
                           otp:
                             required: true
-                            mode: "USSD"
-                            ussdCode: "*#144*82#"
+                            mode: "MANUAL"
+                            ussdCode: "#144*82#"
+                  BF:
+                    currency: "XOF"
+                    operators:
+                      WLIGDICASH:
+                        payin:
+                          feeRate: 0.04
+                          minFee: 1
+                          maxFee: null
+                          otp:
+                            required: true
+                            mode: "API"
+                            ussdCode: null
         "401":
           $ref: "#/components/responses/Unauthorized"
         "429":
           $ref: "#/components/responses/TooManyRequests"
-        "500":
-          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/merchant/v1/otp:
     post:
@@ -279,15 +291,39 @@ paths:
                     feeAmount: 75
                     currency: "XOF"
                     transactionId: 415
+        "200":
+          description: Dépôt confirmé immédiatement.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayinResponse"
+        "202":
+          description: Demande acceptée; le statut reste à confirmer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayinResponse"
         "400":
           description: Corps invalide, identité invalide, code OTP requis ou information nécessaire manquante.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-              example:
-                error: "ValidationError"
-                message: "user_id doit être un identifiant marchand YookPay positif."
+              examples:
+                invalidRequest:
+                  summary: Requête invalide
+                  value:
+                    error: "ValidationError"
+                    message: "user_id doit être un identifiant marchand YookPay positif."
+                otpRequired:
+                  summary: Code de validation requis
+                  value:
+                    error: "OtpRequired"
+                    message: "Un code de validation est requis. Consultez le catalogue marchand pour les instructions correspondant à ce pays et cet opérateur."
+                    otp:
+                      required: true
+                      mode: "MANUAL"
+                      ussdCode: "#144*82#"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -301,6 +337,12 @@ paths:
                 message: "user_id ne correspond pas au propriétaire de cette clé API."
         "429":
           $ref: "#/components/responses/TooManyRequests"
+        "422":
+          description: Échec de paiement confirmé.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "500":
           description: Échec lors de la création de la transaction.
           content:
@@ -362,6 +404,18 @@ paths:
                 feeRate: 0.015
                 currency: "XAF"
                 transactionId: 413
+        "202":
+          description: Demande acceptée; le statut reste à confirmer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutResponse"
+        "422":
+          description: Échec du retrait confirmé.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "400":
           description: Solde insuffisant, champ invalide ou données bénéficiaire manquantes.
           content:
@@ -613,9 +667,8 @@ paths:
         `customerName` et `email` sont obligatoires. Le montant doit
         correspondre au prix du lien s’il est fixe; le pays doit être autorisé.
 
-        Suivez le `flow` retourné : STANDARD, OTP, WAVE, QMONEY ou un flux
-        fournisseur. Pour Wave, redirigez le client vers `smsLink` lorsqu’il est
-        fourni. La réponse initiale ne confirme pas le paiement.
+        Suivez le `flow` retourné. Pour Wave, redirigez le client vers
+        `smsLink` lorsqu’il est fourni. La réponse initiale ne confirme pas le paiement.
       parameters:
         - $ref: "#/components/parameters/PaymentLinkToken"
         - name: Origin
@@ -736,6 +789,62 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+webhooks:
+  transactionStatusUpdate:
+    post:
+      operationId: receiveMerchantTransactionStatusUpdate
+      summary: "Recevoir une mise à jour de transaction"
+      description: |-
+        Le même événement notifie les PayIn et les Payout. `data.type` vaut
+        `DEPOSIT` pour un PayIn et `WITHDRAWAL` pour un Payout. Configurez
+        l’URL et générez un secret individuel dans Paramètres → Webhooks marchands.
+        YookPay signe les octets exacts du corps JSON avec HMAC-SHA256 et envoie
+        `X-YookPay-Signature: sha256=<hex>`. Vérifiez la signature avant le parsing.
+
+        Aucun calendrier de nouvelles tentatives automatiques n’est garanti.
+        Enregistrez les événements de manière idempotente avec une clé unique
+        composée de `reference`, `type` et `status`, puis réconciliez les absences
+        avec l’endpoint de statut.
+      parameters:
+        - name: X-YookPay-Event
+          in: header
+          required: true
+          schema:
+            type: string
+            const: transaction.status_update
+        - name: X-YookPay-Signature
+          in: header
+          required: true
+          description: Préfixe sha256= suivi du HMAC-SHA256 en hexadécimal.
+          schema:
+            type: string
+            pattern: "^sha256=[a-f0-9]{64}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MerchantWebhookEvent"
+            example:
+              event: "transaction.status_update"
+              sentAt: "2026-12-08T10:23:47.000Z"
+              data:
+                reference: "YPY-M9X1A2-K7TQ"
+                status: "SUCCESS"
+                type: "DEPOSIT"
+                amount: "5000"
+                netAmount: "4925"
+                fee: "75"
+                currency: "XAF"
+                country: "CM"
+                operator: "MTN"
+                phone: "237687194830"
+                createdAt: "2026-12-08T10:22:00.000Z"
+                updatedAt: "2026-12-08T10:23:47.000Z"
+      responses:
+        "204":
+          description: Événement vérifié et enregistré de manière durable.
+
 components:
   securitySchemes:
     PayinKey:
@@ -775,6 +884,8 @@ components:
         message:
           type: string
           description: Description lisible de l’erreur.
+        otp:
+          $ref: "#/components/schemas/MerchantOtpInstructions"
       example:
         error: "Unauthorized"
         message: "En-tête x-api-key manquant."
@@ -813,12 +924,12 @@ components:
         name:
           type: string
           maxLength: 100
-          description: Nom du payeur; requis pour certains fournisseurs, notamment AccountPe et PayDunya.
+          description: Nom du payeur; requis pour certaines options de paiement.
           example: "Jane Doe"
         email:
           type: string
           format: email
-          description: Email du payeur; requis par certaines routes fournisseur.
+          description: Email du payeur; requis pour certaines options de paiement.
           example: "jane@example.com"
         omOtp:
           type: string
@@ -866,7 +977,7 @@ components:
           type: string
           minLength: 2
           maxLength: 120
-          description: Nom complet du bénéficiaire; obligatoire pour certaines routes AccountPe.
+          description: Nom complet du bénéficiaire; requis dans certains cas.
           example: "Jane Doe"
         bankCode:
           type: string
@@ -919,8 +1030,8 @@ components:
           maxLength: 20
           example: "22670123456"
         amount:
-          type: number
-          exclusiveMinimum: 0
+          type: integer
+          minimum: 1
           example: 5000
     OtpAccepted:
       type: object
@@ -961,14 +1072,20 @@ components:
             additionalProperties: true
         qrCodeDataUrl:
           type: [string, "null"]
+        pending:
+          type: boolean
+        message:
+          type: string
         amount:
           type: number
         netAmount:
           type: number
         feeAmount:
           type: number
+          description: Total des frais appliqués, taxes incluses lorsqu’elles s’appliquent. La taxe éventuelle est calculée sur les frais marchands avant taxe, jamais sur le montant principal.
         feeRate:
           type: number
+          description: Taux total appliqué; il inclut les taxes éventuellement calculées sur les frais marchands avant taxe.
         currency:
           type: string
         transactionId:
@@ -993,12 +1110,18 @@ components:
           description: Montant reçu par le bénéficiaire après application de feeBearer.
         feeAmount:
           type: number
+          description: Total des frais appliqués, taxes incluses lorsqu’elles s’appliquent. La taxe éventuelle est calculée sur les frais marchands avant taxe, jamais sur le montant principal.
         feeRate:
           type: number
+          description: Taux total appliqué; il inclut les taxes éventuellement calculées sur les frais marchands avant taxe.
         currency:
           type: string
         transactionId:
           type: integer
+        pending:
+          type: boolean
+        message:
+          type: string
     TransactionResponse:
       type: object
       required: [success, id, reference, status, type, amount, netAmount, feeAmount, feeRate, currency, country, operator, createdAt, updatedAt]
@@ -1021,8 +1144,10 @@ components:
           type: number
         feeAmount:
           type: number
+          description: Total des frais appliqués, taxes incluses lorsqu’elles s’appliquent. La taxe éventuelle est calculée sur les frais marchands avant taxe, jamais sur le montant principal.
         feeRate:
           type: number
+          description: Taux total appliqué; il inclut les taxes éventuellement calculées sur les frais marchands avant taxe.
         currency:
           type: string
         country:
@@ -1074,7 +1199,7 @@ components:
       properties:
         feeRate:
           type: number
-          description: Taux total effectif; 0.015 signifie 1,5 %.
+          description: Taux total appliqué; il inclut les taxes éventuellement calculées sur les frais marchands avant taxe.
         minFee:
           type: number
         maxFee:
@@ -1092,6 +1217,51 @@ components:
           enum: [MANUAL, API, null]
         ussdCode:
           type: [string, "null"]
+    MerchantWebhookEvent:
+      type: object
+      required: [event, sentAt, data]
+      properties:
+        event:
+          type: string
+          const: transaction.status_update
+        sentAt:
+          type: string
+          format: date-time
+        data:
+          $ref: "#/components/schemas/MerchantWebhookData"
+    MerchantWebhookData:
+      type: object
+      required: [reference, status, type, amount, netAmount, fee, currency, country, operator, createdAt, updatedAt]
+      properties:
+        reference:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, SUCCESS, FAILED, EXPIRED]
+        type:
+          type: string
+          enum: [DEPOSIT, WITHDRAWAL]
+        amount:
+          type: string
+        netAmount:
+          type: string
+        fee:
+          type: string
+          description: Total des frais appliqués, taxes incluses lorsqu’elles s’appliquent. La taxe éventuelle est calculée sur les frais marchands avant taxe, jamais sur le montant principal.
+        currency:
+          type: string
+        country:
+          type: string
+        operator:
+          type: string
+        phone:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     PaymentLinkDetails:
       type: object
       required: [token, title, priceType, countries]
@@ -1245,7 +1415,7 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
     ServiceUnavailable:
-      description: Route, service ou configuration fournisseur indisponible.
+      description: Service ou option de paiement temporairement indisponible.
       content:
         application/json:
           schema:

@@ -1,5 +1,5 @@
 $kind: http-example
-name: Échec de l’envoi ou erreur du fournisseur.
+name: Échec du traitement du dépôt.
 request:
   url: "{{baseUrl}}/api/merchant/v1/payin"
   method: POST
@@ -34,7 +34,7 @@ response:
     type: json
     content: |-
       {
-        "error": "Unauthorized",
-        "message": "En-tête x-api-key manquant."
+        "error": "PayinFailed",
+        "message": "Le dépôt n’a pas pu être traité."
       }
 order: 6000

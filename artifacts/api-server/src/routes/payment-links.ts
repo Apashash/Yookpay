@@ -9,6 +9,7 @@ import crypto from "crypto";
 import {
   calculateFee,
   calculateFeeWithRate,
+  includeTaxInMerchantFee,
   generateReference,
   CURRENCY_MAP,
   type Country,
@@ -577,10 +578,11 @@ router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
   const afribaRoute = provider === "AFRIBAPAY"
     ? await getAfribapayRoute(country, operator, currency, "DEPOSIT").catch(() => null)
     : null;
-  if (provider === "AFRIBAPAY" && (!afribaRoute || !afribaRoute.supportsPayin)) {
+  if (provider === "AFRIBAPAY" &&
+      (!afribaRoute || !afribaRoute.supportsPayin || afribaRoute.taxRatePercent === null)) {
     res.status(503).json({
       error: "ServiceNotAvailable",
-      message: "Afribapay ne confirme pas cette route de dépôt.",
+      message: "L’opérateur est temporairement indisponible.",
     });
     return;
   }
@@ -591,7 +593,10 @@ router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
     : flow === "OTP" && provider !== "ACCOUNTPE";
   if (requiresOtp && !omOtp &&
       (provider !== "ACCOUNTPE" || ["CI", "SN", "BF"].includes(country.toUpperCase()))) {
-    res.status(400).json({ error: "OtpRequired", message: "Un code OTP Orange Money est requis. Composez #144*82# pour l'obtenir." });
+    res.status(400).json({
+      error: "OtpRequired",
+      message: "Un code de validation est requis. Suivez les instructions affichées pour ce pays et cet opérateur.",
+    });
     return;
   }
   const accountPeMethod = provider === "ACCOUNTPE"
@@ -622,9 +627,12 @@ router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
   const opBreakdown = await getUserOperatorFeeRate(merchantId, country, operator, "DEPOSIT");
   const legacyRate = opBreakdown !== undefined ? undefined : await getUserFeeRate(merchantId, country, operator, "DEPOSIT");
   const userRate = opBreakdown?.total ?? legacyRate;
-  const feeBreakdown = userRate !== undefined
+  const baseFeeBreakdown = userRate !== undefined
     ? calculateFeeWithRate(amount, country as Country, operator as Operator, "DEPOSIT", userRate)
     : calculateFee(amount, country as Country, operator as Operator, "DEPOSIT");
+  const feeBreakdown = provider === "AFRIBAPAY"
+    ? includeTaxInMerchantFee(baseFeeBreakdown, "DEPOSIT", afribaRoute!.taxRatePercent!)
+    : baseFeeBreakdown;
 
   const feeAmt = feeBreakdown.feeAmount;
   const providerAmount  = feeBearer === "SENDER" ? amount + feeAmt : amount;

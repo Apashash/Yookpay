@@ -1,0 +1,36 @@
+$kind: http-example
+name: Code de validation envoyé.
+request:
+  url: "{{baseUrl}}/api/merchant/v1/otp"
+  method: POST
+  headers:
+    - key: x-api-key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+    - key: Content-Type
+      value: application/json
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "country": "BF",
+        "operator": "WLIGDICASH",
+        "phone": "22670123456",
+        "amount": 5000
+      }
+response:
+  statusCode: 202
+  statusText: Accepted
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": true,
+        "sent": true,
+        "message": "Le code de validation a été envoyé au numéro fourni."
+      }
+order: 1000

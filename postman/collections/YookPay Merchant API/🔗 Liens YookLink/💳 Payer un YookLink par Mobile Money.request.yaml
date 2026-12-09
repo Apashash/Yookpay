@@ -10,8 +10,7 @@ description: |-
   `customerName` et `email` sont obligatoires. Le montant doit
   correspondre au prix du lien s’il est fixe; le pays doit être autorisé.
 
-  Suivez le `flow` retourné : STANDARD, OTP, WAVE, QMONEY ou un flux
-  fournisseur. Pour Wave, redirigez le client vers `smsLink` lorsqu’il est
+  Suivez le `flow` retourné. Pour Wave, redirigez le client vers `smsLink` lorsqu’il est
   fourni. La réponse initiale ne confirme pas le paiement.
 url: "{{baseUrl}}/api/payment-links/public/:token/pay"
 method: POST

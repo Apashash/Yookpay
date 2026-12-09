@@ -1,0 +1,30 @@
+$kind: http-request
+description: |-
+  Demande l’envoi d’un code uniquement lorsque le catalogue indique
+  `payin.otp.mode: API`. Après réception, faites saisir le code au client,
+  puis transmettez-le dans `omOtp` à l’appel PayIn.
+
+  Cette opération utilise une clé PayIn. Elle n’exige pas `user_id`.
+url: "{{baseUrl}}/api/merchant/v1/otp"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "country": "BF",
+      "operator": "WLIGDICASH",
+      "phone": "22670123456",
+      "amount": 5000
+    }
+auth:
+  type: apikey
+  credentials:
+    key: x-api-key
+    value: "{{apiKey}}"
+    in: header
+settings: {}
+examples: ./.resources/🔢 Demander un code de validation.resources/examples
+order: 1000

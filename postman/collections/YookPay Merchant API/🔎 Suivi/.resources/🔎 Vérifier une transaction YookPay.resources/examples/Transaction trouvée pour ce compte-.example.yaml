@@ -29,7 +29,6 @@ response:
         "success": true,
         "id": 412,
         "reference": "YPY-M9X1A2-K7TQ",
-        "providerReference": "TXN-20240516-001",
         "status": "PENDING",
         "type": "DEPOSIT",
         "amount": 5000,

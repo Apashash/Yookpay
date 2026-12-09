@@ -1,5 +1,5 @@
 $kind: http-request
-url: '{{baseUrl}}/api/payment-links/public/yookpay-postman-invalid-token-20261209/afribapay/otp'
+url: '{{baseUrl}}/api/payment-links/public/yookpay-postman-invalid-token-20261209/otp'
 method: POST
 headers:
   Content-Type: application/json

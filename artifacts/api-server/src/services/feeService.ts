@@ -257,6 +257,35 @@ export function calculateFeeWithRate(
   };
 }
 
+/**
+ * Add a country tax to the complete merchant fee when the selected route
+ * requires it. The existing fee calculation rounds to the currency's integer
+ * unit, so the tax uses the same rounding rule.
+ */
+export function includeTaxInMerchantFee(
+  fee: ReturnType<typeof calculateFee>,
+  type: "DEPOSIT" | "WITHDRAWAL",
+  taxRatePercent: number,
+): ReturnType<typeof calculateFee> {
+  if (!Number.isFinite(taxRatePercent) || taxRatePercent < 0 || taxRatePercent > 100) {
+    throw new Error("Tax rate must be a finite percentage between 0 and 100.");
+  }
+  if (taxRatePercent === 0) return fee;
+
+  const taxAmount = Math.round(fee.feeAmount * taxRatePercent / 100);
+  const feeAmount = fee.feeAmount + taxAmount;
+  const netAmount = type === "DEPOSIT"
+    ? fee.grossAmount - feeAmount
+    : fee.grossAmount + feeAmount;
+
+  return {
+    ...fee,
+    feeRate: fee.feeRate * (1 + taxRatePercent / 100),
+    feeAmount,
+    netAmount: Math.max(netAmount, 0),
+  };
+}
+
 /** Default YookPay margin applied on top of PixPay base rate when no custom override exists. */
 export const DEFAULT_MARGIN = 0.025;
 

@@ -9,6 +9,7 @@ export interface AfribapayRoute {
   country: string;
   currency: string;
   operator: string;
+  taxRatePercent: number | null;
   providerCode: string;
   providerName: string;
   otpRequired: boolean;
@@ -67,6 +68,7 @@ interface AfribapayCatalogCountry {
   country_name?: string;
   country_flag?: string;
   prefix?: string;
+  taxes?: number | string;
   currencies?: Record<string, AfribapayCatalogCurrency>;
 }
 
@@ -111,6 +113,12 @@ export function normalizeAfribapayPayoutPhoneNumber(phoneNumber: string): string
   const digitsOnly = phoneNumber.replace(/\D/g, "");
   if (!digitsOnly) throw new AfribapayApiError("Afribapay payout phone number must contain digits.", 400);
   return digitsOnly;
+}
+
+export function parseAfribapayTaxRate(value: unknown): number | null {
+  if (value === null || value === undefined || (typeof value === "string" && !value.trim())) return null;
+  const rate = Number(value);
+  return Number.isFinite(rate) && rate >= 0 && rate <= 100 ? rate : null;
 }
 
 const documentedPayoutRoutes = new Set([
@@ -163,6 +171,24 @@ const documentedPayinOnlyRoutes: Record<string, {
     otpMode: null,
   },
 };
+
+const documentedCountryTaxRates: Readonly<Record<string, number>> = {
+  BF: 18,
+  BJ: 18,
+  CD: 16,
+  CI: 18,
+  CM: 19.25,
+  GA: 18,
+  GN: 18,
+  ML: 18,
+  NE: 18,
+  SN: 18,
+  TG: 18,
+};
+
+function getCountryTaxRate(countryCode: string, entry?: AfribapayCatalogCountry): number | null {
+  return parseAfribapayTaxRate(entry?.taxes) ?? documentedCountryTaxRates[countryCode] ?? null;
+}
 
 const operatorCodeOverrides: Record<string, string> = {
   TMONEY: "tmoney",
@@ -500,6 +526,7 @@ export async function getAfribapayRoute(
     return {
       ...special,
       operator: operatorCode,
+      taxRatePercent: getCountryTaxRate(countryCode),
       supportsPayin: true,
       supportsPayout: false,
       ussdCode: null,
@@ -508,6 +535,7 @@ export async function getAfribapayRoute(
 
   const countries = await getAfribapayCountries();
   const entry = countries[countryCode];
+  const taxRatePercent = getCountryTaxRate(countryCode, entry);
   const currencyEntry = entry?.currencies?.[currencyCode];
   if (!entry || !currencyEntry) return null;
   const wantedCode = getProviderCode(operatorCode).toLowerCase();
@@ -521,6 +549,7 @@ export async function getAfribapayRoute(
     country: countryCode,
     currency: currencyCode,
     operator: operatorCode,
+    taxRatePercent,
     providerCode: String(match.operator_code),
     providerName: String(match.operator_name ?? operatorCode),
     otpRequired,
@@ -553,6 +582,7 @@ export async function getAfribapayRouteCatalog(
         country: countryCode.toUpperCase(),
         currency: currency.toUpperCase(),
         operator,
+        taxRatePercent: getCountryTaxRate(countryCode.toUpperCase(), country),
         providerCode,
         providerName: String(item.operator_name ?? operator),
         otpRequired,
@@ -567,7 +597,8 @@ export async function getAfribapayRouteCatalog(
     if (!routes.some((item) => `${item.country}:${item.operator}` === key)) {
       routes.push({
         ...route,
-        operator: key.split(":")[1],
+        taxRatePercent: getCountryTaxRate(route.country),
+        operator: key.slice(3),
         supportsPayin: true,
         supportsPayout: false,
         ussdCode: null,

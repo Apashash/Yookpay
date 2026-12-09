@@ -1,0 +1,34 @@
+$kind: http-request
+description: |-
+  Demande un code de validation pour un paiement YookLink lorsque ce mode est
+  demandé. Aucun `x-api-key` marchand n’est requis. Obtenez un jeton avec
+  `GET /api/auth/csrf`, gardez le cookie puis envoyez `csrfToken` dans
+  `X-CSRF-Token`.
+url: "{{baseUrl}}/api/payment-links/public/:token/otp"
+method: POST
+headers:
+  - key: X-CSRF-Token
+    value: "{{csrfToken}}"
+    disabled: false
+    description: Jeton CSRF obtenu avec GET /api/auth/csrf; le cookie associé doit aussi être envoyé.
+  - key: Content-Type
+    value: application/json
+  - key: Accept
+    value: application/json
+pathVariables:
+  - key: token
+    value: link_token_example
+    disabled: false
+    description: Jeton public du lien YookLink.
+body:
+  type: json
+  content: |-
+    {
+      "amount": 5000,
+      "country": "BF",
+      "operator": "WLIGDICASH",
+      "phone": "22670123456"
+    }
+settings: {}
+examples: ./.resources/🔢 Demander un code de validation pour un YookLink.resources/examples
+order: 2000
