@@ -32,6 +32,7 @@ function buildDetails(state, hash = commit) {
 function createMockFetch({ activeBuild = false, autoDeployEnabled = false } = {}) {
   const calls = [];
   let buildPolls = 0;
+  let currentAutoDeployEnabled = autoDeployEnabled;
   const fetchImpl = async (url, options = {}) => {
     const urlString = String(url);
     const method = options.method ?? "GET";
@@ -41,8 +42,19 @@ function createMockFetch({ activeBuild = false, autoDeployEnabled = false } = {}
       return jsonResponse({ sha: commit });
     }
 
-    if (urlString.includes("/git/auto-deployments/settings")) {
-      return jsonResponse({ is_enabled: autoDeployEnabled });
+    if (
+      urlString.includes("/git/auto-deployments/settings") &&
+      method === "GET"
+    ) {
+      return jsonResponse({ is_enabled: currentAutoDeployEnabled });
+    }
+
+    if (
+      urlString.includes("/git/auto-deployments/settings") &&
+      method === "PUT"
+    ) {
+      currentAutoDeployEnabled = JSON.parse(options.body).is_enabled;
+      return new Response(null, { status: 200 });
     }
 
     if (urlString.includes("/nodejs/builds?")) {
@@ -54,6 +66,7 @@ function createMockFetch({ activeBuild = false, autoDeployEnabled = false } = {}
     }
 
     if (urlString.endsWith("/nodejs/builds") && method === "POST") {
+      currentAutoDeployEnabled = true;
       return jsonResponse({ uuid: "build-123", state: "pending" });
     }
 
@@ -119,6 +132,21 @@ test("starts one build, restarts both apps, and checks public routes", async () 
   );
   assert.equal(buildCalls.length, 1);
   assert.match(buildCalls[0].url, /api\.yookpay\.com/);
+
+  const autoDeployUpdate = calls.find(
+    (call) =>
+      call.method === "PUT" &&
+      call.url.endsWith("/api.yookpay.com/git/auto-deployments/settings"),
+  );
+  assert.ok(autoDeployUpdate);
+  assert.deepEqual(JSON.parse(autoDeployUpdate.body), {
+    installation_uuid: "01a19bbf-e43f-72a2-8001-24099c495aa3",
+    owner: "Apashash",
+    repository: "Yookpay",
+    branch: "main",
+    directory: "",
+    is_enabled: false,
+  });
 
   const restartCalls = calls.filter(
     (call) => call.method === "POST" && call.url.endsWith("/nodejs/server/restart"),

@@ -112,6 +112,33 @@ async function getAutoDeploymentSettings(fetchImpl, token, domain) {
   );
 }
 
+async function disableBuilderAutoDeployment(fetchImpl, token) {
+  const settingsPath =
+    `${accountWebsitePath(BUILDER_DOMAIN)}/git/auto-deployments/settings`;
+  await hostingerRequest(fetchImpl, token, settingsPath, {
+    method: "PUT",
+    body: {
+      installation_uuid: INSTALLATION_UUID,
+      owner: REPOSITORY_OWNER,
+      repository: REPOSITORY_NAME,
+      branch: "main",
+      directory: "",
+      is_enabled: false,
+    },
+  });
+
+  const settings = await getAutoDeploymentSettings(
+    fetchImpl,
+    token,
+    BUILDER_DOMAIN,
+  );
+  if (settings?.is_enabled !== false) {
+    throw new Error(
+      "Hostinger did not keep API auto-deployment disabled after the build.",
+    );
+  }
+}
+
 async function getBuilds(fetchImpl, token, domain) {
   const response = await hostingerRequest(
     fetchImpl,
@@ -322,6 +349,9 @@ export async function runHostingerRelease({
   } else {
     log(`Hostinger completed build ${completedBuild.uuid}; its commit hash was not returned.`);
   }
+
+  log("Disabling Hostinger's API auto-deployment after the build.");
+  await disableBuilderAutoDeployment(fetchImpl, hostingerToken);
 
   log("Restarting both Node.js applications.");
   await restartApplications(fetchImpl, hostingerToken);

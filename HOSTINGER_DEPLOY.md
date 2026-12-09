@@ -29,7 +29,9 @@ Hostinger reste actif.
 Le workflow vérifie que l'événement correspond toujours au commit courant de
 `main`, évite un build en double pour un commit déjà publié, refuse de démarrer
 si un autre build Hostinger est actif, attend la fin du build et contrôle les
-réponses publiques après redémarrage.
+réponses publiques après redémarrage. Hostinger peut réactiver son réglage
+d'auto-déploiement sur l'application API lors d'un build Git; le workflow le
+désactive à nouveau et vérifie le réglage avant de redémarrer les applications.
 
 Pour déclencher un déploiement depuis Replit, `bash deploy.sh` construit et
 pousse le commit courant vers `main`; GitHub Actions effectue ensuite le
