@@ -4,10 +4,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowDownToLine, ArrowUpFromLine, Copy, Check,
+  ArrowDownToLine, ArrowUpFromLine, Copy, Check,
   Key, Shield, Zap, Globe, AlertTriangle, CheckCircle2,
   Clock, Info, ChevronRight, Terminal, HelpCircle,
-  BookOpen, Lock, CircleDot, ArrowRight, LogIn,
+  BookOpen, Lock, CircleDot, ArrowRight, Globe2,
   Smartphone, Link2, Bell, ExternalLink, RefreshCw, Search,
   ChevronDown, Folder, Menu, X, FileText,
 } from "lucide-react";
@@ -905,8 +905,8 @@ export default function Docs() {
 
       {/* ── TOP NAV ── */}
       <header className="docs-header sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md">
-        <div className="max-w-[1400px] mx-auto px-3 sm:px-8 h-[62px] flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        <div className="docs-header-inner max-w-[1400px] mx-auto px-5 sm:px-8 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               ref={mobileMenuButtonRef}
@@ -918,30 +918,22 @@ export default function Docs() {
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
-            <Link href="/" className="hidden sm:block">
-              <span className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded hover:bg-muted inline-flex">
-                <ArrowLeft className="h-4 w-4" />
-              </span>
+            <Link href="/" aria-label="Accueil YookPay" className="flex shrink-0 items-center">
+              <YookPayLogo size="md" showText={false} />
             </Link>
-            <div className="flex shrink-0 items-center gap-3">
-              <YookPayLogo size="sm" className="h-7" showText={false} />
-              <span className="hidden text-lg font-semibold tracking-tight text-foreground sm:inline">
-                YookPay
-              </span>
-              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 docs-brand-chip rounded text-xs font-semibold">
-                <BookOpen className="h-3 w-3" /> API Docs v1
-              </div>
-            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <ThemeControls />
-            <Link href="/login" aria-label="Connexion">
-              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground text-xs h-8 px-2 sm:px-3">
-                <LogIn className="hidden h-4 w-4 max-[379px]:inline" aria-hidden="true" />
-                <span className="max-[379px]:hidden">Connexion</span>
-              </Button>
-            </Link>
-            <Link href="/register"><Button size="sm" className="h-8 text-xs px-2 sm:px-3"><span className="sm:hidden">Inscription</span><span className="hidden sm:inline">Créer un compte</span></Button></Link>
+          <div className="flex shrink-0 items-center">
+            <details className="docs-settings">
+              <summary className="docs-settings-trigger">
+                <Globe2 className="docs-settings-globe" aria-hidden="true" />
+                <span>Documentation Settings</span>
+                <ChevronDown className="docs-settings-chevron" aria-hidden="true" />
+              </summary>
+              <div className="docs-settings-panel">
+                <p className="docs-settings-panel-heading">Documentation Settings</p>
+                <ThemeControls />
+              </div>
+            </details>
           </div>
         </div>
       </header>
