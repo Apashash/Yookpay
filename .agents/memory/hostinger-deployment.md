@@ -17,6 +17,12 @@ The YookPay Hostinger root, API, backoffice, admin, and payment subdomains curre
 
 **How to apply:** Recheck Hostinger's domain-to-directory mapping before each release. If builds for shared-root sites disagree, confirm the successful build used the intended commit, then restart and probe the affected app instead of racing a second build.
 
+Hostinger's Node.js Git build can recreate or re-enable Git auto-deployment on the builder domain. For a GitHub Actions-controlled single build, update the full Git auto-deployment settings with `is_enabled: false` after each build, then read them back to verify the setting.
+
+**Why:** Deleting auto-deployment settings before a build did not prevent Hostinger from restoring them during the Git build, which could cause a duplicate build on the next push.
+
+**How to apply:** Preserve the verified installation, repository, branch, and directory when setting `is_enabled` to false. Verify it remains false before restarting the applications.
+
 Hostinger Node.js runtime log queries may return the Pino message without its separate structured context fields. For webhook diagnosis, include a safe finite failure code in the message itself.
 
 **Why:** A production webhook failure log contained the event context in code, but the Hostinger log response did not expose those fields for correlation.
