@@ -12,7 +12,7 @@
 - [Account deletion](account-deletion.md) — administrator and self-service deletion permanently erase account data rather than archive it.
 - [IziChangePay reconciliation](izichange-payments.md) — accept delayed signed retries only with current-resource checks; payouts settle on confirmed, and irregular amounts need special handling.
 - [AccountPe live service coverage](accountpe-availability.md) — activate only methods returned by the live country catalog and preserve per-account fee overrides.
-- [YookPay API domain](yookpay-api-domain.md) — API-only on `api.yookpay.com`; landing, backoffice, and admin stay on their separate portal domains.
+- [YookPay API domain](yookpay-api-domain.md) — API-only on `api.yookpay.com`; public docs hide internal route assignments, which admins control.
 - [YookPay endpoint security](yookpay-endpoint-security.md) — protect each route according to its role; use Turnstile and limits for public browser forms.
 - [Admin MFA availability](admin-mfa-availability.md) — an unconfigured TOTP key must not block an unenrolled admin; keep MFA enforced for enrolled admins.
 - [Maintenance access policy](maintenance-access-policy.md) — keep yookpay.com and auth forms open; block user and hosted-payment routes; allow administrators on the admin portal.
