@@ -2,13 +2,14 @@ import { Link } from "wouter";
 import { YookPayLogo } from "@/components/yookpay-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowDownToLine, ArrowUpFromLine, Copy, Check,
   Key, Shield, Zap, Globe, AlertTriangle, CheckCircle2,
   Clock, Info, ChevronRight, Terminal, HelpCircle,
   BookOpen, Lock, CircleDot, ArrowRight, LogIn,
   Smartphone, Link2, Bell, ExternalLink, RefreshCw, Search,
+  ChevronDown, Folder, Menu, X, FileText,
 } from "lucide-react";
 import { ThemeControls } from "@/components/theme-toggle";
 import { YOOKPAY_API_ORIGIN } from "@/lib/domains";
@@ -26,8 +27,9 @@ function useCopy(text: string) {
 function CopyButton({ text, className = "" }: { text: string; className?: string }) {
   const { copied, copy } = useCopy(text);
   return (
-    <button onClick={copy} className={`p-1.5 rounded transition-colors ${copied ? "text-green-400" : "text-white/40 hover:text-white/80"} ${className}`}>
+    <button type="button" onClick={copy} aria-label={copied ? "Code copié" : "Copier le code"} title={copied ? "Code copié" : "Copier le code"} className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] transition-colors ${copied ? "text-green-400" : "text-white/60 hover:text-white"} ${className}`}>
       {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      <span>{copied ? "Copié" : "Copier"}</span>
     </button>
   );
 }
@@ -38,7 +40,7 @@ function CodeBlock({ code, lang = "bash", title }: { code: string; lang?: string
       <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-800 bg-neutral-900">
         <div className="flex items-center gap-2">
           <div className="flex gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500/60" /><span className="w-2.5 h-2.5 rounded-full bg-yellow-500/60" /><span className="w-2.5 h-2.5 rounded-full bg-green-500/60" /></div>
-          {title && <span className="text-white/40 text-xs ml-1">{title}</span>}
+          <span className="text-white/55 text-xs ml-1">{title || lang}</span>
         </div>
         <CopyButton text={code} />
       </div>
@@ -172,13 +174,92 @@ function SubHeading({ id, label }: { id: string; label: string }) {
   return <h3 id={id} className="text-base font-bold text-white/80 mt-10 mb-3 scroll-mt-24 border-b border-white/5 pb-2">{label}</h3>;
 }
 
-/* ─── Nav item ─── */
-function NavItem({ href, label, indent = false }: { href: string; label: string; indent?: boolean }) {
+type DocsNavLink = { href: string; label: string; method?: "GET" | "POST" };
+type DocsNavGroup = { id: string; label: string; links: DocsNavLink[] };
+
+const DOCS_NAV_GROUPS: DocsNavGroup[] = [
+  { id: "start", label: "Démarrage", links: [
+    { href: "#quickstart", label: "Démarrage rapide" },
+    { href: "#auth", label: "Authentification" },
+    { href: "#format", label: "Format & règles" },
+  ]},
+  { id: "payin-group", label: "PayIn · dépôts", links: [
+    { href: "#payin", label: "/payin", method: "POST" },
+    { href: "#payin-params", label: "Paramètres" },
+    { href: "#payin-response", label: "Réponse" },
+    { href: "#payin-code", label: "Exemples de code" },
+    { href: "#flows", label: "Flows de paiement" },
+    { href: "#flows-standard", label: "USSD Standard" },
+    { href: "#flows-otp", label: "OTP Orange Money" },
+    { href: "#flows-wave", label: "Wave Redirect" },
+  ]},
+  { id: "payout-group", label: "Payout · retraits", links: [
+    { href: "#payout", label: "/payout", method: "POST" },
+    { href: "#payout-fearbearer", label: "feeBearer" },
+    { href: "#payout-params", label: "Paramètres" },
+    { href: "#payout-response", label: "Réponse" },
+    { href: "#payout-code", label: "Exemples de code" },
+  ]},
+  { id: "transactions-group", label: "Transactions", links: [
+    { href: "#tx-get", label: "/transaction/{ref}", method: "GET" },
+    { href: "#tx-get-resp", label: "Réponse" },
+    { href: "#tx-get-code", label: "Exemples de code" },
+    { href: "#notifications", label: "Callbacks marchands" },
+    { href: "#notif-ipn-payload", label: "Payload webhook" },
+    { href: "#notif-how", label: "Surveiller les transactions" },
+    { href: "#statuses", label: "Statuts" },
+  ]},
+  { id: "links-group", label: "Liens de paiement", links: [
+    { href: "#payment-links", label: "Présentation" },
+    { href: "#pl-create", label: "Créer un lien" },
+    { href: "#pl-pay", label: "Endpoint public", method: "POST" },
+    { href: "#pl-poll", label: "Polling statut", method: "GET" },
+  ]},
+  { id: "reference-group", label: "Référence", links: [
+    { href: "#errors", label: "Codes d'erreur" },
+    { href: "#countries", label: "Pays & opérateurs" },
+    { href: "#security", label: "Sécurité" },
+    { href: "#faq", label: "FAQ" },
+  ]},
+];
+
+function DocsSidebar({ onNavigate, mobile = false }: { onNavigate?: () => void; mobile?: boolean }) {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({
+    start: true, "payin-group": true, "payout-group": true, "transactions-group": true,
+    "links-group": false, "reference-group": false,
+  });
   return (
-    <a href={href}
-      className={`block py-1 text-[13px] transition-colors border-l pl-3 text-white/45 hover:text-white hover:border-indigo-400 border-white/10 ${indent ? "ml-3 text-[12px] text-white/30 hover:text-white/70" : ""}`}>
-      {label}
-    </a>
+    <nav aria-label="Navigation des sections de documentation" className={`docs-sidebar ${mobile ? "docs-sidebar-mobile" : ""}`}>
+      <div className="docs-sidebar-heading">
+        <span>Documentation API</span><span className="docs-version">v1</span>
+      </div>
+      <a href="#intro" onClick={onNavigate} className="docs-tree-intro">Introduction</a>
+      <div className="docs-tree">
+        {DOCS_NAV_GROUPS.map((group) => (
+          <div className="docs-tree-group" key={group.id}>
+            <button
+              type="button"
+              className="docs-tree-group-button"
+              aria-expanded={!!expanded[group.id]}
+              aria-controls={`docs-tree-${group.id}`}
+              onClick={() => setExpanded((previous) => ({ ...previous, [group.id]: !previous[group.id] }))}
+            >
+              <ChevronDown className={`docs-chevron ${expanded[group.id] ? "is-open" : ""}`} aria-hidden="true" />
+              <Folder className="docs-folder" aria-hidden="true" />
+              <span>{group.label}</span>
+            </button>
+            <div id={`docs-tree-${group.id}`} className="docs-tree-children" hidden={!expanded[group.id]}>
+              {group.links.map((link) => (
+                <a href={link.href} key={link.href} onClick={onNavigate} className="docs-tree-link">
+                  {link.method ? <span className={`docs-method docs-method-${link.method.toLowerCase()}`}>{link.method}</span> : <FileText className="docs-leaf-icon" aria-hidden="true" />}
+                  <span>{link.label}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </nav>
   );
 }
 
@@ -777,6 +858,39 @@ export default function Docs() {
   const [payinLang, setPayinLang]   = useState("curl");
   const [payoutLang, setPayoutLang] = useState("curl");
   const [exampleCountry, setExampleCountry] = useState("CM");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileCloseButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    mobileCloseButtonRef.current?.focus();
+    const handleDrawerKeys = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileNavOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const drawer = document.getElementById("docs-mobile-navigation");
+      const focusable = drawer?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", handleDrawerKeys);
+    return () => {
+      window.removeEventListener("keydown", handleDrawerKeys);
+      mobileMenuButtonRef.current?.focus();
+    };
+  }, [mobileNavOpen]);
 
   const payinCode: Record<string, string>  = { curl: CURL_PAYIN, node: NODE_PAYIN, python: PYTHON_PAYIN, php: PHP_PAYIN };
   const payoutCode: Record<string, string> = { curl: CURL_PAYOUT, node: NODE_PAYOUT };
@@ -790,20 +904,31 @@ export default function Docs() {
     <div className="api-docs min-h-screen bg-background text-foreground font-sans">
 
       {/* ── TOP NAV ── */}
-      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md">
-        <div className="max-w-[1400px] mx-auto px-3 sm:px-8 h-14 flex items-center justify-between gap-2">
+      <header className="docs-header sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md">
+        <div className="max-w-[1400px] mx-auto px-3 sm:px-8 h-[62px] flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              ref={mobileMenuButtonRef}
+              className="docs-menu-button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Ouvrir la navigation"
+              aria-expanded={mobileNavOpen}
+              aria-controls="docs-mobile-navigation"
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </button>
             <Link href="/" className="hidden sm:block">
-              <button className="text-white/50 hover:text-white transition-colors p-1.5 rounded hover:bg-white/5">
+              <span className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded hover:bg-muted inline-flex">
                 <ArrowLeft className="h-4 w-4" />
-              </button>
+              </span>
             </Link>
             <div className="flex shrink-0 items-center gap-3">
               <YookPayLogo size="sm" className="h-7" showText={false} />
               <span className="hidden text-lg font-semibold tracking-tight text-foreground sm:inline">
                 YookPay
               </span>
-              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-indigo-500/10 border border-indigo-500/20 rounded text-xs font-semibold text-indigo-300">
+              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 docs-brand-chip rounded text-xs font-semibold">
                 <BookOpen className="h-3 w-3" /> API Docs v1
               </div>
             </div>
@@ -811,7 +936,7 @@ export default function Docs() {
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <ThemeControls />
             <Link href="/login" aria-label="Connexion">
-              <Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs h-8 px-2 sm:px-3">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground text-xs h-8 px-2 sm:px-3">
                 <LogIn className="hidden h-4 w-4 max-[379px]:inline" aria-hidden="true" />
                 <span className="max-[379px]:hidden">Connexion</span>
               </Button>
@@ -821,78 +946,33 @@ export default function Docs() {
         </div>
       </header>
 
-      <nav
-        aria-label="Navigation des sections de documentation"
-        className="sticky top-14 z-40 border-b border-border bg-background/95 px-3 py-2 backdrop-blur xl:hidden"
-      >
-        <div className="mx-auto flex max-w-[1400px] gap-2 overflow-x-auto whitespace-nowrap">
-          {[
-            ["#intro", "Introduction"],
-            ["#auth", "Clés API"],
-            ["#payin", "POST PayIn"],
-            ["#payout", "POST Payout"],
-            ["#tx-get", "Statut"],
-            ["#flows", "Flux"],
-            ["#notifications", "Callbacks"],
-            ["#errors", "Erreurs"],
-            ["#countries", "Pays et opérateurs"],
-          ].map(([href, label]) => (
-            <a
-              key={href}
-              href={href}
-              className="shrink-0 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:text-foreground"
-            >
-              {label}
-            </a>
-          ))}
+      {mobileNavOpen && (
+        <div className="docs-drawer-layer" onClick={() => setMobileNavOpen(false)}>
+          <aside
+            id="docs-mobile-navigation"
+            className="docs-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation de la documentation"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="docs-drawer-top">
+              <YookPayLogo size="sm" />
+              <button ref={mobileCloseButtonRef} type="button" className="docs-close-button" aria-label="Fermer la navigation" onClick={() => setMobileNavOpen(false)}>
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <DocsSidebar mobile onNavigate={() => setMobileNavOpen(false)} />
+          </aside>
         </div>
-      </nav>
+      )}
 
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-8 flex gap-8 py-10">
+      <div className="docs-layout max-w-[1400px] mx-auto px-4 sm:px-8 flex gap-8 py-8 sm:py-10">
 
         {/* ── LEFT NAV ── */}
-        <nav className="hidden xl:block w-52 shrink-0 sticky top-20 self-start max-h-[calc(100vh-6rem)] overflow-y-auto pr-2 space-y-5">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/20 mb-2">Démarrage</p>
-            <NavItem href="#intro" label="Introduction" />
-            <NavItem href="#quickstart" label="Démarrage rapide" />
-            <NavItem href="#auth" label="Authentification" />
-            <NavItem href="#format" label="Format & Règles" />
-          </div>
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/20 mb-2">Endpoints</p>
-            <NavItem href="#payin" label="POST /payin" />
-            <NavItem href="#payin-params" label="Paramètres" indent />
-            <NavItem href="#payin-response" label="Réponse" indent />
-            <NavItem href="#payin-code" label="Exemples" indent />
-            <NavItem href="#payout" label="POST /payout" />
-            <NavItem href="#payout-fearbearer" label="feeBearer" indent />
-            <NavItem href="#payout-params" label="Paramètres" indent />
-            <NavItem href="#payout-response" label="Réponse" indent />
-            <NavItem href="#payout-code" label="Exemples" indent />
-            <NavItem href="#tx-get" label="GET /transaction/{ref}" />
-            <NavItem href="#tx-get-resp" label="Réponse" indent />
-          </div>
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/20 mb-2">Flows & Liens</p>
-            <NavItem href="#flows" label="Flows de paiement" />
-            <NavItem href="#flows-standard" label="USSD Standard" indent />
-            <NavItem href="#flows-otp" label="OTP Orange Money" indent />
-            <NavItem href="#flows-wave" label="Wave Redirect" indent />
-            <NavItem href="#payment-links" label="Liens de paiement" />
-            <NavItem href="#pl-pay" label="Endpoint public" indent />
-            <NavItem href="#pl-poll" label="Polling statut" indent />
-          </div>
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/20 mb-2">Référence</p>
-            <NavItem href="#notifications" label="Callbacks marchands" />
-            <NavItem href="#statuses" label="Statuts" />
-            <NavItem href="#errors" label="Codes d'erreur" />
-            <NavItem href="#countries" label="Pays & Opérateurs" />
-            <NavItem href="#security" label="Sécurité" />
-            <NavItem href="#faq" label="FAQ" />
-          </div>
-        </nav>
+        <aside className="docs-desktop-sidebar">
+          <DocsSidebar />
+        </aside>
 
         {/* ── MAIN CONTENT ── */}
         <main className="flex-1 min-w-0 space-y-16">
