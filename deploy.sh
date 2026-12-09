@@ -6,7 +6,8 @@
 #    bash deploy.sh
 #    bash deploy.sh "message de commit"
 #
-#  Hostinger construit et redémarre l'application après le push sur main.
+#  Le workflow GitHub Actions construit une seule fois sur Hostinger,
+#  puis redémarre les applications yookpay.com et api.yookpay.com.
 # ============================================================
 
 set -e
@@ -20,29 +21,27 @@ echo "========================================="
 echo ""
 
 # ── 1. Build backend ──────────────────────────────────────
-echo "▶ [1/3] Build backend (esbuild)..."
-pnpm --filter @workspace/api-server run build
-echo "    ✓ artifacts/api-server/dist/index.cjs"
+echo "▶ [1/2] Vérification du build complet..."
+pnpm run build
+echo "    ✓ Build local réussi"
 echo ""
 
-# ── 2. Build frontend ─────────────────────────────────────
-echo "▶ [2/3] Build frontend (Vite)..."
-pnpm --filter @workspace/yookpay run build
-echo "    ✓ artifacts/yookpay/dist/public/"
-echo ""
-
-# ── 3. Git commit + push ──────────────────────────────────
-echo "▶ [3/3] Git commit & push → GitHub..."
+# ── 2. Git commit + push ──────────────────────────────────
+echo "▶ [2/2] Git commit & push → GitHub main..."
 git add -A
 git diff --cached --stat
-git commit -m "$COMMIT_MSG" || echo "    (rien de nouveau à committer)"
-git push origin main
+if ! git diff --cached --quiet; then
+  git commit -m "$COMMIT_MSG"
+else
+  echo "    (rien de nouveau à committer)"
+fi
+git push origin HEAD:main
 echo "    ✓ Push OK"
 
 echo ""
 echo "========================================="
 echo "  ✅ Terminé !"
 echo ""
-echo "  Hostinger : le build de la branche main démarre automatiquement."
+echo "  Hostinger : le workflow GitHub lance un seul build et redémarre les deux apps."
 echo "========================================="
 echo ""

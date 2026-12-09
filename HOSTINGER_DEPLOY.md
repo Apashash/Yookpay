@@ -2,8 +2,36 @@
 
 ## Déploiement depuis GitHub
 
-Hostinger construit l'application Node.js depuis le dépôt `Apashash/Yookpay`,
-branche `main`. Un push sur `main` déclenche le build et le redémarrage.
+Le workflow GitHub Actions `.github/workflows/hostinger-deploy.yml` orchestre
+les déploiements depuis `Apashash/Yookpay`, branche `main`. Un push sur `main`
+lance un seul build Hostinger, puis redémarre les applications Node.js du site
+principal et de l'API.
+
+### Configuration du déploiement unique
+
+Les hôtes YookPay partagent le même `public_html`, mais `yookpay.com` et
+`api.yookpay.com` ont des processus Node.js distincts. Le workflow construit
+depuis `api.yookpay.com`, puis redémarre les deux processus et vérifie la page
+publique, la documentation et `/healthz`.
+
+Pour éviter deux builds concurrents, désactivez l'auto-déploiement Git Hostinger
+sur `yookpay.com` et `api.yookpay.com`. Les pushes seuls ne publieront alors
+plus le site : le workflow GitHub Actions devient l'unique déclencheur.
+
+Dans GitHub, ouvrez **Settings → Secrets and variables → Actions** et ajoutez
+le secret de dépôt `HOSTINGER_API_TOKEN` avec un jeton API Hostinger limité aux
+permissions nécessaires. Ne placez jamais ce jeton dans Git, les variables
+publiques du workflow ou le chat. Le workflow s'arrête avant le build si le
+secret manque ou si l'auto-déploiement Hostinger reste actif.
+
+Le workflow vérifie que l'événement correspond toujours au commit courant de
+`main`, évite un build en double pour un commit déjà publié, refuse de démarrer
+si un autre build Hostinger est actif, attend la fin du build et contrôle les
+réponses publiques après redémarrage.
+
+Pour déclencher un déploiement depuis Replit, `bash deploy.sh` construit et
+pousse le commit courant vers `main`; GitHub Actions effectue ensuite le
+déploiement de production.
 
 ### Rôle des domaines
 
@@ -138,17 +166,18 @@ formulaires de paiement restent bloqués volontairement.
 
 ## Échec de clonage GitHub
 
-Si Hostinger échoue à « Cloning repository », ce n'est pas une erreur du build
-ou de Node.js. Vérifiez dans hPanel que l'installation GitHub est autorisée à
-lire `Apashash/Yookpay` et la branche `main`, puis relancez le build. Le dépôt
-et la branche doivent rester accessibles à l'installation Hostinger associée
-à l'application Node.js.
+Si le workflow échoue à « Cloning repository », ce n'est pas une erreur du
+build ou de Node.js. Vérifiez dans hPanel que l'installation GitHub peut lire
+`Apashash/Yookpay` et la branche `main`, puis relancez le workflow après la
+vérification. Ne réactivez pas l'auto-déploiement des deux domaines : cela
+relancerait deux builds concurrents.
 
 ## Après un changement
 
 1. Construire et tester le code localement avec `pnpm run build`.
 2. Pousser le commit approuvé sur `main`.
-3. Suivre le build Hostinger jusqu'à son état terminé.
-4. Vérifier les journaux de démarrage et `https://api.yookpay.com/healthz`.
+3. Suivre l'exécution **Deploy YookPay to Hostinger** dans GitHub Actions.
+4. Vérifier `https://yookpay.com/`, `https://docs.yookpay.com/` et
+   `https://api.yookpay.com/healthz`.
 
 Ne lancez aucune transaction réelle pour vérifier un déploiement.
