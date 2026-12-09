@@ -348,8 +348,8 @@ const CATALOG_RESPONSE = `// Exemple de structure. Les routes et frais retourné
             "maxFee": null,
             "otp": {
               "required": true,
-              "mode": "USSD",
-              "ussdCode": "*#144*82#"
+              "mode": "MANUAL",
+              "ussdCode": "#144*82#"
             }
           }
         }
@@ -1587,9 +1587,24 @@ export default function Docs() {
                 Consultez <IC>GET /api/merchant/v1/catalog</IC> avant le paiement. Une route qui exige un code expose <IC>payin.otp.required</IC>, son <IC>mode</IC> et, pour l’USSD, son <IC>ussdCode</IC>.
               </p>
               <div className="space-y-3 text-sm text-white/55 leading-relaxed">
-                <p><strong className="text-white/75">mode = USSD :</strong> affichez le code <IC>ussdCode</IC> renvoyé par le catalogue. Le client le compose sur son téléphone, puis saisit le code reçu dans votre formulaire.</p>
+                <p><strong className="text-white/75">mode = MANUAL :</strong> affichez le code <IC>ussdCode</IC> renvoyé par le catalogue. Le client le compose sur son téléphone, puis saisit le code reçu dans votre formulaire.</p>
                 <p><strong className="text-white/75">mode = API :</strong> appelez <IC>POST /api/merchant/v1/otp</IC> avec la clé PayIn. Le code est envoyé au numéro; demandez au client de vous le communiquer.</p>
                 <p>Dans les deux cas, transmettez le code dans <IC>omOtp</IC> à <IC>/payin</IC>. Ne l’envoyez pas si le catalogue ne l’exige pas.</p>
+              </div>
+
+              <p className="text-xs text-white/45">
+                Exemples de consignes OTP par pays. Le catalogue actif de votre compte reste la référence; ne réutilisez pas un code pour un autre pays.
+              </p>
+              <div className="docs-table-wrap">
+                <table className="docs-table">
+                  <thead><tr><th>Pays</th><th>Opérateur</th><th>Mode</th><th>Instruction</th></tr></thead>
+                  <tbody>
+                    <tr><td>Burkina Faso</td><td>ORANGE</td><td>MANUAL</td><td><IC>*144*4*6*montant#</IC></td></tr>
+                    <tr><td>Côte d’Ivoire</td><td>ORANGE</td><td>MANUAL</td><td><IC>#144*82#</IC></td></tr>
+                    <tr><td>Sénégal</td><td>ORANGE</td><td>MANUAL</td><td><IC>#144*391#</IC></td></tr>
+                    <tr><td>Burkina Faso</td><td>WLIGDICASH</td><td>API</td><td><IC>POST /api/merchant/v1/otp</IC></td></tr>
+                  </tbody>
+                </table>
               </div>
 
               <CodeBlock lang="json" title="PayIn avec le code saisi par le client" code={PAYIN_BODY_OTP} />

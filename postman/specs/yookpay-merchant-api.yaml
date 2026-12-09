@@ -217,13 +217,11 @@ paths:
       description: |-
         Crée une transaction de dépôt et retourne sa référence YookPay.
         L’opérateur demande ensuite au client de confirmer par USSD, OTP ou
-        redirection Wave selon la route active. `flow` et `smsLink` dans la
-        réponse indiquent l’action à présenter au client.
+        redirection Wave selon la réponse. `flow` et `smsLink` indiquent
+        l’action à présenter au client, lorsqu’une action est nécessaire.
 
         **Important :** `user_id` est obligatoire, doit être un entier positif
-        et doit correspondre au compte propriétaire de la clé PayIn. Le
-        fournisseur et les frais viennent de la configuration YookPay active.
-        Ne passez pas de champs `provider` ou `feeAmount`.
+        et doit correspondre au compte propriétaire de la clé PayIn.
 
         Le corps de paiement utilise des montants entiers en devise locale,
         les codes pays ISO à deux lettres en majuscules et les opérateurs en
@@ -268,7 +266,6 @@ paths:
                     feeRate: 0.015
                     currency: "XAF"
                     transactionId: 412
-                    provider: "PIXPAY"
                 wave:
                   summary: Flux Wave (exemple fictif)
                   value:
@@ -282,9 +279,8 @@ paths:
                     feeAmount: 75
                     currency: "XOF"
                     transactionId: 415
-                    provider: "PIXPAY"
         "400":
-          description: Corps invalide, identité invalide, OTP requis ou champ requis par le fournisseur absent.
+          description: Corps invalide, identité invalide, code OTP requis ou information nécessaire manquante.
           content:
             application/json:
               schema:
@@ -306,7 +302,7 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
-          description: Échec de l’envoi ou erreur du fournisseur.
+          description: Échec lors de la création de la transaction.
           content:
             application/json:
               schema:
@@ -321,19 +317,17 @@ paths:
       summary: "💸 Envoyer un retrait Mobile Money"
       description: |-
         Envoie de l’argent depuis le portefeuille marchand vers le bénéficiaire.
-        La réponse initiale est `PENDING`; attendez la confirmation fournisseur.
+        La réponse initiale est `PENDING`; attendez la mise à jour du statut.
         En cas d’échec final, YookPay applique le remboursement prévu par le
         traitement de la transaction.
 
         **Important :** `user_id` est obligatoire et doit correspondre au
-        propriétaire de la clé Payout. Le fournisseur et les frais sont choisis
-        depuis la configuration active, pas dans le corps de la requête.
+        propriétaire de la clé Payout.
 
         `feeBearer=SENDER` (défaut) débite `amount + frais` et le destinataire
         reçoit `amount`. `feeBearer=RECIPIENT` débite `amount` et déduit les frais
-        du montant reçu. `beneficiaryName` est requis pour les routes AccountPe;
-        `bankCode` et `accountNumber` sont requis pour un virement bancaire
-        AccountPe au Nigeria.
+        du montant reçu. Selon le pays et le type de compte, des informations
+        de bénéficiaire ou des coordonnées bancaires peuvent être requises.
       security:
         - PayoutKey: []
       requestBody:
@@ -368,7 +362,6 @@ paths:
                 feeRate: 0.015
                 currency: "XAF"
                 transactionId: 413
-                provider: "AFRIBAPAY"
         "400":
           description: Solde insuffisant, champ invalide ou données bénéficiaire manquantes.
           content:
@@ -432,7 +425,6 @@ paths:
                 success: true
                 id: 412
                 reference: "YPY-M9X1A2-K7TQ"
-                providerReference: "TXN-20240516-001"
                 status: "PENDING"
                 type: "DEPOSIT"
                 amount: 5000
@@ -457,6 +449,52 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           description: Référence inconnue ou transaction d’un autre compte.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/merchant/v1/transaction/id/{transactionId}:
+    get:
+      tags: ["🔎 Suivi"]
+      operationId: getMerchantTransactionById
+      summary: "🔎 Vérifier une transaction par son ID"
+      description: |-
+        Retourne les mêmes détails que la recherche par référence. La clé PayIn
+        ou Payout ne peut lire que les transactions de son propre compte.
+      security:
+        - PayinKey: []
+        - PayoutKey: []
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          description: Identifiant numérique retourné lors de la création de la transaction.
+          schema:
+            type: integer
+            minimum: 1
+          example: 412
+      responses:
+        "200":
+          description: Transaction trouvée pour ce compte.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
+        "400":
+          description: Identifiant de transaction invalide.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Identifiant inconnu ou transaction d’un autre compte.
           content:
             application/json:
               schema:
@@ -494,15 +532,15 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
-  /api/payment-links/public/{token}/afribapay/otp:
+  /api/payment-links/public/{token}/otp:
     post:
       tags: ["🔗 Liens YookLink"]
-      operationId: requestPaymentLinkAfribapayOtp
-      summary: "🔢 Demander un OTP Afribapay pour un YookLink"
+      operationId: requestPaymentLinkOtp
+      summary: "🔢 Demander un code de validation pour un YookLink"
       description: |-
-        Envoie un code Wallet LigdiCash pour le paiement public du lien. La route
-        doit être active et configurée sur Afribapay. Aucun en-tête `x-api-key`
-        marchand n’est requis. Avant l’appel, récupérez un jeton avec
+        Demande l’envoi d’un code de validation pour le paiement du lien, si ce
+        mode est demandé. Aucun en-tête `x-api-key` marchand n’est requis.
+        Avant l’appel, récupérez un jeton avec
         `GET /api/auth/csrf`; conservez le cookie puis envoyez son `csrfToken`
         dans `X-CSRF-Token`.
       parameters:
@@ -519,7 +557,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/PaymentLinkAfribapayOtpRequest"
+              $ref: "#/components/schemas/PaymentLinkOtpRequest"
             example:
               amount: 5000
               country: "BF"
@@ -543,7 +581,7 @@ paths:
         "403":
           $ref: "#/components/responses/CsrfForbidden"
         "409":
-          description: Afribapay n’est pas le fournisseur actif de cette route.
+          description: L’envoi d’un code par API n’est pas disponible pour cette option.
           content:
             application/json:
               schema:
@@ -551,7 +589,7 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "502":
-          description: Échec d’envoi OTP chez le fournisseur.
+          description: Échec de l’envoi du code de validation.
           content:
             application/json:
               schema:
@@ -861,7 +899,7 @@ components:
           description: Données libres de rapprochement marchand.
           example:
             orderId: "ORDER-REFUND-12"
-    AfribapayOtpRequest:
+    MerchantOtpRequest:
       type: object
       required: [country, operator, phone, amount]
       properties:
@@ -896,7 +934,7 @@ components:
           type: string
     PayinResponse:
       type: object
-      required: [success, reference, status, flow, amount, netAmount, feeAmount, feeRate, currency, transactionId, provider]
+      required: [success, reference, status, flow, amount, netAmount, feeAmount, feeRate, currency, transactionId]
       properties:
         success:
           type: boolean
@@ -904,18 +942,16 @@ components:
           type: string
           description: Référence YookPay à enregistrer immédiatement.
           example: "YPY-M9X1A2-K7TQ"
-        providerReference:
-          type: [string, "null"]
         status:
           type: string
           enum: [PENDING, SUCCESS, FAILED, EXPIRED]
         flow:
           type: string
-          description: Flux déclenché par la route active.
+          description: Étape que l’intégration doit présenter au client.
           enum: [STANDARD, OTP, WAVE, QMONEY, REDIRECT, TWO_STEP, SOFTPAY]
         smsLink:
           type: [string, "null"]
-          description: Lien de redirection client, notamment pour Wave.
+          description: Lien de paiement à ouvrir si présent dans la réponse.
         paymentLink:
           type: [string, "null"]
         actionLinks:
@@ -937,20 +973,15 @@ components:
           type: string
         transactionId:
           type: integer
-        provider:
-          type: string
-          enum: [PIXPAY, MAVIANCE, PAWAPAY, ACCOUNTPE, PAYDUNYA, MESOMB, AFRIBAPAY]
     PayoutResponse:
       type: object
-      required: [success, reference, status, amount, phoneReceives, feeAmount, feeRate, currency, transactionId, provider]
+      required: [success, reference, status, amount, phoneReceives, feeAmount, feeRate, currency, transactionId]
       properties:
         success:
           type: boolean
         reference:
           type: string
           example: "YPY-M9X1A2-K8PL"
-        providerReference:
-          type: [string, "null"]
         status:
           type: string
           enum: [PENDING, SUCCESS, FAILED, EXPIRED]
@@ -968,9 +999,6 @@ components:
           type: string
         transactionId:
           type: integer
-        provider:
-          type: string
-          enum: [PIXPAY, MAVIANCE, PAWAPAY, ACCOUNTPE, PAYDUNYA, MESOMB, AFRIBAPAY]
     TransactionResponse:
       type: object
       required: [success, id, reference, status, type, amount, netAmount, feeAmount, feeRate, currency, country, operator, createdAt, updatedAt]
@@ -981,8 +1009,6 @@ components:
           type: integer
         reference:
           type: string
-        providerReference:
-          type: [string, "null"]
         status:
           type: string
           enum: [PENDING, SUCCESS, FAILED, EXPIRED]
@@ -1014,42 +1040,58 @@ components:
         updatedAt:
           type: string
           format: date-time
-    AvailableOperatorsResponse:
+    MerchantCatalogResponse:
       type: object
-      required: [available]
+      required: [success, countries]
       properties:
-        available:
+        success:
+          type: boolean
+        countries:
           type: object
-          description: Objet dont les clés sont des codes pays ISO.
+          description: Catalogue par code pays ISO, limité aux options actives du compte.
           additionalProperties:
-            type: object
-            required: [deposit, withdrawal, providers, otp]
-            properties:
-              deposit:
-                type: array
-                items:
-                  type: string
-              withdrawal:
-                type: array
-                items:
-                  type: string
-              providers:
-                type: object
-                additionalProperties:
-                  type: array
-                  items:
-                    type: string
-              otp:
-                type: object
-                additionalProperties:
-                  type: object
-                  properties:
-                    required:
-                      type: boolean
-                    mode:
-                      type: [string, "null"]
-                    ussdCode:
-                      type: [string, "null"]
+              $ref: "#/components/schemas/MerchantCountryCatalog"
+    MerchantCountryCatalog:
+      type: object
+      required: [currency, operators]
+      properties:
+        currency:
+          type: string
+        operators:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/MerchantOperatorCatalog"
+    MerchantOperatorCatalog:
+      type: object
+      properties:
+        payin:
+          $ref: "#/components/schemas/MerchantOperationCatalog"
+        payout:
+          $ref: "#/components/schemas/MerchantOperationCatalog"
+    MerchantOperationCatalog:
+      type: object
+      required: [feeRate, minFee, maxFee]
+      properties:
+        feeRate:
+          type: number
+          description: Taux total effectif; 0.015 signifie 1,5 %.
+        minFee:
+          type: number
+        maxFee:
+          type: [number, "null"]
+        otp:
+          $ref: "#/components/schemas/MerchantOtpInstructions"
+    MerchantOtpInstructions:
+      type: object
+      required: [required, mode, ussdCode]
+      properties:
+        required:
+          type: boolean
+        mode:
+          type: [string, "null"]
+          enum: [MANUAL, API, null]
+        ussdCode:
+          type: [string, "null"]
     PaymentLinkDetails:
       type: object
       required: [token, title, priceType, countries]
@@ -1077,7 +1119,7 @@ components:
           type: [string, "null"]
         merchantFirstName:
           type: [string, "null"]
-    PaymentLinkAfribapayOtpRequest:
+    PaymentLinkOtpRequest:
       type: object
       required: [amount, country, operator, phone]
       properties:
@@ -1171,8 +1213,6 @@ components:
           type: [string, "null"]
         reference:
           type: string
-        providerReference:
-          type: [string, "null"]
   responses:
     CsrfForbidden:
       description: Protection CSRF refusée; origine, en-tête ou cookie invalide.
