@@ -17,7 +17,24 @@ test("lockout diagnostics include only safe database error identifiers", () => {
       errno: 1054,
       sqlMessage: "contains private query details",
     }),
-    "name=SqlError code=ER_BAD_FIELD_ERROR errno=1054",
+    "phase=unknown reason=unknown name=SqlError causeName=none code=ER_BAD_FIELD_ERROR errno=1054",
+  );
+  assert.equal(
+    describeAdminActionPinLockoutFailure({
+      name: "Error",
+      phase: "read_lockout_state",
+      cause: Object.assign(new Error("Unknown column `locked_until`"), {
+        code: "ER_BAD_FIELD_ERROR",
+        errno: 1054,
+      }),
+    }),
+    "phase=read_lockout_state reason=unknown name=Error causeName=Error code=ER_BAD_FIELD_ERROR errno=1054",
+  );
+  assert.equal(
+    describeAdminActionPinLockoutFailure(
+      new Error("Administrator action PIN lockout row is missing."),
+    ),
+    "phase=unknown reason=state_row_missing name=Error causeName=none code=unknown errno=unknown",
   );
   assert.equal(
     describeAdminActionPinLockoutFailure({
@@ -25,7 +42,7 @@ test("lockout diagnostics include only safe database error identifiers", () => {
       code: "secret value",
       errno: -1,
     }),
-    "name=UnknownError code=unknown errno=unknown",
+    "phase=unknown reason=unknown name=UnknownError causeName=none code=unknown errno=unknown",
   );
 });
 

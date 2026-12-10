@@ -20,20 +20,48 @@ type LockoutStateRow = {
 };
 
 export function describeAdminActionPinLockoutFailure(error: unknown): string {
-  const details = error && typeof error === "object"
-    ? error as { name?: unknown; code?: unknown; errno?: unknown }
-    : {};
-  const safeName = typeof details.name === "string" && /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(details.name)
-    ? details.name
-    : "UnknownError";
-  const safeCode = typeof details.code === "string" && /^[A-Za-z0-9_:-]{1,64}$/.test(details.code)
-    ? details.code
-    : "unknown";
-  const safeErrno = typeof details.errno === "number" && Number.isSafeInteger(details.errno) && details.errno >= 0
-    ? String(details.errno)
+  type DiagnosticError = {
+    name?: unknown;
+    code?: unknown;
+    errno?: unknown;
+    phase?: unknown;
+    message?: unknown;
+    cause?: unknown;
+  };
+  const chain: DiagnosticError[] = [];
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current && typeof current === "object"; depth += 1) {
+    const currentError = current as DiagnosticError;
+    chain.push(currentError);
+    current = currentError.cause;
+  }
+
+  const safeIdentifier = (value: unknown, pattern: RegExp, fallback: string) =>
+    typeof value === "string" && pattern.test(value) ? value : fallback;
+  const safeName = safeIdentifier(chain[0]?.name, /^[A-Za-z][A-Za-z0-9_]{0,39}$/, "UnknownError");
+  const causeName = chain[1]
+    ? safeIdentifier(chain[1].name, /^[A-Za-z][A-Za-z0-9_]{0,39}$/, "UnknownError")
+    : "none";
+  const safePhase = safeIdentifier(
+    chain.find((item) => typeof item.phase === "string")?.phase,
+    /^(transaction_start|ensure_lockout_row|read_lockout_state|reset_failed_attempts|record_failed_attempt)$/,
+    "unknown",
+  );
+  const codeSource = chain.find((item) =>
+    typeof item.code === "string" && /^[A-Za-z0-9_:-]{1,64}$/.test(item.code),
+  );
+  const errnoSource = chain.find((item) =>
+    typeof item.errno === "number" && Number.isSafeInteger(item.errno) && item.errno >= 0,
+  );
+  const safeCode = safeIdentifier(codeSource?.code, /^[A-Za-z0-9_:-]{1,64}$/, "unknown");
+  const safeErrno = typeof errnoSource?.errno === "number" ? String(errnoSource.errno) : "unknown";
+  const reason = chain.some((item) =>
+    item.message === "Administrator action PIN lockout row is missing.",
+  )
+    ? "state_row_missing"
     : "unknown";
 
-  return `name=${safeName} code=${safeCode} errno=${safeErrno}`;
+  return `phase=${safePhase} reason=${reason} name=${safeName} causeName=${causeName} code=${safeCode} errno=${safeErrno}`;
 }
 
 function retrySeconds(value: unknown): number {
@@ -49,87 +77,100 @@ export async function verifyAndRecordAdminActionPinAttempt(
   pin: string,
 ): Promise<AdminActionPinAttemptResult> {
   const isCorrectPin = verifyAdminActionPin(pin);
+  let phase: "transaction_start" | "ensure_lockout_row" | "read_lockout_state" |
+    "reset_failed_attempts" | "record_failed_attempt" = "transaction_start";
 
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`
-      INSERT INTO admin_action_pin_lockout (id, failed_attempts)
-      VALUES (${LOCKOUT_ROW_ID}, 0)
-      ON DUPLICATE KEY UPDATE id = VALUES(id)
-    `);
+  try {
+    return await db.transaction(async (tx) => {
+      phase = "ensure_lockout_row";
+      await tx.execute(sql`
+        INSERT INTO admin_action_pin_lockout (id, failed_attempts)
+        VALUES (${LOCKOUT_ROW_ID}, 0)
+        ON DUPLICATE KEY UPDATE id = VALUES(id)
+      `);
 
-    const result = await tx.execute(sql`
-      SELECT
-        CASE
-          WHEN locked_until IS NOT NULL AND locked_until > CURRENT_TIMESTAMP(6)
-          THEN 1 ELSE 0
-        END AS is_locked,
-        COALESCE(
-          GREATEST(0, TIMESTAMPDIFF(SECOND, CURRENT_TIMESTAMP(6), locked_until)),
-          0
-        ) AS retry_after_seconds,
-        CASE
-          WHEN window_started_at IS NULL
-            OR window_started_at <= DATE_SUB(CURRENT_TIMESTAMP(6), INTERVAL 30 MINUTE)
-          THEN 0
-          ELSE failed_attempts
-        END AS active_failures
-      FROM admin_action_pin_lockout
-      WHERE id = ${LOCKOUT_ROW_ID}
-      FOR UPDATE
-    `);
+      phase = "read_lockout_state";
+      const result = await tx.execute(sql`
+        SELECT
+          CASE
+            WHEN locked_until IS NOT NULL AND locked_until > CURRENT_TIMESTAMP(6)
+            THEN 1 ELSE 0
+          END AS is_locked,
+          COALESCE(
+            GREATEST(0, TIMESTAMPDIFF(SECOND, CURRENT_TIMESTAMP(6), locked_until)),
+            0
+          ) AS retry_after_seconds,
+          CASE
+            WHEN window_started_at IS NULL
+              OR window_started_at <= DATE_SUB(CURRENT_TIMESTAMP(6), INTERVAL 30 MINUTE)
+            THEN 0
+            ELSE failed_attempts
+          END AS active_failures
+        FROM admin_action_pin_lockout
+        WHERE id = ${LOCKOUT_ROW_ID}
+        FOR UPDATE
+      `);
 
-    const state = (result as unknown as { rows: LockoutStateRow[] }).rows[0];
-    if (!state) {
-      throw new Error("Administrator action PIN lockout row is missing.");
-    }
+      const state = (result as unknown as { rows: LockoutStateRow[] }).rows[0];
+      if (!state) {
+        throw new Error("Administrator action PIN lockout row is missing.");
+      }
 
-    if (Number(state.is_locked) === 1) {
-      return {
-        status: "locked",
-        retryAfterSeconds: retrySeconds(state.retry_after_seconds),
-      };
-    }
+      if (Number(state.is_locked) === 1) {
+        return {
+          status: "locked",
+          retryAfterSeconds: retrySeconds(state.retry_after_seconds),
+        };
+      }
 
-    if (isCorrectPin) {
+      if (isCorrectPin) {
+        phase = "reset_failed_attempts";
+        await tx.execute(sql`
+          UPDATE admin_action_pin_lockout
+          SET failed_attempts = 0,
+              window_started_at = NULL,
+              locked_until = NULL,
+              updated_at = CURRENT_TIMESTAMP(6)
+          WHERE id = ${LOCKOUT_ROW_ID}
+        `);
+        return { status: "verified" };
+      }
+
+      const activeFailures = Number(state.active_failures);
+      const failedAttempts = activeFailures + 1;
+      const shouldLock = failedAttempts >= ADMIN_ACTION_PIN_MAX_FAILED_ATTEMPTS;
+      phase = "record_failed_attempt";
       await tx.execute(sql`
         UPDATE admin_action_pin_lockout
-        SET failed_attempts = 0,
-            window_started_at = NULL,
-            locked_until = NULL,
+        SET failed_attempts = ${failedAttempts},
+            window_started_at = CASE
+              WHEN ${activeFailures === 0} THEN CURRENT_TIMESTAMP(6)
+              ELSE window_started_at
+            END,
+            locked_until = CASE
+              WHEN ${shouldLock} THEN DATE_ADD(CURRENT_TIMESTAMP(6), INTERVAL 30 MINUTE)
+              ELSE NULL
+            END,
             updated_at = CURRENT_TIMESTAMP(6)
         WHERE id = ${LOCKOUT_ROW_ID}
       `);
-      return { status: "verified" };
-    }
 
-    const activeFailures = Number(state.active_failures);
-    const failedAttempts = activeFailures + 1;
-    const shouldLock = failedAttempts >= ADMIN_ACTION_PIN_MAX_FAILED_ATTEMPTS;
-    await tx.execute(sql`
-      UPDATE admin_action_pin_lockout
-      SET failed_attempts = ${failedAttempts},
-          window_started_at = CASE
-            WHEN ${activeFailures === 0} THEN CURRENT_TIMESTAMP(6)
-            ELSE window_started_at
-          END,
-          locked_until = CASE
-            WHEN ${shouldLock} THEN DATE_ADD(CURRENT_TIMESTAMP(6), INTERVAL 30 MINUTE)
-            ELSE NULL
-          END,
-          updated_at = CURRENT_TIMESTAMP(6)
-      WHERE id = ${LOCKOUT_ROW_ID}
-    `);
+      if (shouldLock) {
+        return {
+          status: "locked",
+          retryAfterSeconds: Math.ceil(ADMIN_ACTION_PIN_LOCKOUT_MS / 1000),
+        };
+      }
 
-    if (shouldLock) {
       return {
-        status: "locked",
-        retryAfterSeconds: Math.ceil(ADMIN_ACTION_PIN_LOCKOUT_MS / 1000),
+        status: "invalid",
+        attemptsRemaining: ADMIN_ACTION_PIN_MAX_FAILED_ATTEMPTS - failedAttempts,
       };
-    }
-
-    return {
-      status: "invalid",
-      attemptsRemaining: ADMIN_ACTION_PIN_MAX_FAILED_ATTEMPTS - failedAttempts,
-    };
-  });
+    });
+  } catch (cause) {
+    throw Object.assign(new Error("Administrator action PIN lockout transaction failed."), {
+      phase,
+      cause,
+    });
+  }
 }
