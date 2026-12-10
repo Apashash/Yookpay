@@ -105,6 +105,7 @@ import {
   AfribapayApiError,
   afribapaySubmissionFailureMetadata,
   afribapayStatusLookupFailureMetadata,
+  getAfribapayProviderErrorDetails,
   getAfribapayRoute,
   getAfribapayTransactionStatus,
   isAfribapayStatusLookupNotFound,
@@ -757,7 +758,7 @@ router.post("/afribapay/otp", authMiddleware, transactionRateLimit, async (req: 
     return;
   }
   if (!isAfribapayConfigured("DEPOSIT")) {
-    res.status(503).json({ error: "ProviderNotConfigured", message: "Afribapay n’est pas configuré pour les dépôts." });
+    res.status(503).json({ error: "ServiceNotAvailable", message: "Les dépôts ne sont pas disponibles pour le moment." });
     return;
   }
   const currency = CURRENCY_MAP[parsed.data.country.toUpperCase() as Country];
@@ -777,7 +778,13 @@ router.post("/afribapay/otp", authMiddleware, transactionRateLimit, async (req: 
   } catch (error) {
     const status = error instanceof AfribapayApiError && error.statusCode === 400 ? 400 : 502;
     req.log.warn(
-      { userId: req.userId, country: parsed.data.country, operator: parsed.data.operator, statusCode: status },
+      {
+        userId: req.userId,
+        country: parsed.data.country,
+        operator: parsed.data.operator,
+        statusCode: status,
+        providerErrorDetails: getAfribapayProviderErrorDetails(error),
+      },
       "Afribapay wallet OTP request failed",
     );
     res.status(status).json({
@@ -858,7 +865,7 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       return;
     }
     if (provider === "AFRIBAPAY" && !isAfribapayConfigured("DEPOSIT")) {
-      res.status(503).json({ error: "ProviderNotConfigured", message: "Afribapay n’est pas configuré pour les dépôts." });
+      res.status(503).json({ error: "ServiceNotAvailable", message: "Les dépôts ne sont pas disponibles pour le moment." });
       return;
     }
     if (!isAccountPeHostedNigeria && phone.length < 6) {
@@ -997,7 +1004,11 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
         );
         try {
           result = await getAfribapayTransactionStatus({ orderId: reference });
-        } catch {
+        } catch (statusError) {
+          afribapayMetadata = afribapayStatusLookupFailureMetadata(afribapayMetadata, statusError);
+          await db.update(transactionsTable)
+            .set({ metadata: afribapayMetadata, updatedAt: new Date() })
+            .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
           // A timeout or HTTP error does not prove the payment failed.
         }
       }
@@ -1531,8 +1542,8 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
     }
     if (provider === "AFRIBAPAY" && !isAfribapayConfigured("WITHDRAWAL")) {
       res.status(503).json({
-        error: "ProviderNotConfigured",
-        message: "Afribapay n’est pas configuré pour les retraits.",
+        error: "ServiceNotAvailable",
+        message: "Les retraits ne sont pas disponibles pour le moment.",
       });
       return;
     }

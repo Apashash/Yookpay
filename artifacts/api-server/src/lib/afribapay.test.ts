@@ -4,6 +4,7 @@ import { createHmac } from "node:crypto";
 import {
   afribapaySubmissionFailureMetadata,
   afribapayStatusLookupFailureMetadata,
+  extractAfribapayProviderErrorDetails,
   getAfribapayProviderErrorDetails,
   getAfribapayRoute,
   isAfribapayStatusLookupNotFound,
@@ -49,6 +50,23 @@ test("Afribapay payout status 404 is recorded and stops repeat lookups", () => {
 });
 
 test("Afribapay API errors preserve exact provider error fields for admin reconciliation", () => {
+  assert.deepEqual(
+    extractAfribapayProviderErrorDetails({
+      request_id: "request-403",
+      error: "Forbidden",
+      code: "PAYOUT_PERMISSION_REQUIRED",
+      message: "Retrait non autorisé pour ce compte",
+      api_key: "must-not-be-retained",
+      details: { reason: "Missing payout permission", authorization: "must-not-be-retained" },
+    }),
+    {
+      error: "Forbidden",
+      code: "PAYOUT_PERMISSION_REQUIRED",
+      message: "Retrait non autorisé pour ce compte",
+      details: { reason: "Missing payout permission" },
+    },
+  );
+
   const error = new AfribapayApiError(
     "Retrait non autorisé pour ce compte",
     403,

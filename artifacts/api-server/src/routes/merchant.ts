@@ -86,6 +86,7 @@ import {
   AfribapayApiError,
   createAfribapayPayin,
   createAfribapayPayout,
+  getAfribapayProviderErrorDetails,
   getAfribapayRoute,
   getAfribapayTransactionStatus,
   isAfribapayConfigured,
@@ -504,7 +505,16 @@ async function handleMerchantOtpRequest(req: import("express").Request, res: Res
       sent: true,
       message: "Le code de validation a été envoyé au numéro fourni.",
     });
-  } catch {
+  } catch (error) {
+    logger.warn(
+      {
+        merchantUserId: merchant.userId,
+        country,
+        operator,
+        providerErrorDetails: getAfribapayProviderErrorDetails(error),
+      },
+      "Merchant OTP request failed",
+    );
     res.status(502).json({
       error: "OtpRequestFailed",
       message: "Impossible d’envoyer le code de validation. Vérifiez les informations et réessayez.",
@@ -605,7 +615,7 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
       return;
     }
     if (provider === "AFRIBAPAY" && !isAfribapayConfigured("DEPOSIT")) {
-      res.status(503).json({ error: "ProviderNotConfigured", message: "Afribapay n’est pas configuré pour les dépôts marchands." });
+      res.status(503).json({ error: "ServiceNotAvailable", message: "Les dépôts ne sont pas disponibles pour le moment." });
       return;
     }
     const afribaRoute = provider === "AFRIBAPAY"
@@ -644,7 +654,7 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
     }
     const serviceId = await getProviderService(provider, country, operator, currency, "DEPOSIT");
     if (serviceId === null) {
-      res.status(503).json({ error: "ServiceNotAvailable", message: `Aucun service ${provider} actif pour ${operator} (${country}).` });
+      res.status(503).json({ error: "ServiceNotAvailable", message: "L’opérateur est temporairement indisponible." });
       return;
     }
     const baseFee = calculateFeeWithRate(
@@ -1166,8 +1176,8 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
     }
     if (provider === "AFRIBAPAY" && !isAfribapayConfigured("WITHDRAWAL")) {
       res.status(503).json({
-        error: "ProviderNotConfigured",
-        message: "Afribapay n’est pas configuré pour les retraits marchands.",
+        error: "ServiceNotAvailable",
+        message: "Les retraits ne sont pas disponibles pour le moment.",
       });
       return;
     }
@@ -1196,7 +1206,7 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       return;
     }
     if (serviceId === null) {
-      res.status(503).json({ error: "ServiceNotAvailable", message: `Aucun service ${provider} actif pour ${operator} (${country}).` });
+      res.status(503).json({ error: "ServiceNotAvailable", message: "L’opérateur est temporairement indisponible." });
       return;
     }
     const baseFee = calculateFeeWithRate(

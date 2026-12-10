@@ -45,6 +45,7 @@ export interface AfribapayTransaction {
 }
 
 interface AfribapayEnvelope<T> {
+  [key: string]: unknown;
   data?: T;
   request_id?: string;
   message?: unknown;
@@ -86,12 +87,43 @@ export class AfribapayApiError extends Error {
   }
 }
 
-function getEnvelopeErrorDetails(envelope: AfribapayEnvelope<unknown>): Record<string, unknown> | undefined {
-  const details: Record<string, unknown> = {};
-  for (const key of ["error", "message", "code", "errors"] as const) {
-    if (envelope[key] !== undefined) details[key] = envelope[key];
+const MAX_PROVIDER_ERROR_DETAILS_CHARS = 4_000;
+const SENSITIVE_PROVIDER_FIELD = /(authorization|access.?token|refresh.?token|api.?key|secret|password)/i;
+
+function sanitizeProviderErrorValue(value: unknown, depth = 0): unknown {
+  if (depth >= 6) return "[nested response truncated]";
+  if (typeof value === "string") {
+    return value.length > MAX_PROVIDER_ERROR_DETAILS_CHARS
+      ? `${value.slice(0, MAX_PROVIDER_ERROR_DETAILS_CHARS)} [truncated]`
+      : value;
   }
-  return Object.keys(details).length > 0 ? details : undefined;
+  if (Array.isArray(value)) {
+    return value.slice(0, 25).map((entry) => sanitizeProviderErrorValue(entry, depth + 1));
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([key]) => !SENSITIVE_PROVIDER_FIELD.test(key))
+        .slice(0, 50)
+        .map(([key, nestedValue]) => [key, sanitizeProviderErrorValue(nestedValue, depth + 1)]),
+    );
+  }
+  return value;
+}
+
+export function extractAfribapayProviderErrorDetails(responseBody: unknown): Record<string, unknown> | undefined {
+  if (!responseBody || typeof responseBody !== "object" || Array.isArray(responseBody)) return undefined;
+  const body = Object.fromEntries(
+    Object.entries(responseBody as Record<string, unknown>)
+      .filter(([key]) => key !== "request_id" && !SENSITIVE_PROVIDER_FIELD.test(key)),
+  );
+  if (Object.keys(body).length === 0) return undefined;
+
+  const details = sanitizeProviderErrorValue(body) as Record<string, unknown>;
+  const serialized = JSON.stringify(details);
+  return serialized.length <= MAX_PROVIDER_ERROR_DETAILS_CHARS
+    ? details
+    : { responseBody: serialized.slice(0, MAX_PROVIDER_ERROR_DETAILS_CHARS), truncated: true };
 }
 
 export function getAfribapayProviderErrorDetails(error: unknown): Record<string, unknown> | null {
@@ -312,7 +344,10 @@ async function readJson<T>(response: Response): Promise<AfribapayEnvelope<T>> {
       "Afribapay returned an invalid JSON response.",
       response.status,
       undefined,
-      { rawBody: text.slice(0, 4_000) },
+      {
+        rawBody: text.slice(0, MAX_PROVIDER_ERROR_DETAILS_CHARS),
+        ...(text.length > MAX_PROVIDER_ERROR_DETAILS_CHARS ? { truncated: true } : {}),
+      },
     );
   }
 }
@@ -349,7 +384,7 @@ async function getAccessToken(): Promise<string> {
       providerMessage,
       response.status,
       envelope.request_id,
-      getEnvelopeErrorDetails(envelope),
+      extractAfribapayProviderErrorDetails(envelope),
     );
   }
   tokenCache = { token: accessToken, expiresAt: Date.now() + expiresIn * 1000, cacheKey };
@@ -384,7 +419,7 @@ async function request<T>(
       providerMessage,
       response.status,
       envelope.request_id,
-      getEnvelopeErrorDetails(envelope),
+      extractAfribapayProviderErrorDetails(envelope),
     );
   }
   return envelope;
