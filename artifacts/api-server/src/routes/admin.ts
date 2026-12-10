@@ -22,6 +22,7 @@ import {
 import { convertCurrencyIfAvailable } from "../lib/fxRates";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
 import { createNotification } from "../lib/notify";
+import { settleProviderTransaction } from "../lib/walletSettlement";
 import {
   areAllRequiredDocumentsRejected,
   missingRequiredDocumentTypes,
@@ -3161,8 +3162,72 @@ router.patch("/transactions/:id/status", async (req: AuthRequest, res) => {
 
   const { status: newStatus, notes } = parse.data;
 
+  let failureStage = "status-update";
   try {
-    const result = await db.transaction(async (transactionDb: any) => {
+    let result: any;
+    if (newStatus === "FAILED") {
+      failureStage = "transaction-read";
+      const { rows } = await pgQuery<any>(
+        "SELECT id, type, status, user_id, amount, currency FROM transactions WHERE id=$1 LIMIT 1",
+        [id],
+      );
+      const currentTx = rows[0];
+
+      if (currentTx && currentTx.type !== "DEPOSIT" && currentTx.type !== "WITHDRAWAL") {
+        res.status(400).json({
+          error: "BadRequest",
+          message: "Seuls dépôts et retraits peuvent être modifiés manuellement",
+        });
+        return;
+      }
+      if (currentTx?.status === newStatus) {
+        res.json({ success: true, message: "Statut inchangé" });
+        return;
+      }
+
+      if (currentTx?.type === "WITHDRAWAL" && currentTx.status === "PENDING") {
+        const adminNotes: Record<string, unknown> = {
+          adminUpdatedAt: new Date().toISOString(),
+          adminId: req.userId,
+          ...(notes ? { adminNote: notes } : {}),
+        };
+
+        failureStage = "withdrawal-settlement";
+        const settled = await settleProviderTransaction(id, "FAILED", adminNotes);
+        if (!settled) {
+          const { rows: latestRows } = await pgQuery<any>(
+            "SELECT status FROM transactions WHERE id=$1 LIMIT 1",
+            [id],
+          );
+          if (latestRows[0]?.status === newStatus) {
+            res.json({ success: true, message: "Statut inchangé" });
+            return;
+          }
+          res.status(409).json({
+            error: "Conflict",
+            message: "Le statut a déjà été modifié par un autre acteur. Veuillez recharger la page.",
+          });
+          return;
+        }
+
+        result = {
+          kind: "updated",
+          tx: {
+            id: Number(currentTx.id),
+            userId: Number(currentTx.user_id),
+            type: currentTx.type,
+            amount: currentTx.amount,
+            currency: currentTx.currency,
+          },
+          oldStatus: currentTx.status,
+          isRectification: false,
+        };
+      }
+    }
+
+    if (!result) {
+      failureStage = "database-transaction";
+      result = await db.transaction(async (transactionDb: any) => {
       const [tx] = await transactionDb
         .select()
         .from(transactionsTable)
@@ -3250,7 +3315,8 @@ router.patch("/transactions/:id/status", async (req: AuthRequest, res) => {
       }
 
       return { kind: "updated" as const, tx, oldStatus, isRectification };
-    });
+      });
+    }
 
     if (result.kind === "not-found") {
       res.status(404).json({ error: "NotFound", message: "Transaction introuvable" });
@@ -3294,7 +3360,13 @@ router.patch("/transactions/:id/status", async (req: AuthRequest, res) => {
       res.status(409).json({ error: "Conflict", message: "Le statut a déjà été modifié par un autre acteur. Veuillez recharger la page." });
       return;
     }
-    req.log.error({ err }, "Admin patch transaction status error");
+    const errorCode = err && typeof err === "object" && "code" in err
+      ? String(err.code).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48)
+      : "unknown";
+    const errorName = err instanceof Error
+      ? err.name.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48)
+      : "UnknownError";
+    req.log.error({ err }, `Admin patch transaction status error (stage=${failureStage}, type=${errorName}, code=${errorCode})`);
     res.status(500).json({ error: "InternalError", message: "Erreur lors de la mise à jour" });
   }
 });
