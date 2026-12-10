@@ -18,9 +18,9 @@ function jsonResponse(payload, status = 200) {
   });
 }
 
-function buildDetails(state, hash = commit) {
+function buildDetails(state, hash = commit, uuid = "build-123") {
   return {
-    uuid: "build-123",
+    uuid,
     state,
     created_at: "2026-12-09T11:00:00.000Z",
     options: {
@@ -29,13 +29,29 @@ function buildDetails(state, hash = commit) {
   };
 }
 
-function createMockFetch({ activeBuild = false, autoDeployEnabled = false } = {}) {
+function createMockFetch({
+  activeBuild = false,
+  autoDeployEnabled = false,
+  completedCommits = {},
+} = {}) {
   const calls = [];
-  let buildPolls = 0;
-  let currentAutoDeployEnabled = autoDeployEnabled;
+  const buildPolls = new Map();
+  const currentAutoDeployEnabled = {
+    "yookpay.com": autoDeployEnabled,
+    "api.yookpay.com": autoDeployEnabled,
+  };
+  const buildDomains = [];
+
+  function domainFromUrl(urlString) {
+    return ["yookpay.com", "api.yookpay.com"].find((domain) =>
+      urlString.includes(`/${domain}/`),
+    );
+  }
+
   const fetchImpl = async (url, options = {}) => {
     const urlString = String(url);
     const method = options.method ?? "GET";
+    const domain = domainFromUrl(urlString);
     calls.push({ url: urlString, method, body: options.body });
 
     if (urlString.endsWith("/repos/Apashash/Yookpay/commits/main")) {
@@ -46,33 +62,38 @@ function createMockFetch({ activeBuild = false, autoDeployEnabled = false } = {}
       urlString.includes("/git/auto-deployments/settings") &&
       method === "GET"
     ) {
-      return jsonResponse({ is_enabled: currentAutoDeployEnabled });
+      return jsonResponse({ is_enabled: currentAutoDeployEnabled[domain] });
     }
 
     if (
       urlString.includes("/git/auto-deployments/settings") &&
       method === "PUT"
     ) {
-      currentAutoDeployEnabled = JSON.parse(options.body).is_enabled;
+      currentAutoDeployEnabled[domain] = JSON.parse(options.body).is_enabled;
       return new Response(null, { status: 200 });
     }
 
     if (urlString.includes("/nodejs/builds?")) {
-      const data =
-        activeBuild && urlString.includes("/api.yookpay.com/")
-          ? [{ uuid: "active-build", state: "running" }]
-          : [];
+      const data = [];
+      if (activeBuild && domain === "api.yookpay.com") {
+        data.push({ uuid: "active-build", state: "running" });
+      } else if (completedCommits[domain]) {
+        data.push(buildDetails("completed", completedCommits[domain], `${domain}-build`));
+      }
       return jsonResponse({ data });
     }
 
     if (urlString.endsWith("/nodejs/builds") && method === "POST") {
-      currentAutoDeployEnabled = true;
-      return jsonResponse({ uuid: "build-123", state: "pending" });
+      buildDomains.push(domain);
+      return jsonResponse({ uuid: `${domain}-build-123`, state: "pending" });
     }
 
-    if (urlString.endsWith("/nodejs/builds/build-123")) {
-      buildPolls += 1;
-      return jsonResponse(buildDetails(buildPolls === 1 ? "running" : "completed"));
+    if (urlString.endsWith(`/nodejs/builds/${domain}-build-123`)) {
+      const polls = (buildPolls.get(domain) ?? 0) + 1;
+      buildPolls.set(domain, polls);
+      return jsonResponse(
+        buildDetails(polls === 1 ? "running" : "completed", commit, `${domain}-build-123`),
+      );
     }
 
     if (urlString.endsWith("/nodejs/server/restart") && method === "POST") {
@@ -92,7 +113,7 @@ function createMockFetch({ activeBuild = false, autoDeployEnabled = false } = {}
     throw new Error(`Unexpected request: ${method} ${urlString}`);
   };
 
-  return { fetchImpl, calls };
+  return { fetchImpl, calls, buildDomains };
 }
 
 test("requires a Hostinger token before making network requests", async () => {
@@ -112,8 +133,8 @@ test("requires a Hostinger token before making network requests", async () => {
   assert.equal(fetchCalls, 0);
 });
 
-test("starts one build, restarts both apps, and checks public routes", async () => {
-  const { fetchImpl, calls } = createMockFetch();
+test("builds both sites, restarts both apps, and checks public routes", async () => {
+  const { fetchImpl, calls, buildDomains } = createMockFetch();
   const messages = [];
 
   const result = await runHostingerRelease({
@@ -130,8 +151,8 @@ test("starts one build, restarts both apps, and checks public routes", async () 
   const buildCalls = calls.filter(
     (call) => call.method === "POST" && call.url.endsWith("/nodejs/builds"),
   );
-  assert.equal(buildCalls.length, 1);
-  assert.match(buildCalls[0].url, /api\.yookpay\.com/);
+  assert.equal(buildCalls.length, 2);
+  assert.deepEqual(buildDomains, ["yookpay.com", "api.yookpay.com"]);
 
   const autoDeployUpdate = calls.find(
     (call) =>
@@ -153,6 +174,23 @@ test("starts one build, restarts both apps, and checks public routes", async () 
   );
   assert.equal(restartCalls.length, 2);
   assert.ok(messages.some((message) => message.includes("health checks passed")));
+});
+
+test("reuses a current API build while rebuilding a stale website", async () => {
+  const { fetchImpl, buildDomains } = createMockFetch({
+    completedCommits: { "api.yookpay.com": commit },
+  });
+
+  const result = await runHostingerRelease({
+    env,
+    fetchImpl,
+    sleep: async () => {},
+    now: () => 0,
+    log: () => {},
+  });
+
+  assert.equal(result.status, "completed");
+  assert.deepEqual(buildDomains, ["yookpay.com"]);
 });
 
 test("refuses to build while another Hostinger build is active", async () => {

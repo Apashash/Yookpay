@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   deploy:
-    name: Build once and restart both apps
+    name: Build both sites and restart both apps
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: HOSTINGER_API_TOKEN

@@ -169,11 +169,11 @@ function assertNoActiveBuilds(buildsByDomain) {
   }
 }
 
-async function startBuild(fetchImpl, token) {
+async function startBuild(fetchImpl, token, domain) {
   return hostingerRequest(
     fetchImpl,
     token,
-    `${accountWebsitePath(BUILDER_DOMAIN)}/nodejs/builds`,
+    `${accountWebsitePath(domain)}/nodejs/builds`,
     {
       method: "POST",
       body: {
@@ -197,7 +197,7 @@ async function startBuild(fetchImpl, token) {
   );
 }
 
-async function waitForBuild(fetchImpl, token, build, { sleep, now, timeoutMs, pollIntervalMs }) {
+async function waitForBuild(fetchImpl, token, domain, build, { sleep, now, timeoutMs, pollIntervalMs }) {
   if (!build?.uuid) {
     throw new Error("Hostinger did not return a build ID.");
   }
@@ -214,7 +214,7 @@ async function waitForBuild(fetchImpl, token, build, { sleep, now, timeoutMs, po
     currentBuild = await hostingerRequest(
       fetchImpl,
       token,
-      `${accountWebsitePath(BUILDER_DOMAIN)}/nodejs/builds/${encodePathSegment(build.uuid)}`,
+      `${accountWebsitePath(domain)}/nodejs/builds/${encodePathSegment(build.uuid)}`,
     );
   }
 
@@ -323,31 +323,33 @@ export async function runHostingerRelease({
   );
   assertNoActiveBuilds(buildsByDomain);
 
-  const latestBuilderBuild = buildLists[APP_DOMAINS.indexOf(BUILDER_DOMAIN)][0];
-  let completedBuild;
+  const completedBuilds = {};
 
-  if (
-    latestBuilderBuild?.state === "completed" &&
-    getBuildCommit(latestBuilderBuild) === expectedCommit
-  ) {
-    log(`Commit ${expectedCommit} already has a completed Hostinger build; avoiding a duplicate.`);
-    completedBuild = latestBuilderBuild;
-  } else {
-    log(`Starting the single production build from ${BUILDER_DOMAIN} for ${expectedCommit}.`);
-    const startedBuild = await startBuild(fetchImpl, hostingerToken);
-    completedBuild = await waitForBuild(fetchImpl, hostingerToken, startedBuild, {
-      sleep,
-      now,
-      timeoutMs: buildTimeoutMs,
-      pollIntervalMs: buildPollIntervalMs,
-    });
-  }
+  for (const [index, domain] of APP_DOMAINS.entries()) {
+    const latestBuild = buildLists[index][0];
+    if (
+      latestBuild?.state === "completed" &&
+      getBuildCommit(latestBuild) === expectedCommit
+    ) {
+      log(`${domain} already has a completed build for ${expectedCommit}; avoiding a duplicate.`);
+      completedBuilds[domain] = latestBuild;
+      continue;
+    }
 
-  const deployedCommit = getBuildCommit(completedBuild);
-  if (deployedCommit) {
-    log(`Hostinger completed build ${completedBuild.uuid} for ${deployedCommit}.`);
-  } else {
-    log(`Hostinger completed build ${completedBuild.uuid}; its commit hash was not returned.`);
+    log(`Starting the production build for ${domain} at ${expectedCommit}.`);
+    const startedBuild = await startBuild(fetchImpl, hostingerToken, domain);
+    completedBuilds[domain] = await waitForBuild(
+      fetchImpl,
+      hostingerToken,
+      domain,
+      startedBuild,
+      {
+        sleep,
+        now,
+        timeoutMs: buildTimeoutMs,
+        pollIntervalMs: buildPollIntervalMs,
+      },
+    );
   }
 
   log("Disabling Hostinger's API auto-deployment after the build.");
@@ -365,9 +367,14 @@ export async function runHostingerRelease({
 
   return {
     status: "completed",
-    buildUuid: completedBuild.uuid,
+    buildUuids: Object.fromEntries(
+      Object.entries(completedBuilds).map(([domain, build]) => [domain, build.uuid]),
+    ),
     expectedCommit,
-    deployedCommit,
+    deployedCommit: expectedCommit,
+    deployedCommits: Object.fromEntries(
+      Object.entries(completedBuilds).map(([domain, build]) => [domain, getBuildCommit(build)]),
+    ),
   };
 }
 
