@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { affectedRows } from "../lib/dbResult";
-import { db, pool, pgQuery, migratePostgresToHostinger, refreshPostgresToHostinger } from "@workspace/db";
+import { db, insertIfAbsent, pool, pgQuery, migratePostgresToHostinger, refreshPostgresToHostinger } from "@workspace/db";
 import { usersTable, walletsTable, transactionsTable, kycDocumentsTable, kycProfilesTable, userFeesTable, platformConfigTable } from "@workspace/db/schema";
 import { eq, desc, sql, and, count, inArray } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
@@ -20,7 +20,6 @@ import {
   EXCHANGE_MINIMUM_XAF_KEY,
 } from "../lib/adminRates";
 import { convertCurrencyIfAvailable } from "../lib/fxRates";
-import { getOrCreateWallet } from "../lib/wallets";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
 import { createNotification } from "../lib/notify";
 import {
@@ -3163,63 +3162,109 @@ router.patch("/transactions/:id/status", async (req: AuthRequest, res) => {
   const { status: newStatus, notes } = parse.data;
 
   try {
-    const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, id)).limit(1);
-    if (!tx) { res.status(404).json({ error: "NotFound", message: "Transaction introuvable" }); return; }
-    if (tx.type !== "DEPOSIT" && tx.type !== "WITHDRAWAL") {
-      res.status(400).json({ error: "BadRequest", message: "Seuls dépôts et retraits peuvent être modifiés manuellement" }); return;
-    }
+    const result = await db.transaction(async (transactionDb: any) => {
+      const [tx] = await transactionDb
+        .select()
+        .from(transactionsTable)
+        .where(eq(transactionsTable.id, id))
+        .limit(1)
+        .for("update");
 
-    const oldStatus = tx.status;
-    if (oldStatus === newStatus) { res.json({ success: true, message: "Statut inchangé" }); return; }
+      if (!tx) return { kind: "not-found" as const };
+      if (tx.type !== "DEPOSIT" && tx.type !== "WITHDRAWAL") {
+        return { kind: "unsupported" as const };
+      }
 
-    const meta = (tx.metadata ?? {}) as Record<string, unknown>;
-    // isRectification = admin is touching an already-finalized transaction (not first processing)
-    const isRectification = oldStatus !== "PENDING";
-    const adminNotes: Record<string, unknown> = {
-      adminUpdatedAt: new Date().toISOString(),
-      adminId: req.userId,
-      ...(notes ? { adminNote: notes } : {}),
-      ...(isRectification ? { isRectification: true, rectifiedFrom: oldStatus } : {}),
-    };
+      const oldStatus = tx.status;
+      if (oldStatus === newStatus) return { kind: "unchanged" as const };
 
-    // Atomic update: only succeeds if status hasn't changed since we read it (prevents double-credit race)
-    const updateResult = await db.update(transactionsTable).set({
-      status: newStatus,
-      metadata: { ...meta, ...adminNotes },
-      updatedAt: new Date(),
-    }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, oldStatus)));
+      const meta = (tx.metadata ?? {}) as Record<string, unknown>;
+      const isRectification = oldStatus !== "PENDING";
+      const adminNotes: Record<string, unknown> = {
+        adminUpdatedAt: new Date().toISOString(),
+        adminId: req.userId,
+        ...(notes ? { adminNote: notes } : {}),
+        ...(isRectification ? { isRectification: true, rectifiedFrom: oldStatus } : {}),
+      };
 
-    if (affectedRows(updateResult) === 0) {
-      res.status(409).json({ error: "Conflict", message: "Le statut a déjà été modifié par un autre acteur. Veuillez recharger la page." });
-      return;
-    }
-
-    // ── Wallet adjustments ──────────────────────────────────────────────────
-    const wallet = await getOrCreateWallet(tx.userId, tx.currency, tx.country);
-
-    if (wallet) {
       let delta = 0;
-
       if (tx.type === "DEPOSIT") {
         const net = parseFloat(tx.netAmount);
         if (oldStatus !== "SUCCESS" && newStatus === "SUCCESS") delta = +net;
         if (oldStatus === "SUCCESS" && newStatus !== "SUCCESS") delta = -net;
-      }
-
-      if (tx.type === "WITHDRAWAL") {
-        // walletDebit is stored in metadata at initiation; fall back to amount
+      } else {
+        // walletDebit is stored in metadata at initiation; fall back to amount.
         const walletDebit = typeof meta.walletDebit === "number" ? meta.walletDebit : parseFloat(tx.amount);
-        const wasFailed  = oldStatus === "FAILED" || oldStatus === "EXPIRED";
-        const isFailed   = newStatus === "FAILED";
-        if (!wasFailed && isFailed) delta = +walletDebit;   // refund
-        if (wasFailed  && !isFailed) delta = -walletDebit;  // re-debit
+        const wasFailed = oldStatus === "FAILED" || oldStatus === "EXPIRED";
+        const isFailed = newStatus === "FAILED";
+        if (!wasFailed && isFailed) delta = +walletDebit;
+        if (wasFailed && !isFailed) delta = -walletDebit;
       }
 
+      let wallet: typeof walletsTable.$inferSelect | undefined;
       if (delta !== 0) {
-        const newBalance = Math.max(0, parseFloat(wallet.balance) + delta);
-        await db.update(walletsTable).set({ balance: newBalance.toString(), updatedAt: new Date() }).where(eq(walletsTable.id, wallet.id));
+        const currency = tx.currency.toUpperCase();
+        const country = currency === "USDT" ? "ZZ" : tx.country?.toUpperCase();
+        if (!country) throw new Error("A country is required for a fiat wallet");
+
+        await insertIfAbsent(
+          transactionDb,
+          walletsTable,
+          { userId: tx.userId, currency, country, balance: "0", lockedBalance: "0" },
+          [walletsTable.userId, walletsTable.currency, walletsTable.country],
+        );
+        [wallet] = await transactionDb
+          .select()
+          .from(walletsTable)
+          .where(and(
+            eq(walletsTable.userId, tx.userId),
+            eq(walletsTable.currency, currency),
+            eq(walletsTable.country, country),
+          ))
+          .limit(1)
+          .for("update");
+        if (!wallet) throw new Error("Unable to load the transaction wallet");
       }
+
+      const updateResult = await transactionDb
+        .update(transactionsTable)
+        .set({
+          status: newStatus,
+          metadata: { ...meta, ...adminNotes },
+          updatedAt: new Date(),
+        })
+        .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, oldStatus)));
+
+      if (affectedRows(updateResult) === 0) {
+        throw Object.assign(new Error("Transaction status changed before it could be updated"), {
+          code: "ADMIN_TRANSACTION_STATUS_CONFLICT",
+        });
+      }
+
+      if (delta !== 0 && wallet) {
+        const newBalance = Math.max(0, parseFloat(wallet.balance) + delta);
+        await transactionDb
+          .update(walletsTable)
+          .set({ balance: newBalance.toString(), updatedAt: new Date() })
+          .where(eq(walletsTable.id, wallet.id));
+      }
+
+      return { kind: "updated" as const, tx, oldStatus, isRectification };
+    });
+
+    if (result.kind === "not-found") {
+      res.status(404).json({ error: "NotFound", message: "Transaction introuvable" });
+      return;
     }
+    if (result.kind === "unsupported") {
+      res.status(400).json({ error: "BadRequest", message: "Seuls dépôts et retraits peuvent être modifiés manuellement" });
+      return;
+    }
+    if (result.kind === "unchanged") {
+      res.json({ success: true, message: "Statut inchangé" });
+      return;
+    }
+    const { tx, oldStatus, isRectification } = result;
 
     // ── Notification for the user ───────────────────────────────────────────
     const typeLabel = tx.type === "DEPOSIT" ? "Dépôt" : "Retrait";
@@ -3245,6 +3290,10 @@ router.patch("/transactions/:id/status", async (req: AuthRequest, res) => {
     req.log.info({ adminId: req.userId, txId: id, oldStatus, newStatus, isRectification }, "Admin transaction status override");
     res.json({ success: true, message: "Statut mis à jour" });
   } catch (err) {
+    if (err && typeof err === "object" && "code" in err && err.code === "ADMIN_TRANSACTION_STATUS_CONFLICT") {
+      res.status(409).json({ error: "Conflict", message: "Le statut a déjà été modifié par un autre acteur. Veuillez recharger la page." });
+      return;
+    }
     req.log.error({ err }, "Admin patch transaction status error");
     res.status(500).json({ error: "InternalError", message: "Erreur lors de la mise à jour" });
   }
