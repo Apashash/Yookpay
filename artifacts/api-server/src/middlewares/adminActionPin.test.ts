@@ -3,12 +3,19 @@ import { test } from "node:test";
 import type { Response } from "express";
 import type { AuthRequest } from "./authMiddleware";
 import {
+  ADMIN_ACTION_PIN_LOCKOUT_MS,
+  ADMIN_ACTION_PIN_MAX_FAILED_ATTEMPTS,
   adminActionPinMiddleware,
   consumeAdminActionToken,
   issueAdminActionToken,
   isAdminActionPinConfigured,
   verifyAdminActionPin,
 } from "./adminActionPin";
+
+test("administrator PIN locks after three failures for thirty minutes", () => {
+  assert.equal(ADMIN_ACTION_PIN_MAX_FAILED_ATTEMPTS, 3);
+  assert.equal(ADMIN_ACTION_PIN_LOCKOUT_MS, 30 * 60 * 1000);
+});
 
 test("administrator action PIN accepts only the configured four digits", () => {
   const previousPin = process.env.ADMIN_ACTION_PIN;

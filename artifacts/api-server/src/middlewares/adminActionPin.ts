@@ -6,6 +6,8 @@ import type { AuthRequest } from "./authMiddleware";
 const ACTION_TOKEN_TTL_MS = 90_000;
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const VERIFY_PATH = "/api/admin/action-pin/verify";
+export const ADMIN_ACTION_PIN_MAX_FAILED_ATTEMPTS = 3;
+export const ADMIN_ACTION_PIN_LOCKOUT_MS = 30 * 60 * 1000;
 const actionTokens = new Map<
   string,
   { adminId: number; method: string; path: string; expiresAt: number }
@@ -14,8 +16,8 @@ const actionTokens = new Map<
 export const ADMIN_ACTION_TOKEN_HEADER = "x-admin-action-token";
 
 export const adminActionPinVerifyRateLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
+  windowMs: ADMIN_ACTION_PIN_LOCKOUT_MS,
+  max: ADMIN_ACTION_PIN_MAX_FAILED_ATTEMPTS,
   skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
@@ -23,7 +25,7 @@ export const adminActionPinVerifyRateLimit = rateLimit({
   message: {
     error: "TooManyRequests",
     code: "ADMIN_ACTION_PIN_RATE_LIMITED",
-    message: "Trop de codes incorrects. Réessayez dans 15 minutes.",
+    message: "Trop de tentatives. Réessayez après le délai indiqué.",
   },
 });
 

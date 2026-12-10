@@ -26,3 +26,4 @@
 - [KYC and KYB review actions](kyc-document-review.md) — preserve one-file review while global actions synchronize required documents and profile statuses.
 - [Afribapay integration](afribapay-integration.md) — inspect nested Postman folders for payout coverage, raw-body HMAC webhooks, limits, and environment-specific URLs before building.
 - [Postman local authoring](postman-local-authoring.md) — local collections work while signed out; cloud lint and publishing need a real workspace, and backtick-led YAML descriptions must be quoted.
+- [Shared admin PIN lockout](admin-action-pin-lockout.md) — keep failed guesses in one durable global lockout, not separate per-IP or per-admin counters.

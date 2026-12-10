@@ -30,5 +30,7 @@ if [[ ! -f "$DATA/schema-initialized" ]]; then
   mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev < "$ROOT/yookpay_mysql.sql"
   touch "$DATA/schema-initialized"
 fi
+mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
+  < "$ROOT/lib/db/migrations/20261210_admin_action_pin_lockout.sql"
 echo "Local development MariaDB ready (Unix socket only)."
 wait "$PID"

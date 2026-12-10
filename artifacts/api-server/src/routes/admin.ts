@@ -7,12 +7,13 @@ import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware"
 import { adminMiddleware } from "../middlewares/adminMiddleware";
 import { adminAuditMiddleware } from "../middlewares/adminAuditMiddleware";
 import {
+  ADMIN_ACTION_PIN_LOCKOUT_MS,
   adminActionPinMiddleware,
   adminActionPinVerifyRateLimit,
   isAdminActionPinConfigured,
   issueAdminActionToken,
-  verifyAdminActionPin,
 } from "../middlewares/adminActionPin";
+import { verifyAndRecordAdminActionPinAttempt } from "../lib/adminActionPinLockout";
 import { z } from "zod";
 import { FEE_TABLE, CURRENCY_MAP, type Country, type Operator } from "../services/feeService";
 import { getServiceList, getPayItems } from "../lib/maviance";
@@ -132,11 +133,40 @@ router.post("/action-pin/verify", adminActionPinVerifyRateLimit, async (req: Aut
     });
     return;
   }
-  if (!verifyAdminActionPin(body.data.pin)) {
+  let pinAttempt: Awaited<ReturnType<typeof verifyAndRecordAdminActionPinAttempt>>;
+  try {
+    pinAttempt = await verifyAndRecordAdminActionPinAttempt(body.data.pin);
+  } catch (err) {
+    req.log?.error(
+      { err, adminId: req.userId },
+      "Administrator action PIN lockout check failed",
+    );
+    res.status(503).json({
+      error: "AdminActionPinLockoutUnavailable",
+      code: "ADMIN_ACTION_PIN_LOCKOUT_UNAVAILABLE",
+      message: "La protection anti-tentatives est indisponible. Aucune action n’a été autorisée.",
+    });
+    return;
+  }
+
+  if (pinAttempt.status === "locked") {
+    res.setHeader("Retry-After", String(pinAttempt.retryAfterSeconds));
+    const minutes = Math.max(1, Math.ceil(pinAttempt.retryAfterSeconds / 60));
+    res.status(429).json({
+      error: "TooManyRequests",
+      code: "ADMIN_ACTION_PIN_RATE_LIMITED",
+      retryAfterSeconds: pinAttempt.retryAfterSeconds,
+      message: `Trois codes incorrects ont bloqué les validations. Réessayez dans ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+    });
+    return;
+  }
+
+  if (pinAttempt.status === "invalid") {
     res.status(401).json({
       error: "InvalidAdminActionPin",
       code: "ADMIN_ACTION_PIN_INVALID",
-      message: "Code administrateur incorrect.",
+      attemptsRemaining: pinAttempt.attemptsRemaining,
+      message: `Code administrateur incorrect. Il reste ${pinAttempt.attemptsRemaining} tentative${pinAttempt.attemptsRemaining === 1 ? "" : "s"} avant le blocage de ${Math.ceil(ADMIN_ACTION_PIN_LOCKOUT_MS / 60_000)} minutes.`,
     });
     return;
   }

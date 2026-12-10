@@ -23,4 +23,5 @@ export * from "./wallet-ledger";
 export * from "./auth-tokens";
 export * from "./admin-audit-logs";
 export * from "./admin-mfa";
+export * from "./admin-action-pin-lockout";
 //# sourceMappingURL=index.d.ts.map

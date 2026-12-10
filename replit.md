@@ -94,7 +94,7 @@ The production frontend sends API requests to `https://api.yookpay.com`; local R
 ## Environment Variables (Secrets)
 - `DATABASE_URL` — Managed by Replit for PostgreSQL; do not set manually.
 - `SESSION_SECRET` — Clé JWT (déjà configurée)
-- `ADMIN_ACTION_PIN` — code administrateur partagé de 4 chiffres, requis pour chaque écriture `/api/admin`; configurez-le dans les secrets serveur, jamais dans le code
+- `ADMIN_ACTION_PIN` — code administrateur partagé de 4 chiffres, requis pour chaque écriture `/api/admin`; 3 erreurs déclenchent un blocage global de 30 minutes, conservé en base
 - `PIXPAY_API_KEY_CDF` — PixPay API key for CDF
 - `PIXPAY_API_KEY_XAF` — PixPay API key for XAF
 - `PIXPAY_API_KEY_XOF` — PixPay API key for XOF

@@ -149,13 +149,18 @@ déploiements. Ne placez aucune de ces valeurs dans Git ou dans le chat.
 2. Exécutez **une seule fois** `lib/db/migrations/20261127_auth_hardening.sql`
    sur la base MySQL Hostinger. Cette migration ajoute les tables de 2FA et le
    journal d’administration. Les jetons d’email historiques ne sont plus utilisés.
-3. Ajoutez `ADMIN_TOTP_ENCRYPTION_KEY` à l’application Node.js Hostinger.
-4. Vérifiez aussi `SESSION_SECRET`, les deux clés Turnstile et les paramètres
+3. Exécutez `lib/db/migrations/20261210_admin_action_pin_lockout.sql` sur cette
+   même base. Cette migration idempotente ajoute l’état persistant du blocage
+   global après trois codes PIN incorrects.
+4. Ajoutez `ADMIN_ACTION_PIN` (exactement 4 chiffres) à l’environnement de
+   l’application Node.js Hostinger, sans le mettre dans GitHub Actions.
+5. Ajoutez `ADMIN_TOTP_ENCRYPTION_KEY` à l’application Node.js Hostinger.
+6. Vérifiez aussi `SESSION_SECRET`, les deux clés Turnstile et les paramètres
    PixPay avant de construire puis de déployer.
 
-Ne déployez pas le nouveau code avant la migration SQL : les routes d’authentification
-utilisent les nouvelles colonnes et tables. N’exécutez pas cette migration une
-seconde fois.
+Ne déployez pas le nouveau code avant ces migrations SQL : les routes
+d’authentification et la vérification du PIN utilisent les tables créées par
+celles-ci. La migration du blocage PIN peut être relancée sans créer de doublon.
 
 Cloudflare Turnstile doit autoriser les domaines `yookpay.com`,
 `www.yookpay.com`, `backoffice-ashtech.yookpay.com` et
