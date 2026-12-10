@@ -81,6 +81,7 @@ import {
 } from "../lib/mesombSettlementErrors";
 import { settleMeSombTransaction } from "../lib/mesombSettlement";
 import {
+  afribapaySubmissionFailureMetadata,
   afribapayStatusLookupFailureMetadata,
   AfribapayApiError,
   createAfribapayPayin,
@@ -92,6 +93,7 @@ import {
   type AfribapayTransaction,
 } from "../lib/afribapay";
 import { settleAfribapayResult } from "../lib/afribapaySettlement";
+import { serializePublicTransactionMetadata } from "../lib/publicTransactionMetadata";
 import {
   merchantKeyMatchesEndpoint,
   merchantUserIdMatches,
@@ -710,11 +712,11 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
       feeRate: fee.feeRate,
       currency,
       transactionId: tx!.id,
-      provider,
     };
 
     if (provider === "AFRIBAPAY" && afribaRoute) {
       let result: AfribapayTransaction | null = null;
+      let afribapayMetadata = (tx!.metadata as Record<string, unknown> | null) ?? {};
       try {
         result = await createAfribapayPayin({
           country,
@@ -727,6 +729,14 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
           otpCode: omOtp || undefined,
         });
       } catch (error) {
+        afribapayMetadata = afribapaySubmissionFailureMetadata(afribapayMetadata, error);
+        await db.update(transactionsTable).set({
+          metadata: afribapayMetadata,
+          updatedAt: new Date(),
+        }).where(and(
+          eq(transactionsTable.id, tx!.id),
+          eq(transactionsTable.status, "PENDING"),
+        ));
         logger.warn(
           {
             transactionId: tx!.id,
@@ -737,13 +747,21 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
         );
         try {
           result = await getAfribapayTransactionStatus({ orderId: reference });
-        } catch {
+        } catch (statusError) {
+          afribapayMetadata = afribapayStatusLookupFailureMetadata(afribapayMetadata, statusError);
+          await db.update(transactionsTable).set({
+            metadata: afribapayMetadata,
+            updatedAt: new Date(),
+          }).where(and(
+            eq(transactionsTable.id, tx!.id),
+            eq(transactionsTable.status, "PENDING"),
+          ));
           // Do not treat a timeout or HTTP error as a final payment failure.
         }
       }
       if (result) {
         try {
-          await settleAfribapayResult(tx!, result);
+          await settleAfribapayResult({ ...tx!, metadata: afribapayMetadata }, result);
         } catch (error) {
           logger.error({ transactionId: tx!.id, error }, "Afribapay merchant pay-in did not match its transaction");
           result = null;
@@ -762,8 +780,8 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
           ? { paymentLink: result.provider_link ?? result.payment_link }
           : {}),
         message: status === "PENDING"
-          ? "Demande envoyée. Le statut sera confirmé par Afribapay."
-          : "Paiement confirmé par Afribapay.",
+          ? "Demande envoyée. Le statut sera confirmé après traitement."
+          : "Paiement confirmé.",
       });
       return;
     }
@@ -1297,11 +1315,11 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       feeRate:           fee.feeRate,
       currency,
       transactionId:     tx!.id,
-      provider,
     };
 
     if (provider === "AFRIBAPAY" && afribaRoute) {
       let result: AfribapayTransaction | null = null;
+      let afribapayMetadata = (tx!.metadata as Record<string, unknown> | null) ?? {};
       try {
         result = await createAfribapayPayout({
           country,
@@ -1313,6 +1331,14 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
           referenceId: reference,
         });
       } catch (error) {
+        afribapayMetadata = afribapaySubmissionFailureMetadata(afribapayMetadata, error);
+        await db.update(transactionsTable).set({
+          metadata: afribapayMetadata,
+          updatedAt: new Date(),
+        }).where(and(
+          eq(transactionsTable.id, tx!.id),
+          eq(transactionsTable.status, "PENDING"),
+        ));
         logger.warn(
           {
             transactionId: tx!.id,
@@ -1325,9 +1351,10 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
           result = await getAfribapayTransactionStatus({ orderId: reference });
         } catch (statusError) {
           const lookupMetadata = afribapayStatusLookupFailureMetadata(
-            (tx!.metadata as Record<string, unknown> | null) ?? {},
+            afribapayMetadata,
             statusError,
           );
+          afribapayMetadata = lookupMetadata;
           await db.update(transactionsTable).set({
             metadata: lookupMetadata,
             updatedAt: new Date(),
@@ -1340,7 +1367,7 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       }
       if (result) {
         try {
-          await settleAfribapayResult(tx!, result);
+          await settleAfribapayResult({ ...tx!, metadata: afribapayMetadata }, result);
         } catch (error) {
           logger.error({ transactionId: tx!.id, error }, "Afribapay merchant payout did not match its transaction");
           result = null;
@@ -1354,10 +1381,10 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       response["pending"] = status === "PENDING";
       if (result?.transaction_id) response["providerReference"] = result.transaction_id;
       response["message"] = status === "PENDING"
-        ? "Demande envoyée. Le statut sera confirmé par Afribapay."
+        ? "Demande envoyée. Le statut sera confirmé après traitement."
         : status === "SUCCESS"
-        ? "Retrait confirmé par Afribapay."
-        : "Afribapay a refusé le retrait; le montant réservé a été remboursé.";
+        ? "Retrait confirmé."
+        : "Le retrait n’a pas abouti; le montant réservé a été remboursé.";
       res.status(status === "PENDING" ? 202 : status === "FAILED" ? 422 : 201).json(response);
       return;
     }
@@ -1780,7 +1807,7 @@ router.get("/v1/transaction/:reference", merchantApiRateLimit, async (req, res) 
       country:           tx.country,
       operator:          tx.operator,
       phone:             tx.phone,
-      metadata:          tx.metadata ?? null,
+      metadata:          serializePublicTransactionMetadata(tx.metadata),
       createdAt:         tx.createdAt,
       updatedAt:         tx.updatedAt,
     });
@@ -1859,7 +1886,7 @@ router.get("/v1/transaction/id/:transactionId", merchantApiRateLimit, async (req
       country: tx.country,
       operator: tx.operator,
       phone: tx.phone,
-      metadata: tx.metadata ?? null,
+      metadata: serializePublicTransactionMetadata(tx.metadata),
       createdAt: tx.createdAt,
       updatedAt: tx.updatedAt,
     });

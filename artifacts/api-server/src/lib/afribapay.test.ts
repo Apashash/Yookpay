@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import {
+  afribapaySubmissionFailureMetadata,
   afribapayStatusLookupFailureMetadata,
+  getAfribapayProviderErrorDetails,
   getAfribapayRoute,
   isAfribapayStatusLookupNotFound,
   isAfribapayConfigured,
@@ -44,6 +46,37 @@ test("Afribapay payout status 404 is recorded and stops repeat lookups", () => {
   assert.equal(metadata.afribapayStatusCheckAttemptedAt, checkedAt.toISOString());
   assert.equal(isAfribapayStatusLookupNotFound(metadata), true);
   assert.equal(isAfribapayStatusLookupNotFound({ afribapayStatusLookupHttpStatus: 500 }), false);
+});
+
+test("Afribapay API errors preserve exact provider error fields for admin reconciliation", () => {
+  const error = new AfribapayApiError(
+    "Retrait non autorisé pour ce compte",
+    403,
+    "request-403",
+    {
+      error: "Forbidden",
+      code: "PAYOUT_PERMISSION_REQUIRED",
+      message: "Retrait non autorisé pour ce compte",
+    },
+  );
+
+  assert.deepEqual(getAfribapayProviderErrorDetails(error), {
+    error: "Forbidden",
+    code: "PAYOUT_PERMISSION_REQUIRED",
+    message: "Retrait non autorisé pour ce compte",
+  });
+
+  const submission = afribapaySubmissionFailureMetadata(
+    { provider: "AFRIBAPAY", afribapayOrderId: "order-1" },
+    error,
+  );
+  assert.equal(submission.afribapaySubmissionStatus, "UNCONFIRMED");
+  assert.equal(submission.afribapaySubmissionHttpStatus, 403);
+  assert.equal(submission.afribapaySubmissionRequestId, "request-403");
+  assert.deepEqual(submission.afribapaySubmissionError, getAfribapayProviderErrorDetails(error));
+
+  const lookup = afribapayStatusLookupFailureMetadata({}, error);
+  assert.deepEqual(lookup.afribapayStatusLookupError, getAfribapayProviderErrorDetails(error));
 });
 
 test("Afribapay payout phone formatting matches the documented digits-only example", () => {

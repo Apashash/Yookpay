@@ -103,6 +103,7 @@ import {
   createAfribapayPayin,
   createAfribapayPayout,
   AfribapayApiError,
+  afribapaySubmissionFailureMetadata,
   afribapayStatusLookupFailureMetadata,
   getAfribapayRoute,
   getAfribapayTransactionStatus,
@@ -112,6 +113,7 @@ import {
   type AfribapayTransaction,
 } from "../lib/afribapay";
 import { settleAfribapayResult } from "../lib/afribapaySettlement";
+import { serializePublicTransactionMetadata } from "../lib/publicTransactionMetadata";
 
 const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
 
@@ -224,7 +226,7 @@ function formatTx(t: {
     phone: t.phone ?? null,
     reference: t.reference,
     feeRate: t.feeRate ? parseFloat(t.feeRate) : null,
-    metadata: t.metadata ?? null,
+    metadata: serializePublicTransactionMetadata(t.metadata),
     createdAt: t.createdAt,
     updatedAt: t.updatedAt,
   };
@@ -771,7 +773,7 @@ router.post("/afribapay/otp", authMiddleware, transactionRateLimit, async (req: 
       phoneNumber: parsed.data.phone,
       currency,
     });
-    res.status(202).json({ success: true, sent: true, message: "Le code Afribapay a été envoyé." });
+    res.status(202).json({ success: true, sent: true, message: "Le code de paiement a été envoyé." });
   } catch (error) {
     const status = error instanceof AfribapayApiError && error.statusCode === 400 ? 400 : 502;
     req.log.warn(
@@ -780,7 +782,7 @@ router.post("/afribapay/otp", authMiddleware, transactionRateLimit, async (req: 
     );
     res.status(status).json({
       error: "ProviderError",
-      message: "Afribapay n’a pas pu envoyer le code. Vérifiez le numéro et réessayez.",
+      message: "Le code de paiement n’a pas pu être envoyé. Vérifiez le numéro et réessayez.",
     });
   }
 });
@@ -981,6 +983,10 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
           otpCode: omOtp || undefined,
         });
       } catch (error) {
+        afribapayMetadata = afribapaySubmissionFailureMetadata(afribapayMetadata, error);
+        await db.update(transactionsTable)
+          .set({ metadata: afribapayMetadata, updatedAt: new Date() })
+          .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
         req.log.warn(
           {
             txId: tx.id,
@@ -1016,7 +1022,7 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
         transaction: formatTx(currentTx),
         ...(externalPaymentUrl ? { paymentLink: externalPaymentUrl } : {}),
         message: currentTx.status === "PENDING"
-          ? "Demande envoyée. Le statut sera confirmé par Afribapay."
+          ? "Demande envoyée. Le statut sera confirmé après traitement."
           : undefined,
       });
       return;
@@ -1703,16 +1709,7 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
         };
       } catch (error) {
         const submissionError = error instanceof AfribapayApiError ? error : null;
-        afribapayMetadata = {
-          ...afribapayMetadata,
-          afribapaySubmissionStatus: "UNCONFIRMED",
-          ...(submissionError?.statusCode !== null && submissionError?.statusCode !== undefined
-            ? { afribapaySubmissionHttpStatus: submissionError.statusCode }
-            : {}),
-          ...(submissionError?.requestId
-            ? { afribapaySubmissionRequestId: submissionError.requestId }
-            : {}),
-        };
+        afribapayMetadata = afribapaySubmissionFailureMetadata(afribapayMetadata, error);
         await db.update(transactionsTable)
           .set({ metadata: afribapayMetadata, updatedAt: new Date() })
           .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
@@ -1761,7 +1758,7 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
         pending: currentTx.status === "PENDING",
         transaction: formatTx(currentTx),
         message: currentTx.status === "PENDING"
-          ? "Demande envoyée. Le statut sera confirmé par Afribapay."
+          ? "Demande envoyée. Le statut sera confirmé après traitement."
           : undefined,
       });
       return;
@@ -3251,7 +3248,7 @@ router.post("/:id/notify", authMiddleware, async (req: AuthRequest, res) => {
         country: tx.country ?? null,
         operator: tx.operator ?? null,
         phone: tx.phone ?? null,
-        metadata: tx.metadata ?? null,
+        metadata: serializePublicTransactionMetadata(tx.metadata),
         createdAt: tx.createdAt,
         updatedAt: tx.updatedAt,
       },

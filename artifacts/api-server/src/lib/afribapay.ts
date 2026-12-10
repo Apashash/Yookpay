@@ -47,8 +47,10 @@ export interface AfribapayTransaction {
 interface AfribapayEnvelope<T> {
   data?: T;
   request_id?: string;
-  message?: string;
-  error?: string;
+  message?: unknown;
+  error?: unknown;
+  code?: unknown;
+  errors?: unknown;
 }
 
 interface AfribapayCatalogOperator {
@@ -77,10 +79,40 @@ export class AfribapayApiError extends Error {
     message: string,
     readonly statusCode: number | null,
     readonly requestId?: string,
+    readonly providerDetails?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "AfribapayApiError";
   }
+}
+
+function getEnvelopeErrorDetails(envelope: AfribapayEnvelope<unknown>): Record<string, unknown> | undefined {
+  const details: Record<string, unknown> = {};
+  for (const key of ["error", "message", "code", "errors"] as const) {
+    if (envelope[key] !== undefined) details[key] = envelope[key];
+  }
+  return Object.keys(details).length > 0 ? details : undefined;
+}
+
+export function getAfribapayProviderErrorDetails(error: unknown): Record<string, unknown> | null {
+  return error instanceof AfribapayApiError ? error.providerDetails ?? null : null;
+}
+
+export function afribapaySubmissionFailureMetadata(
+  metadata: Record<string, unknown>,
+  error: unknown,
+): Record<string, unknown> {
+  const apiError = error instanceof AfribapayApiError ? error : null;
+  const providerDetails = getAfribapayProviderErrorDetails(error);
+  return {
+    ...metadata,
+    afribapaySubmissionStatus: "UNCONFIRMED",
+    ...(apiError?.statusCode !== null && apiError?.statusCode !== undefined
+      ? { afribapaySubmissionHttpStatus: apiError.statusCode }
+      : {}),
+    ...(apiError?.requestId ? { afribapaySubmissionRequestId: apiError.requestId } : {}),
+    ...(providerDetails ? { afribapaySubmissionError: providerDetails } : {}),
+  };
 }
 
 export function isAfribapayStatusLookupNotFound(metadata: unknown): boolean {
@@ -105,6 +137,9 @@ export function afribapayStatusLookupFailureMetadata(
       : {}),
     ...(apiError?.requestId
       ? { afribapayStatusLookupRequestId: apiError.requestId }
+      : {}),
+    ...(getAfribapayProviderErrorDetails(error)
+      ? { afribapayStatusLookupError: getAfribapayProviderErrorDetails(error) }
       : {}),
   };
 }
@@ -273,7 +308,12 @@ async function readJson<T>(response: Response): Promise<AfribapayEnvelope<T>> {
   try {
     return JSON.parse(text) as AfribapayEnvelope<T>;
   } catch {
-    throw new AfribapayApiError("Afribapay returned an invalid JSON response.", response.status);
+    throw new AfribapayApiError(
+      "Afribapay returned an invalid JSON response.",
+      response.status,
+      undefined,
+      { rawBody: text.slice(0, 4_000) },
+    );
   }
 }
 
@@ -300,10 +340,16 @@ async function getAccessToken(): Promise<string> {
   const accessToken = envelope.data?.access_token;
   const expiresIn = Number(envelope.data?.expires_in);
   if (!response.ok || !accessToken || !Number.isFinite(expiresIn) || expiresIn <= 0) {
+    const providerMessage = typeof envelope.message === "string"
+      ? envelope.message
+      : typeof envelope.error === "string"
+        ? envelope.error
+        : "Afribapay authentication failed or returned an invalid token.";
     throw new AfribapayApiError(
-      "Afribapay authentication failed or returned an invalid token.",
+      providerMessage,
       response.status,
       envelope.request_id,
+      getEnvelopeErrorDetails(envelope),
     );
   }
   tokenCache = { token: accessToken, expiresAt: Date.now() + expiresIn * 1000, cacheKey };
@@ -329,10 +375,16 @@ async function request<T>(
   });
   const envelope = await readJson<T>(response);
   if (!response.ok) {
+    const providerMessage = typeof envelope.message === "string"
+      ? envelope.message
+      : typeof envelope.error === "string"
+        ? envelope.error
+        : "Afribapay request outcome must be verified.";
     throw new AfribapayApiError(
-      typeof envelope.message === "string" ? envelope.message : "Afribapay request outcome must be verified.",
+      providerMessage,
       response.status,
       envelope.request_id,
+      getEnvelopeErrorDetails(envelope),
     );
   }
   return envelope;
