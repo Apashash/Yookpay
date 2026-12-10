@@ -98,6 +98,24 @@ d'environnement. Ne copiez jamais les valeurs secrètes dans le dépôt.
 - `YOOKLINK_BASE_URL=https://pay.yookpay.com` (optional; this is also the production default)
 - `MESOMB_APPLICATION_KEY`, `MESOMB_ACCESS_KEY` et `MESOMB_SECRET_KEY`
 - `MESOMB_WEBHOOK_SECRET`
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` et `R2_BUCKET_NAME`
+
+### Stockage des documents KYC/KYB dans Cloudflare R2
+
+Créez un bucket R2 privé et un jeton S3 limité à ce bucket, avec les droits de
+lecture, écriture et suppression nécessaires à l’application. Ajoutez les
+quatre variables R2 ci-dessus dans l’environnement de l’application Node.js
+Hostinger. Ne rendez pas le bucket public et ne placez pas ces valeurs dans
+GitHub, le code source ou le chat.
+
+Les nouveaux fichiers sont stockés sous des clés de type
+`kyc/id-front/id-front-<identifiant-aléatoire>.jpg` ou
+`kyb/rccm/rccm-<identifiant-aléatoire>.pdf`; la signature électronique KYB
+utilise aussi une clé R2 dédiée. La clé ne reprend ni le nom du client ni le nom
+original du fichier. Les documents et signatures déjà présents en base ne sont
+pas transférés; ils restent consultables jusqu’à leur remplacement ou suppression.
+Les administrateurs consultent les fichiers via l’API authentifiée, jamais via
+une URL publique R2.
 
 Les dépôts PayDunya SoftPay et les retraits nécessitent la clé principale,
 la clé privée, le token de production et `PAYDUNYA_MODE=live`. Ajoutez aussi

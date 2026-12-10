@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -81,14 +81,17 @@ function ViewFileButton({ docId, fileName }: { docId: number; fileName: string |
   const open = async () => {
     setLoading(true);
     try {
-      const res = await customFetch<{ fileData: string; fileName: string }>(`/api/admin/kyc/doc/${docId}/file`);
-      if (res.fileData) {
-        const a = document.createElement("a");
-        a.href     = res.fileData;
-        a.target   = "_blank";
-        a.download = res.fileName ?? "document";
-        a.click();
-      }
+      const blob = await customFetch<Blob>(`/api/admin/kyc/doc/${docId}/file`, {
+        responseType: "blob",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.download = fileName ?? "document";
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } finally {
       setLoading(false);
     }
@@ -104,12 +107,21 @@ function ViewFileButton({ docId, fileName }: { docId: number; fileName: string |
 function SignatureButton({ userId }: { userId: number }) {
   const [loading, setLoading] = useState(false);
   const [sigData, setSigData] = useState<string | null>(null);
+  useEffect(() => {
+    const src = sigData;
+    return () => {
+      if (src?.startsWith("blob:")) URL.revokeObjectURL(src);
+    };
+  }, [sigData]);
+
   const open = async () => {
     if (sigData) { setSigData(null); return; }
     setLoading(true);
     try {
-      const res = await customFetch<{ signatureData: string }>(`/api/admin/kyc/signature/${userId}`);
-      setSigData(res.signatureData ?? null);
+      const blob = await customFetch<Blob>(`/api/admin/kyc/signature/${userId}`, {
+        responseType: "blob",
+      });
+      setSigData(URL.createObjectURL(blob));
     } finally {
       setLoading(false);
     }

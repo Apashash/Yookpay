@@ -3,7 +3,15 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { timingSafeEqual } from "node:crypto";
 import { db, insertAndSelect, insertIfAbsent } from "@workspace/db";
-import { adminMfaTable, authTokensTable, platformConfigTable, usersTable, walletsTable } from "@workspace/db/schema";
+import {
+  adminMfaTable,
+  authTokensTable,
+  kycDocumentsTable,
+  kycProfilesTable,
+  platformConfigTable,
+  usersTable,
+  walletsTable,
+} from "@workspace/db/schema";
 import { and, desc, eq, gte, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
   authMiddleware,
@@ -23,6 +31,10 @@ import {
 import { requireTurnstile } from "../middlewares/turnstileMiddleware";
 import { isMaintenanceEnabled, MAINTENANCE_MESSAGE } from "../lib/maintenance";
 import { createAdminNotification } from "../lib/notify";
+import {
+  deleteKycR2Reference,
+  fromKycR2StorageReference,
+} from "../lib/kycR2Storage";
 import {
   getWebhookSigningSecretForMerchant,
   getWebhookSigningSecret,
@@ -1469,6 +1481,7 @@ router.delete("/account", authRateLimit, authMiddleware, async (req: AuthRequest
   }
 
   try {
+    const r2References: string[] = [];
     const result = await db.transaction(async (tx) => {
       const [user] = await tx.select({
         id: usersTable.id,
@@ -1525,6 +1538,24 @@ router.delete("/account", authRateLimit, authMiddleware, async (req: AuthRequest
       await tx.update(authTokensTable)
         .set({ purpose: purposes.used })
         .where(eq(authTokensTable.id, challenge.id));
+
+      const documents = await tx.select({ fileData: kycDocumentsTable.fileData })
+        .from(kycDocumentsTable)
+        .where(eq(kycDocumentsTable.userId, user.id));
+      for (const document of documents) {
+        if (fromKycR2StorageReference(document.fileData)) {
+          r2References.push(document.fileData!);
+        }
+      }
+      const profiles = await tx.select({ signatureData: kycProfilesTable.signatureData })
+        .from(kycProfilesTable)
+        .where(eq(kycProfilesTable.userId, user.id));
+      for (const profile of profiles) {
+        if (fromKycR2StorageReference(profile.signatureData)) {
+          r2References.push(profile.signatureData!);
+        }
+      }
+
       await tx.delete(usersTable).where(eq(usersTable.id, user.id));
       return "deleted" as const;
     });
@@ -1541,6 +1572,23 @@ router.delete("/account", authRateLimit, authMiddleware, async (req: AuthRequest
       res.status(400).json({
         error: "InvalidSecurityCode",
         message: "Le code est invalide, expiré ou déjà utilisé. Demandez un nouveau code.",
+      });
+      return;
+    }
+
+    const cleanupResults = await Promise.allSettled(r2References.map(deleteKycR2Reference));
+    const failedReferences = cleanupResults.flatMap((cleanup, index) =>
+      cleanup.status === "rejected" ? [r2References[index]] : [],
+    );
+    if (failedReferences.length > 0) {
+      req.log.error(
+        { failedCount: failedReferences.length, objectReferences: failedReferences },
+        "Account was deleted but some KYC objects remain in R2",
+      );
+      clearAuthCookies(req, res);
+      res.status(500).json({
+        error: "StorageCleanupIncomplete",
+        message: "Le compte a été supprimé, mais certaines pièces restent à effacer du stockage externe.",
       });
       return;
     }

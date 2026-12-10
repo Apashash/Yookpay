@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
@@ -117,6 +117,13 @@ function SignatureViewer({ userId }: { userId: number }) {
   const [loading, setLoading] = useState(false);
   const [signature, setSignature] = useState<string | null>(null);
 
+  useEffect(() => {
+    const src = signature;
+    return () => {
+      if (src?.startsWith("blob:")) URL.revokeObjectURL(src);
+    };
+  }, [signature]);
+
   const toggle = async () => {
     if (signature) {
       setSignature(null);
@@ -124,10 +131,10 @@ function SignatureViewer({ userId }: { userId: number }) {
     }
     setLoading(true);
     try {
-      const result = await customFetch<{ signatureData: string | null }>(
-        `/api/admin/kyc/signature/${userId}`,
-      );
-      setSignature(result.signatureData ?? null);
+      const blob = await customFetch<Blob>(`/api/admin/kyc/signature/${userId}`, {
+        responseType: "blob",
+      });
+      setSignature(URL.createObjectURL(blob));
     } finally {
       setLoading(false);
     }

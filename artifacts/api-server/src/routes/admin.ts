@@ -56,6 +56,12 @@ import {
   PIXPAY_DOCUMENTED_CATALOG,
 } from "../lib/pixpay-catalog";
 import adminUserDeletionRouter from "./admin-user-deletion";
+import {
+  fromKycR2StorageReference,
+  getKycR2Object,
+  KYC_DOCUMENT_MIME_TYPES,
+  parseLegacyKycDataUrl,
+} from "../lib/kycR2Storage";
 
 const router = Router();
 const REQUIRED_KYC_DOCUMENTS = ["ID_FRONT", "ID_BACK", "SELFIE"] as const;
@@ -1080,22 +1086,117 @@ router.get("/kyc", async (req: AuthRequest, res) => {
   }
 });
 
-// GET /admin/kyc/doc/:docId/file — return base64 file data for a specific doc
+// GET /admin/kyc/doc/:docId/file — stream a document through the admin-only API.
 router.get("/kyc/doc/:docId/file", async (req: AuthRequest, res) => {
   const docId = parseInt(String(req.params.docId), 10);
   if (isNaN(docId)) { res.status(400).json({ error: "ValidationError", message: "ID invalide" }); return; }
-  const result = await pgQuery<any>(`SELECT file_data, file_name, type FROM kyc_documents WHERE id = $1`, [docId]);
-  if (!result.rows[0]) { res.status(404).json({ error: "NotFound", message: "Document introuvable" }); return; }
-  res.json({ fileData: result.rows[0].file_data, fileName: result.rows[0].file_name, type: result.rows[0].type });
+  try {
+    const [document] = await db.select({
+      fileData: kycDocumentsTable.fileData,
+      fileName: kycDocumentsTable.fileName,
+    })
+      .from(kycDocumentsTable)
+      .where(eq(kycDocumentsTable.id, docId))
+      .limit(1);
+    if (!document) {
+      res.status(404).json({ error: "NotFound", message: "Document introuvable" });
+      return;
+    }
+
+    const fileName = (document.fileName || `document-kyc-${docId}`)
+      .replace(/[\\/"\r\n\u0000-\u001f]/g, "_")
+      .slice(0, 255);
+    const encodedFileName = encodeURIComponent(fileName)
+      .replace(/[!'()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+    const fallbackFileName = fileName.replace(/[^\x20-\x7e]|["\\]/g, "_");
+    res.setHeader(
+      "Content-Disposition",
+      `inline; filename="${fallbackFileName}"; filename*=UTF-8''${encodedFileName}`,
+    );
+    res.setHeader("Cache-Control", "private, no-store, max-age=0");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+
+    const objectKey = fromKycR2StorageReference(document.fileData);
+    if (objectKey) {
+      const object = await getKycR2Object(objectKey);
+      const contentType = object.contentType?.toLowerCase();
+      if (!contentType || !KYC_DOCUMENT_MIME_TYPES.includes(contentType as typeof KYC_DOCUMENT_MIME_TYPES[number])) {
+        object.body.destroy();
+        res.status(415).json({ error: "UnsupportedDocument", message: "Type de document non pris en charge." });
+        return;
+      }
+      res.setHeader("Content-Type", contentType);
+      if (typeof object.contentLength === "number") {
+        res.setHeader("Content-Length", object.contentLength);
+      }
+      object.body.on("error", (error) => {
+        req.log.error({ err: error, docId }, "KYC document stream from R2 failed");
+        if (!res.headersSent) res.status(502).end();
+        else res.destroy(error);
+      });
+      object.body.pipe(res);
+      return;
+    }
+
+    const legacyFile = parseLegacyKycDataUrl(document.fileData);
+    if (!legacyFile) {
+      res.status(404).json({ error: "NotFound", message: "Fichier du document introuvable" });
+      return;
+    }
+    res.setHeader("Content-Type", legacyFile.mimeType);
+    res.setHeader("Content-Length", legacyFile.bytes.length);
+    res.end(legacyFile.bytes);
+  } catch (err) {
+    req.log.error({ err, docId }, "Admin KYC document retrieval failed");
+    res.status(502).json({ error: "StorageUnavailable", message: "Impossible de récupérer ce document." });
+  }
 });
 
-// GET /admin/kyc/signature/:userId — return signature data for a user
+// GET /admin/kyc/signature/:userId — stream a signature through the admin-only API.
 router.get("/kyc/signature/:userId", async (req: AuthRequest, res) => {
   const userId = parseInt(String(req.params.userId), 10);
   if (isNaN(userId)) { res.status(400).json({ error: "ValidationError", message: "ID invalide" }); return; }
-  const result = await pgQuery<any>(`SELECT signature_data FROM kyc_profiles WHERE user_id = $1`, [userId]);
-  if (!result.rows[0]) { res.status(404).json({ error: "NotFound" }); return; }
-  res.json({ signatureData: result.rows[0].signature_data });
+  try {
+    const result = await pgQuery<{ signature_data: string | null }>(
+      `SELECT signature_data FROM kyc_profiles WHERE user_id = $1`,
+      [userId],
+    );
+    const signatureData = result.rows[0]?.signature_data;
+    if (!signatureData) { res.status(404).json({ error: "NotFound" }); return; }
+
+    res.setHeader("Cache-Control", "private, no-store, max-age=0");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    const objectKey = fromKycR2StorageReference(signatureData);
+    if (objectKey) {
+      const object = await getKycR2Object(objectKey);
+      const contentType = object.contentType?.toLowerCase();
+      if (!contentType || !KYC_DOCUMENT_MIME_TYPES.includes(contentType as typeof KYC_DOCUMENT_MIME_TYPES[number])) {
+        object.body.destroy();
+        res.status(415).json({ error: "UnsupportedDocument" });
+        return;
+      }
+      res.setHeader("Content-Type", contentType);
+      if (typeof object.contentLength === "number") {
+        res.setHeader("Content-Length", object.contentLength);
+      }
+      object.body.on("error", (error) => {
+        req.log.error({ err: error, userId }, "KYB signature stream from R2 failed");
+        if (!res.headersSent) res.status(502).end();
+        else res.destroy(error);
+      });
+      object.body.pipe(res);
+      return;
+    }
+
+    const legacySignature = parseLegacyKycDataUrl(signatureData);
+    if (!legacySignature) { res.status(404).json({ error: "NotFound" }); return; }
+    res.setHeader("Content-Type", legacySignature.mimeType);
+    res.setHeader("Content-Length", legacySignature.bytes.length);
+    res.end(legacySignature.bytes);
+  } catch (err) {
+    req.log.error({ err, userId }, "Admin KYB signature retrieval failed");
+    res.status(502).json({ error: "StorageUnavailable", message: "Impossible de récupérer la signature." });
+  }
 });
 
 // PATCH /admin/kyc/profile/:userId — update KYC/KYB profile status

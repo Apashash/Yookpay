@@ -8,6 +8,10 @@ import {
   cryptoExchangesTable, paymentLinksTable, transactionsTable, walletsTable,
 } from "@workspace/db/schema";
 import type { AuthRequest } from "../middlewares/authMiddleware";
+import {
+  deleteKycR2Reference,
+  fromKycR2StorageReference,
+} from "../lib/kycR2Storage";
 
 const router = Router();
 
@@ -31,6 +35,7 @@ router.delete("/users/:id", async (req: AuthRequest, res) => {
   }
 
   try {
+    const r2References: string[] = [];
     await db.transaction(async (tx) => {
       const [user] = await tx.select({
         id: usersTable.id, email: usersTable.email, role: usersTable.role,
@@ -51,6 +56,23 @@ router.delete("/users/:id", async (req: AuthRequest, res) => {
         throw new DeletionError(409, "Ce compte a une transaction en cours. Attendez sa résolution avant de le supprimer.");
       }
 
+      const documents = await tx.select({ fileData: kycDocumentsTable.fileData })
+        .from(kycDocumentsTable)
+        .where(eq(kycDocumentsTable.userId, user.id));
+      for (const document of documents) {
+        if (fromKycR2StorageReference(document.fileData)) {
+          r2References.push(document.fileData!);
+        }
+      }
+      const profiles = await tx.select({ signatureData: kycProfilesTable.signatureData })
+        .from(kycProfilesTable)
+        .where(eq(kycProfilesTable.userId, user.id));
+      for (const profile of profiles) {
+        if (fromKycR2StorageReference(profile.signatureData)) {
+          r2References.push(profile.signatureData!);
+        }
+      }
+
       // Explicit cleanup also covers installations created without cascade constraints.
       await tx.delete(apiKeysTable).where(eq(apiKeysTable.userId, user.id));
       await tx.delete(notificationsTable).where(eq(notificationsTable.userId, user.id));
@@ -69,6 +91,23 @@ router.delete("/users/:id", async (req: AuthRequest, res) => {
       await tx.delete(walletsTable).where(eq(walletsTable.userId, user.id));
       await tx.delete(usersTable).where(eq(usersTable.id, user.id));
     });
+
+    const cleanupResults = await Promise.allSettled(r2References.map(deleteKycR2Reference));
+    const failedReferences = cleanupResults.flatMap((result, index) =>
+      result.status === "rejected" ? [r2References[index]] : [],
+    );
+    if (failedReferences.length > 0) {
+      req.log.error(
+        { failedCount: failedReferences.length, objectReferences: failedReferences },
+        "Account was deleted but some KYC objects remain in R2",
+      );
+      res.status(500).json({
+        error: "StorageCleanupIncomplete",
+        message: "Le compte a été supprimé, mais certaines pièces restent à effacer du stockage externe.",
+      });
+      return;
+    }
+
     req.log.info({ adminId: req.userId, targetUserId: id.data }, "User account permanently deleted");
     res.json({ success: true, message: "Le compte et ses données associées ont été supprimés définitivement." });
   } catch (error) {

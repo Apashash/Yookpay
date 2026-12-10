@@ -10,6 +10,7 @@
     "typecheck": "pnpm exec tsc -b --force ../../lib/db && pnpm --filter @workspace/api-zod run build && tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1187.0",
     "@workspace/api-zod": "workspace:*",
     "@workspace/db": "workspace:*",
     "bcryptjs": "^3.0.3",

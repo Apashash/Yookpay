@@ -111,6 +111,7 @@ The production frontend sends API requests to `https://api.yookpay.com`; local R
 - `AFRIBAPAY_API_USERNAME`, `AFRIBAPAY_API_KEY`, `AFRIBAPAY_MERCHANT_KEY` — Afribapay credentials; keep them only in the server's secure environment
 - `AFRIBAPAY_API_BASE_URL`, `AFRIBAPAY_PAYOUT_BASE_URL` — optional HTTPS overrides; production defaults are `https://api.afribapay.com` and `https://api-payout.afribapay.com`
 - `AFRIBAPAY_CALLBACK_URL` — public HTTPS callback `https://api.yookpay.com/api/ipn/afribapay`
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` — Cloudflare R2 credentials and private bucket for new KYC/KYB uploads; keep the access key and secret only in the server environment
 - The user confirmed the two production API roots above. Afribapay's public collection documents Sandbox URLs and warns that Sandbox can process real transactions. Do not test payments against Sandbox; routes remain unavailable until credentials and callback configuration are present.
 
 ## Demo / Admin Credentials

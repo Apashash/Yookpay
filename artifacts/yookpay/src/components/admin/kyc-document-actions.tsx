@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { customFetch } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,11 +11,6 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Download, Eye, FileText, Loader2 } from "lucide-react";
 
-interface KycDocumentFile {
-  fileData: string | null;
-  fileName: string | null;
-}
-
 interface PreviewFile {
   src: string;
   fileName: string;
@@ -26,31 +21,8 @@ function getSafeFileName(fileName: string | null, fallback: string) {
   return (fileName || fallback).replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").trim() || fallback;
 }
 
-function dataUrlToBlob(dataUrl: string) {
-  const commaIndex = dataUrl.indexOf(",");
-  if (!dataUrl.toLowerCase().startsWith("data:") || commaIndex < 0) {
-    throw new Error("Unsupported document data");
-  }
-
-  const metadata = dataUrl.slice(5, commaIndex);
-  const [mimeType = "application/octet-stream", ...parameters] = metadata.split(";");
-  const content = dataUrl.slice(commaIndex + 1);
-
-  if (parameters.some((parameter) => parameter.toLowerCase() === "base64")) {
-    const binary = atob(content.replace(/\s/g, ""));
-    const buffer = new ArrayBuffer(binary.length);
-    const bytes = new Uint8Array(buffer);
-    for (let index = 0; index < binary.length; index += 1) {
-      bytes[index] = binary.charCodeAt(index);
-    }
-    return new Blob([buffer], { type: mimeType });
-  }
-
-  return new Blob([decodeURIComponent(content)], { type: mimeType });
-}
-
-function downloadFile(fileData: string, fileName: string) {
-  const url = URL.createObjectURL(dataUrlToBlob(fileData));
+function downloadFile(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = fileName;
@@ -72,14 +44,20 @@ export function KycDocumentActions({
   const [preview, setPreview] = useState<PreviewFile | null>(null);
   const { toast } = useToast();
 
+  useEffect(() => {
+    const src = preview?.src;
+    return () => {
+      if (src?.startsWith("blob:")) URL.revokeObjectURL(src);
+    };
+  }, [preview?.src]);
+
   const fetchFile = async () => {
-    const result = await customFetch<KycDocumentFile>(`/api/admin/kyc/doc/${docId}/file`);
-    if (!result.fileData) {
-      throw new Error("Document indisponible");
-    }
+    const blob = await customFetch<Blob>(`/api/admin/kyc/doc/${docId}/file`, {
+      responseType: "blob",
+    });
     return {
-      src: result.fileData,
-      fileName: getSafeFileName(result.fileName ?? fileName, `document-kyc-${docId}`),
+      blob,
+      fileName: getSafeFileName(fileName, `document-kyc-${docId}`),
     };
   };
 
@@ -87,13 +65,13 @@ export function KycDocumentActions({
     setBusyAction("view");
     try {
       const file = await fetchFile();
-      const mimeType = file.src.match(/^data:([^;,]+)/i)?.[1]?.toLowerCase() ?? "";
+      const mimeType = file.blob.type.toLowerCase();
       const kind = mimeType.startsWith("image/")
         ? "image"
         : mimeType === "application/pdf" || /\.pdf$/i.test(file.fileName)
           ? "pdf"
           : "download";
-      setPreview({ ...file, kind });
+      setPreview({ src: URL.createObjectURL(file.blob), fileName: file.fileName, kind });
     } catch {
       toast({
         title: "Impossible d’ouvrir le document",
@@ -109,7 +87,7 @@ export function KycDocumentActions({
     setBusyAction("download");
     try {
       const file = await fetchFile();
-      downloadFile(file.src, file.fileName);
+      downloadFile(file.blob, file.fileName);
     } catch {
       toast({
         title: "Impossible de télécharger le document",
