@@ -319,6 +319,16 @@ async function expireStaleTransactions(): Promise<void> {
           continue;
         }
 
+        // Do not expire an in-flight admin retry: a late provider confirmation
+        // must still settle the original reserved withdrawal before any refund.
+        if (
+          tx.type === "WITHDRAWAL" &&
+          typeof metadata.providerActiveRetryReference === "string" &&
+          metadata.providerActiveRetryReference.length > 0
+        ) {
+          continue;
+        }
+
         const expiredAt = new Date();
         await db.update(transactionsTable).set({
           metadata: {

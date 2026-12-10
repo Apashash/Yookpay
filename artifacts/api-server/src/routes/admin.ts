@@ -62,6 +62,13 @@ import {
   KYC_DOCUMENT_MIME_TYPES,
   parseLegacyKycDataUrl,
 } from "../lib/kycR2Storage";
+import {
+  getAvailableManualPayoutProviders,
+  getManualPayoutAttempts,
+  ManualPayoutRetryError,
+  retryManualWithdrawal,
+  type ManualPayoutProvider,
+} from "../lib/manualPayoutRetry";
 
 const router = Router();
 const REQUIRED_KYC_DOCUMENTS = ["ID_FRONT", "ID_BACK", "SELFIE"] as const;
@@ -3023,6 +3030,140 @@ router.put("/margin", async (req: AuthRequest, res) => {
 });
 
 // ── Admin Transactions ────────────────────────────────────────────────────────
+
+// GET /admin/transactions/pending-withdrawals-count
+router.get("/transactions/pending-withdrawals-count", async (req: AuthRequest, res) => {
+  try {
+    const result = await pgQuery<{ total: number }>(
+      "SELECT COUNT(*) AS total FROM transactions WHERE type = 'WITHDRAWAL' AND status = 'PENDING'",
+    );
+    res.json({ count: Number(result.rows[0]?.total ?? 0) });
+  } catch (err) {
+    req.log.error({ err }, "Admin pending withdrawal count error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de compter les retraits en attente" });
+  }
+});
+
+// GET /admin/manual-withdrawals?page=1&limit=20&search=xxx
+router.get("/manual-withdrawals", async (req: AuthRequest, res) => {
+  const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
+  const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit ?? "20"), 10) || 20));
+  const offset = (page - 1) * limit;
+  const search = String(req.query.search ?? "").trim();
+  const params: unknown[] = [];
+  const searchCondition = search
+    ? (() => {
+        params.push(`%${search}%`);
+        const idx = params.length;
+        return `AND (t.reference LIKE $${idx} OR t.phone LIKE $${idx} OR u.email LIKE $${idx} OR u.name LIKE $${idx})`;
+      })()
+    : "";
+
+  try {
+    const where = `t.type = 'WITHDRAWAL'
+      AND t.status = 'PENDING'
+      AND t.metadata ->> 'providerManualPending' = 'true'
+      ${searchCondition}`;
+    const countResult = await pgQuery<{ total: number }>(
+      `SELECT COUNT(*) AS total
+       FROM transactions t
+       JOIN users u ON t.user_id = u.id
+       WHERE ${where}`,
+      params,
+    );
+    const total = Number(countResult.rows[0]?.total ?? 0);
+    const rowParams = [...params, limit, offset];
+    const rows = await pgQuery<any>(
+      `SELECT t.id, t.type, t.status, t.amount, t.fee, t.net_amount,
+              t.currency, t.country, t.operator, t.phone, t.reference,
+              t.provider_reference, t.metadata, t.created_at, t.updated_at,
+              u.id AS user_id, u.email AS user_email, u.name AS user_name
+       FROM transactions t
+       JOIN users u ON t.user_id = u.id
+       WHERE ${where}
+       ORDER BY t.created_at ASC
+       LIMIT $${rowParams.length - 1} OFFSET $${rowParams.length}`,
+      rowParams,
+    );
+    const withdrawals = await Promise.all(rows.rows.map(async (row) => {
+      const metadata = typeof row.metadata === "string"
+        ? (() => {
+            try { return JSON.parse(row.metadata) as Record<string, unknown>; } catch { return {}; }
+          })()
+        : row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata)
+          ? row.metadata as Record<string, unknown>
+          : {};
+      const route = {
+        country: row.country ?? null,
+        operator: row.operator ?? null,
+        currency: row.currency,
+        phone: row.phone ?? null,
+        metadata,
+      };
+      return {
+        id: Number(row.id),
+        type: row.type,
+        status: row.status,
+        amount: Number(row.amount),
+        fee: Number(row.fee),
+        netAmount: Number(row.net_amount),
+        currency: row.currency,
+        country: row.country ?? null,
+        operator: row.operator ?? null,
+        phone: row.phone ?? null,
+        reference: row.reference,
+        provider: typeof metadata.provider === "string" ? metadata.provider : null,
+        manualReason: typeof metadata.providerManualMessage === "string"
+          ? metadata.providerManualMessage
+          : "Solde insuffisant du fournisseur",
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+        userId: Number(row.user_id),
+        userEmail: row.user_email,
+        userName: row.user_name,
+        availableProviders: await getAvailableManualPayoutProviders(route),
+        attempts: getManualPayoutAttempts(metadata),
+      };
+    }));
+    res.json({
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
+      withdrawals,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Admin manual withdrawals list error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de charger les retraits en attente manuelle" });
+  }
+});
+
+// POST /admin/manual-withdrawals/:id/retry — admin-only provider retry
+router.post("/manual-withdrawals/:id/retry", async (req: AuthRequest, res) => {
+  const id = Number.parseInt(String(req.params.id), 10);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: "BadRequest", message: "Identifiant de retrait invalide." });
+    return;
+  }
+  const parsed = z.object({
+    provider: z.enum(["PIXPAY", "MAVIANCE", "PAWAPAY", "PAYDUNYA", "MESOMB", "AFRIBAPAY"]),
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "ValidationError", message: "Sélectionnez un fournisseur disponible." });
+    return;
+  }
+  try {
+    const result = await retryManualWithdrawal(id, parsed.data.provider as ManualPayoutProvider);
+    res.status(result.status === "PENDING" ? 202 : 200).json(result);
+  } catch (err) {
+    if (err instanceof ManualPayoutRetryError) {
+      res.status(err.status).json({ error: err.code, message: err.message });
+      return;
+    }
+    req.log.error({ err, transactionId: id }, "Admin manual payout retry failed");
+    res.status(500).json({ error: "InternalError", message: "Impossible de relancer le retrait." });
+  }
+});
 
 // GET /admin/transactions?page=1&limit=50&status=SUCCESS&type=DEPOSIT&search=xxx
 router.get("/transactions", async (req: AuthRequest, res) => {

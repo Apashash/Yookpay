@@ -26,6 +26,17 @@ test("recognizes only explicit insufficient-balance responses", () => {
     getProviderInsufficientBalanceEvidence(new Error("Request timed out")).isInsufficientBalance,
     false,
   );
+  assert.deepEqual(
+    getProviderInsufficientBalanceEvidence({
+      code: "INSUFFICIENT_BALANCE",
+      message: "Solde du compte fournisseur insuffisant",
+    }),
+    {
+      isInsufficientBalance: true,
+      code: "INSUFFICIENT_BALANCE",
+      message: "Solde du compte fournisseur insuffisant",
+    },
+  );
 });
 
 test("manual pending metadata retains the original reference and appends a retry", () => {

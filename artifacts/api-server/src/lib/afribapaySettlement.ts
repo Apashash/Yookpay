@@ -80,6 +80,10 @@ export async function settleAfribapayResult(
   const nextMetadata = {
     ...metadata,
     afribapayStatus: result.status,
+    ...(typeof metadata.providerActiveRetryReference === "string" && result.status === "PENDING"
+      ? { providerRetryState: "PENDING" }
+      : {}),
+    ...(result.transaction_id ? { providerRetryProviderReference: result.transaction_id } : {}),
     ...(result.transaction_id ? { afribapayTransactionId: result.transaction_id } : {}),
     afribapayLastVerifiedAt: new Date().toISOString(),
   };

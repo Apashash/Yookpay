@@ -67,7 +67,7 @@ export function getProviderInsufficientBalanceEvidence(value: unknown): Provider
     /^(message|error|description|failure.?message|detail)$/i.test(key) &&
     (BALANCE_ERROR_PATTERN.test(text) || BALANCE_ERROR_CODE_PATTERN.test(text)),
   );
-  const matched = codeEntry ?? messageEntry ?? matchingEntry;
+  const matched = messageEntry ?? codeEntry ?? matchingEntry;
   return {
     isInsufficientBalance: Boolean(matched),
     code: codeEntry ? cleanMessage(codeEntry.value) : null,
@@ -126,11 +126,13 @@ export function markProviderPayoutManualPending(
   },
 ): Record<string, unknown> {
   const now = input.now ?? new Date();
-  const attempts = upsertAttempt(parseAttempts(metadata), {
+  const existingAttempts = parseAttempts(metadata);
+  const existingAttempt = existingAttempts.find((attempt) => attempt.reference === input.reference);
+  const attempts = upsertAttempt(existingAttempts, {
     reference: input.reference,
     provider: input.provider,
     status: "INSUFFICIENT_BALANCE",
-    submittedAt: now.toISOString(),
+    submittedAt: existingAttempt?.submittedAt || now.toISOString(),
     completedAt: now.toISOString(),
     providerReference: input.providerReference ?? null,
     errorCode: input.evidence.code,
@@ -172,6 +174,7 @@ export function beginProviderPayoutRetry(
     providerManualReason: null,
     providerManualMessage: null,
     providerManualErrorCode: null,
+    providerRetryProviderReference: null,
     providerActiveRetryReference: input.reference,
     providerRetryState: "SUBMITTING",
     providerRetryAttempts: attempts,

@@ -98,7 +98,7 @@ import {
   getMeSombSettlementFailureCode,
   getSafeMeSombLogReference,
 } from "../lib/mesombSettlementErrors";
-import { settleMeSombTransaction } from "../lib/mesombSettlement";
+import { reconcileMeSombTransaction, settleMeSombTransaction } from "../lib/mesombSettlement";
 import {
   createAfribapayPayin,
   createAfribapayPayout,
@@ -365,10 +365,18 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
     // Auto-sync pending provider transactions using their documented identifiers.
     const txMetaForSync = (tx.metadata as Record<string, unknown> | null) ?? {};
     const txProviderForSync = String(txMetaForSync.provider ?? "PIXPAY").toUpperCase();
+        const isManualRetryInFlight =
+          tx.type === "WITHDRAWAL" &&
+          typeof txMetaForSync.providerActiveRetryReference === "string" &&
+          txMetaForSync.providerActiveRetryReference.length > 0;
     if (
       tx.status === "PENDING" &&
       txMetaForSync.providerManualPending !== true &&
-      (tx.providerReference || txProviderForSync === "AFRIBAPAY")
+      txMetaForSync.providerRetryState !== "SUBMITTING" &&
+      (
+        tx.providerReference ||
+        ["AFRIBAPAY", "MESOMB", "PAYDUNYA", "MAVIANCE"].includes(txProviderForSync)
+      )
     ) {
       try {
         const meta     = txMetaForSync;
@@ -466,6 +474,28 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
               ));
             }
           }
+        } else if (txProv === "MESOMB") {
+          await reconcileMeSombTransaction(tx);
+          const [updated] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, tx.id))
+            .limit(1);
+          if (updated) {
+            res.json(formatTx(updated));
+            return;
+          }
+        } else if (txProv === "PAYDUNYA") {
+          if (!tx.providerReference) {
+            res.json(formatTx(tx));
+            return;
+          }
+          await reconcilePaydunyaTransaction(tx);
+          const [updated] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, tx.id))
+            .limit(1);
+          if (updated) {
+            res.json(formatTx(updated));
+            return;
+          }
         } else if (txProv === "ACCOUNTPE" && tx.type === "WITHDRAWAL") {
           const lastSyncedAt = Date.parse(String(meta.accountPePayoutStatusSyncedAt ?? ""));
           if (!Number.isFinite(lastSyncedAt) || Date.now() - lastSyncedAt >= 60_000) {
@@ -500,8 +530,46 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
         }
 
         if (newStatus) {
-          if (txProv === "PAWAPAY" || (txProv === "ACCOUNTPE" && tx.type === "WITHDRAWAL")) {
+          if (
+            txProv === "PAWAPAY" ||
+            (txProv === "ACCOUNTPE" && tx.type === "WITHDRAWAL") ||
+            isManualRetryInFlight
+          ) {
             const settled = await settleProviderTransaction(tx.id, newStatus);
+            if (settled && isManualRetryInFlight) {
+              const settledAt = new Date();
+              const [settledTx] = await db.select().from(transactionsTable)
+                .where(eq(transactionsTable.id, tx.id))
+                .limit(1);
+              const settledMetadata = {
+                ...((settledTx?.metadata as Record<string, unknown> | null) ?? txMetaForSync),
+                ...syncMeta,
+              };
+              await db.update(transactionsTable).set({
+                metadata: settledMetadata,
+                updatedAt: settledAt,
+              }).where(and(
+                eq(transactionsTable.id, tx.id),
+                eq(transactionsTable.status, newStatus),
+              ));
+              const [finalTx] = await db.select().from(transactionsTable)
+                .where(eq(transactionsTable.id, tx.id))
+                .limit(1);
+              dispatchWebhook(
+                tx.userId,
+                buildTxPayload(finalTx ?? { ...tx, status: newStatus, metadata: settledMetadata, updatedAt: settledAt }),
+                getNotificationUrl(settledMetadata),
+              );
+              await createNotification(
+                tx.userId,
+                "WITHDRAWAL",
+                newStatus === "SUCCESS" ? "Retrait confirmé ✓" : "Retrait échoué",
+                newStatus === "SUCCESS"
+                  ? `Votre retrait de ${Number(tx.netAmount).toLocaleString("fr-FR")} ${tx.currency} a été effectué avec succès.`
+                  : `Votre retrait de ${Number(tx.amount).toLocaleString("fr-FR")} ${tx.currency} a échoué. Le montant réservé a été recrédité.`,
+                tx.id,
+              );
+            }
             if (txProv === "ACCOUNTPE" && settled) {
               const metadata = { ...meta, ...syncMeta };
               await db.update(transactionsTable)
@@ -1407,7 +1475,30 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
       }
     }
 
-    const pixResult = await callPixPayAirtime(pixParams);
+    let pixResult: Awaited<ReturnType<typeof callPixPayAirtime>>;
+    try {
+      pixResult = await callPixPayAirtime(pixParams);
+    } catch (providerError) {
+      const manualMetadata = await markManualBalanceWithdrawal(
+        tx.id,
+        "PIXPAY",
+        reference,
+        (tx.metadata as Record<string, unknown> | null) ?? {},
+        providerError,
+      );
+      if (manualMetadata) {
+        const [manualTx] = await db.select().from(transactionsTable)
+          .where(eq(transactionsTable.id, tx.id))
+          .limit(1);
+        res.status(202).json({
+          transaction: formatTx(manualTx ?? tx),
+          pending: true,
+          message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+        });
+        return;
+      }
+      throw providerError;
+    }
 
     const isPixFailed = ["FAILED", "REJECTED"].includes(pixResult.state.toUpperCase());
 

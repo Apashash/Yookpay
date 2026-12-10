@@ -90,6 +90,7 @@ async function verifyWithdrawalStatus(
   tx: typeof transactionsTable.$inferSelect,
   token: string,
 ): Promise<PaydunyaDisbursementStatus> {
+  const metadata = getMetadata(tx);
   let response = await getPaydunyaDisbursementStatus(token);
   assertProviderHash(response.hash);
   assertWithdrawalDetails(tx, response);
@@ -145,6 +146,9 @@ export async function reconcilePaydunyaTransaction(
   const syncedAt = new Date();
   const syncedMetadata: Record<string, unknown> = {
     ...metadata,
+    ...(typeof metadata.providerActiveRetryReference === "string"
+      ? { providerRetryState: finalStatus ?? "PENDING" }
+      : {}),
     paydunyaStatus: providerStatus,
     paydunyaStatusSyncedAt: syncedAt.toISOString(),
   };
@@ -164,19 +168,25 @@ export async function reconcilePaydunyaTransaction(
   if (!settled) return { state: "ALREADY_PROCESSED" };
 
   const settledAt = new Date();
+  const [settledTx] = await db.select().from(transactionsTable)
+    .where(eq(transactionsTable.id, tx.id))
+    .limit(1);
+  const settledMetadata = {
+    ...getMetadata(settledTx ?? tx),
+    paydunyaStatus: providerStatus,
+    paydunyaStatusSyncedAt: syncedAt.toISOString(),
+    paydunyaFinalStatus: finalStatus,
+    paydunyaSettledAt: settledAt.toISOString(),
+  };
   await db.update(transactionsTable).set({
-    metadata: {
-      ...syncedMetadata,
-      paydunyaFinalStatus: finalStatus,
-      paydunyaSettledAt: settledAt.toISOString(),
-    },
+    metadata: settledMetadata,
     updatedAt: settledAt,
   }).where(eq(transactionsTable.id, tx.id));
 
   dispatchWebhook(
     tx.userId,
     buildTxPayload({ ...tx, status: finalStatus, updatedAt: settledAt }),
-    getNotificationUrl(syncedMetadata),
+    getNotificationUrl(settledMetadata),
   );
 
   const amount = Number(tx.netAmount).toLocaleString("fr-FR");

@@ -114,6 +114,10 @@ export async function settleMeSombTransaction(
   const syncedAt = new Date();
   const syncedMetadata: Record<string, unknown> = {
     ...metadata,
+    ...(typeof metadata.providerActiveRetryReference === "string"
+      ? { providerRetryState: finalStatus ?? "PENDING" }
+      : {}),
+    ...(providerTransaction.pk ? { providerRetryProviderReference: providerTransaction.pk } : {}),
     mesombStatus: providerStatus,
     mesombStatusSyncedAt: syncedAt.toISOString(),
     ...(eventId ? { mesombLastWebhookEventId: eventId } : {}),
@@ -135,8 +139,14 @@ export async function settleMeSombTransaction(
   if (!settled) return { state: "ALREADY_PROCESSED" };
 
   const settledAt = new Date();
+  const [settledTx] = await db.select().from(transactionsTable)
+    .where(eq(transactionsTable.id, tx.id))
+    .limit(1);
   const settledMetadata = {
-    ...syncedMetadata,
+    ...getMetadata(settledTx ?? tx),
+    mesombStatus: providerStatus,
+    mesombStatusSyncedAt: syncedAt.toISOString(),
+    ...(eventId ? { mesombLastWebhookEventId: eventId } : {}),
     mesombFinalStatus: finalStatus,
     mesombSettledAt: settledAt.toISOString(),
   };

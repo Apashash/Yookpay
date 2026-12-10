@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { db, pgQuery } from "@workspace/db";
 import { transactionsTable, walletsTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { sql } from "drizzle-orm";
@@ -38,9 +38,37 @@ import {
   verifyAfribapayWebhookSignature,
 } from "../lib/afribapay";
 import { settleAfribapayResult } from "../lib/afribapaySettlement";
+import { getProviderPayoutRequestReference } from "../lib/payoutRetryState";
 
 const router = Router();
 router.use(providerWebhookRateLimit);
+
+async function findTransactionByRequestReference(
+  reference: string,
+): Promise<typeof transactionsTable.$inferSelect | undefined> {
+  const [original] = await db.select().from(transactionsTable)
+    .where(eq(transactionsTable.reference, reference))
+    .limit(1);
+  if (original) return original;
+
+  const retryMatch = await pgQuery<{ id: number | string }>(
+    `SELECT id FROM transactions
+     WHERE type = 'WITHDRAWAL'
+       AND (
+         metadata ->> 'providerActiveRetryReference' = $1
+         OR metadata ->> 'providerRetryAttempts' LIKE $2
+       )
+     ORDER BY updated_at DESC
+     LIMIT 1`,
+    [reference, `%${reference}%`],
+  );
+  const id = Number(retryMatch.rows[0]?.id);
+  if (!Number.isInteger(id) || id <= 0) return undefined;
+  const [retry] = await db.select().from(transactionsTable)
+    .where(eq(transactionsTable.id, id))
+    .limit(1);
+  return retry;
+}
 
 router.post("/afribapay", async (req: Request, res: Response) => {
   const request = req as Request & { rawBody?: Buffer };
@@ -71,9 +99,7 @@ router.post("/afribapay", async (req: Request, res: Response) => {
   }
 
   try {
-    const [tx] = await db.select().from(transactionsTable)
-      .where(eq(transactionsTable.reference, orderId))
-      .limit(1);
+    const tx = await findTransactionByRequestReference(orderId);
     if (!tx) {
       res.status(404).json({ ok: false, error: "transaction_not_found" });
       return;
@@ -81,6 +107,10 @@ router.post("/afribapay", async (req: Request, res: Response) => {
     const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
     if (String(metadata.provider ?? "").toUpperCase() !== "AFRIBAPAY") {
       res.status(409).json({ ok: false, error: "provider_mismatch" });
+      return;
+    }
+    if (tx.status !== "PENDING") {
+      res.status(200).json({ ok: true, note: "already_processed" });
       return;
     }
 
@@ -181,9 +211,7 @@ router.post("/mesomb", async (req: Request, res: Response) => {
 
   let processingStage = "transaction_lookup";
   try {
-    const [tx] = await db.select().from(transactionsTable)
-      .where(eq(transactionsTable.reference, reference))
-      .limit(1);
+    const tx = await findTransactionByRequestReference(reference);
     if (!tx) {
       res.status(200).json({ ok: false, reason: "transaction_not_found" });
       return;
@@ -424,9 +452,7 @@ router.post("/accountpe", async (req: Request, res: Response) => {
     }
 
     try {
-      const [tx] = await db.select().from(transactionsTable)
-        .where(eq(transactionsTable.reference, reference))
-        .limit(1);
+      const tx = await findTransactionByRequestReference(reference);
       if (!tx) {
         res.status(200).json({ ok: false, reason: "payout_transaction_not_found" });
         return;
@@ -526,11 +552,7 @@ router.post("/accountpe", async (req: Request, res: Response) => {
   }
 
   try {
-    const [tx] = await db
-      .select()
-      .from(transactionsTable)
-      .where(eq(transactionsTable.reference, reference))
-      .limit(1);
+    const tx = await findTransactionByRequestReference(reference);
     if (!tx) {
       res.status(200).json({ ok: false, reason: "transaction_not_found" });
       return;
@@ -622,11 +644,7 @@ router.post("/pixpay", async (req: Request, res: Response) => {
   }
 
   try {
-    const [tx] = await db
-      .select()
-      .from(transactionsTable)
-      .where(eq(transactionsTable.reference, reference))
-      .limit(1);
+    const tx = await findTransactionByRequestReference(reference);
 
     if (!tx) {
       req.log?.warn({ reference }, "PixPay IPN: transaction not found");
@@ -669,8 +687,12 @@ router.post("/pixpay", async (req: Request, res: Response) => {
       return;
     }
     const updatedAt = new Date();
+    const [settledTx] = await db.select().from(transactionsTable)
+      .where(eq(transactionsTable.id, tx.id))
+      .limit(1);
+    const latestMetadata = (settledTx?.metadata as Record<string, unknown> | null) ?? metadata;
     const settledMetadata = {
-      ...metadata,
+      ...latestMetadata,
       pixState: verified.state,
       ipnClaimedState: body.state,
       ipnReceivedAt: updatedAt.toISOString(),
@@ -718,11 +740,7 @@ router.post("/maviance", async (req: Request, res: Response) => {
   }
 
   try {
-    const [tx] = await db
-      .select()
-      .from(transactionsTable)
-      .where(eq(transactionsTable.reference, reference))
-      .limit(1);
+    const tx = await findTransactionByRequestReference(reference);
 
     if (!tx) {
       req.log?.warn({ reference }, "Maviance IPN: transaction not found");
@@ -742,10 +760,11 @@ router.post("/maviance", async (req: Request, res: Response) => {
 
     // Maviance's IPN body is not treated as authoritative. Re-read the
     // transaction from Maviance and match its reference before settlement.
-    const verified = await verifyMavianceTx(tx.reference);
+    const providerRequestReference = getProviderPayoutRequestReference(metadata, tx.reference);
+    const verified = await verifyMavianceTx(providerRequestReference);
     if (
       !verified ||
-      verified.trid !== tx.reference ||
+      verified.trid !== providerRequestReference ||
       (tx.providerReference && verified.payToken && tx.providerReference !== verified.payToken) ||
       (body.payToken && tx.providerReference && body.payToken !== tx.providerReference)
     ) {
@@ -767,8 +786,12 @@ router.post("/maviance", async (req: Request, res: Response) => {
       return;
     }
     const updatedAt = new Date();
+    const [settledTx] = await db.select().from(transactionsTable)
+      .where(eq(transactionsTable.id, tx.id))
+      .limit(1);
+    const latestMetadata = (settledTx?.metadata as Record<string, unknown> | null) ?? metadata;
     const settledMetadata = {
-      ...metadata,
+      ...latestMetadata,
       mavianceStatus: rawStatus,
       mavianceErrorCode: verified.errorCode ?? body.errorCode,
       mavianceMessage: verified.message ?? body.message,

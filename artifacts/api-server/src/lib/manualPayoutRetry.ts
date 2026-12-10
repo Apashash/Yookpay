@@ -68,6 +68,10 @@ import { buildTxPayload, dispatchWebhook, getNotificationUrl } from "./webhookDi
 import { createNotification } from "./notify";
 
 type TransactionRecord = typeof transactionsTable.$inferSelect;
+type PayoutRouteTransaction = Pick<
+  TransactionRecord,
+  "country" | "operator" | "currency" | "phone" | "metadata"
+>;
 export type ManualPayoutProvider =
   | "PIXPAY"
   | "MAVIANCE"
@@ -110,7 +114,7 @@ function metadataOf(tx: TransactionRecord): Record<string, unknown> {
     : {};
 }
 
-function requiredRouteParts(tx: TransactionRecord) {
+function requiredRouteParts(tx: PayoutRouteTransaction) {
   const country = tx.country?.trim().toUpperCase();
   const operator = tx.operator?.trim().toUpperCase();
   const currency = tx.currency.trim().toUpperCase();
@@ -120,7 +124,7 @@ function requiredRouteParts(tx: TransactionRecord) {
 
 async function getDatabaseServiceId(
   table: "pixpay_services" | "maviance_services",
-  tx: TransactionRecord,
+  tx: PayoutRouteTransaction,
 ): Promise<number | null> {
   const route = requiredRouteParts(tx);
   if (!route) return null;
@@ -143,7 +147,7 @@ async function getDatabaseServiceId(
   }
 }
 
-async function getPixPayServiceId(tx: TransactionRecord): Promise<number | null> {
+async function getPixPayServiceId(tx: PayoutRouteTransaction): Promise<number | null> {
   const route = requiredRouteParts(tx);
   if (!route || !isPixPayDocumentedRouteImplemented(route.country, route.operator, "WITHDRAWAL")) {
     return null;
@@ -155,7 +159,7 @@ async function getPixPayServiceId(tx: TransactionRecord): Promise<number | null>
   return getDatabaseServiceId("pixpay_services", tx);
 }
 
-async function getPawaPayProviderCode(tx: TransactionRecord): Promise<string | null> {
+async function getPawaPayProviderCode(tx: PayoutRouteTransaction): Promise<string | null> {
   const route = requiredRouteParts(tx);
   if (!route) return null;
   try {
@@ -178,12 +182,14 @@ async function getPawaPayProviderCode(tx: TransactionRecord): Promise<string | n
 }
 
 async function providerIsAvailable(
-  tx: TransactionRecord,
+  tx: PayoutRouteTransaction,
   provider: ManualPayoutProvider,
 ): Promise<boolean> {
   const route = requiredRouteParts(tx);
   if (!route) return false;
-  const metadata = metadataOf(tx);
+  const metadata = tx.metadata && typeof tx.metadata === "object" && !Array.isArray(tx.metadata)
+    ? tx.metadata as Record<string, unknown>
+    : {};
 
   try {
     switch (provider) {
@@ -224,7 +230,7 @@ async function providerIsAvailable(
 }
 
 export async function getAvailableManualPayoutProviders(
-  tx: TransactionRecord,
+  tx: PayoutRouteTransaction,
 ): Promise<ManualPayoutProvider[]> {
   const checks = await Promise.all(
     MANUAL_PAYOUT_PROVIDERS.map(async (provider) => ({
@@ -264,6 +270,9 @@ async function saveRetryProgress(
   const evidence = providerResponse === undefined
     ? undefined
     : getProviderInsufficientBalanceEvidence(providerResponse);
+  if (status === "INSUFFICIENT_BALANCE" && !evidence?.isInsufficientBalance) {
+    throw new Error("A manual payout retry requires an explicit insufficient-balance response.");
+  }
   const next = status === "INSUFFICIENT_BALANCE" && evidence?.isInsufficientBalance
     ? markProviderPayoutManualPending(metadata, {
         provider,
@@ -287,6 +296,50 @@ async function saveRetryProgress(
     eq(transactionsTable.status, "PENDING"),
   ));
   return next;
+}
+
+async function restoreManualQueueAfterPreflightFailure(
+  transactionId: number,
+  provider: ManualPayoutProvider,
+  reference: string,
+  metadata: Record<string, unknown>,
+  error: ManualPayoutRetryError,
+): Promise<void> {
+  const now = new Date().toISOString();
+  const attempts = getAttempts(metadata);
+  const index = attempts.findIndex((attempt) => attempt.reference === reference);
+  const failedAttempt: ProviderRetryAttempt = {
+    reference,
+    provider,
+    status: "FAILED",
+    submittedAt: index >= 0 ? attempts[index].submittedAt : now,
+    completedAt: now,
+    providerReference: null,
+    errorCode: error.code,
+    errorMessage: error.message,
+  };
+  if (index >= 0) attempts[index] = failedAttempt;
+  else attempts.push(failedAttempt);
+  const restoredMetadata = {
+    ...metadata,
+    provider,
+    providerManualPending: true,
+    providerManualReason: "RETRY_PRECHECK_FAILED",
+    providerManualMessage: error.message,
+    providerManualErrorCode: error.code,
+    providerActiveRetryReference: null,
+    providerRetryState: "MANUAL",
+    providerRetryAttempts: attempts,
+    providerRetryProviderReference: null,
+  };
+  await db.update(transactionsTable).set({
+    providerReference: null,
+    metadata: restoredMetadata,
+    updatedAt: new Date(),
+  }).where(and(
+    eq(transactionsTable.id, transactionId),
+    eq(transactionsTable.status, "PENDING"),
+  ));
 }
 
 async function settleRetry(
@@ -401,6 +454,10 @@ export async function retryManualWithdrawal(
   if (!route) {
     throw new ManualPayoutRetryError("Les données du retrait sont incomplètes.", 400, "INVALID_WITHDRAWAL");
   }
+  const amount = Number(metadata.providerAmount ?? tx.netAmount);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new ManualPayoutRetryError("Le montant du retrait est invalide.", 400, "INVALID_AMOUNT");
+  }
 
   const attemptReference = generateReference();
   const providerPayoutId = provider === "PAWAPAY" ? randomUUID() : null;
@@ -411,6 +468,7 @@ export async function retryManualWithdrawal(
   attemptMetadata = {
     ...attemptMetadata,
     providerRetryProviderReference: providerPayoutId,
+    ...(provider === "MAVIANCE" ? { mavInitiatedAt: new Date().toISOString() } : {}),
     ...(provider === "AFRIBAPAY"
       ? { afribapayOrderId: attemptReference, afribapayOperatorCode: route.operator.toLowerCase() }
       : {}),
@@ -433,11 +491,8 @@ export async function retryManualWithdrawal(
     );
   }
 
-  const amount = Number(metadata.providerAmount ?? tx.netAmount);
-  if (!Number.isFinite(amount) || amount <= 0) {
-    throw new ManualPayoutRetryError("Le montant du retrait est invalide.", 400, "INVALID_AMOUNT");
-  }
   const workingTx = { ...tx, metadata: attemptMetadata, providerReference: providerPayoutId };
+  let providerSubmissionStarted = false;
 
   try {
     if (provider === "AFRIBAPAY") {
@@ -452,6 +507,7 @@ export async function retryManualWithdrawal(
       }
       let result: AfribapayTransaction;
       try {
+        providerSubmissionStarted = true;
         result = await createAfribapayPayout({
           country: route.country,
           operator: route.operator,
@@ -503,6 +559,7 @@ export async function retryManualWithdrawal(
       if (!service) throw new ManualPayoutRetryError("Cette route MeSomb n’est plus disponible.", 400, "PROVIDER_ROUTE_UNAVAILABLE");
       let result;
       try {
+        providerSubmissionStarted = true;
         result = await createMeSombPayout({
           amount,
           currency: route.currency,
@@ -566,6 +623,7 @@ export async function retryManualWithdrawal(
       if (!code || !providerPayoutId) {
         throw new ManualPayoutRetryError("Cette route pawaPay n’est plus disponible.", 400, "PROVIDER_ROUTE_UNAVAILABLE");
       }
+      providerSubmissionStarted = true;
       const result = await initiatePawaPayout({
         amount,
         currency: route.currency,
@@ -618,6 +676,7 @@ export async function retryManualWithdrawal(
       }
       let token = "";
       try {
+        providerSubmissionStarted = true;
         const created = await createPaydunyaDisbursement({
           accountAlias: normalizePaydunyaPhone(route.phone, route.country),
           amount,
@@ -649,12 +708,14 @@ export async function retryManualWithdrawal(
         paydunyaWithdrawalMode: withdrawMode,
         providerRetryProviderReference: token,
       };
+      attemptMetadata = tokenMetadata;
       await db.update(transactionsTable).set({
         providerReference: token,
         metadata: tokenMetadata,
         updatedAt: new Date(),
       }).where(and(eq(transactionsTable.id, transactionId), eq(transactionsTable.status, "PENDING")));
       try {
+        providerSubmissionStarted = true;
         await submitPaydunyaDisbursement({ disburseToken: token, reference: attemptReference });
       } catch (error) {
         const evidence = getProviderInsufficientBalanceEvidence(error);
@@ -691,6 +752,7 @@ export async function retryManualWithdrawal(
       if (!serviceId) throw new ManualPayoutRetryError("Cette route Maviance n’est plus disponible.", 400, "PROVIDER_ROUTE_UNAVAILABLE");
       let result;
       try {
+        providerSubmissionStarted = true;
         result = await initiateMaviancePayout({
           serviceId,
           amount,
@@ -742,6 +804,7 @@ export async function retryManualWithdrawal(
     if (!serviceId) throw new ManualPayoutRetryError("Cette route PixPay n’est plus disponible.", 400, "PROVIDER_ROUTE_UNAVAILABLE");
     let pixResult: PixPayCallResult;
     try {
+      providerSubmissionStarted = true;
       pixResult = await callPixPayAirtime({
         currency: route.currency,
         serviceId,
@@ -786,7 +849,18 @@ export async function retryManualWithdrawal(
     await saveRetryProgress(transactionId, provider, attemptReference, pixMetadata, "PENDING", pixResult.pixTransactionId);
     return pendingResult(tx, provider, attemptReference);
   } catch (error) {
-    if (error instanceof ManualPayoutRetryError) throw error;
+    if (error instanceof ManualPayoutRetryError) {
+      if (!providerSubmissionStarted) {
+        await restoreManualQueueAfterPreflightFailure(
+          transactionId,
+          provider,
+          attemptReference,
+          attemptMetadata,
+          error,
+        );
+      }
+      throw error;
+    }
     const evidence = getProviderInsufficientBalanceEvidence(error);
     if (evidence.isInsufficientBalance) {
       const manualMetadata = markProviderPayoutManualPending(attemptMetadata, {
