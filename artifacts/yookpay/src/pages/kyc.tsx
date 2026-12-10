@@ -252,7 +252,15 @@ const kycSchema = z.object({
 
 const kybSchema = z.object({
   businessDescription: z.string().min(10, "Description trop courte (min 10 caractères)").max(4000),
-  businessWebsite:     z.string().max(500).optional().default(""),
+  businessWebsite:     z.string().trim().max(500).optional().default("").refine((value) => {
+    if (!value) return true;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  }, "Indiquez une adresse HTTPS valide."),
   businessCategory:    z.string().min(1, "Sélectionnez une catégorie"),
   businessType:        z.string().min(1, "Sélectionnez le type d'entreprise"),
   niuNumber:           z.string().min(1, "Le numéro NIU est obligatoire").max(100),

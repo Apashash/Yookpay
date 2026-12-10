@@ -5,6 +5,7 @@ import { kycDocumentsTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { z } from "zod";
+import { isSafeWebhookTarget } from "../lib/secureWebhookTarget";
 import { createAdminNotification } from "../lib/notify";
 import { KYC_UPLOAD_MIME_TYPES, validateKycUpload } from "../lib/kycUpload";
 import { projectCustomerKycProfile } from "../lib/customerKycProfile";
@@ -371,6 +372,13 @@ router.post("/kyb", authMiddleware, async (req: AuthRequest, res) => {
 
   const { businessDescription, businessWebsite, businessCategory, businessType, niuNumber, rccmNumber,
     signatureData } = parse.data;
+  if (businessWebsite && !(await isSafeWebhookTarget(businessWebsite))) {
+    res.status(400).json({
+      error: "ValidationError",
+      message: "Le site de l’entreprise doit être une URL HTTPS publique sans identifiants.",
+    });
+    return;
+  }
   const signatureFile = validateKycUpload(
     "signature.png",
     signatureData,

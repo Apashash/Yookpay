@@ -24,6 +24,7 @@ import {
 } from "../services/feeService";
 import { getDefaultMargin } from "../lib/marginCache";
 import { getGlobalOperatorFeeBreakdown, isGlobalOperatorEnabled } from "../lib/globalOperatorFees";
+import { isSafePaymentReturnUrl } from "../lib/paymentReturnUrl";
 import {
   getPixPayDocumentedServiceId,
   isPixPayDocumentedRouteImplemented,
@@ -2619,12 +2620,16 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
 // POST /transactions/card-deposit — collect via Visa/Mastercard (Maviance e-nkap)
 router.post("/card-deposit", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
   const schema = z.object({
-    amount:      z.number().min(100),
+    amount:      z.number()
+      .finite()
+      .min(100)
+      .max(Number.MAX_SAFE_INTEGER / 100)
+      .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-7, "Montant invalide"),
     // e-nkap card collection supported currencies only (no XOF/CDF)
     currency:    z.enum(["XAF", "NGN", "USD", "EUR", "GBP", "CAD"]),
-    country:     z.string().min(2),
-    redirectUrl: z.string().url().optional(),
-    cancelUrl:   z.string().url().optional(),
+    country:     z.string().regex(/^[A-Z]{2}$/),
+    redirectUrl: z.string().url().refine((value) => isSafePaymentReturnUrl(value), "URL de retour non autorisée").optional(),
+    cancelUrl:   z.string().url().refine((value) => isSafePaymentReturnUrl(value), "URL d’annulation non autorisée").optional(),
   });
 
   const parse = schema.safeParse(req.body);

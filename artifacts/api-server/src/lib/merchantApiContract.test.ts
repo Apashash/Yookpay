@@ -35,6 +35,15 @@ test("PayIn and Payout require a positive integer YookPay user_id", () => {
   assert.equal(payoutSchema.safeParse(payout).success, true);
 });
 
+test("PayIn and Payout accept only HTTPS notification URLs without embedded credentials", () => {
+  for (const schema of [payinSchema, payoutSchema]) {
+    assert.equal(schema.safeParse({ ...payin, notificationUrl: "https://merchant.example/webhook" }).success, true);
+    assert.equal(schema.safeParse({ ...payin, notificationUrl: "http://merchant.example/webhook" }).success, false);
+    assert.equal(schema.safeParse({ ...payin, notificationUrl: "javascript:alert(1)" }).success, false);
+    assert.equal(schema.safeParse({ ...payin, notificationUrl: "https://user:pass@merchant.example/webhook" }).success, false);
+  }
+});
+
 test("the submitted user_id must match the owner of the API key", () => {
   assert.equal(merchantUserIdMatches(41, 41), true);
   assert.equal(merchantUserIdMatches(42, 41), false);

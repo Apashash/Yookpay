@@ -169,7 +169,7 @@ app.use(
   express.json({ limit: "70mb", verify: preserveSignedWebhookBody }),
 );
 app.use(express.json({ limit: "1mb", verify: preserveSignedWebhookBody }));
-app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+app.use(express.urlencoded({ extended: false, limit: "1mb" }));
 app.use(cookieParser());
 app.use(csrfMiddleware);
 
@@ -192,6 +192,35 @@ app.get("/api/auth/csrf", (req, res) => {
 });
 
 app.use("/api", router);
+
+app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (!(req.path === "/api" || req.path.startsWith("/api/"))) {
+    next(err);
+    return;
+  }
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+
+  const error = err && typeof err === "object"
+    ? err as { type?: unknown; name?: unknown }
+    : {};
+  if (error.type === "entity.too.large") {
+    res.status(413).json({ error: "PayloadTooLarge", message: "La requête dépasse la taille autorisée." });
+    return;
+  }
+  if (error.type === "entity.parse.failed") {
+    res.status(400).json({ error: "InvalidRequestBody", message: "Le corps JSON est invalide." });
+    return;
+  }
+
+  logger.error(
+    { errorName: typeof error.name === "string" ? error.name : "UnknownError" },
+    "Unhandled API request error",
+  );
+  res.status(500).json({ error: "InternalError", message: "Une erreur interne est survenue." });
+});
 
 // The API hostname is reserved for API traffic; never serve the portal SPA there.
 app.use((req, res, next) => {

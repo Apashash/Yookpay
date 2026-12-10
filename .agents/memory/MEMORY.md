@@ -14,7 +14,7 @@
 - [IziChangePay reconciliation](izichange-payments.md) — accept delayed signed retries only with current-resource checks; payouts settle on confirmed, and irregular amounts need special handling.
 - [AccountPe live service coverage](accountpe-availability.md) — activate only methods returned by the live country catalog and preserve per-account fee overrides.
 - [YookPay API domain](yookpay-api-domain.md) — keep provider names and internal routing details out of all user-facing pages.
-- [YookPay endpoint security](yookpay-endpoint-security.md) — protect each route according to its role; use Turnstile and limits for public browser forms.
+- [YookPay endpoint security](yookpay-endpoint-security.md) — protect routes by role and validate untrusted input, SQL values, external links, and upload limits per endpoint.
 - [Admin MFA availability](admin-mfa-availability.md) — an unconfigured TOTP key must not block an unenrolled admin; keep MFA enforced for enrolled admins.
 - [Maintenance access policy](maintenance-access-policy.md) — keep yookpay.com and auth forms open; block user and hosted-payment routes; allow administrators on the admin portal.
 - [YookPay legal positioning](yookpay-legal-positioning.md) — ASHTECH SARL operates the Cameroon-registered technology platform; payment execution belongs to third-party providers.

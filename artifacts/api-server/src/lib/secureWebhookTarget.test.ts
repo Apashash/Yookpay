@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getWebhookSigningSecretForMerchant, isPublicWebhookAddress } from "./secureWebhookTarget";
+import {
+  getWebhookSigningSecretForMerchant,
+  isPublicWebhookAddress,
+  isSafeWebhookTarget,
+} from "./secureWebhookTarget";
 
 test("derives stable, separate webhook secrets for each merchant and version", () => {
   const oldWebhookSecret = process.env.WEBHOOK_SIGNING_SECRET;
@@ -45,4 +49,11 @@ test("rejects loopback, private, link-local and reserved webhook addresses", () 
 test("accepts globally routable IPv4 and IPv6 webhook addresses", () => {
   assert.equal(isPublicWebhookAddress("1.1.1.1"), true);
   assert.equal(isPublicWebhookAddress("2606:4700:4700::1111"), true);
+});
+
+test("rejects unsafe webhook URL schemes, credentials, and internal targets", async () => {
+  assert.equal(await isSafeWebhookTarget("http://example.com/hook"), false);
+  assert.equal(await isSafeWebhookTarget("https://user:pass@example.com/hook"), false);
+  assert.equal(await isSafeWebhookTarget("https://127.0.0.1/hook"), false);
+  assert.equal(await isSafeWebhookTarget("https://localhost/hook"), false);
 });

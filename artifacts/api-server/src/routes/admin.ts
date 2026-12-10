@@ -80,6 +80,13 @@ import {
   retryManualWithdrawal,
   type ManualPayoutProvider,
 } from "../lib/manualPayoutRetry";
+import { isSafeSupportLink } from "../lib/supportLinks";
+import {
+  approveExchangeBodySchema,
+  positiveAdminIdSchema,
+  rejectExchangeBodySchema,
+} from "../lib/adminInputSchemas";
+import { safeHttpsLinkForDisplay } from "../lib/safeExternalUrl";
 
 const router = Router();
 const REQUIRED_KYC_DOCUMENTS = ["ID_FRONT", "ID_BACK", "SELFIE"] as const;
@@ -192,7 +199,10 @@ router.post("/database/hostinger/migrate", async (req: AuthRequest, res) => {
     res.status(404).json({ error: "NotFound", message: "Migration disponible uniquement sur l’application publiée." });
     return;
   }
-  if (req.body?.confirmation !== "COPY_PRODUCTION_TO_HOSTINGER") {
+  const confirmation = z.object({
+    confirmation: z.literal("COPY_PRODUCTION_TO_HOSTINGER"),
+  }).strict().safeParse(req.body);
+  if (!confirmation.success) {
     res.status(400).json({ error: "ConfirmationRequired", message: "Confirmation de migration manquante." });
     return;
   }
@@ -225,7 +235,10 @@ router.post("/database/hostinger/refresh", async (req: AuthRequest, res) => {
     res.status(404).json({ error: "NotFound", message: "Synchronisation disponible uniquement sur l’application publiée." });
     return;
   }
-  if (req.body?.confirmation !== "REPLACE_HOSTINGER_FROM_PRODUCTION") {
+  const confirmation = z.object({
+    confirmation: z.literal("REPLACE_HOSTINGER_FROM_PRODUCTION"),
+  }).strict().safeParse(req.body);
+  if (!confirmation.success) {
     res.status(400).json({ error: "ConfirmationRequired", message: "Confirmation du remplacement manquante." });
     return;
   }
@@ -1162,7 +1175,7 @@ router.get("/kyc", async (req: AuthRequest, res) => {
         docNumber: p.doc_number,
         kycStatus: p.kyc_status,
         businessDescription: p.business_description,
-        businessWebsite: p.business_website,
+        businessWebsite: safeHttpsLinkForDisplay(p.business_website),
         businessCategory: p.business_category,
         businessType: p.business_type,
         niuNumber: p.niu_number,
@@ -3642,8 +3655,14 @@ router.get("/exchanges", async (req: AuthRequest, res) => {
 
 // PATCH /admin/exchanges/:id/approve — approve a USDT→fiat exchange request
 router.patch("/exchanges/:id/approve", async (req: AuthRequest, res) => {
-  const id = parseInt(String(req.params.id), 10);
-  const { notes, finalAmount } = req.body as { notes?: string; finalAmount?: number };
+  const parsedId = positiveAdminIdSchema.safeParse(req.params.id);
+  const body = approveExchangeBodySchema.safeParse(req.body);
+  if (!parsedId.success || !body.success) {
+    res.status(400).json({ error: "ValidationError", message: "Identifiant ou montant invalide." });
+    return;
+  }
+  const id = parsedId.data;
+  const { notes, finalAmount } = body.data;
 
   try {
     const result = await db.execute(sql`
@@ -3736,8 +3755,14 @@ router.patch("/exchanges/:id/approve", async (req: AuthRequest, res) => {
 
 // PATCH /admin/exchanges/:id/reject — reject a USDT→fiat exchange request
 router.patch("/exchanges/:id/reject", async (req: AuthRequest, res) => {
-  const id = parseInt(String(req.params.id), 10);
-  const { notes } = req.body as { notes?: string };
+  const parsedId = positiveAdminIdSchema.safeParse(req.params.id);
+  const body = rejectExchangeBodySchema.safeParse(req.body);
+  if (!parsedId.success || !body.success) {
+    res.status(400).json({ error: "ValidationError", message: "Identifiant ou motif invalide." });
+    return;
+  }
+  const id = parsedId.data;
+  const { notes } = body.data;
 
   try {
     const result = await db.execute(sql`
@@ -3852,11 +3877,15 @@ router.get("/support-links", async (_req, res) => {
 
 router.put("/support-links", async (req: AuthRequest, res) => {
   const schema = z.object({
-    whatsapp_url: z.string().max(500).default(""),
-    facebook_url: z.string().max(500).default(""),
-    telegram_url: z.string().max(500).default(""),
-    phone_url:    z.string().max(500).default(""),
-  });
+    whatsapp_url: z.string().trim().max(500).default("")
+      .refine((value) => isSafeSupportLink("whatsapp_url", value), "Lien WhatsApp HTTPS invalide."),
+    facebook_url: z.string().trim().max(500).default("")
+      .refine((value) => isSafeSupportLink("facebook_url", value), "Lien Facebook HTTPS invalide."),
+    telegram_url: z.string().trim().max(500).default("")
+      .refine((value) => isSafeSupportLink("telegram_url", value), "Lien Telegram HTTPS invalide."),
+    phone_url: z.string().trim().max(500).default("")
+      .refine((value) => isSafeSupportLink("phone_url", value), "Lien téléphone invalide."),
+  }).strict();
   const parse = schema.safeParse(req.body);
   if (!parse.success) { res.status(400).json({ error: "ValidationError" }); return; }
   try {

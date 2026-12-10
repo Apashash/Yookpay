@@ -104,6 +104,7 @@ import {
   resolvePaymentProvider,
 } from "../lib/merchantApiContract";
 import { getAvailableOperatorMap } from "./services";
+import { isSafeWebhookTarget } from "../lib/secureWebhookTarget";
 
 const router = Router();
 
@@ -592,6 +593,13 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
   const documentedFlow = getOperatorFlow(operator, country);
 
   try {
+    if (notificationUrl && !(await isSafeWebhookTarget(notificationUrl))) {
+      res.status(400).json({
+        error: "ValidationError",
+        message: "notificationUrl doit être une URL HTTPS publique sans identifiants.",
+      });
+      return;
+    }
     if (!await isGlobalOperatorEnabled(country, operator)) {
       res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
       return;
@@ -1139,6 +1147,13 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
   }
 
   try {
+    if (notificationUrl && !(await isSafeWebhookTarget(notificationUrl))) {
+      res.status(400).json({
+        error: "ValidationError",
+        message: "notificationUrl doit être une URL HTTPS publique sans identifiants.",
+      });
+      return;
+    }
     if (!await isGlobalOperatorEnabled(country, operator)) {
       res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
       return;

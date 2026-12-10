@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+const merchantNotificationUrlSchema = z.string().url().refine((value) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}, "notificationUrl doit être une URL HTTPS sans identifiants.");
+
 const merchantIdentitySchema = {
   user_id: z.number().int().positive({
     message: "user_id doit être un identifiant marchand YookPay positif.",
@@ -15,7 +24,7 @@ export const payinSchema = z.object({
   email:           z.string().email().optional(),
   amount:          z.number().int().positive(),
   omOtp:           z.string().optional(),
-  notificationUrl: z.string().url().optional(),
+  notificationUrl: merchantNotificationUrlSchema.optional(),
   metadata:        z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -29,7 +38,7 @@ export const payoutSchema = z.object({
   accountNumber:   z.string().trim().max(32).optional(),
   amount:          z.number().int().positive(),
   feeBearer:       z.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
-  notificationUrl: z.string().url().optional(),
+  notificationUrl: merchantNotificationUrlSchema.optional(),
   metadata:        z.record(z.string(), z.unknown()).optional(),
 });
 

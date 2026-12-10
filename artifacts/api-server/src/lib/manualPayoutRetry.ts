@@ -67,6 +67,11 @@ import { settleProviderTransaction } from "./walletSettlement";
 import { buildTxPayload, dispatchWebhook, getNotificationUrl } from "./webhookDispatch";
 import { createNotification } from "./notify";
 
+const PAYOUT_SERVICE_TABLES = {
+  pixpay_services: sql.raw("pixpay_services"),
+  maviance_services: sql.raw("maviance_services"),
+} as const;
+
 type TransactionRecord = typeof transactionsTable.$inferSelect;
 type PayoutRouteTransaction = Pick<
   TransactionRecord,
@@ -130,7 +135,7 @@ async function getDatabaseServiceId(
   if (!route) return null;
   try {
     const result = await db.execute(sql`
-      SELECT service_id FROM ${sql.raw(table)}
+      SELECT service_id FROM ${PAYOUT_SERVICE_TABLES[table]}
       WHERE operator = ${route.operator}
         AND currency = ${route.currency}
         AND type = 'WITHDRAWAL'
