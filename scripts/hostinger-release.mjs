@@ -7,7 +7,6 @@ const HOSTINGER_USERNAME = "u589323141";
 const REPOSITORY_OWNER = "Apashash";
 const REPOSITORY_NAME = "Yookpay";
 const INSTALLATION_UUID = "01a19bbf-e43f-72a2-8001-24099c495aa3";
-const BUILDER_DOMAIN = "api.yookpay.com";
 const APP_DOMAINS = ["yookpay.com", "api.yookpay.com"];
 const PUBLIC_PROBES = [
   { url: "https://yookpay.com/", expectJsonStatus: false },
@@ -112,9 +111,8 @@ async function getAutoDeploymentSettings(fetchImpl, token, domain) {
   );
 }
 
-async function disableBuilderAutoDeployment(fetchImpl, token) {
-  const settingsPath =
-    `${accountWebsitePath(BUILDER_DOMAIN)}/git/auto-deployments/settings`;
+async function disableAutoDeployment(fetchImpl, token, domain) {
+  const settingsPath = `${accountWebsitePath(domain)}/git/auto-deployments/settings`;
   await hostingerRequest(fetchImpl, token, settingsPath, {
     method: "PUT",
     body: {
@@ -130,11 +128,11 @@ async function disableBuilderAutoDeployment(fetchImpl, token) {
   const settings = await getAutoDeploymentSettings(
     fetchImpl,
     token,
-    BUILDER_DOMAIN,
+    domain,
   );
   if (settings?.is_enabled !== false) {
     throw new Error(
-      "Hostinger did not keep API auto-deployment disabled after the build.",
+      `Hostinger did not keep auto-deployment disabled for ${domain} after the build.`,
     );
   }
 }
@@ -352,8 +350,10 @@ export async function runHostingerRelease({
     );
   }
 
-  log("Disabling Hostinger's API auto-deployment after the build.");
-  await disableBuilderAutoDeployment(fetchImpl, hostingerToken);
+  log("Disabling Hostinger Git auto-deployment after each build.");
+  await Promise.all(
+    APP_DOMAINS.map((domain) => disableAutoDeployment(fetchImpl, hostingerToken, domain)),
+  );
 
   log("Restarting both Node.js applications.");
   await restartApplications(fetchImpl, hostingerToken);

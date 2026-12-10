@@ -85,6 +85,7 @@ function createMockFetch({
 
     if (urlString.endsWith("/nodejs/builds") && method === "POST") {
       buildDomains.push(domain);
+      currentAutoDeployEnabled[domain] = true;
       return jsonResponse({ uuid: `${domain}-build-123`, state: "pending" });
     }
 
@@ -154,20 +155,28 @@ test("builds both sites, restarts both apps, and checks public routes", async ()
   assert.equal(buildCalls.length, 2);
   assert.deepEqual(buildDomains, ["yookpay.com", "api.yookpay.com"]);
 
-  const autoDeployUpdate = calls.find(
-    (call) =>
-      call.method === "PUT" &&
-      call.url.endsWith("/api.yookpay.com/git/auto-deployments/settings"),
+  const autoDeployUpdates = calls.filter(
+    (call) => call.method === "PUT" && call.url.endsWith("/git/auto-deployments/settings"),
   );
-  assert.ok(autoDeployUpdate);
-  assert.deepEqual(JSON.parse(autoDeployUpdate.body), {
+  assert.equal(autoDeployUpdates.length, 2);
+  assert.deepEqual(
+    autoDeployUpdates.map((call) =>
+      call.url.includes("/api.yookpay.com/")
+        ? "api.yookpay.com"
+        : "yookpay.com",
+    ).sort(),
+    ["api.yookpay.com", "yookpay.com"],
+  );
+  for (const autoDeployUpdate of autoDeployUpdates) {
+    assert.deepEqual(JSON.parse(autoDeployUpdate.body), {
     installation_uuid: "01a19bbf-e43f-72a2-8001-24099c495aa3",
     owner: "Apashash",
     repository: "Yookpay",
     branch: "main",
     directory: "",
     is_enabled: false,
-  });
+    });
+  }
 
   const restartCalls = calls.filter(
     (call) => call.method === "POST" && call.url.endsWith("/nodejs/server/restart"),
