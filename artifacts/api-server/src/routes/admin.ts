@@ -13,7 +13,10 @@ import {
   isAdminActionPinConfigured,
   issueAdminActionToken,
 } from "../middlewares/adminActionPin";
-import { verifyAndRecordAdminActionPinAttempt } from "../lib/adminActionPinLockout";
+import {
+  describeAdminActionPinLockoutFailure,
+  verifyAndRecordAdminActionPinAttempt,
+} from "../lib/adminActionPinLockout";
 import { z } from "zod";
 import { FEE_TABLE, CURRENCY_MAP, type Country, type Operator } from "../services/feeService";
 import { getServiceList, getPayItems } from "../lib/maviance";
@@ -138,8 +141,8 @@ router.post("/action-pin/verify", adminActionPinVerifyRateLimit, async (req: Aut
     pinAttempt = await verifyAndRecordAdminActionPinAttempt(body.data.pin);
   } catch (err) {
     req.log?.error(
-      { err, adminId: req.userId },
-      "Administrator action PIN lockout check failed",
+      { adminId: req.userId },
+      `Administrator action PIN lockout check failed; ${describeAdminActionPinLockoutFailure(err)}`,
     );
     res.status(503).json({
       error: "AdminActionPinLockoutUnavailable",

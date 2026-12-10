@@ -2,9 +2,32 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sql } from "drizzle-orm";
 import { db, pool } from "@workspace/db";
-import { verifyAndRecordAdminActionPinAttempt } from "./adminActionPinLockout";
+import {
+  describeAdminActionPinLockoutFailure,
+  verifyAndRecordAdminActionPinAttempt,
+} from "./adminActionPinLockout";
 
 const testDatabaseUrl = process.env.ADMIN_ACTION_PIN_TEST_DATABASE_URL;
+
+test("lockout diagnostics include only safe database error identifiers", () => {
+  assert.equal(
+    describeAdminActionPinLockoutFailure({
+      name: "SqlError",
+      code: "ER_BAD_FIELD_ERROR",
+      errno: 1054,
+      sqlMessage: "contains private query details",
+    }),
+    "name=SqlError code=ER_BAD_FIELD_ERROR errno=1054",
+  );
+  assert.equal(
+    describeAdminActionPinLockoutFailure({
+      name: "Database Error",
+      code: "secret value",
+      errno: -1,
+    }),
+    "name=UnknownError code=unknown errno=unknown",
+  );
+});
 
 test("persistent PIN lockout is global and serializes concurrent failures", {
   skip: testDatabaseUrl ? false : "Set ADMIN_ACTION_PIN_TEST_DATABASE_URL to a local test database.",

@@ -19,6 +19,23 @@ type LockoutStateRow = {
   active_failures: number | string;
 };
 
+export function describeAdminActionPinLockoutFailure(error: unknown): string {
+  const details = error && typeof error === "object"
+    ? error as { name?: unknown; code?: unknown; errno?: unknown }
+    : {};
+  const safeName = typeof details.name === "string" && /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(details.name)
+    ? details.name
+    : "UnknownError";
+  const safeCode = typeof details.code === "string" && /^[A-Za-z0-9_:-]{1,64}$/.test(details.code)
+    ? details.code
+    : "unknown";
+  const safeErrno = typeof details.errno === "number" && Number.isSafeInteger(details.errno) && details.errno >= 0
+    ? String(details.errno)
+    : "unknown";
+
+  return `name=${safeName} code=${safeCode} errno=${safeErrno}`;
+}
+
 function retrySeconds(value: unknown): number {
   const seconds = Number(value ?? 0);
   return Number.isFinite(seconds) ? Math.max(1, seconds) : 1;
