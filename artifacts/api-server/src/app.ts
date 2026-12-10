@@ -137,6 +137,7 @@ app.use(
       "X-Payment-Link-Token",
       "X-Requested-With",
       "X-CSRF-Token",
+      "X-Admin-Action-Token",
     ],
     maxAge: 600,
     optionsSuccessStatus: 204,

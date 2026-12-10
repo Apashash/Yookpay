@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { AdminActionPinPrompt } from "@/components/admin/admin-action-pin-prompt";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LanguageProvider } from "@/components/language-provider";
 import { DocumentTranslator } from "@/components/document-translator";
@@ -428,6 +429,7 @@ function App() {
           <TooltipProvider>
             <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
               <AuthProvider>
+                <AdminActionPinPrompt />
                 <MaintenanceGate>
                   <HostDomainPolicy>
                     <RouteErrorBoundary>

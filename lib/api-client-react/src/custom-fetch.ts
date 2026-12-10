@@ -7,9 +7,14 @@ export type ErrorType<T = unknown> = ApiError<T>;
 export type BodyType<T> = T;
 
 export type AuthTokenGetter = () => Promise<string | null> | string | null;
+export type AdminActionPinVerifier = (pin: string) => Promise<string>;
+export type AdminActionPinPromptHandler = (
+  verify: AdminActionPinVerifier,
+) => Promise<string | null>;
 
 const NO_BODY_STATUS = new Set([204, 205, 304]);
 const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
+export const ADMIN_ACTION_PIN_TOKEN_HEADER = "x-admin-action-token";
 
 // ---------------------------------------------------------------------------
 // Module-level configuration
@@ -19,8 +24,10 @@ let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
 let _csrfToken: string | null = null;
 let _csrfTokenPromise: Promise<string> | null = null;
+let _adminActionPinPromptHandler: AdminActionPinPromptHandler | null = null;
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const ADMIN_MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 function resolveCsrfUrl(input: RequestInfo | URL): string {
   const requestUrl = resolveUrl(input);
@@ -86,6 +93,12 @@ export function setBaseUrl(url: string | null): void {
  */
 export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
   _authTokenGetter = getter;
+}
+
+export function setAdminActionPinPromptHandler(
+  handler: AdminActionPinPromptHandler | null,
+): void {
+  _adminActionPinPromptHandler = handler;
 }
 
 function isRequest(input: RequestInfo | URL): input is Request {
@@ -326,6 +339,48 @@ async function parseErrorBody(response: Response, method: string): Promise<unkno
   return raw;
 }
 
+function getAdminActionPath(url: string): string {
+  try {
+    const base = typeof window === "undefined" ? "http://localhost" : window.location.href;
+    return new URL(url, base).pathname;
+  } catch {
+    return url.split("?", 1)[0];
+  }
+}
+
+async function verifyAdminActionPin(
+  pin: string,
+  scope: { method: string; path: string },
+  headers: Headers,
+  credentials: RequestCredentials,
+): Promise<string> {
+  const verifyHeaders = new Headers(headers);
+  verifyHeaders.delete(ADMIN_ACTION_PIN_TOKEN_HEADER);
+  verifyHeaders.set("content-type", "application/json");
+  verifyHeaders.set("accept", DEFAULT_JSON_ACCEPT);
+  const verifyUrl = applyBaseUrl("/api/admin/action-pin/verify");
+  const response = await fetch(verifyUrl, {
+    method: "POST",
+    headers: verifyHeaders,
+    credentials,
+    body: JSON.stringify({ pin, method: scope.method, path: scope.path }),
+  });
+  if (!response.ok) {
+    const errorData = await parseErrorBody(response, "POST");
+    throw new Error(
+      getStringField(errorData, "message") ?? buildErrorMessage(response, errorData),
+    );
+  }
+
+  const payload = await parseJsonBody(response, {
+    method: "POST",
+    url: resolveUrl(verifyUrl),
+  });
+  const token = getStringField(payload, "actionToken");
+  if (!token) throw new Error("Le serveur n’a pas confirmé cette action.");
+  return token;
+}
+
 function inferResponseType(response: Response): "json" | "text" | "blob" {
   const mediaType = getMediaType(response.headers);
 
@@ -392,6 +447,7 @@ export async function customFetch<T = unknown>(
   if (responseType === "json" && !headers.has("accept")) {
     headers.set("accept", DEFAULT_JSON_ACCEPT);
   }
+  headers.delete(ADMIN_ACTION_PIN_TOKEN_HEADER);
 
   if (!SAFE_METHODS.has(method)) {
     headers.set("x-csrf-token", await ensureCsrfToken(input));
@@ -407,13 +463,51 @@ export async function customFetch<T = unknown>(
   }
 
   const requestInfo = { method, url: resolveUrl(input) };
+  const retryInput = isRequest(input) ? input.clone() : input;
 
-  const response = await fetch(input, {
+  let response = await fetch(input, {
     ...init,
     method,
     headers,
     credentials: init.credentials ?? "include",
   });
+
+  if (
+    !response.ok &&
+    response.status === 428 &&
+    ADMIN_MUTATING_METHODS.has(method) &&
+    _adminActionPinPromptHandler
+  ) {
+    const challenge = await parseErrorBody(response.clone(), method);
+    const actionPath = getAdminActionPath(requestInfo.url);
+    if (
+      getStringField(challenge, "code") === "ADMIN_ACTION_PIN_REQUIRED" &&
+      actionPath.startsWith("/api/admin/")
+    ) {
+      const actionToken = await _adminActionPinPromptHandler((pin) =>
+        verifyAdminActionPin(
+          pin,
+          { method, path: actionPath },
+          headers,
+          init.credentials ?? "include",
+        ),
+      );
+      if (!actionToken) {
+        const cancelled = new Error("Action annulée.");
+        cancelled.name = "AbortError";
+        throw cancelled;
+      }
+
+      const retryHeaders = new Headers(headers);
+      retryHeaders.set(ADMIN_ACTION_PIN_TOKEN_HEADER, actionToken);
+      response = await fetch(retryInput, {
+        ...init,
+        method,
+        headers: retryHeaders,
+        credentials: init.credentials ?? "include",
+      });
+    }
+  }
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);

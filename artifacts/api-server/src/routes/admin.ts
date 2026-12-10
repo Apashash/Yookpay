@@ -6,6 +6,13 @@ import { eq, desc, sql, and, count, inArray } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { adminMiddleware } from "../middlewares/adminMiddleware";
 import { adminAuditMiddleware } from "../middlewares/adminAuditMiddleware";
+import {
+  adminActionPinMiddleware,
+  adminActionPinVerifyRateLimit,
+  isAdminActionPinConfigured,
+  issueAdminActionToken,
+  verifyAdminActionPin,
+} from "../middlewares/adminActionPin";
 import { z } from "zod";
 import { FEE_TABLE, CURRENCY_MAP, type Country, type Operator } from "../services/feeService";
 import { getServiceList, getPayItems } from "../lib/maviance";
@@ -95,6 +102,56 @@ async function getMissingRequiredDocuments(userId: number, requiredTypes: readon
 router.use(authMiddleware);
 router.use(adminMiddleware);
 router.use(adminAuditMiddleware);
+
+router.post("/action-pin/verify", adminActionPinVerifyRateLimit, async (req: AuthRequest, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const body = z.object({
+    pin: z.string().regex(/^\d{4}$/),
+    method: z.enum(["POST", "PUT", "PATCH", "DELETE"]),
+    path: z.string().min(1).max(300).refine((path) =>
+      path.startsWith("/api/admin/") &&
+      path !== "/api/admin/action-pin/verify" &&
+      !path.includes("?") &&
+      !path.includes("#") &&
+      !path.includes("\\"),
+    ),
+  }).safeParse(req.body);
+
+  if (!body.success) {
+    res.status(400).json({
+      error: "InvalidAdminActionPinRequest",
+      message: "Les informations de confirmation de l’action sont invalides.",
+    });
+    return;
+  }
+  if (!isAdminActionPinConfigured()) {
+    res.status(503).json({
+      error: "AdminActionPinNotConfigured",
+      code: "ADMIN_ACTION_PIN_NOT_CONFIGURED",
+      message: "Le code de validation des actions admin n’est pas configuré sur le serveur.",
+    });
+    return;
+  }
+  if (!verifyAdminActionPin(body.data.pin)) {
+    res.status(401).json({
+      error: "InvalidAdminActionPin",
+      code: "ADMIN_ACTION_PIN_INVALID",
+      message: "Code administrateur incorrect.",
+    });
+    return;
+  }
+
+  res.json({
+    actionToken: issueAdminActionToken({
+      adminId: req.userId!,
+      method: body.data.method,
+      path: body.data.path,
+    }),
+    expiresInSeconds: 90,
+  });
+});
+
+router.use(adminActionPinMiddleware);
 router.use(adminUserDeletionRouter);
 
 router.post("/database/hostinger/migrate", async (req: AuthRequest, res) => {

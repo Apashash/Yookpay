@@ -4,6 +4,9 @@ export type CustomFetchOptions = RequestInit & {
 export type ErrorType<T = unknown> = ApiError<T>;
 export type BodyType<T> = T;
 export type AuthTokenGetter = () => Promise<string | null> | string | null;
+export type AdminActionPinVerifier = (pin: string) => Promise<string>;
+export type AdminActionPinPromptHandler = (verify: AdminActionPinVerifier) => Promise<string | null>;
+export declare const ADMIN_ACTION_PIN_TOKEN_HEADER = "x-admin-action-token";
 export declare function resetCsrfToken(): void;
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -25,6 +28,7 @@ export declare function setBaseUrl(url: string | null): void;
  * token cookies are automatically associated with API calls by the browser.
  */
 export declare function setAuthTokenGetter(getter: AuthTokenGetter | null): void;
+export declare function setAdminActionPinPromptHandler(handler: AdminActionPinPromptHandler | null): void;
 export declare class ApiError<T = unknown> extends Error {
     readonly name = "ApiError";
     readonly status: number;
