@@ -115,6 +115,11 @@ import {
 } from "../lib/afribapay";
 import { settleAfribapayResult } from "../lib/afribapaySettlement";
 import { serializePublicTransactionMetadata } from "../lib/publicTransactionMetadata";
+import {
+  getProviderInsufficientBalanceEvidence,
+  getProviderPayoutRequestReference,
+  markProviderPayoutManualPending,
+} from "../lib/payoutRetryState";
 
 const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
 
@@ -233,6 +238,32 @@ function formatTx(t: {
   };
 }
 
+async function markManualBalanceWithdrawal(
+  transactionId: number,
+  provider: string,
+  reference: string,
+  metadata: Record<string, unknown>,
+  providerResponse: unknown,
+  providerReference?: string | null,
+): Promise<Record<string, unknown> | null> {
+  const evidence = getProviderInsufficientBalanceEvidence(providerResponse);
+  if (!evidence.isInsufficientBalance) return null;
+
+  const nextMetadata = markProviderPayoutManualPending(metadata, {
+    provider,
+    reference,
+    evidence,
+    providerReference,
+  });
+  await db.update(transactionsTable)
+    .set({ metadata: nextMetadata, updatedAt: new Date() })
+    .where(and(
+      eq(transactionsTable.id, transactionId),
+      eq(transactionsTable.status, "PENDING"),
+    ));
+  return nextMetadata;
+}
+
 // GET /transactions
 router.get("/", authMiddleware, async (req: AuthRequest, res) => {
   const page = parseInt(String(req.query.page ?? "1"));
@@ -334,7 +365,11 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
     // Auto-sync pending provider transactions using their documented identifiers.
     const txMetaForSync = (tx.metadata as Record<string, unknown> | null) ?? {};
     const txProviderForSync = String(txMetaForSync.provider ?? "PIXPAY").toUpperCase();
-    if (tx.status === "PENDING" && (tx.providerReference || txProviderForSync === "AFRIBAPAY")) {
+    if (
+      tx.status === "PENDING" &&
+      txMetaForSync.providerManualPending !== true &&
+      (tx.providerReference || txProviderForSync === "AFRIBAPAY")
+    ) {
       try {
         const meta     = txMetaForSync;
         const txProv   = txProviderForSync;
@@ -378,7 +413,8 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
             typeof meta["initiatedAt"] === "string" ? meta["initiatedAt"] :
             undefined;
           const canVerify = await claimMavianceVerifySlot(tx.id, mavOperation, mavInitiatedAt);
-          const mavStatus = canVerify ? await mavVerifyTx(tx.reference) : null;
+          const payoutReference = getProviderPayoutRequestReference(meta, tx.reference);
+          const mavStatus = canVerify ? await mavVerifyTx(payoutReference) : null;
           if (mavStatus) {
             if (isMavianceSuccess(mavStatus.status)) { newStatus = "SUCCESS"; }
             else if (isMavianceFailed(mavStatus.status))  { newStatus = "FAILED";  }
@@ -388,7 +424,7 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
               mavMessage: mavStatus.message,
               syncedAt: new Date().toISOString(),
             };
-            req.log.info({ txId: tx.id, mavStatus: mavStatus.status, trid: tx.reference, newStatus }, "Auto-sync from Maviance verifyTx");
+            req.log.info({ txId: tx.id, mavStatus: mavStatus.status, trid: payoutReference, newStatus }, "Auto-sync from Maviance verifyTx");
           }
         } else if (txProv === "PAWAPAY") {
           if (!tx.providerReference) {
@@ -433,7 +469,9 @@ router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
         } else if (txProv === "ACCOUNTPE" && tx.type === "WITHDRAWAL") {
           const lastSyncedAt = Date.parse(String(meta.accountPePayoutStatusSyncedAt ?? ""));
           if (!Number.isFinite(lastSyncedAt) || Date.now() - lastSyncedAt >= 60_000) {
-            const accountPeStatus = await getAccountPePayoutStatus(tx.reference);
+            const accountPeStatus = await getAccountPePayoutStatus(
+              getProviderPayoutRequestReference(meta, tx.reference),
+            );
             const providerStatus = String(accountPeStatus.data?.status ?? "").toUpperCase();
             newStatus = accountPePayoutFinalStatus(accountPeStatus);
             syncMeta = {
@@ -1724,6 +1762,25 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
         await db.update(transactionsTable)
           .set({ metadata: afribapayMetadata, updatedAt: new Date() })
           .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        const manualMetadata = await markManualBalanceWithdrawal(
+          tx.id,
+          "AFRIBAPAY",
+          reference,
+          afribapayMetadata,
+          error,
+        );
+        if (manualMetadata) {
+          const [manualTx] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, tx.id))
+            .limit(1);
+          res.status(202).json({
+            success: true,
+            pending: true,
+            transaction: formatTx(manualTx ?? tx),
+            message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+          });
+          return;
+        }
         req.log.warn(
           {
             txId: tx.id,
@@ -1745,6 +1802,24 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
             .set({ metadata: afribapayMetadata, updatedAt: new Date() })
             .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
           // Keep the reserved withdrawal pending until Afribapay confirms its status.
+        }
+      }
+
+      if (result?.status === "FAILED") {
+        const manualMetadata = await markManualBalanceWithdrawal(
+          tx.id,
+          "AFRIBAPAY",
+          reference,
+          afribapayMetadata,
+          result,
+          result.transaction_id ?? null,
+        );
+        if (manualMetadata) result = null;
+        else if (result) {
+          afribapayMetadata = {
+            ...afribapayMetadata,
+            afribapayStatus: result.status,
+          };
         }
       }
 
@@ -1796,6 +1871,25 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
           customerName: beneficiaryName,
         });
         const providerTransaction = result.transaction;
+        const manualMetadata = await markManualBalanceWithdrawal(
+          tx.id,
+          "MESOMB",
+          reference,
+          initialMetadata,
+          result,
+          providerTransaction?.pk ?? null,
+        );
+        if (manualMetadata) {
+          const [manualTx] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, tx.id))
+            .limit(1);
+          res.status(202).json({
+            transaction: formatTx(manualTx ?? tx),
+            pending: true,
+            message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+          });
+          return;
+        }
         if (!providerTransaction && result.success === false) {
           await settleProviderTransaction(tx.id, "FAILED");
           res.status(422).json({
@@ -1854,6 +1948,24 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
               ...(error.requestId ? { mesombRequestId: error.requestId } : {}),
             }
           : {};
+        const manualMetadata = await markManualBalanceWithdrawal(
+          tx.id,
+          "MESOMB",
+          reference,
+          { ...initialMetadata, ...providerDiagnostics },
+          error,
+        );
+        if (manualMetadata) {
+          const [manualTx] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, tx.id))
+            .limit(1);
+          res.status(202).json({
+            transaction: formatTx(manualTx ?? tx),
+            pending: true,
+            message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+          });
+          return;
+        }
         await db.update(transactionsTable).set({
           metadata: {
             ...initialMetadata,
@@ -1890,11 +2002,47 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
       try {
         const result = await pawaPayout({ amount: pixPayAmount, currency, phone: normalizePawaPayPhone(phone, country), provider: String(serviceId), payoutId: pawaId });
         const state = pawaResultStatus(result); const final = state.status.toUpperCase() === "REJECTED" ? "FAILED" : pawaFinalStatus(state.status);
-        await db.update(transactionsTable).set({ providerReference: state.payoutId ?? pawaId, metadata: { ...(tx.metadata as object), provider: "PAWAPAY", pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode }, updatedAt: new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        const pawaMetadata = { ...(tx.metadata as object), provider: "PAWAPAY", pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode };
+        const providerReference = state.payoutId ?? pawaId;
+        const manualMetadata = final === "FAILED"
+          ? await markManualBalanceWithdrawal(tx.id, "PAWAPAY", reference, pawaMetadata, state.failureReason ?? result, providerReference)
+          : null;
+        await db.update(transactionsTable).set({
+          providerReference,
+          metadata: manualMetadata ?? pawaMetadata,
+          updatedAt: new Date(),
+        }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        if (manualMetadata) {
+          const [manualTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+          res.status(202).json({
+            transaction: formatTx(manualTx ?? tx),
+            pending: true,
+            message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+          });
+          return;
+        }
         if (final) await settleProviderTransaction(tx.id, final);
         if (final === "FAILED") { res.status(422).json({ error: "ProviderFailed", message: state.failureReason?.failureMessage ?? "Retrait refusé" }); return; }
         res.status(201).json({ transaction: formatTx(tx), feeBreakdown, feeBearer, provider: "PAWAPAY", pending: true, message: "Retrait en cours." }); return;
-      } catch (err) { await db.update(transactionsTable).set({ metadata: { ...(tx.metadata as object), pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" }, updatedAt: new Date() }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING"))); res.status(202).json({ transaction: formatTx(tx), provider: "PAWAPAY", pending: true, message: "Retrait en cours de réconciliation." }); return; }
+      } catch (err) {
+        const pawaMetadata = { ...(tx.metadata as object), provider: "PAWAPAY", pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" };
+        const manualMetadata = await markManualBalanceWithdrawal(tx.id, "PAWAPAY", reference, pawaMetadata, err);
+        await db.update(transactionsTable).set({
+          metadata: manualMetadata ?? pawaMetadata,
+          updatedAt: new Date(),
+        }).where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        if (manualMetadata) {
+          const [manualTx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, tx.id)).limit(1);
+          res.status(202).json({
+            transaction: formatTx(manualTx ?? tx),
+            pending: true,
+            message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+          });
+          return;
+        }
+        res.status(202).json({ transaction: formatTx(tx), provider: "PAWAPAY", pending: true, message: "Retrait en cours de réconciliation." });
+        return;
+      }
     }
     if (provider === "ACCOUNTPE" && accountPeMethod) {
       const initialMetadata = {
@@ -1923,6 +2071,25 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
         await db.update(transactionsTable)
           .set({ providerReference, metadata, updatedAt: new Date() })
           .where(and(eq(transactionsTable.id, tx.id), eq(transactionsTable.status, "PENDING")));
+        const manualMetadata = await markManualBalanceWithdrawal(
+          tx.id,
+          "ACCOUNTPE",
+          reference,
+          metadata,
+          result,
+          providerReference,
+        );
+        if (manualMetadata) {
+          const [manualTx] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, tx.id))
+            .limit(1);
+          res.status(202).json({
+            transaction: formatTx(manualTx ?? tx),
+            pending: true,
+            message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+          });
+          return;
+        }
         const finalStatus = accountPePayoutFinalStatus(result);
         if (finalStatus) {
           await settleProviderTransaction(tx.id, finalStatus);
@@ -1951,6 +2118,25 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
           accountPeErr.status < 500 &&
           ![408, 425, 429].includes(accountPeErr.status);
         const errorMessage = accountPeErr instanceof Error ? accountPeErr.message : "Erreur AccountPe";
+        const manualMetadata = await markManualBalanceWithdrawal(
+          tx.id,
+          "ACCOUNTPE",
+          reference,
+          initialMetadata,
+          accountPeErr,
+          reference,
+        );
+        if (manualMetadata) {
+          const [manualTx] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, tx.id))
+            .limit(1);
+          res.status(202).json({
+            transaction: formatTx(manualTx ?? tx),
+            pending: true,
+            message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+          });
+          return;
+        }
         if (isDefinitiveRejection) {
           const metadata = { ...initialMetadata, accountPePayoutError: errorMessage };
           await db.update(transactionsTable)
@@ -2016,6 +2202,25 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
         try {
           await submitPaydunyaDisbursement({ disburseToken, reference });
         } catch (submitError) {
+          const manualMetadata = await markManualBalanceWithdrawal(
+            tx.id,
+            "PAYDUNYA",
+            reference,
+            metadata,
+            submitError,
+            disburseToken,
+          );
+          if (manualMetadata) {
+            const [manualTx] = await db.select().from(transactionsTable)
+              .where(eq(transactionsTable.id, tx.id))
+              .limit(1);
+            res.status(202).json({
+              transaction: formatTx(manualTx ?? txWithToken),
+              pending: true,
+              message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+            });
+            return;
+          }
           req.log.warn(
             { txId: tx.id, reference, responseCode: submitError instanceof PaydunyaApiError ? submitError.responseCode : undefined },
             "PayDunya payout submit response uncertain; verifying the same token",
@@ -2024,6 +2229,24 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
       } catch (err) {
         if (!disburseToken || !tokenPersisted) {
           const code = err instanceof PaydunyaApiError ? err.responseCode ?? err.name : "REQUEST_FAILED";
+          const manualMetadata = await markManualBalanceWithdrawal(
+            tx.id,
+            "PAYDUNYA",
+            reference,
+            { ...(tx.metadata as Record<string, unknown>), provider: "PAYDUNYA" },
+            err,
+          );
+          if (manualMetadata) {
+            const [manualTx] = await db.select().from(transactionsTable)
+              .where(eq(transactionsTable.id, tx.id))
+              .limit(1);
+            res.status(202).json({
+              transaction: formatTx(manualTx ?? tx),
+              pending: true,
+              message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+            });
+            return;
+          }
           await markPaydunyaTransactionFailed(tx, code);
           req.log.error({ txId: tx.id, reference, code }, "PayDunya payout could not be created; wallet reservation released");
           res.status(err instanceof PaydunyaApiError ? err.status ?? 502 : 502).json({
@@ -2085,6 +2308,24 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
           trid: reference,
         });
       } catch (mavErr) {
+        const manualMetadata = await markManualBalanceWithdrawal(
+          tx.id,
+          "MAVIANCE",
+          reference,
+          (tx.metadata as Record<string, unknown> | null) ?? {},
+          mavErr,
+        );
+        if (manualMetadata) {
+          const [manualTx] = await db.select().from(transactionsTable)
+            .where(eq(transactionsTable.id, tx.id))
+            .limit(1);
+          res.status(202).json({
+            transaction: formatTx(manualTx ?? tx),
+            pending: true,
+            message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+          });
+          return;
+        }
         // Refund wallet immediately on provider call failure
         const cw = await getOrCreateWallet(req.userId!, currency, country);
         if (cw) {
@@ -2102,23 +2343,47 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
 
       const isImmediatelyFailed = isMavianceFailed(mavResult.collect.status);
       const mavInitiatedAt = new Date().toISOString();
+      let mavMetadata: Record<string, unknown> = {
+        initiatedAt: mavInitiatedAt,
+        mavInitiatedAt,
+        feeBearer, flow, walletDebit, providerAmount: pixPayAmount, provider: "MAVIANCE",
+        mavPayToken: mavResult.payToken,
+        mavQuoteId: mavResult.quote.quoteId,
+        mavCollectStatus: mavResult.collect.status,
+        mavErrorCode: mavResult.collect.errorCode,
+        mavMessage: mavResult.collect.message,
+        mavQuoteFees: mavResult.quote.fees,
+      };
+      const manualMetadata = isImmediatelyFailed
+        ? await markManualBalanceWithdrawal(
+            tx.id,
+            "MAVIANCE",
+            reference,
+            mavMetadata,
+            mavResult.collect,
+            mavResult.payToken,
+          )
+        : null;
+      if (manualMetadata) mavMetadata = manualMetadata;
 
       await db.update(transactionsTable).set({
         providerReference: mavResult.payToken,
-        status: isImmediatelyFailed ? "FAILED" : "PENDING",
-        metadata: {
-          initiatedAt: mavInitiatedAt,
-          mavInitiatedAt,
-          feeBearer, flow, walletDebit, providerAmount: pixPayAmount, provider: "MAVIANCE",
-          mavPayToken: mavResult.payToken,
-          mavQuoteId: mavResult.quote.quoteId,
-          mavCollectStatus: mavResult.collect.status,
-          mavErrorCode: mavResult.collect.errorCode,
-          mavMessage: mavResult.collect.message,
-          mavQuoteFees: mavResult.quote.fees,
-        },
+        status: isImmediatelyFailed && !manualMetadata ? "FAILED" : "PENDING",
+        metadata: mavMetadata,
         updatedAt: new Date(),
       }).where(eq(transactionsTable.id, tx.id));
+
+      if (isImmediatelyFailed && manualMetadata) {
+        const [manualTx] = await db.select().from(transactionsTable)
+          .where(eq(transactionsTable.id, tx.id))
+          .limit(1);
+        res.status(202).json({
+          transaction: formatTx(manualTx ?? tx),
+          pending: true,
+          message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+        });
+        return;
+      }
 
       if (isImmediatelyFailed) {
         // Refund wallet
@@ -2172,24 +2437,48 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
     const pixResult = await callPixPayAirtime(pixParams);
 
     const isPixFailed = ["FAILED", "REJECTED"].includes(pixResult.state.toUpperCase());
+    let pixMetadata: Record<string, unknown> = {
+      initiatedAt: new Date().toISOString(),
+      feeBearer,
+      flow,
+      provider: "PIXPAY",
+      pixState: pixResult.state,
+      pixMessage: pixResult.message,
+      smsLink: pixResult.smsLink,
+    };
+    const manualMetadata = isPixFailed
+      ? await markManualBalanceWithdrawal(
+          tx.id,
+          "PIXPAY",
+          reference,
+          pixMetadata,
+          pixResult,
+          pixResult.pixTransactionId || null,
+        )
+      : null;
+    if (manualMetadata) pixMetadata = manualMetadata;
 
     await db
       .update(transactionsTable)
       .set({
         providerReference: pixResult.pixTransactionId || null,
-        status: isPixFailed ? "FAILED" : "PENDING",
-        metadata: {
-          initiatedAt: new Date().toISOString(),
-          feeBearer,
-          flow,
-          provider: "PIXPAY",
-          pixState: pixResult.state,
-          pixMessage: pixResult.message,
-          smsLink: pixResult.smsLink,
-        },
+        status: isPixFailed && !manualMetadata ? "FAILED" : "PENDING",
+        metadata: pixMetadata,
         updatedAt: new Date(),
       })
       .where(eq(transactionsTable.id, tx.id));
+
+    if (isPixFailed && manualMetadata) {
+      const [manualTx] = await db.select().from(transactionsTable)
+        .where(eq(transactionsTable.id, tx.id))
+        .limit(1);
+      res.status(202).json({
+        transaction: formatTx(manualTx ?? tx),
+        pending: true,
+        message: "Votre retrait est en attente de traitement. Le montant reste réservé.",
+      });
+      return;
+    }
 
     if (isPixFailed) {
       // Refund the wallet since the withdrawal failed immediately

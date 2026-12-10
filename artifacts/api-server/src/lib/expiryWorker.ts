@@ -258,6 +258,9 @@ async function expireStaleTransactions(): Promise<void> {
     for (const tx of stale) {
       try {
         const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
+        if (tx.type === "WITHDRAWAL" && metadata.providerManualPending === true) {
+          continue;
+        }
         const isPawaPay = String(metadata.provider ?? "").toUpperCase() === "PAWAPAY";
         const isAccountPePayout =
           String(metadata.provider ?? "").toUpperCase() === "ACCOUNTPE" &&

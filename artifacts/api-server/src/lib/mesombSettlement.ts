@@ -12,6 +12,7 @@ import {
 } from "./mesomb";
 import { getMeSombSettlementAmount } from "./mesombSettlementAmount";
 import { MeSombSettlementError } from "./mesombSettlementErrors";
+import { getProviderPayoutRequestReference } from "./payoutRetryState";
 
 export type MeSombSettlementResult =
   | { state: "PENDING"; providerStatus: string }
@@ -44,7 +45,7 @@ function assertTransactionMatches(
   const reference = String(providerTransaction.reference ?? "");
   const type = String(providerTransaction.type ?? "").toUpperCase();
 
-  if (reference !== tx.reference) {
+  if (reference !== getProviderPayoutRequestReference(metadata, tx.reference)) {
     throw new MeSombSettlementError("reference_mismatch");
   }
   if (
@@ -197,7 +198,9 @@ export async function reconcileMeSombTransaction(
   }
   if (tx.status !== "PENDING") return { state: "ALREADY_PROCESSED" };
 
-  const transactions = await checkMeSombTransactions(tx.reference);
+  const transactions = await checkMeSombTransactions(
+    getProviderPayoutRequestReference(getMetadata(tx), tx.reference),
+  );
   const providerTransaction = transactions.find((item) =>
     String(item.reference ?? "") === tx.reference,
   );

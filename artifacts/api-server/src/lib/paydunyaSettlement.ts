@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { transactionsTable, usersTable } from "@workspace/db/schema";
 import { createNotification } from "./notify";
 import { settleProviderTransaction } from "./walletSettlement";
+import { getProviderPayoutRequestReference } from "./payoutRetryState";
 import { buildTxPayload, dispatchWebhook, getNotificationUrl } from "./webhookDispatch";
 import {
   createPaydunyaInvoiceToken,
@@ -77,7 +78,8 @@ function assertWithdrawalDetails(
   if (
     !Number.isFinite(receivedAmount) ||
     Math.abs(receivedAmount - expectedAmount) > 0.01 ||
-    (response.disburse_id != null && String(response.disburse_id) !== tx.reference) ||
+    (response.disburse_id != null &&
+      String(response.disburse_id) !== getProviderPayoutRequestReference(getMetadata(tx), tx.reference)) ||
     (response.withdraw_mode != null && response.withdraw_mode !== expectedMode)
   ) {
     throw new Error("PayDunya payout does not match the YookPay transaction");
@@ -95,7 +97,10 @@ async function verifyWithdrawalStatus(
   // PayDunya documents that a token still in "created" must be submitted
   // again with the same token. Never create a second disbursement token here.
   if (String(response.status ?? "").toLowerCase() === "created") {
-    await submitPaydunyaDisbursement({ disburseToken: token, reference: tx.reference });
+    await submitPaydunyaDisbursement({
+      disburseToken: token,
+      reference: getProviderPayoutRequestReference(metadata, tx.reference),
+    });
     response = await getPaydunyaDisbursementStatus(token);
     assertProviderHash(response.hash);
     assertWithdrawalDetails(tx, response);

@@ -41,6 +41,17 @@ interface AdminTxDetail {
   userName: string;
 }
 
+interface ProviderRetryAttempt {
+  reference: string;
+  provider: string;
+  status: string;
+  submittedAt: string;
+  completedAt: string | null;
+  providerReference: string | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+}
+
 type ActionType = "SUCCESS" | "FAILED" | "PENDING";
 
 interface ActionDialog {
@@ -299,6 +310,9 @@ export default function AdminTransactionDetail() {
       : null;
   const providerResponse = getProviderResponse(tx);
   const hasProvider = Boolean(metadata?.provider || tx.providerReference);
+  const retryAttempts = Array.isArray(metadata?.providerRetryAttempts)
+    ? metadata.providerRetryAttempts as ProviderRetryAttempt[]
+    : [];
 
   return (
     <>
@@ -403,6 +417,54 @@ export default function AdminTransactionDetail() {
                 <CopyButton text={tx.providerReference} label="Copier la référence fournisseur" />
               </div>
             </Row>
+          )}
+
+          {retryAttempts.length > 0 && (
+            <section className="border-t py-4" data-testid="section-provider-retry-attempts">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold">Historique des relances</p>
+                  <p className="text-xs text-muted-foreground">Référence d’origine : <span className="font-mono">{tx.reference}</span></p>
+                </div>
+                <Badge variant="outline">{retryAttempts.length} tentative{retryAttempts.length > 1 ? "s" : ""}</Badge>
+              </div>
+              <div className="space-y-2">
+                {retryAttempts.map((attempt, index) => (
+                  <div key={`${attempt.reference}-${index}`} className="rounded-xl border bg-muted/20 p-3">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-semibold">Tentative {index + 1}</span>
+                          <StatusBadge status={attempt.status} />
+                          <span className="text-xs text-muted-foreground">{attempt.provider}</span>
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <span className="break-all font-mono text-xs">{attempt.reference}</span>
+                          <CopyButton text={attempt.reference} label="Copier la référence de tentative" />
+                        </div>
+                      </div>
+                      <div className="text-left text-xs text-muted-foreground sm:text-right">
+                        <p>Soumise · {fmtDate(attempt.submittedAt)}</p>
+                        {attempt.completedAt && <p className="mt-1">Terminée · {fmtDate(attempt.completedAt)}</p>}
+                      </div>
+                    </div>
+                    {attempt.providerReference && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2 border-t pt-2 text-xs">
+                        <span className="text-muted-foreground">Référence fournisseur</span>
+                        <span className="break-all font-mono">{attempt.providerReference}</span>
+                        <CopyButton text={attempt.providerReference} label="Copier la référence fournisseur" />
+                      </div>
+                    )}
+                    {(attempt.errorCode || attempt.errorMessage) && (
+                      <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-800">
+                        {attempt.errorCode && <span className="mr-2 font-mono font-semibold">{attempt.errorCode}</span>}
+                        {attempt.errorMessage && <span>{attempt.errorMessage}</span>}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
           )}
 
           {tx.country && country && (

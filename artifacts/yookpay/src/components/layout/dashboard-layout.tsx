@@ -52,6 +52,13 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const isDashboard = location === "/dashboard";
   const isUserSurface = !isAdminPanel;
+  const { data: pendingWithdrawalCount } = useQuery<{ count: number }>({
+    queryKey: ["admin-pending-withdrawals-count"],
+    queryFn: () => customFetch<{ count: number }>("/api/admin/transactions/pending-withdrawals-count"),
+    enabled: isAdminPanel,
+    refetchInterval: 30_000,
+    staleTime: 10_000,
+  });
   const { data: kycData } = useQuery<{ profile: { kycStatus: string; kybStatus: string } | null }>({
     queryKey: ["kyc-status-layout"],
     queryFn: () => customFetch("/api/kyc"),
@@ -108,6 +115,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     { href: "/admin/users",         label: "Utilisateurs",   translated: t("nav.adminUsers"), icon: Users },
     { href: "/admin/kyc",           label: "File KYC",       translated: t("nav.adminKyc"), icon: FileCheck },
     { href: "/admin/transactions",  label: "Transactions",   translated: t("nav.adminTransactions"), icon: History },
+    { href: "/admin/manual-withdrawals", label: "Retrait manuel", translated: "Retrait manuel", icon: ArrowUpFromLine },
     { href: "/admin/fees",          label: "Grille des frais", translated: t("nav.adminFees"), icon: BadgeDollarSign },
     { href: "/admin/support-links", label: "Liens support",    translated: t("nav.adminSupport"), icon: Headphones },
     { href: "/admin/settings",      label: "Paramètres",       translated: t("nav.adminSettings"), icon: Settings },
@@ -187,7 +195,16 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   data-testid={`nav-${item.label.toLowerCase()}`}
                 >
                   <IconTile icon={item.icon} size="sm" tone={isActive ? "accent" : "neutral"} />
-                  <span>{item.translated}</span>
+                  <span className="flex-1">{item.translated}</span>
+                  {isAdminPanel && item.href === "/admin/transactions" && (pendingWithdrawalCount?.count ?? 0) > 0 && (
+                    <span
+                      className="min-w-5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-center text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-300"
+                      aria-label={`${pendingWithdrawalCount?.count} retraits en attente`}
+                      data-testid="badge-pending-withdrawal-count"
+                    >
+                      {pendingWithdrawalCount?.count}
+                    </span>
+                  )}
                 </div>
               </Link>
             );

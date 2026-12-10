@@ -1,4 +1,5 @@
 import { pool } from "@workspace/db";
+import { mergeProviderPayoutSettlementMetadata } from "./payoutRetryState";
 
 type SettlementConnection = {
   query<T = Record<string, unknown>>(
@@ -115,19 +116,27 @@ export async function settleProviderTransactionWithConnection(
       }
     }
 
-    const updateResult = metadataPatch
+    const rawMetadata = typeof tx.metadata === "string"
+      ? (() => {
+          try { return JSON.parse(tx.metadata) as unknown; } catch { return null; }
+        })()
+      : tx.metadata;
+    const metadataObject = rawMetadata && typeof rawMetadata === "object" && !Array.isArray(rawMetadata)
+      ? rawMetadata as Record<string, unknown>
+      : null;
+    const hasActiveRetry = typeof metadataObject?.providerActiveRetryReference === "string";
+    const settlementMetadataPatch = hasActiveRetry && typeof tx.provider_reference === "string"
+      ? { ...metadataPatch, providerRetryProviderReference: tx.provider_reference }
+      : metadataPatch;
+    const settledMetadata = settlementMetadataPatch || hasActiveRetry
+      ? mergeProviderPayoutSettlementMetadata(tx.metadata, status, settlementMetadataPatch)
+      : null;
+    const updateResult = settledMetadata
       ? await conn.query(
           "UPDATE transactions SET status=$1, metadata=$2::jsonb, updated_at=NOW() WHERE id=$3 AND status='PENDING'",
           [
             status,
-            JSON.stringify({
-              ...(typeof tx.metadata === "string"
-                ? JSON.parse(tx.metadata)
-                : tx.metadata && typeof tx.metadata === "object" && !Array.isArray(tx.metadata)
-                  ? tx.metadata
-                  : {}),
-              ...metadataPatch,
-            }),
+            JSON.stringify(settledMetadata),
             tx.id,
           ],
         )

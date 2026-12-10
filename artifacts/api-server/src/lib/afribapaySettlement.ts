@@ -4,6 +4,7 @@ import { eq, and } from "drizzle-orm";
 import { createAdminNotification, createNotification } from "./notify";
 import { settleProviderTransaction } from "./walletSettlement";
 import { buildTxPayload, dispatchWebhook, getNotificationUrl } from "./webhookDispatch";
+import { getProviderPayoutRequestReference } from "./payoutRetryState";
 import type { AfribapayTransaction } from "./afribapay";
 
 type TransactionRecord = typeof transactionsTable.$inferSelect;
@@ -23,14 +24,15 @@ export async function settleAfribapayResult(
 ): Promise<{ status: AfribapayTransaction["status"]; settled: boolean }> {
   const metadata = (tx.metadata as Record<string, unknown> | null) ?? {};
   const provider = String(metadata.provider ?? "").toUpperCase();
-  const orderId = String(metadata.afribapayOrderId ?? tx.reference);
+  const requestReference = getProviderPayoutRequestReference(metadata, tx.reference);
+  const orderId = String(metadata.afribapayOrderId ?? requestReference);
   const expectedAmount = metadata.providerAmount;
   const expectedOperator = String(metadata.afribapayOperatorCode ?? "").toLowerCase();
 
   if (
     provider !== "AFRIBAPAY" ||
     !orderId ||
-    orderId !== tx.reference ||
+    orderId !== requestReference ||
     (result.order_id && result.order_id !== orderId)
   ) {
     throw new Error("Afribapay order does not match the YookPay transaction.");
@@ -64,7 +66,7 @@ export async function settleAfribapayResult(
   ) {
     throw new Error("Afribapay callback amount does not match the YookPay transaction.");
   }
-  if (result.reference_id && result.reference_id !== tx.reference) {
+  if (result.reference_id && result.reference_id !== requestReference) {
     throw new Error("Afribapay callback reference does not match the YookPay transaction.");
   }
   if (
