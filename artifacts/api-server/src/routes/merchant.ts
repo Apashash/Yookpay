@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import { db, pgQuery, insertAndSelect } from "@workspace/db";
-import { apiKeysTable, userFeesTable, transactionsTable, walletsTable } from "@workspace/db/schema";
+import { apiKeysTable, userFeesTable, transactionsTable, walletsTable, usersTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { affectedRows } from "../lib/dbResult";
 import { createHash, randomUUID } from "crypto";
@@ -425,16 +425,23 @@ async function buildMerchantOperatorCatalog(
   );
 }
 
-async function resolveMerchantFromKey(rawKey: string): Promise<{ userId: number; keyId: number } | null> {
+async function resolveMerchantFromKey(rawKey: string): Promise<{ userId: number; accountNumber: string; keyId: number } | null> {
   const hash = createHash("sha256").update(rawKey).digest("hex");
   const [key] = await db
-    .select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active })
+    .select({
+      id: apiKeysTable.id,
+      userId: apiKeysTable.userId,
+      accountNumber: usersTable.accountNumber,
+      keyType: apiKeysTable.keyType,
+      active: apiKeysTable.active,
+    })
     .from(apiKeysTable)
+    .innerJoin(usersTable, eq(apiKeysTable.userId, usersTable.id))
     .where(and(eq(apiKeysTable.keyHash, hash), eq(apiKeysTable.active, true)))
     .limit(1);
   if (!key || !merchantKeyMatchesEndpoint(key.keyType, "payin")) return null;
   await db.update(apiKeysTable).set({ lastUsedAt: new Date() }).where(eq(apiKeysTable.id, key.id));
-  return { userId: key.userId, keyId: key.id };
+  return { userId: key.userId, accountNumber: key.accountNumber, keyId: key.id };
 }
 
 async function resolveMerchantFromAnyKey(rawKey: string): Promise<{ userId: number; keyId: number; keyType: string } | null> {
@@ -575,7 +582,7 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message });
     return;
   }
-  if (!merchantUserIdMatches(parse.data.user_id, merchant.userId)) {
+  if (!merchantUserIdMatches(parse.data.user_id, merchant.accountNumber)) {
     res.status(403).json({
       error: "MerchantIdentityMismatch",
       message: "user_id ne correspond pas au propriétaire de cette clé API.",
@@ -1112,8 +1119,15 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
   // Validate payout key
   const hash = createHash("sha256").update(rawKey).digest("hex");
   const [keyRow] = await db
-    .select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active })
+    .select({
+      id: apiKeysTable.id,
+      userId: apiKeysTable.userId,
+      accountNumber: usersTable.accountNumber,
+      keyType: apiKeysTable.keyType,
+      active: apiKeysTable.active,
+    })
     .from(apiKeysTable)
+    .innerJoin(usersTable, eq(apiKeysTable.userId, usersTable.id))
     .where(and(eq(apiKeysTable.keyHash, hash), eq(apiKeysTable.active, true)))
     .limit(1);
 
@@ -1131,7 +1145,7 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
     res.status(400).json({ error: "ValidationError", message: parse.error.issues[0]?.message });
     return;
   }
-  if (!merchantUserIdMatches(parse.data.user_id, keyRow.userId)) {
+  if (!merchantUserIdMatches(parse.data.user_id, keyRow.accountNumber)) {
     res.status(403).json({
       error: "MerchantIdentityMismatch",
       message: "user_id ne correspond pas au propriétaire de cette clé API.",

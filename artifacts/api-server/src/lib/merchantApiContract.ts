@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ACCOUNT_NUMBER_PATTERN } from "./accountNumber";
 
 const merchantNotificationUrlSchema = z.string().url().refine((value) => {
   try {
@@ -9,9 +10,21 @@ const merchantNotificationUrlSchema = z.string().url().refine((value) => {
   }
 }, "notificationUrl doit être une URL HTTPS sans identifiants.");
 
+const MERCHANT_ACCOUNT_NUMBER_ERROR =
+  "user_id doit être l’identifiant public à 9 chiffres de votre compte YookPay.";
+
 const merchantIdentitySchema = {
-  user_id: z.number().int().positive({
-    message: "user_id doit être un identifiant marchand YookPay positif.",
+  user_id: z.union([
+    z.number().int().refine(
+      (value) => ACCOUNT_NUMBER_PATTERN.test(String(value)),
+      MERCHANT_ACCOUNT_NUMBER_ERROR,
+    ).transform((value) => String(value)),
+    z.string().trim().regex(
+      ACCOUNT_NUMBER_PATTERN,
+      MERCHANT_ACCOUNT_NUMBER_ERROR,
+    ),
+  ], {
+    message: MERCHANT_ACCOUNT_NUMBER_ERROR,
   }),
 };
 
@@ -60,10 +73,13 @@ export function merchantKeyMatchesEndpoint(
 }
 
 export function merchantUserIdMatches(
-  submittedUserId: number,
-  keyOwnerUserId: number,
+  submittedAccountNumber: string,
+  keyOwnerAccountNumber: string | null | undefined,
 ): boolean {
-  return submittedUserId === keyOwnerUserId;
+  if (!keyOwnerAccountNumber || !ACCOUNT_NUMBER_PATTERN.test(keyOwnerAccountNumber)) {
+    return false;
+  }
+  return submittedAccountNumber === keyOwnerAccountNumber;
 }
 
 export type MerchantFeeBreakdown = {

@@ -5,8 +5,9 @@ description: |-
   redirection Wave selon la route active. `flow` et `smsLink` dans la
   réponse indiquent l’action à présenter au client.
 
-  **Important :** `user_id` est obligatoire, doit être un entier positif
-  et doit correspondre au compte propriétaire de la clé PayIn.
+  **Important :** `user_id` est obligatoire, doit contenir l’identifiant
+  public à 9 chiffres de votre compte YookPay (visible dans Paramètres
+  et Clés API) et doit correspondre au propriétaire de la clé PayIn.
 
   Le corps de paiement utilise des montants entiers en devise locale,
   les codes pays ISO à deux lettres en majuscules et les opérateurs en
@@ -20,7 +21,7 @@ body:
   type: json
   content: |-
     {
-      "user_id": 99,
+      "user_id": 578965468,
       "country": "CM",
       "operator": "MTN",
       "phone": "237687194830",

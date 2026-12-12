@@ -12,9 +12,10 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth";
 import {
   Plus, Key, ShieldCheck, Clock, ChevronRight,
-  ArrowDownToLine, ArrowUpFromLine, BookOpen,
+  ArrowDownToLine, ArrowUpFromLine, BookOpen, Copy, Check, Hash,
 } from "lucide-react";
 import { YOOKPAY_DOCS_URL } from "@/lib/domains";
 
@@ -38,8 +39,22 @@ export default function ApiKeys() {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const { toast } = useToast();
+  const { user } = useAuth();
+  const [copiedId, setCopiedId] = useState(false);
   const [newKeyName, setNewKeyName] = useState("");
   const [pendingType, setPendingType] = useState<"payin" | "payout" | null>(null);
+
+  const handleCopyAccountNumber = async () => {
+    if (!user?.accountNumber) return;
+    try {
+      await navigator.clipboard.writeText(user.accountNumber);
+      setCopiedId(true);
+      toast({ title: "Identifiant marchand copié" });
+      setTimeout(() => setCopiedId(false), 2000);
+    } catch {
+      toast({ title: "Impossible de copier l’identifiant", variant: "destructive" });
+    }
+  };
 
   const { data, isLoading } = useQuery<{ keys: ApiKey[] }>({
     queryKey: ["api-keys"],
@@ -95,6 +110,31 @@ export default function ApiKeys() {
           Documentation
         </a>
       </div>
+
+      {/* ── Merchant ID ── */}
+      {user?.accountNumber && (
+        <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-8 w-8 rounded-lg bg-muted text-foreground flex items-center justify-center shrink-0">
+              <Hash className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Identifiant marchand (<code className="font-mono">user_id</code>)</p>
+              <p className="text-sm font-mono font-semibold tracking-wide">{user.accountNumber}</p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1.5 text-xs h-8 shrink-0"
+            onClick={handleCopyAccountNumber}
+          >
+            {copiedId ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+            {copiedId ? "Copié" : "Copier"}
+          </Button>
+        </div>
+      )}
 
       {/* ── Keys grid ── */}
       <div className="grid gap-4 sm:grid-cols-2">

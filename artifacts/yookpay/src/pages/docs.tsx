@@ -236,7 +236,7 @@ function Divider({ label, icon: Icon, color }: { label: string; icon: React.Comp
 const BASE = YOOKPAY_API_ORIGIN;
 
 const PAYIN_BODY = `{
-  "user_id":  99,                       // ID de votre compte marchand YookPay
+  "user_id":  578965468,                       // ID de votre compte marchand YookPay
   "country":  "CM",
   "operator": "MTN",
   "phone":    "237687194830",
@@ -262,7 +262,7 @@ const PAYIN_RESP = `// HTTP 201 Created (202 Accepted si traitement en attente).
 }`;
 
 const PAYOUT_BODY = `{
-  "user_id":   99,                      // ID de votre compte marchand YookPay
+  "user_id":   578965468,                      // ID de votre compte marchand YookPay
   "country":   "CM",
   "operator":  "MTN",
   "phone":     "237687194830",
@@ -493,7 +493,7 @@ const CURL_PAYIN = `curl -X POST ${BASE}/api/merchant/v1/payin \\
   -H "x-api-key: YKP_IN_votre_cle" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "user_id": 99,
+    "user_id": 578965468,
     "country": "CM", "operator": "MTN",
     "phone": "237687194830", "amount": 5000,
     "name": "Jane Doe", "email": "jane@example.com"
@@ -507,7 +507,7 @@ const res = await fetch("${BASE}/api/merchant/v1/payin", {
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    user_id: 99, // ID de votre compte marchand YookPay
+    user_id: 578965468, // ID de votre compte marchand YookPay
     country: "CM", operator: "MTN",
     phone: "237687194830", amount: 5000,
     name: "Jane Doe", email: "jane@example.com",
@@ -533,7 +533,7 @@ r = requests.post(
         "Content-Type": "application/json",
     },
     json={
-        "user_id": 99,
+        "user_id": 578965468,
         "country": "CM", "operator": "MTN",
         "phone": "237687194830", "amount": 5000,
         "name": "Jane Doe", "email": "jane@example.com",
@@ -553,7 +553,7 @@ curl_setopt_array($ch, [
         "Content-Type: application/json",
     ],
     CURLOPT_POSTFIELDS => json_encode([
-        "user_id" => 99,
+        "user_id" => 578965468,
         "country" => "CM", "operator" => "MTN",
         "phone"   => "237687194830", "amount" => 5000,
         "name"    => "Jane Doe", "email" => "jane@example.com",
@@ -566,7 +566,7 @@ echo $body["reference"] . " : " . $body["status"];`;
 const PAYIN_BODY_OTP = `// Exemple USSD : affichez le ussdCode du catalogue au client.
 // Le client compose ce code, puis vous transmet le code de validation.
 {
-  "user_id":  99,
+  "user_id":  578965468,
   "country":  "CI",
   "operator": "ORANGE",
   "phone":    "2250701234568",
@@ -578,7 +578,7 @@ const PAYIN_BODY_OTP = `// Exemple USSD : affichez le ussdCode du catalogue au c
 const PAYIN_BODY_WAVE = `// Wave (Côte d'Ivoire ou Sénégal)
 // Sans omOtp, l'API retourne un smsLink à ouvrir dans l'app Wave.
 {
-  "user_id":  99,
+  "user_id":  578965468,
   "country":  "CI",
   "operator": "WAVE",
   "phone":    "2250701234567",
@@ -620,7 +620,7 @@ const userOtp = "123456";
 const { data } = await axios.post(
   "${BASE}/api/merchant/v1/payin",
   {
-    user_id: 99,
+    user_id: 578965468,
     country: "CI",
     operator: "ORANGE",
     phone: "2250701234568",
@@ -643,7 +643,7 @@ const NODE_PAYIN_WAVE = `import axios from "axios";
 const { data } = await axios.post(
   "${BASE}/api/merchant/v1/payin",
   {
-    user_id: 99,
+    user_id: 578965468,
     country: "CI",
     operator: "WAVE",
     phone: "2250701234567",
@@ -802,7 +802,7 @@ const CURL_PAYOUT = `curl -X POST ${BASE}/api/merchant/v1/payout \\
   -H "x-api-key: YKP_OUT_votre_cle" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "user_id": 99,
+    "user_id": 578965468,
     "country": "CM", "operator": "MTN",
     "phone": "237687194830", "beneficiaryName": "Jane Doe", "amount": 5000,
     "feeBearer": "SENDER"
@@ -815,7 +815,7 @@ const NODE_PAYOUT = `const res = await fetch("${BASE}/api/merchant/v1/payout", {
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    user_id: 99, // ID de votre compte marchand YookPay
+    user_id: 578965468, // ID de votre compte marchand YookPay
     country: "CM", operator: "MTN",
     phone: "237687194830", amount: 5000,
     beneficiaryName: "Jane Doe", // si demandé par l’API
@@ -842,7 +842,7 @@ response = requests.post(
         "Content-Type": "application/json",
     },
     json={
-        "user_id": 99,
+        "user_id": 578965468,
         "country": "CM",
         "operator": "MTN",
         "phone": "237687194830",
@@ -865,7 +865,7 @@ curl_setopt_array($ch, [
         "Content-Type: application/json",
     ],
     CURLOPT_POSTFIELDS => json_encode([
-        "user_id" => 99,
+        "user_id" => 578965468,
         "country" => "CM",
         "operator" => "MTN",
         "phone" => "237687194830",
@@ -1013,7 +1013,7 @@ const COUNTRY_OP_EXAMPLES: CountryOpExample[] = [
 function buildPayinJson(country: string, ex: OpExample): string {
   const lines = [
     `{`,
-    `  "user_id": 99,`,
+    `  "user_id": 578965468,`,
     `  "country":  "${country}",`,
     `  "operator": "${ex.operator}",`,
     ...(ex.phone ? [`  "phone":    "${ex.phone}",`] : []),
@@ -1205,7 +1205,7 @@ export default function Docs() {
             </div>
 
             <Callout type="warn">
-              <strong>Changement requis :</strong> <IC>user_id</IC> est maintenant obligatoire dans les corps PayIn et Payout v1. Il doit être l’identifiant numérique de votre compte YookPay et correspondre au propriétaire de la clé utilisée. Les intégrations existantes sans ce champ doivent être mises à jour avant leur prochain appel.
+              <strong>Changement requis :</strong> <IC>user_id</IC> est maintenant obligatoire dans les corps PayIn et Payout v1. Il doit correspondre à l’identifiant public à 9 chiffres de votre compte YookPay (affiché dans Paramètres et Clés API) et appartenir au propriétaire de la clé utilisée.
             </Callout>
 
             <ul className="docs-intro-facts">
@@ -1280,7 +1280,7 @@ export default function Docs() {
               Utilisez une clé PayIn <IC>YKP_IN_…</IC> avec <IC>/payin</IC> et une clé Payout <IC>YKP_OUT_…</IC> avec <IC>/payout</IC>. Les deux types peuvent lire le statut de leurs propres transactions.
             </p>
             <p className="text-sm text-white/55 leading-relaxed">
-              <IC>user_id</IC> est l’ID numérique de votre compte YookPay. Vous pouvez le retrouver dans la réponse authentifiée de <IC>GET /api/auth/me</IC>. YookPay vérifie qu’il correspond au propriétaire de la clé; il ne permet pas de choisir un autre compte.
+              <IC>user_id</IC> est l’identifiant public à 9 chiffres de votre compte YookPay (visible dans Paramètres et Clés API). Il peut être envoyé en entier ou en chaîne de 9 chiffres. YookPay vérifie qu’il correspond au propriétaire de la clé; il ne permet pas de choisir un autre compte.
             </p>
             <CodeBlock lang="http" title="En-tête requis" code={`POST /api/merchant/v1/payin HTTP/1.1\nHost: api.yookpay.com\nx-api-key: YKP_IN_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nContent-Type: application/json`} />
             <div className="docs-key-types">
@@ -1351,7 +1351,7 @@ export default function Docs() {
 
             <SubHeading id="payin-params" label="Paramètres de la requête (Body JSON)" />
             <ParamTable rows={[
-              { name: "user_id",  type: "integer", req: true,  desc: "ID numérique de votre compte marchand YookPay. Doit correspondre au propriétaire de la clé.",                                                    ex: "99" },
+              { name: "user_id",  type: "integer | string", req: true,  desc: "Identifiant public à 9 chiffres de votre compte marchand YookPay (Paramètres / Clés API). Doit correspondre au propriétaire de la clé.", ex: "578965468" },
               { name: "country",  type: "string",  req: true,  desc: "Code pays ISO-3166 en 2 lettres MAJUSCULES.",                                                                                                  ex: "CM" },
               { name: "operator", type: "string",  req: true,  desc: "Opérateur Mobile Money en MAJUSCULES. Voir tableau Pays & Opérateurs.",                                                                        ex: "MTN" },
               { name: "phone",    type: "string",  req: true,  desc: "Numéro du payeur avec indicatif pays, sans le +. Min 6 chiffres, max 20.",                                                                     ex: "237687194830" },
@@ -1439,7 +1439,7 @@ export default function Docs() {
 
             <SubHeading id="payout-params" label="Paramètres de la requête (Body JSON)" />
             <ParamTable rows={[
-              { name: "user_id", type: "integer", req: true, desc: "ID numérique de votre compte marchand YookPay. Doit correspondre au propriétaire de la clé payout.", ex: "99" },
+              { name: "user_id", type: "integer | string", req: true, desc: "Identifiant public à 9 chiffres de votre compte marchand YookPay (Paramètres / Clés API). Doit correspondre au propriétaire de la clé payout.", ex: "578965468" },
               { name: "country",   type: "string",  req: true,  desc: "Code pays ISO-3166 en 2 lettres MAJUSCULES.",                                        ex: "CM" },
               { name: "operator",  type: "string",  req: true,  desc: "Opérateur Mobile Money en MAJUSCULES.",                                              ex: "MTN" },
               { name: "phone",     type: "string",  req: true,  desc: "Numéro du destinataire avec indicatif pays, sans le +.",                             ex: "237687194830" },

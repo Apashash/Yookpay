@@ -5,8 +5,9 @@ description: |-
   En cas d’échec final, YookPay applique le remboursement prévu par le
   traitement de la transaction.
 
-  **Important :** `user_id` est obligatoire et doit correspondre au
-  propriétaire de la clé Payout.
+  **Important :** `user_id` est obligatoire, doit contenir l’identifiant
+  public à 9 chiffres de votre compte YookPay (visible dans Paramètres
+  et Clés API) et doit correspondre au propriétaire de la clé Payout.
 
   `feeBearer=SENDER` (défaut) débite `amount + frais` et le destinataire
   reçoit `amount`. `feeBearer=RECIPIENT` débite `amount` et déduit les frais
@@ -21,7 +22,7 @@ body:
   type: json
   content: |-
     {
-      "user_id": 99,
+      "user_id": 578965468,
       "country": "CM",
       "operator": "MTN",
       "phone": "237687194830",
