@@ -34,6 +34,8 @@ import { convertCurrencyIfAvailable } from "../lib/fxRates";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
 import { createNotification } from "../lib/notify";
 import { settleProviderTransaction } from "../lib/walletSettlement";
+import { extractMerchantSiteReference, isApiPaymentMetadata } from "../lib/publicTransactionMetadata";
+import { getNotificationUrl } from "../lib/webhookDispatch";
 import {
   areAllRequiredDocumentsRejected,
   missingRequiredDocumentTypes,
@@ -3307,7 +3309,8 @@ router.get("/transactions", async (req: AuthRequest, res) => {
       `SELECT t.id, t.type, t.status, t.amount, t.fee, t.net_amount,
               t.currency, t.country, t.operator, t.phone, t.reference,
               t.provider_reference, t.fee_rate, t.metadata, t.created_at, t.updated_at,
-              u.id AS user_id, u.email AS user_email, u.name AS user_name
+              u.id AS user_id, u.email AS user_email, u.name AS user_name,
+              u.webhook_url AS user_webhook_url
        FROM transactions t
        JOIN users u ON t.user_id = u.id
        ${where}
@@ -3321,27 +3324,33 @@ router.get("/transactions", async (req: AuthRequest, res) => {
       page,
       limit,
       pages: Math.ceil(total / limit),
-      transactions: rows.rows.map((r) => ({
-        id:                r.id,
-        type:              r.type,
-        status:            r.status,
-        amount:            parseFloat(r.amount),
-        fee:               parseFloat(r.fee),
-        netAmount:         parseFloat(r.net_amount),
-        currency:          r.currency,
-        country:           r.country,
-        operator:          r.operator,
-        phone:             r.phone,
-        reference:         r.reference,
-        providerReference: r.provider_reference ?? null,
-        feeRate:           r.fee_rate ? parseFloat(r.fee_rate) : null,
-        metadata:          r.metadata,
-        createdAt:         r.created_at,
-        updatedAt:         r.updated_at,
-        userId:            r.user_id,
-        userEmail:         r.user_email,
-        userName:          r.user_name,
-      })),
+      transactions: rows.rows.map((r) => {
+        const transactionNotificationUrl = getNotificationUrl(r.metadata);
+        return {
+          id:                r.id,
+          type:              r.type,
+          status:            r.status,
+          amount:            parseFloat(r.amount),
+          fee:               parseFloat(r.fee),
+          netAmount:         parseFloat(r.net_amount),
+          currency:          r.currency,
+          country:           r.country,
+          operator:          r.operator,
+          phone:             r.phone,
+          reference:         r.reference,
+          providerReference: r.provider_reference ?? null,
+          feeRate:           r.fee_rate ? parseFloat(r.fee_rate) : null,
+          isApiPayment:      isApiPaymentMetadata(r.metadata),
+          merchantReference: extractMerchantSiteReference(r.metadata),
+          webhookUrl:        transactionNotificationUrl ?? r.user_webhook_url ?? null,
+          metadata:          r.metadata,
+          createdAt:         r.created_at,
+          updatedAt:         r.updated_at,
+          userId:            r.user_id,
+          userEmail:         r.user_email,
+          userName:          r.user_name,
+        };
+      }),
     });
   } catch (err) {
     req.log.error({ err }, "Admin get transactions error");
@@ -3357,7 +3366,8 @@ router.get("/transactions/:id", async (req: AuthRequest, res) => {
   try {
     const result = await pgQuery<any>(
       `SELECT t.*, u.id AS user_id, u.account_number AS user_account_number,
-              u.email AS user_email, u.name AS user_name
+              u.email AS user_email, u.name AS user_name,
+              u.webhook_url AS user_webhook_url
        FROM transactions t
        JOIN users u ON t.user_id = u.id
        WHERE t.id = $1 LIMIT 1`,
@@ -3365,27 +3375,34 @@ router.get("/transactions/:id", async (req: AuthRequest, res) => {
     );
     if (!result.rows[0]) { res.status(404).json({ error: "NotFound", message: "Transaction introuvable" }); return; }
     const r = result.rows[0];
+    const transactionNotificationUrl = getNotificationUrl(r.metadata);
+    const userWebhookUrl = r.user_webhook_url ?? null;
     res.json({
-      id:                r.id,
-      type:              r.type,
-      status:            r.status,
-      amount:            parseFloat(r.amount),
-      fee:               parseFloat(r.fee),
-      netAmount:         parseFloat(r.net_amount),
-      currency:          r.currency,
-      country:           r.country,
-      operator:          r.operator,
-      phone:             r.phone,
-      reference:         r.reference,
-      providerReference: r.provider_reference ?? null,
-      feeRate:           r.fee_rate ? parseFloat(r.fee_rate) : null,
-      metadata:          r.metadata,
-      createdAt:         r.created_at,
-      updatedAt:         r.updated_at,
-      userId:            r.user_id,
-      userAccountNumber: r.user_account_number,
-      userEmail:         r.user_email,
-      userName:          r.user_name,
+      id:                         r.id,
+      type:                       r.type,
+      status:                     r.status,
+      amount:                     parseFloat(r.amount),
+      fee:                        parseFloat(r.fee),
+      netAmount:                  parseFloat(r.net_amount),
+      currency:                   r.currency,
+      country:                    r.country,
+      operator:                   r.operator,
+      phone:                      r.phone,
+      reference:                  r.reference,
+      providerReference:          r.provider_reference ?? null,
+      feeRate:                    r.fee_rate ? parseFloat(r.fee_rate) : null,
+      isApiPayment:               isApiPaymentMetadata(r.metadata),
+      merchantReference:          extractMerchantSiteReference(r.metadata),
+      webhookUrl:                 transactionNotificationUrl ?? userWebhookUrl,
+      transactionNotificationUrl,
+      userWebhookUrl,
+      metadata:                   r.metadata,
+      createdAt:                  r.created_at,
+      updatedAt:                  r.updated_at,
+      userId:                     r.user_id,
+      userAccountNumber:          r.user_account_number,
+      userEmail:                  r.user_email,
+      userName:                   r.user_name,
     });
   } catch (err) {
     req.log.error({ err }, "Admin get transaction detail error");

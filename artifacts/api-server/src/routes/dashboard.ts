@@ -4,7 +4,11 @@ import { transactionsTable, walletsTable } from "@workspace/db/schema";
 import { eq, and, desc, sql, gte, lte, count, sum } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { getPendingDepositBalances, walletBalanceKey } from "../lib/wallets";
-import { serializePublicTransactionMetadata } from "../lib/publicTransactionMetadata";
+import {
+  extractMerchantSiteReference,
+  isApiPaymentMetadata,
+  serializePublicTransactionMetadata,
+} from "../lib/publicTransactionMetadata";
 
 const router = Router();
 
@@ -92,6 +96,8 @@ router.get("/summary", authMiddleware, async (req: AuthRequest, res) => {
         phone: t.phone ?? null,
         reference: t.reference,
         feeRate: t.feeRate ? parseFloat(t.feeRate) : null,
+        isApiPayment: isApiPaymentMetadata(t.metadata),
+        merchantReference: extractMerchantSiteReference(t.metadata),
         metadata: serializePublicTransactionMetadata(t.metadata),
         createdAt: t.createdAt,
         updatedAt: t.updatedAt,
@@ -128,6 +134,8 @@ router.get("/recent-activity", authMiddleware, async (req: AuthRequest, res) => 
         phone: t.phone ?? null,
         reference: t.reference,
         feeRate: t.feeRate ? parseFloat(t.feeRate) : null,
+        isApiPayment: isApiPaymentMetadata(t.metadata),
+        merchantReference: extractMerchantSiteReference(t.metadata),
         metadata: serializePublicTransactionMetadata(t.metadata),
         createdAt: t.createdAt,
         updatedAt: t.updatedAt,

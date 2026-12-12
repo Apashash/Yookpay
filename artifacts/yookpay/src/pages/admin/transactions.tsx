@@ -17,7 +17,7 @@ import { formatDate } from "@/lib/format";
 import {
   ArrowDownLeft, ArrowUpRight, ArrowLeftRight,
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Search, X, Copy, Check,
-  ExternalLink, CheckCircle, XCircle, Loader2,
+  ExternalLink, CheckCircle, XCircle, Loader2, Code2,
 } from "lucide-react";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter,
@@ -38,6 +38,9 @@ interface AdminTx {
   reference: string;
   providerReference: string | null;
   feeRate: number | null;
+  isApiPayment?: boolean;
+  merchantReference?: string | null;
+  webhookUrl?: string | null;
   metadata: unknown;
   createdAt: string;
   updatedAt: string;
@@ -128,6 +131,15 @@ function StatusBadge({ status }: { status: string }) {
     case "EXPIRED": return <Badge className="bg-gray-400/15 text-gray-500 border-gray-400/20 text-[10px] px-1.5 py-0">Expiré</Badge>;
     default:        return <Badge variant="outline" className="text-[10px] px-1.5 py-0">{status}</Badge>;
   }
+}
+
+function ApiPaymentBadge({ compact = false }: { compact?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-1.5 py-0 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+      <Code2 className="h-2.5 w-2.5 shrink-0" />
+      {compact ? "API" : "Paiement API"}
+    </span>
+  );
 }
 
 function TypeDot({ type }: { type: string }) {
@@ -672,8 +684,16 @@ export default function AdminTransactions() {
                   >
                     {/* User + ref */}
                     <div className="min-w-0">
-                      <p className="text-xs font-medium truncate leading-tight">{tx.userName || tx.userEmail}</p>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <p className="text-xs font-medium truncate leading-tight">{tx.userName || tx.userEmail}</p>
+                        {tx.isApiPayment && <ApiPaymentBadge compact />}
+                      </div>
                       <p className="text-[10px] text-muted-foreground font-mono truncate">{tx.reference}</p>
+                      {tx.merchantReference && (
+                        <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-mono truncate">
+                          Réf. site : {tx.merchantReference}
+                        </p>
+                      )}
                       <div className="flex items-center gap-1 sm:hidden mt-0.5">
                         <TypeDot type={tx.type} />
                         <span className="text-[10px] text-muted-foreground font-medium truncate">{richTypeLabel(tx)}</span>

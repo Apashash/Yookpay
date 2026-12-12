@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowDownLeft, ArrowUpRight, ArrowLeftRight,
   ChevronLeft, ChevronDown, Copy, Check, ExternalLink,
-  CheckCircle2, XCircle, Clock, Loader2, ShieldAlert,
+  CheckCircle2, XCircle, Clock, Loader2, ShieldAlert, Code2,
 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -32,6 +32,11 @@ interface AdminTxDetail {
   reference: string;
   providerReference: string | null;
   feeRate: number | null;
+  isApiPayment?: boolean;
+  merchantReference?: string | null;
+  webhookUrl?: string | null;
+  transactionNotificationUrl?: string | null;
+  userWebhookUrl?: string | null;
   metadata: unknown;
   createdAt: string;
   updatedAt: string;
@@ -379,7 +384,15 @@ export default function AdminTransactionDetail() {
                 )}
               </div>
             </div>
-            <StatusBadge status={tx.status} />
+            <div className="flex items-center gap-2 flex-wrap justify-end">
+              {tx.isApiPayment && (
+                <Badge className="gap-1 border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                  <Code2 className="h-3 w-3" />
+                  Paiement API
+                </Badge>
+              )}
+              <StatusBadge status={tx.status} />
+            </div>
           </div>
 
           {/* Big amount */}
@@ -403,12 +416,43 @@ export default function AdminTransactionDetail() {
 
         {/* Details */}
         <div className="bg-card border rounded-2xl p-5 space-y-0 divide-y">
+          {tx.isApiPayment && (
+            <Row label="Source">
+              <Badge className="gap-1 border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                <Code2 className="h-3 w-3" />
+                Paiement API
+              </Badge>
+            </Row>
+          )}
+
           <Row label="Réf. YookPay">
             <div className="flex items-center justify-end gap-1.5">
               <span className="font-mono text-xs break-all">{tx.reference}</span>
               <CopyButton text={tx.reference} />
             </div>
           </Row>
+
+          {tx.merchantReference && (
+            <Row label="Réf. site marchand">
+              <div className="flex items-center justify-end gap-1.5">
+                <span className="font-mono text-xs break-all">{tx.merchantReference}</span>
+                <CopyButton text={tx.merchantReference} label="Copier la référence du site marchand" />
+              </div>
+            </Row>
+          )}
+
+          {tx.isApiPayment && (
+            <Row label="URL webhook">
+              {tx.webhookUrl ? (
+                <div className="flex items-center justify-end gap-1.5">
+                  <span className="font-mono text-xs break-all">{tx.webhookUrl}</span>
+                  <CopyButton text={tx.webhookUrl} label="Copier l'URL webhook" />
+                </div>
+              ) : (
+                <span className="text-muted-foreground">Non configurée</span>
+              )}
+            </Row>
+          )}
 
           {tx.providerReference && (
             <Row label="Réf. fournisseur">

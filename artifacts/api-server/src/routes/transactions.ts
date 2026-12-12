@@ -115,7 +115,11 @@ import {
   type AfribapayTransaction,
 } from "../lib/afribapay";
 import { settleAfribapayResult } from "../lib/afribapaySettlement";
-import { serializePublicTransactionMetadata } from "../lib/publicTransactionMetadata";
+import {
+  extractMerchantSiteReference,
+  isApiPaymentMetadata,
+  serializePublicTransactionMetadata,
+} from "../lib/publicTransactionMetadata";
 import {
   getProviderInsufficientBalanceEvidence,
   getProviderPayoutRequestReference,
@@ -233,6 +237,8 @@ function formatTx(t: {
     phone: t.phone ?? null,
     reference: t.reference,
     feeRate: t.feeRate ? parseFloat(t.feeRate) : null,
+    isApiPayment: isApiPaymentMetadata(t.metadata),
+    merchantReference: extractMerchantSiteReference(t.metadata),
     metadata: serializePublicTransactionMetadata(t.metadata),
     createdAt: t.createdAt,
     updatedAt: t.updatedAt,
@@ -3610,7 +3616,15 @@ router.post("/:id/notify", authMiddleware, async (req: AuthRequest, res) => {
       return;
     }
 
-    // Fetch user's webhook URL
+    if (!isApiPaymentMetadata(tx.metadata)) {
+      res.status(400).json({
+        error: "NotApiPayment",
+        message: "L'envoi de notification webhook est uniquement disponible pour les paiements API.",
+      });
+      return;
+    }
+
+    // Fetch user's fallback webhook URL and signing secret version
     const [user] = await db
       .select({
         webhookUrl: usersTable.webhookUrl,
@@ -3620,9 +3634,12 @@ router.post("/:id/notify", authMiddleware, async (req: AuthRequest, res) => {
       .where(eq(usersTable.id, req.userId!))
       .limit(1);
 
-    const webhookUrl = user?.webhookUrl ?? null;
+    const webhookUrl = getNotificationUrl(tx.metadata) ?? user?.webhookUrl ?? null;
     if (!webhookUrl) {
-      res.status(400).json({ error: "NoWebhookUrl", message: "Aucune URL webhook configurée. Ajoutez-en une dans les paramètres de votre compte." });
+      res.status(400).json({
+        error: "NoWebhookUrl",
+        message: "Aucune URL webhook configurée pour ce paiement API. Ajoutez-en une dans les paramètres de votre compte ou passez notificationUrl lors de l'appel API.",
+      });
       return;
     }
 

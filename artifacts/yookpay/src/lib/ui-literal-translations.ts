@@ -1329,5 +1329,10 @@ export const uiLiteralTranslations: Readonly<Record<string, string>> = {
   "Motif obligatoire de la dérogation": "Required reason for the exception",
   "Expliquez pourquoi vous activez le KYB sans toutes les pièces.": "Explain why you are activating KYB without all documents.",
   "Vérification KYB validée par dérogation": "KYB approved by exception",
-  "Votre entreprise a été approuvée par l’administration malgré des documents manquants. Veuillez transmettre les pièces restantes.": "Your business was approved by the administration despite missing documents. Please submit the remaining documents."
+  "Votre entreprise a été approuvée par l’administration malgré des documents manquants. Veuillez transmettre les pièces restantes.": "Your business was approved by the administration despite missing documents. Please submit the remaining documents.",
+  "Paiement API": "API payment",
+  "URL webhook": "Webhook URL",
+  "Réf. site marchand": "Merchant site ref.",
+  "Non configurée": "Not configured",
+  "L'envoi de notification webhook est uniquement disponible pour les paiements API.": "Webhook notification is only available for API payments."
 };

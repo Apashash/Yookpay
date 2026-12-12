@@ -698,6 +698,8 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
     const transactionMetadata = {
       ...(metadata ?? {}),
       ...(notificationUrl ? { notificationUrl } : {}),
+      source: "API",
+      apiKeyId: merchant.keyId,
       provider,
       flow,
       providerAmount: amount,
@@ -1297,6 +1299,8 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
     const transactionMetadata = {
       ...(metadata ?? {}),
       ...(notificationUrl ? { notificationUrl } : {}),
+      source: "API",
+      apiKeyId: keyRow.id,
       provider,
       providerAmount: phoneAmount,
       walletDebit,

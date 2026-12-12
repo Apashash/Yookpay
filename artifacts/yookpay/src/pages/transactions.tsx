@@ -42,6 +42,7 @@ import {
   Pencil,
   Send,
   Loader2,
+  Code2,
 } from "lucide-react";
 import { COUNTRIES, type CountryPickerOption } from "@/lib/countries";
 import { CountryPicker } from "@/components/country-picker";
@@ -62,6 +63,8 @@ type Tx = {
   phone: string | null;
   reference: string;
   feeRate: number | null;
+  isApiPayment?: boolean;
+  merchantReference?: string | null;
   metadata: unknown;
   createdAt: string | Date;
   updatedAt: string | Date;
@@ -120,6 +123,49 @@ function getExchangeMeta(tx: Tx) {
 function isRectified(tx: Tx): boolean {
   const m = tx.metadata as Record<string, unknown> | null;
   return !!m?.isRectification;
+}
+
+function isApiPayment(tx: Tx): boolean {
+  if (tx.isApiPayment === true) return true;
+  const m = tx.metadata as Record<string, unknown> | null;
+  if (!m || typeof m !== "object" || Array.isArray(m)) return false;
+  if (m.source === "API" || m.apiPayment === true) return true;
+  if (typeof m.apiKeyId === "number" && Number.isFinite(m.apiKeyId)) return true;
+  if (typeof m.notificationUrl === "string" && m.notificationUrl.trim().length > 0) return true;
+  if (m.flow === "direct" || m.flow === "redirect") return true;
+  return false;
+}
+
+const SITE_REF_KEYS = [
+  "externalReference", "external_reference", "merchantReference", "merchant_reference",
+  "siteReference", "site_reference", "clientReference", "client_reference",
+  "orderId", "order_id", "orderRef", "order_ref", "orderNumber", "order_number",
+  "invoiceId", "invoice_id", "reference", "ref",
+  "transactionReference", "transaction_reference",
+  "merchantTransactionId", "merchant_transaction_id", "customRef", "custom_ref",
+] as const;
+
+function getMerchantReference(tx: Tx): string | null {
+  if (typeof tx.merchantReference === "string" && tx.merchantReference.trim()) {
+    return tx.merchantReference.trim();
+  }
+  const m = tx.metadata as Record<string, unknown> | null;
+  if (!m || typeof m !== "object" || Array.isArray(m)) return null;
+  for (const key of SITE_REF_KEYS) {
+    const raw = m[key];
+    if (typeof raw === "string" && raw.trim()) return raw.trim();
+    if (typeof raw === "number" && Number.isFinite(raw)) return String(raw);
+  }
+  return null;
+}
+
+function ApiPaymentBadge({ compact = false }: { compact?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+      <Code2 className="h-2.5 w-2.5 shrink-0" />
+      {compact ? "API" : "Paiement API"}
+    </span>
+  );
 }
 
 function RectificationBadge() {
@@ -277,6 +323,11 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
   const cryptoAddr  = meta?.address as string | undefined;
   const cryptoTxId  = meta?.paymentId ?? meta?.txId as string | undefined;
   const exchRate    = meta?.exchangeRate as string | undefined;
+  const apiPayment  = isApiPayment(tx);
+  const merchantRef = getMerchantReference(tx);
+  const webhookTargetUrl = typeof meta?.notificationUrl === "string" && meta.notificationUrl.trim()
+    ? meta.notificationUrl.trim()
+    : null;
 
   const label = richTypeLabel(tx, t);
 
@@ -291,7 +342,10 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
             </SheetTitle>
           </SheetHeader>
           <div className="text-center mt-4">
-            <div className="mb-2"><StatusBadge status={tx.status} pulse={tx.status === "PENDING"} /></div>
+            <div className="mb-2 flex items-center justify-center gap-1.5 flex-wrap">
+              <StatusBadge status={tx.status} pulse={tx.status === "PENDING"} />
+              {apiPayment && <ApiPaymentBadge />}
+            </div>
             <div className={`text-4xl font-extrabold tabular-nums ${isWithdraw ? "text-rose-600" : "text-emerald-600"}`}>
               {isWithdraw ? "−" : "+"}{fmtSmart(tx.amount, tx.currency)}
             </div>
@@ -323,6 +377,15 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
                 <CopyButton text={tx.reference} />
               </span>
             </div>
+            {merchantRef && (
+              <div className="flex justify-between items-center py-2.5 border-b border-border/50">
+                <span className="text-sm text-muted-foreground">Réf. site marchand</span>
+                <span className="flex items-center gap-1 min-w-0">
+                  <span className="font-mono text-xs font-semibold break-all text-right">{merchantRef}</span>
+                  <CopyButton text={merchantRef} />
+                </span>
+              </div>
+            )}
             {cryptoTxId && (
               <div className="flex justify-between items-center py-2.5 border-b border-border/50">
                 <span className="text-sm text-muted-foreground">ID paiement crypto</span>
@@ -377,6 +440,15 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
           <SectionTitle>Informations</SectionTitle>
           <div className="divide-y divide-border/50">
             <DetailRow label="Type" value={<span className="font-semibold">{label}</span>} />
+            {apiPayment && (
+              <DetailRow label="Source" value={<ApiPaymentBadge />} />
+            )}
+            {apiPayment && webhookTargetUrl && (
+              <DetailRow
+                label="URL webhook"
+                value={<span className="font-mono text-xs break-all text-right">{webhookTargetUrl}</span>}
+              />
+            )}
             {!exMeta && <DetailRow label="Devise" value={tx.currency} />}
             {tx.phone && (
               <DetailRow label="Numéro de téléphone" value={
@@ -416,10 +488,12 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
             } />
           </div>
 
-          <div className="pt-4 border-t border-border/50 mt-4">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-2">Actions</p>
-            <SendNotifButton txId={tx.id} />
-          </div>
+          {apiPayment && (
+            <div className="pt-4 border-t border-border/50 mt-4">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-2">Actions</p>
+              <SendNotifButton txId={tx.id} />
+            </div>
+          )}
         </div>
       </SheetContent>
     </Sheet>
@@ -617,8 +691,13 @@ export default function Transactions() {
                           {/* Label + sub */}
                           <div className="flex-1 min-w-0">
                             <div className="text-sm font-medium truncate">{richTypeLabel(tx, t)}</div>
-                            {sub && (
-                              <div className="text-xs text-muted-foreground font-mono truncate">{sub}</div>
+                            {(sub || isApiPayment(tx)) && (
+                              <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                                {sub && (
+                                  <span className="text-xs text-muted-foreground font-mono truncate">{sub}</span>
+                                )}
+                                {isApiPayment(tx) && <ApiPaymentBadge compact />}
+                              </div>
                             )}
                             {isRectified(tx) && (
                               <div className="mt-0.5"><RectificationBadge /></div>

@@ -416,9 +416,16 @@ export default function Dashboard() {
                           : <ArrowRightLeft className="h-4 w-4" />}
                       </div>
                       <div className="flex-1 space-y-0.5 min-w-0">
-                        <p className="text-sm font-medium leading-none">
-                          {tx.type === "DEPOSIT" ? "Dépôt" : tx.type === "WITHDRAWAL" ? "Retrait" : "Transfert"}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-medium leading-none">
+                            {tx.type === "DEPOSIT" ? "Dépôt" : tx.type === "WITHDRAWAL" ? "Retrait" : "Transfert"}
+                          </p>
+                          {tx.isApiPayment && (
+                            <span className="inline-flex items-center rounded-full border border-indigo-500/30 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                              API
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-muted-foreground truncate">
                           {formatDate(tx.createdAt)}
                         </p>
