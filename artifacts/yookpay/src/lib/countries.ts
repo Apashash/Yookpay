@@ -105,7 +105,6 @@ export const OPERATOR_LABELS: Record<string, string> = {
   VOD:      "Vodacom Money",
   BANK_TRANSFER: "Virement bancaire",
   TOUCHCASH: "TouchCash",
-  SWYCHPE:  "SwychPe",
   ZAMTEL:   "Zamtel Money",
 };
 

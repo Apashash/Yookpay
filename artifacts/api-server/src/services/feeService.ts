@@ -7,7 +7,7 @@ export type Operator =
   | "AIRTEL" | "VODACOM" | "AFRICELL" | "QMONEY"
   | "CELLCOM" | "FREE" | "TOGOCEL" | "VODAFONE" | "MPESA" | "TKASH"
   | "TTCL" | "TIGO_PESA" | "EZY_PESA" | "HALO_PESA" | "BANK_TRANSFER"
-  | "TOUCHCASH" | "SWYCHPE" | "YAS" | "CORIS" | "CELTIIS" | "AFRIMONEY"
+  | "TOUCHCASH" | "YAS" | "CORIS" | "CELTIIS" | "AFRIMONEY"
   | "TMONEY" | "TOGOCOM" | "EMOLA" | "TELECEL" | "VOD" | "TIGO" | "ZAMTEL" | "MIX"
   | "EXPRESSO" | "DJAMO" | "WLIGDICASH";
 export type TransactionType = "DEPOSIT" | "WITHDRAWAL" | "TRANSFER";
@@ -33,7 +33,6 @@ export const FEE_TABLE: Record<Country, FeeTable> = {
   CM: {
     MTN:    { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } },
     ORANGE: { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } },
-    SWYCHPE: accountPeDefaultFees(),
   },
   CG: {
     MTN:    { DEPOSIT: { rate: 0.015, minFee: 1, maxFee: null }, WITHDRAWAL: { rate: 0.015, minFee: 1, maxFee: null }, TRANSFER: { rate: 0.015, minFee: 1, maxFee: null } },

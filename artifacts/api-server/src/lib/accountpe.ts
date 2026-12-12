@@ -21,7 +21,6 @@ export const ACCOUNTPE_VERIFIED_METHODS: Readonly<Record<string, Readonly<Record
     TOUCHCASH: { payment_method: "TouchCash", mobile_format: "7XXXXXXX", applicable_mobileno_length: "8" },
   },
   CM: {
-    SWYCHPE: { payment_method: "SWYCHPE", mobile_format: "2376XXXXXXXX", applicable_mobileno_length: "9" },
     ORANGE: { payment_method: "ORANGE", mobile_format: "2376XXXXXXXX", applicable_mobileno_length: "9" },
     MTN: { payment_method: "MTN", mobile_format: "2376XXXXXXXX", applicable_mobileno_length: "9" },
   },
@@ -390,7 +389,12 @@ async function fetchPaymentMethods(countryCode: string): Promise<AccountPeMethod
   if (!Array.isArray(methods)) {
     throw new AccountPeError("AccountPe n’a pas renvoyé la liste des moyens de paiement.", 502, "INVALID_METHODS_RESPONSE");
   }
-  return response.data!;
+  return {
+    ...response.data!,
+    payment_methods: methods.filter(
+      (item) => !isExcludedAccountPeMethod(countryCode, item.payment_method),
+    ),
+  };
 }
 
 export async function getAccountPePaymentMethods(countryCode: string): Promise<AccountPeMethodsData> {
@@ -422,6 +426,7 @@ export async function getAccountPeMethod(
   operator: string,
 ): Promise<AccountPePaymentMethod | null> {
   const normalized = normalizeAccountPeMethodName(countryCode, operator);
+  if (EXCLUDED_ACCOUNTPE_METHODS.has(normalized)) return null;
   try {
     const data = await getAccountPePaymentMethods(countryCode);
     return data.payment_methods?.find(
@@ -432,6 +437,12 @@ export async function getAccountPeMethod(
     // catalogue endpoint is blocked from production. Use only known methods.
     return getVerifiedAccountPeMethod(countryCode, normalized);
   }
+}
+
+const EXCLUDED_ACCOUNTPE_METHODS = new Set(["SWYCHPE", "ACCOUNTPE"]);
+
+export function isExcludedAccountPeMethod(countryCode: string, method: string): boolean {
+  return EXCLUDED_ACCOUNTPE_METHODS.has(normalizeAccountPeMethodName(countryCode, method));
 }
 
 const ACCOUNTPE_METHOD_ALIASES: Record<string, Record<string, string>> = {

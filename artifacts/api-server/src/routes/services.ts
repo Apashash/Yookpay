@@ -404,7 +404,7 @@ export async function getAvailableOperatorMap() {
       const operator = row.operator?.toUpperCase();
       const type     = row.type?.toUpperCase();
       if (!country || !operator || !type) return;
-      if (operator === "CARD") return; // Card shown separately
+      if (operator === "CARD" || operator === "SWYCHPE" || operator === "ACCOUNTPE") return;
       if (disabledOperators.has(`${country}:${operator}`)) return;
       if (accountPeRouteKeys.has(`${country}:${operator}:${type}`) && source !== "ACCOUNTPE") return;
       if (paydunyaRouteKeys.has(`${country}:${operator}:${type}`) && source !== "PAYDUNYA") return;
