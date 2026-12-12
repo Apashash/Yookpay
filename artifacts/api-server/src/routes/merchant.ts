@@ -101,7 +101,10 @@ import {
   payinSchema,
   payoutSchema,
   resolveMerchantFeeBreakdown,
+  resolveMerchantNotificationUrl,
+  resolveMerchantSiteReference,
   resolvePaymentProvider,
+  validateMerchantRequiredFields,
 } from "../lib/merchantApiContract";
 import { getAvailableOperatorMap } from "./services";
 import { isSafeWebhookTarget } from "../lib/secureWebhookTarget";
@@ -425,13 +428,14 @@ async function buildMerchantOperatorCatalog(
   );
 }
 
-async function resolveMerchantFromKey(rawKey: string): Promise<{ userId: number; accountNumber: string; keyId: number } | null> {
+async function resolveMerchantFromKey(rawKey: string): Promise<{ userId: number; accountNumber: string; webhookUrl: string | null; keyId: number } | null> {
   const hash = createHash("sha256").update(rawKey).digest("hex");
   const [key] = await db
     .select({
       id: apiKeysTable.id,
       userId: apiKeysTable.userId,
       accountNumber: usersTable.accountNumber,
+      webhookUrl: usersTable.webhookUrl,
       keyType: apiKeysTable.keyType,
       active: apiKeysTable.active,
     })
@@ -441,7 +445,7 @@ async function resolveMerchantFromKey(rawKey: string): Promise<{ userId: number;
     .limit(1);
   if (!key || !merchantKeyMatchesEndpoint(key.keyType, "payin")) return null;
   await db.update(apiKeysTable).set({ lastUsedAt: new Date() }).where(eq(apiKeysTable.id, key.id));
-  return { userId: key.userId, accountNumber: key.accountNumber, keyId: key.id };
+  return { userId: key.userId, accountNumber: key.accountNumber, webhookUrl: key.webhookUrl ?? null, keyId: key.id };
 }
 
 async function resolveMerchantFromAnyKey(rawKey: string): Promise<{ userId: number; keyId: number; keyType: string } | null> {
@@ -590,7 +594,18 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
     return;
   }
 
-  const { country, operator, phone, amount, omOtp, notificationUrl, metadata, name, email } = parse.data;
+  const { country, operator, phone, amount, omOtp, metadata, name, email } = parse.data;
+  const requestNotificationUrl = resolveMerchantNotificationUrl(parse.data, null);
+  const notificationUrl = resolveMerchantNotificationUrl(parse.data, merchant.webhookUrl);
+  const merchantSiteReference = resolveMerchantSiteReference(parse.data, metadata);
+  const requiredFieldsError = validateMerchantRequiredFields({
+    merchantSiteReference,
+    notificationUrl,
+  });
+  if (requiredFieldsError) {
+    res.status(400).json({ error: "ValidationError", message: requiredFieldsError });
+    return;
+  }
   const currency = CURRENCY_MAP[country as Country];
   if (!currency) {
     res.status(400).json({ error: "ValidationError", message: `Pays non supporté : ${country}` });
@@ -600,7 +615,7 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
   const documentedFlow = getOperatorFlow(operator, country);
 
   try {
-    if (notificationUrl && !(await isSafeWebhookTarget(notificationUrl))) {
+    if (requestNotificationUrl && !(await isSafeWebhookTarget(requestNotificationUrl))) {
       res.status(400).json({
         error: "ValidationError",
         message: "notificationUrl doit être une URL HTTPS publique sans identifiants.",
@@ -698,6 +713,7 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
     const transactionMetadata = {
       ...(metadata ?? {}),
       ...(notificationUrl ? { notificationUrl } : {}),
+      ...(merchantSiteReference ? { merchantReference: merchantSiteReference } : {}),
       source: "API",
       apiKeyId: merchant.keyId,
       provider,
@@ -1125,6 +1141,7 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       id: apiKeysTable.id,
       userId: apiKeysTable.userId,
       accountNumber: usersTable.accountNumber,
+      webhookUrl: usersTable.webhookUrl,
       keyType: apiKeysTable.keyType,
       active: apiKeysTable.active,
     })
@@ -1155,7 +1172,18 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
     return;
   }
 
-  const { country, operator, phone, amount, beneficiaryName, bankCode, accountNumber, feeBearer, notificationUrl, metadata } = parse.data;
+  const { country, operator, phone, amount, beneficiaryName, bankCode, accountNumber, feeBearer, metadata } = parse.data;
+  const requestNotificationUrl = resolveMerchantNotificationUrl(parse.data, null);
+  const notificationUrl = resolveMerchantNotificationUrl(parse.data, keyRow.webhookUrl ?? null);
+  const merchantSiteReference = resolveMerchantSiteReference(parse.data, metadata);
+  const requiredFieldsError = validateMerchantRequiredFields({
+    merchantSiteReference,
+    notificationUrl,
+  });
+  if (requiredFieldsError) {
+    res.status(400).json({ error: "ValidationError", message: requiredFieldsError });
+    return;
+  }
   const currency = CURRENCY_MAP[country as Country];
   if (!currency) {
     res.status(400).json({ error: "ValidationError", message: `Pays non supporté : ${country}` });
@@ -1163,7 +1191,7 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
   }
 
   try {
-    if (notificationUrl && !(await isSafeWebhookTarget(notificationUrl))) {
+    if (requestNotificationUrl && !(await isSafeWebhookTarget(requestNotificationUrl))) {
       res.status(400).json({
         error: "ValidationError",
         message: "notificationUrl doit être une URL HTTPS publique sans identifiants.",
@@ -1299,6 +1327,7 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
     const transactionMetadata = {
       ...(metadata ?? {}),
       ...(notificationUrl ? { notificationUrl } : {}),
+      ...(merchantSiteReference ? { merchantReference: merchantSiteReference } : {}),
       source: "API",
       apiKeyId: keyRow.id,
       provider,

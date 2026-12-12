@@ -65,6 +65,7 @@ type Tx = {
   feeRate: number | null;
   isApiPayment?: boolean;
   merchantReference?: string | null;
+  webhookUrl?: string | null;
   metadata: unknown;
   createdAt: string | Date;
   updatedAt: string | Date;
@@ -325,9 +326,9 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
   const exchRate    = meta?.exchangeRate as string | undefined;
   const apiPayment  = isApiPayment(tx);
   const merchantRef = getMerchantReference(tx);
-  const webhookTargetUrl = typeof meta?.notificationUrl === "string" && meta.notificationUrl.trim()
-    ? meta.notificationUrl.trim()
-    : null;
+  const webhookTargetUrl =
+    (typeof tx.webhookUrl === "string" && tx.webhookUrl.trim() ? tx.webhookUrl.trim() : null) ??
+    (typeof meta?.notificationUrl === "string" && meta.notificationUrl.trim() ? meta.notificationUrl.trim() : null);
 
   const label = richTypeLabel(tx, t);
 
@@ -443,10 +444,19 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
             {apiPayment && (
               <DetailRow label="Source" value={<ApiPaymentBadge />} />
             )}
-            {apiPayment && webhookTargetUrl && (
+            {apiPayment && (
               <DetailRow
                 label="URL webhook"
-                value={<span className="font-mono text-xs break-all text-right">{webhookTargetUrl}</span>}
+                value={
+                  webhookTargetUrl ? (
+                    <span className="flex items-center justify-end gap-1 min-w-0">
+                      <span className="font-mono text-xs break-all text-right">{webhookTargetUrl}</span>
+                      <CopyButton text={webhookTargetUrl} />
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">Non configurée</span>
+                  )
+                }
               />
             )}
             {!exMeta && <DetailRow label="Devise" value={tx.currency} />}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ACCOUNT_NUMBER_PATTERN } from "./accountNumber";
+import { extractMerchantSiteReference } from "./publicTransactionMetadata";
 
 const merchantNotificationUrlSchema = z.string().url().refine((value) => {
   try {
@@ -28,6 +29,31 @@ const merchantIdentitySchema = {
   }),
 };
 
+const merchantReferenceValueSchema = z.union([
+  z.string().trim().min(1).max(120),
+  z.number().int().transform((value) => String(value)),
+]);
+
+const merchantWebhookAndReferenceFields = {
+  notificationUrl:   merchantNotificationUrlSchema.optional(),
+  notification_url:  merchantNotificationUrlSchema.optional(),
+  webhookUrl:        merchantNotificationUrlSchema.optional(),
+  webhook_url:       merchantNotificationUrlSchema.optional(),
+  callbackUrl:       merchantNotificationUrlSchema.optional(),
+  callback_url:      merchantNotificationUrlSchema.optional(),
+  externalReference: merchantReferenceValueSchema.optional(),
+  external_reference: merchantReferenceValueSchema.optional(),
+  merchantReference: merchantReferenceValueSchema.optional(),
+  merchant_reference: merchantReferenceValueSchema.optional(),
+  siteReference:     merchantReferenceValueSchema.optional(),
+  site_reference:    merchantReferenceValueSchema.optional(),
+  clientReference:   merchantReferenceValueSchema.optional(),
+  client_reference:  merchantReferenceValueSchema.optional(),
+  orderId:           merchantReferenceValueSchema.optional(),
+  order_id:          merchantReferenceValueSchema.optional(),
+  reference:         merchantReferenceValueSchema.optional(),
+};
+
 export const payinSchema = z.object({
   ...merchantIdentitySchema,
   country:         z.string().length(2).toUpperCase(),
@@ -37,7 +63,7 @@ export const payinSchema = z.object({
   email:           z.string().email().optional(),
   amount:          z.number().int().positive(),
   omOtp:           z.string().optional(),
-  notificationUrl: merchantNotificationUrlSchema.optional(),
+  ...merchantWebhookAndReferenceFields,
   metadata:        z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -51,9 +77,87 @@ export const payoutSchema = z.object({
   accountNumber:   z.string().trim().max(32).optional(),
   amount:          z.number().int().positive(),
   feeBearer:       z.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
-  notificationUrl: merchantNotificationUrlSchema.optional(),
+  ...merchantWebhookAndReferenceFields,
   metadata:        z.record(z.string(), z.unknown()).optional(),
 });
+
+export function resolveMerchantNotificationUrl(
+  input: {
+    notificationUrl?: string;
+    notification_url?: string;
+    webhookUrl?: string;
+    webhook_url?: string;
+    callbackUrl?: string;
+    callback_url?: string;
+  },
+  fallbackUserWebhookUrl?: string | null,
+): string | null {
+  const candidates = [
+    input.notificationUrl,
+    input.notification_url,
+    input.webhookUrl,
+    input.webhook_url,
+    input.callbackUrl,
+    input.callback_url,
+    fallbackUserWebhookUrl ?? undefined,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim().length > 0) {
+      return candidate.trim();
+    }
+  }
+  return null;
+}
+
+export function resolveMerchantSiteReference(
+  input: {
+    externalReference?: string;
+    external_reference?: string;
+    merchantReference?: string;
+    merchant_reference?: string;
+    siteReference?: string;
+    site_reference?: string;
+    clientReference?: string;
+    client_reference?: string;
+    orderId?: string;
+    order_id?: string;
+    reference?: string;
+  },
+  metadata?: Record<string, unknown>,
+): string | null {
+  const candidates = [
+    input.externalReference,
+    input.external_reference,
+    input.merchantReference,
+    input.merchant_reference,
+    input.siteReference,
+    input.site_reference,
+    input.clientReference,
+    input.client_reference,
+    input.orderId,
+    input.order_id,
+    input.reference,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim().length > 0) {
+      return candidate.trim();
+    }
+  }
+  return extractMerchantSiteReference(metadata);
+}
+
+export function validateMerchantRequiredFields(input: {
+  merchantSiteReference: string | null;
+  notificationUrl: string | null;
+}): string | null {
+  if (!input.merchantSiteReference) {
+    return "La référence de votre site marchand (reference, orderId ou externalReference) est obligatoire.";
+  }
+  if (!input.notificationUrl) {
+    return "notificationUrl est obligatoire car aucune URL webhook n’est configurée sur votre compte YookPay.";
+  }
+  return null;
+}
 
 export type MerchantKeyType = "payin" | "payout";
 export type PaymentProvider =

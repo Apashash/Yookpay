@@ -236,14 +236,16 @@ function Divider({ label, icon: Icon, color }: { label: string; icon: React.Comp
 const BASE = YOOKPAY_API_ORIGIN;
 
 const PAYIN_BODY = `{
-  "user_id":  578965468,                       // ID de votre compte marchand YookPay
-  "country":  "CM",
-  "operator": "MTN",
-  "phone":    "237687194830",
-  "amount":   5000,
-  "name":     "Jane Doe",              // si demandé par l’API
-  "email":    "jane@example.com",      // optionnel
-  "metadata": { "orderId": "CMD-42" }  // optionnel
+  "user_id":         578965468,                       // ID de votre compte marchand YookPay
+  "country":         "CM",
+  "operator":        "MTN",
+  "phone":           "237687194830",
+  "amount":          5000,
+  "reference":       "CMD-42",                        // obligatoire (référence de votre site)
+  "notificationUrl": "https://merchant.example/webhooks/yookpay", // obligatoire si non configurée dans vos paramètres
+  "name":            "Jane Doe",                      // si demandé par l’API
+  "email":           "jane@example.com",              // optionnel
+  "metadata":        { "orderId": "CMD-42" }          // optionnel
 }`;
 
 const PAYIN_RESP = `// HTTP 201 Created (202 Accepted si traitement en attente).
@@ -262,14 +264,16 @@ const PAYIN_RESP = `// HTTP 201 Created (202 Accepted si traitement en attente).
 }`;
 
 const PAYOUT_BODY = `{
-  "user_id":   578965468,                      // ID de votre compte marchand YookPay
-  "country":   "CM",
-  "operator":  "MTN",
-  "phone":     "237687194830",
-  "beneficiaryName": "Jane Doe", // si demandé par l’API
-  "amount":    5000,
-  "feeBearer": "SENDER",       // "SENDER" (défaut) | "RECIPIENT"
-  "metadata":  { "orderId": "REMBOURSEMENT-42" } // optionnel
+  "user_id":         578965468,                      // ID de votre compte marchand YookPay
+  "country":         "CM",
+  "operator":        "MTN",
+  "phone":           "237687194830",
+  "beneficiaryName": "Jane Doe",                     // si demandé par l’API
+  "amount":          5000,
+  "feeBearer":       "SENDER",                       // "SENDER" (défaut) | "RECIPIENT"
+  "reference":       "REMBOURSEMENT-42",             // obligatoire (référence de votre site)
+  "notificationUrl": "https://merchant.example/webhooks/yookpay", // obligatoire si non configurée dans vos paramètres
+  "metadata":        { "orderId": "REMBOURSEMENT-42" } // optionnel
 }`;
 
 const PAYOUT_RESP = `// HTTP 201 Created (202 Accepted si traitement en attente).
@@ -1359,7 +1363,8 @@ export default function Docs() {
               { name: "name",     type: "string",  req: false, desc: "Nom complet du payeur, si demandé par l’API.",                                                                                                     ex: "Jane Doe" },
               { name: "email",    type: "string",  req: false, desc: "Adresse email du payeur, si demandée par l’API.",                                                                                                  ex: "jane@example.com" },
               { name: "omOtp",   type: "string",  req: false, desc: "Code à usage unique; transmettez-le uniquement si le flux actif le demande.",                                                                         ex: "123456" },
-              { name: "notificationUrl", type: "string", req: false, desc: "URL HTTPS publique recevant les notifications signées après une mise à jour de statut.", ex: "https://merchant.example/webhooks/yookpay" },
+              { name: "reference", type: "string", req: true, desc: "Référence commande/transaction obligatoire de votre site marchand, affichée dans l’historique YookPay (alias : externalReference, merchantReference, orderId, ou metadata.orderId).", ex: "CMD-42" },
+              { name: "notificationUrl", type: "string", req: false, desc: "URL HTTPS publique recevant les notifications signées. Obligatoire si aucune URL webhook n’est configurée dans Paramètres → Webhooks marchands (alias acceptés : webhook_url, callback_url).", ex: "https://merchant.example/webhooks/yookpay" },
               { name: "metadata", type: "object",  req: false, desc: "Objet JSON libre pour vos références internes. Renvoyé dans les réponses.",                                                                     ex: '{"orderId":"CMD-42"}' },
             ]} />
 
@@ -1448,7 +1453,8 @@ export default function Docs() {
               { name: "accountNumber", type: "string", req: false, desc: "Numéro du compte bancaire, requis avec bankCode pour un retrait bancaire au Nigeria.", ex: "0123456789" },
               { name: "amount",    type: "integer", req: true,  desc: "Montant entier à envoyer en devise locale.",                                          ex: "5000" },
               { name: "feeBearer", type: "string",  req: false, desc: '"SENDER" (défaut) : vous payez les frais. "RECIPIENT" : frais déduits du montant reçu.', ex: "SENDER" },
-              { name: "notificationUrl", type: "string", req: false, desc: "URL HTTPS publique recevant les notifications signées après une mise à jour de statut.", ex: "https://merchant.example/webhooks/yookpay" },
+              { name: "reference", type: "string", req: true, desc: "Référence commande/transaction obligatoire de votre site marchand, affichée dans l’historique YookPay (alias : externalReference, merchantReference, orderId, ou metadata.orderId).", ex: "REMBOURSEMENT-42" },
+              { name: "notificationUrl", type: "string", req: false, desc: "URL HTTPS publique recevant les notifications signées. Obligatoire si aucune URL webhook n’est configurée dans Paramètres → Webhooks marchands (alias acceptés : webhook_url, callback_url).", ex: "https://merchant.example/webhooks/yookpay" },
               { name: "metadata",  type: "object",  req: false, desc: "Objet JSON libre pour vos références internes.",                                      ex: '{"userId":99}' },
             ]} />
 

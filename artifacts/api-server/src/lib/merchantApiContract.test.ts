@@ -6,7 +6,10 @@ import {
   payinSchema,
   payoutSchema,
   resolveMerchantFeeBreakdown,
+  resolveMerchantNotificationUrl,
+  resolveMerchantSiteReference,
   resolvePaymentProvider,
+  validateMerchantRequiredFields,
 } from "./merchantApiContract";
 
 const payin = {
@@ -98,5 +101,43 @@ test("the latest merchant fee configuration is used without replacing its rules"
   assert.deepEqual(
     resolveMerchantFeeBreakdown(null, null, { total: 0.025, providerFee: 0.015, margin: 0.01 }),
     { total: 0.025, providerFee: 0.015, margin: 0.01 },
+  );
+});
+
+test("payin and payout accept webhook URL and site reference aliases and fall back to account webhook", () => {
+  const parsedPayin = payinSchema.parse({
+    ...payin,
+    webhook_url: "https://merchant.example/hooks/yookpay",
+    reference: "SITE-ORDER-42",
+  });
+  assert.equal(
+    resolveMerchantNotificationUrl(parsedPayin, "https://merchant.example/default-hook"),
+    "https://merchant.example/hooks/yookpay",
+  );
+  assert.equal(resolveMerchantSiteReference(parsedPayin, parsedPayin.metadata), "SITE-ORDER-42");
+
+  const parsedFallback = payinSchema.parse({
+    ...payin,
+    metadata: { orderId: "CMD-99" },
+  });
+  assert.equal(
+    resolveMerchantNotificationUrl(parsedFallback, "https://merchant.example/default-hook"),
+    "https://merchant.example/default-hook",
+  );
+  assert.equal(resolveMerchantSiteReference(parsedFallback, parsedFallback.metadata), "CMD-99");
+});
+
+test("merchant site reference is required and webhook URL is required when account has none", () => {
+  assert.match(
+    validateMerchantRequiredFields({ merchantSiteReference: null, notificationUrl: "https://merchant.example/hook" }) ?? "",
+    /référence/i,
+  );
+  assert.match(
+    validateMerchantRequiredFields({ merchantSiteReference: "CMD-42", notificationUrl: null }) ?? "",
+    /notificationUrl/i,
+  );
+  assert.equal(
+    validateMerchantRequiredFields({ merchantSiteReference: "CMD-42", notificationUrl: "https://merchant.example/hook" }),
+    null,
   );
 });
