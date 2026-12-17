@@ -53,11 +53,16 @@ export function validateKycUpload(
   allowedMimeTypes: readonly KycMimeType[],
   maxSizeBytes: number,
 ): ValidatedKycUpload | null {
-  const match = /^data:(application\/pdf|image\/jpeg|image\/png|image\/webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(dataUrl);
+  const match = /^data:(application\/pdf|image\/jpeg|image\/png|image\/webp|application\/octet-stream|binary\/octet-stream|application\/x-pdf)?;base64,([A-Za-z0-9+/]+={0,2})$/i.exec(dataUrl);
   if (!match) return null;
 
-  const declaredMime = match[1].toLowerCase() as KycMimeType;
-  if (!allowedMimeTypes.includes(declaredMime)) return null;
+  const declaredMime = match[1]?.toLowerCase() ?? "";
+  const mimeIsGeneric =
+    declaredMime === "" ||
+    declaredMime === "application/octet-stream" ||
+    declaredMime === "binary/octet-stream" ||
+    declaredMime === "application/x-pdf";
+  if (!mimeIsGeneric && !allowedMimeTypes.includes(declaredMime as KycMimeType)) return null;
 
   const base64 = match[2];
   const buffer = Buffer.from(base64, "base64");
@@ -65,7 +70,8 @@ export function validateKycUpload(
   if (buffer.toString("base64").replace(/=+$/, "") !== base64.replace(/=+$/, "")) return null;
 
   const detectedMime = detectMimeType(buffer);
-  if (!detectedMime || detectedMime !== declaredMime) return null;
+  if (!detectedMime || !allowedMimeTypes.includes(detectedMime)) return null;
+  if (!mimeIsGeneric && detectedMime !== declaredMime) return null;
 
   return {
     fileName: sanitizeKycFileName(fileName),
