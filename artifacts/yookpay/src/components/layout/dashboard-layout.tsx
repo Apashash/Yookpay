@@ -41,6 +41,12 @@ interface DashboardLayoutProps {
   children: React.ReactNode;
 }
 
+interface AdminNavigationCounts {
+  newUsersCount: number;
+  pendingTransactionsCount: number;
+  manualWithdrawalsCount: number;
+}
+
 export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { t } = useLanguage();
   const { user, logout } = useAuth();
@@ -52,9 +58,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const isDashboard = location === "/dashboard";
   const isUserSurface = !isAdminPanel;
-  const { data: pendingWithdrawalCount } = useQuery<{ count: number }>({
-    queryKey: ["admin-pending-withdrawals-count"],
-    queryFn: () => customFetch<{ count: number }>("/api/admin/transactions/pending-withdrawals-count"),
+  const { data: adminNavigationCounts } = useQuery<AdminNavigationCounts>({
+    queryKey: ["admin-navigation-counts"],
+    queryFn: () => customFetch<AdminNavigationCounts>("/api/admin/navigation-counts"),
     enabled: isAdminPanel,
     refetchInterval: 30_000,
     staleTime: 10_000,
@@ -184,6 +190,24 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           {visibleItems.map((item) => {
             const isActive =
               location === item.href || (item.href !== "/admin" && location.startsWith(`${item.href}/`));
+            const badgeCounts: Record<string, { count: number; label: string; testId: string }> = {
+              "/admin/users": {
+                count: adminNavigationCounts?.newUsersCount ?? 0,
+                label: "nouveaux utilisateurs inscrits dans les dernières 24 heures",
+                testId: "badge-new-users-count",
+              },
+              "/admin/transactions": {
+                count: adminNavigationCounts?.pendingTransactionsCount ?? 0,
+                label: "transactions en attente",
+                testId: "badge-pending-transactions-count",
+              },
+              "/admin/manual-withdrawals": {
+                count: adminNavigationCounts?.manualWithdrawalsCount ?? 0,
+                label: "retraits manuels en attente",
+                testId: "badge-manual-withdrawals-count",
+              },
+            };
+            const badge = isAdminPanel ? badgeCounts[item.href] : undefined;
             return (
               <Link key={item.href} href={item.href}>
                 <div
@@ -196,13 +220,13 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 >
                   <IconTile icon={item.icon} size="sm" tone={isActive ? "accent" : "neutral"} />
                   <span className="flex-1">{item.translated}</span>
-                  {isAdminPanel && item.href === "/admin/transactions" && (pendingWithdrawalCount?.count ?? 0) > 0 && (
+                  {badge && badge.count > 0 && (
                     <span
                       className="min-w-5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-center text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-300"
-                      aria-label={`${pendingWithdrawalCount?.count} retraits en attente`}
-                      data-testid="badge-pending-withdrawal-count"
+                      aria-label={`${badge.count} ${badge.label}`}
+                      data-testid={badge.testId}
                     >
-                      {pendingWithdrawalCount?.count}
+                      {badge.count}
                     </span>
                   )}
                 </div>

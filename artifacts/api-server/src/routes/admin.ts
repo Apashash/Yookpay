@@ -2,7 +2,7 @@ import { Router } from "express";
 import { affectedRows } from "../lib/dbResult";
 import { db, insertIfAbsent, pool, pgQuery, migratePostgresToHostinger, refreshPostgresToHostinger } from "@workspace/db";
 import { usersTable, walletsTable, transactionsTable, kycDocumentsTable, kycProfilesTable, userFeesTable, platformConfigTable } from "@workspace/db/schema";
-import { eq, desc, sql, and, count, inArray } from "drizzle-orm";
+import { eq, desc, sql, and, count, gte, inArray } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { adminMiddleware } from "../middlewares/adminMiddleware";
 import { adminAuditMiddleware } from "../middlewares/adminAuditMiddleware";
@@ -3210,6 +3210,39 @@ router.put("/margin", async (req: AuthRequest, res) => {
 });
 
 // ── Admin Transactions ────────────────────────────────────────────────────────
+
+// GET /admin/navigation-counts — sidebar counts for recent users and pending work
+router.get("/navigation-counts", async (req: AuthRequest, res) => {
+  try {
+    const newUserCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const [newUsers, pendingTransactions, manualWithdrawals] = await Promise.all([
+      db
+        .select({ total: count() })
+        .from(usersTable)
+        .where(and(eq(usersTable.role, "USER"), gte(usersTable.createdAt, newUserCutoff))),
+      db
+        .select({ total: count() })
+        .from(transactionsTable)
+        .where(eq(transactionsTable.status, "PENDING")),
+      pgQuery<{ total: number }>(
+        `SELECT COUNT(*) AS total
+         FROM transactions
+         WHERE type = 'WITHDRAWAL'
+           AND status = 'PENDING'
+           AND metadata ->> 'providerManualPending' = 'true'`,
+      ),
+    ]);
+
+    res.json({
+      newUsersCount: Number(newUsers[0]?.total ?? 0),
+      pendingTransactionsCount: Number(pendingTransactions[0]?.total ?? 0),
+      manualWithdrawalsCount: Number(manualWithdrawals.rows[0]?.total ?? 0),
+    });
+  } catch (err) {
+    req.log.error({ err }, "Admin navigation counts error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de charger les compteurs du menu admin" });
+  }
+});
 
 // GET /admin/transactions/pending-withdrawals-count
 router.get("/transactions/pending-withdrawals-count", async (req: AuthRequest, res) => {

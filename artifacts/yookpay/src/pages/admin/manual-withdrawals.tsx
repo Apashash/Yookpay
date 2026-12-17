@@ -157,7 +157,7 @@ export default function AdminManualWithdrawals() {
         description: `Référence ${result.attemptReference} · ${result.provider} · ${result.status === "PENDING" ? "En attente" : result.status === "SUCCESS" ? "Réussi" : "Échoué"}.`,
       });
       void queryClient.invalidateQueries({ queryKey: ["admin-manual-withdrawals"] });
-      void queryClient.invalidateQueries({ queryKey: ["admin-pending-withdrawals-count"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-navigation-counts"] });
       void queryClient.invalidateQueries({ queryKey: ["admin-transaction", String(result.transactionId)] });
       void queryClient.invalidateQueries({ queryKey: ["admin-transactions"] });
     },
