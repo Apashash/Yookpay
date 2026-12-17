@@ -132,7 +132,7 @@ async function disableAutoDeployment(fetchImpl, token, domain) {
   );
   if (settings?.is_enabled !== false) {
     throw new Error(
-      `Hostinger did not keep auto-deployment disabled for ${domain} after the build.`,
+      `Hostinger did not keep auto-deployment disabled for ${domain}.`,
     );
   }
 }
@@ -307,10 +307,9 @@ export async function runHostingerRelease({
     .filter((setting) => setting.enabled === true)
     .map((setting) => setting.domain);
 
-  if (enabledDomains.length > 0) {
-    throw new Error(
-      `Disable Hostinger auto-deployment for ${enabledDomains.join(", ")} before enabling this workflow.`,
-    );
+  for (const domain of enabledDomains) {
+    log(`Disabling Hostinger auto-deployment for ${domain} before the build.`);
+    await disableAutoDeployment(fetchImpl, hostingerToken, domain);
   }
 
   const buildLists = await Promise.all(
