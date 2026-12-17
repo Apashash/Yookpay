@@ -893,6 +893,8 @@ export const uiLiteralTranslations: Readonly<Record<string, string>> = {
   "Transaction rectifiée": "Transaction corrected",
   "Cette transaction a été modifiée manuellement par l'administration.": "This transaction was manually modified by the administration.",
   "Réf. YookPay": "YookPay Ref.",
+  "Réf. YookPay ou réf. marchand…": "YookPay ref. or merchant ref.…",
+  "Réf. YookPay, réf. marchand, email, nom…": "YookPay ref., merchant ref., email, name…",
   "ID paiement crypto": "Crypto payment ID",
   "Adresse crypto": "Crypto address",
   "Détails financiers": "Financial details",

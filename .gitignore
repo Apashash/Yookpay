@@ -11,6 +11,7 @@ out-tsc
 .expo
 .expo-shared
 /generated-artifacts/
+/ASHTECH_MoMo_Brouillons.zip
 
 # dependencies
 node_modules
