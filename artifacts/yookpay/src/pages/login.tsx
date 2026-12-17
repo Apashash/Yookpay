@@ -196,7 +196,7 @@ export default function Login() {
         <ThemeToggle />
       </div>
       <main className="my-auto w-full py-6">
-        <div className="sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="mx-4 sm:mx-auto sm:w-full sm:max-w-md">
           <div className="flex justify-center mb-6">
             <YookPayLogo size="lg" />
           </div>
