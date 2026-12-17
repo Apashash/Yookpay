@@ -31,6 +31,7 @@ import {
 import { requireTurnstile } from "../middlewares/turnstileMiddleware";
 import { isMaintenanceEnabled, MAINTENANCE_MESSAGE } from "../lib/maintenance";
 import { createAdminNotification } from "../lib/notify";
+import { formatRegistrationAdminNotification } from "../lib/registrationAdminNotification";
 import {
   deleteKycR2Reference,
   fromKycR2StorageReference,
@@ -303,7 +304,12 @@ router.post("/register", authRateLimit, requireTurnstile("register"), async (req
     await createAdminNotification(
       "USER_REGISTERED",
       "Nouvel utilisateur inscrit",
-      `${user.name ?? "Utilisateur"} · ${user.email} · ${user.country ?? country}`,
+      formatRegistrationAdminNotification({
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        country: user.country ?? country,
+      }),
     );
 
     res.status(201).json({ message: "Votre compte est actif. Vous pouvez vous connecter." });
