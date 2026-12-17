@@ -216,17 +216,46 @@ test("refuses to build while another Hostinger build is active", async () => {
   );
 });
 
-test("refuses to run while Hostinger automatic deployments remain enabled", async () => {
+test("disables enabled Hostinger automatic deployments before the build", async () => {
   const { fetchImpl, calls } = createMockFetch({ autoDeployEnabled: true });
 
-  await assert.rejects(
-    runHostingerRelease({ env, fetchImpl, sleep: async () => {}, now: () => 0, log: () => {} }),
-    /Disable Hostinger auto-deployment/,
+  const result = await runHostingerRelease({
+    env,
+    fetchImpl,
+    sleep: async () => {},
+    now: () => 0,
+    log: () => {},
+  });
+  assert.equal(result.status, "completed");
+
+  const firstBuildIndex = calls.findIndex(
+    (call) => call.method === "POST" && call.url.endsWith("/nodejs/builds"),
+  );
+  const siteAutoDeployIndex = calls.findIndex(
+    (call) =>
+      call.method === "PUT" &&
+      call.url.endsWith("/yookpay.com/git/auto-deployments/settings"),
+  );
+  const apiAutoDeployIndex = calls.findIndex(
+    (call) =>
+      call.method === "PUT" &&
+      call.url.endsWith("/api.yookpay.com/git/auto-deployments/settings"),
   );
 
-  assert.equal(
-    calls.filter((call) => call.method === "POST" && call.url.endsWith("/nodejs/builds")).length,
-    0,
+  assert.ok(siteAutoDeployIndex >= 0);
+  assert.ok(apiAutoDeployIndex >= 0);
+  assert.ok(siteAutoDeployIndex < firstBuildIndex);
+  assert.ok(apiAutoDeployIndex < firstBuildIndex);
+  assert.deepEqual(
+    JSON.parse(calls[siteAutoDeployIndex].body),
+    {
+      installation_uuid: "01a19bbf-e43f-72a2-8001-24099c495aa3",
+      owner: "Apashash",
+      repository: "Yookpay",
+      branch: "main",
+      directory: "",
+      is_enabled: false,
+    },
   );
 });
 

@@ -14,9 +14,9 @@ Les hôtes YookPay partagent le même `public_html`, mais `yookpay.com` et
 depuis `api.yookpay.com`, puis redémarre les deux processus et vérifie la page
 publique, la documentation et `/healthz`.
 
-Pour éviter deux builds concurrents, désactivez l'auto-déploiement Git Hostinger
-sur `yookpay.com` et `api.yookpay.com`. Les pushes seuls ne publieront alors
-plus le site : le workflow GitHub Actions devient l'unique déclencheur.
+Avant de lancer un build, le workflow vérifie puis désactive l'auto-déploiement
+Git Hostinger sur `yookpay.com` et `api.yookpay.com`. Les pushes seuls ne
+publient donc pas le site : le workflow GitHub Actions reste l'unique déclencheur.
 
 Dans GitHub, créez l'environnement **HOSTINGER_API_TOKEN** dans
 **Settings → Environments**, puis ajoutez-y le secret d'environnement
