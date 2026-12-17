@@ -504,16 +504,17 @@ async function completePairing(
   return true;
 }
 
-function isAuthorizedChat(
-  config: TelegramAdminConfig,
+export function isAuthorizedChat(
+  config: Pick<TelegramAdminConfig, "chatId" | "linkedAdminId">,
   chatId: number,
   senderId: number,
 ): boolean {
+  // linkedAdminId is a YookPay user ID; chatId and senderId are Telegram IDs.
   return Boolean(
     config.chatId !== null &&
     config.linkedAdminId !== null &&
     config.chatId === chatId &&
-    config.linkedAdminId === senderId,
+    chatId === senderId,
   );
 }
 
