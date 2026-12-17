@@ -10,7 +10,7 @@
 - [PayDunya production keys](paydunya-configuration.md) — always include the public key with master, private, and token; current PayIn/Payout checks use the other three.
 - [Visual reference](visual-reference.md) — match YookPay's colors and responsive references; preserve existing landing structure, typography, and logos on copy-only edits.
 - [Identifiants publics YookPay](public-account-numbers.md) — IDs de compte publics à 9 chiffres; pour les dépôts, la référence suffit, pas l’ID interne.
-- [Account deletion](account-deletion.md) — administrator and self-service deletion permanently erase account data rather than archive it.
+- [Account deletion](account-deletion.md) — admin deletion is permanent and skips the target user's email check; self-service deletion keeps password and email-code checks.
 - [IziChangePay reconciliation](izichange-payments.md) — accept delayed signed retries only with current-resource checks; payouts settle on confirmed, and irregular amounts need special handling.
 - [AccountPe live service coverage](accountpe-availability.md) — activate only methods returned by the live country catalog and preserve per-account fee overrides.
 - [YookPay API domain](yookpay-api-domain.md) — keep provider names and internal routing details out of all user-facing pages.

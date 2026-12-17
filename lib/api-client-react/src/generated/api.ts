@@ -27,7 +27,6 @@ import type {
   CsrfResponse,
   DashboardSummary,
   DeleteAdminUser200,
-  DeleteAdminUserBody,
   DepositBody,
   ErrorResponse,
   FeeBreakdown,
@@ -110,15 +109,14 @@ export const getDeleteAdminUserUrl = (id: number,) => {
  * Administrator only. Self-deletion and deletion of administrator accounts are forbidden. Pending transactions block deletion.
  * @summary Permanently delete a user and associated data
  */
-export const deleteAdminUser = async (id: number,
-    deleteAdminUserBody: DeleteAdminUserBody, options?: Parameters<typeof customFetch>[1]): Promise<DeleteAdminUser200> => {
+export const deleteAdminUser = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<DeleteAdminUser200> => {
 
   return customFetch<DeleteAdminUser200>(getDeleteAdminUserUrl(id),
   {
     ...options,
-    method: 'DELETE',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(deleteAdminUserBody)
+    method: 'DELETE'
+
+
   }
 );}
 
@@ -143,9 +141,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminUser>>, DeleteAdminUserMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
+          const {id} = props ?? {};
 
-          return  deleteAdminUser(id,data,requestOptions)
+          return  deleteAdminUser(id,requestOptions)
         }
 
 
@@ -156,9 +154,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type DeleteAdminUserMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUser>>>
-    export type DeleteAdminUserMutationBody = BodyType<DeleteAdminUserBody>
+
     export type DeleteAdminUserMutationError = ErrorType<void>
-    export type DeleteAdminUserMutationVariables = {id: number;data: BodyType<DeleteAdminUserBody>}
+    export type DeleteAdminUserMutationVariables = {id: number}
 
     /**
  * Administrator only. Self-deletion and deletion of administrator accounts are forbidden. Pending transactions block deletion.

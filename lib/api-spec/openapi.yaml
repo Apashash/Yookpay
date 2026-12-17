@@ -36,17 +36,6 @@ paths:
           schema:
             type: integer
             minimum: 1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [confirmEmail]
-              properties:
-                confirmEmail:
-                  type: string
-                  format: email
       responses:
         "200":
           description: User and associated data permanently deleted
@@ -61,7 +50,7 @@ paths:
                   message:
                     type: string
         "400":
-          description: Invalid identifier or confirmation email
+          description: Invalid user identifier
         "401":
           description: Authentication required
         "403":

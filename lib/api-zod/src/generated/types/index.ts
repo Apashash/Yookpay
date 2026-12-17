@@ -15,7 +15,6 @@ export * from './authSuccessResponse';
 export * from './csrfResponse';
 export * from './dashboardSummary';
 export * from './deleteAdminUser200';
-export * from './deleteAdminUserBody';
 export * from './depositBody';
 export * from './depositBodyCountry';
 export * from './depositBodyOperator';

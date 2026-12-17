@@ -24,9 +24,8 @@ class DeletionError extends Error {
 // Mounted behind the administrator authentication and role checks.
 router.delete("/users/:id", async (req: AuthRequest, res) => {
   const id = z.coerce.number().int().positive().safeParse(req.params.id);
-  const body = z.object({ confirmEmail: z.string().trim().email() }).safeParse(req.body);
-  if (!id.success || !body.success) {
-    res.status(400).json({ message: "Identifiant et adresse e-mail de confirmation requis." });
+  if (!id.success) {
+    res.status(400).json({ message: "Identifiant utilisateur invalide." });
     return;
   }
   if (id.data === req.userId) {
@@ -38,14 +37,11 @@ router.delete("/users/:id", async (req: AuthRequest, res) => {
     const r2References: string[] = [];
     await db.transaction(async (tx) => {
       const [user] = await tx.select({
-        id: usersTable.id, email: usersTable.email, role: usersTable.role,
+        id: usersTable.id, role: usersTable.role,
       }).from(usersTable).where(eq(usersTable.id, id.data)).for("update");
       if (!user) throw new DeletionError(404, "Utilisateur introuvable.");
       if (user.role !== "USER") {
         throw new DeletionError(403, "Les comptes administrateur ne peuvent pas être supprimés ici.");
-      }
-      if (body.data.confirmEmail.toLowerCase() !== user.email.trim().toLowerCase()) {
-        throw new DeletionError(400, "L’adresse e-mail ne correspond pas au compte à supprimer.");
       }
       const [pending] = await tx.select({ id: transactionsTable.id })
         .from(transactionsTable).where(and(
