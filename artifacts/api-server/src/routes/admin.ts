@@ -32,7 +32,13 @@ import {
 } from "../lib/adminRates";
 import { convertCurrencyIfAvailable } from "../lib/fxRates";
 import { getActiveConfiguration, getWalletBalances } from "../lib/pawapay";
-import { createNotification } from "../lib/notify";
+import { createAdminNotification, createNotification } from "../lib/notify";
+import {
+  createTelegramAdminPairing,
+  getTelegramAdminStatus,
+  TelegramBotSetupError,
+  unlinkTelegramAdmin,
+} from "../lib/telegramBot";
 import { settleProviderTransaction } from "../lib/walletSettlement";
 import { extractMerchantSiteReference, isApiPaymentMetadata } from "../lib/publicTransactionMetadata";
 import { getNotificationUrl } from "../lib/webhookDispatch";
@@ -195,6 +201,75 @@ router.post("/action-pin/verify", adminActionPinVerifyRateLimit, async (req: Aut
 
 router.use(adminActionPinMiddleware);
 router.use(adminUserDeletionRouter);
+
+router.get("/telegram/status", async (req: AuthRequest, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    res.json(await getTelegramAdminStatus(req.userId!));
+  } catch (err) {
+    req.log.error(
+      { errorName: err instanceof Error ? err.name : "UnknownError" },
+      "Admin Telegram status error",
+    );
+    res.status(500).json({
+      error: "InternalError",
+      message: "Impossible de charger l’état du bot Telegram.",
+    });
+  }
+});
+
+router.post("/telegram/pair", async (req: AuthRequest, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    const pairing = await createTelegramAdminPairing(req.userId!);
+    req.log.info(
+      { adminId: req.userId, botUsername: pairing.botUsername },
+      "Admin Telegram pairing link created",
+    );
+    res.json(pairing);
+  } catch (err) {
+    if (err instanceof TelegramBotSetupError) {
+      res.status(err.statusCode).json({
+        error: err.code,
+        message: err.message,
+      });
+      return;
+    }
+    req.log.error(
+      { errorName: err instanceof Error ? err.name : "UnknownError" },
+      "Admin Telegram pairing setup error",
+    );
+    res.status(500).json({
+      error: "InternalError",
+      message: "Impossible de préparer la connexion Telegram.",
+    });
+  }
+});
+
+router.delete("/telegram/pair", async (req: AuthRequest, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    await unlinkTelegramAdmin(req.userId!);
+    req.log.info({ adminId: req.userId }, "Admin Telegram bot disconnected");
+    res.json({ connected: false });
+  } catch (err) {
+    if (err instanceof TelegramBotSetupError) {
+      res.status(err.statusCode).json({
+        error: err.code,
+        message: err.message,
+      });
+      return;
+    }
+    req.log.error(
+      { errorName: err instanceof Error ? err.name : "UnknownError" },
+      "Admin Telegram disconnect error",
+    );
+    res.status(500).json({
+      error: "InternalError",
+      message: "Impossible de déconnecter le bot Telegram.",
+    });
+  }
+});
 
 router.post("/database/hostinger/migrate", async (req: AuthRequest, res) => {
   if (process.env.REPLIT_DEPLOYMENT !== "1") {
@@ -3638,6 +3713,12 @@ router.patch("/transactions/:id/status", async (req: AuthRequest, res) => {
       req.log.warn({ notifErr, txId: id }, "Failed to insert rectification notification — non-fatal");
     }
 
+    await createAdminNotification(
+      tx.type === "DEPOSIT" ? "DEPOSIT" : "WITHDRAWAL",
+      `${typeLabel} ${statusLabel}`,
+      `Compte #${tx.userId} · ${amtStr} · transaction #${tx.id}.`,
+      tx.id,
+    );
     req.log.info({ adminId: req.userId, txId: id, oldStatus, newStatus, isRectification }, "Admin transaction status override");
     res.json({ success: true, message: "Statut mis à jour" });
   } catch (err) {
@@ -3787,6 +3868,12 @@ router.patch("/exchanges/:id/approve", async (req: AuthRequest, res) => {
       `${confirmedAmount.toLocaleString("fr-FR")} ${targetCountry}.${ex.to_currency} ont été crédités sur votre portefeuille.`,
       ex.tx_step2_id ? Number(ex.tx_step2_id) : null,
     );
+    await createAdminNotification(
+      "EXCHANGE",
+      "Conversion terminée",
+      `Compte #${Number(ex.user_id)} · ${confirmedAmount.toLocaleString("fr-FR")} ${ex.to_currency} crédités · demande #${id}.`,
+      ex.tx_step2_id ? Number(ex.tx_step2_id) : null,
+    );
     res.json({ success: true, message: `Échange approuvé — ${confirmedAmount} ${targetCountry}.${ex.to_currency} crédités.` });
   } catch (err) {
     req.log.error({ err, id }, "Admin approve exchange error");
@@ -3853,6 +3940,12 @@ router.patch("/exchanges/:id/reject", async (req: AuthRequest, res) => {
       "EXCHANGE",
       "Demande d’échange refusée",
       "Votre demande d’échange a été refusée. Les USDT réservés ont été débloqués.",
+      ex.tx_step2_id ? Number(ex.tx_step2_id) : null,
+    );
+    await createAdminNotification(
+      "EXCHANGE",
+      "Conversion refusée",
+      `Compte #${Number(ex.user_id)} · demande #${id}.`,
       ex.tx_step2_id ? Number(ex.tx_step2_id) : null,
     );
     res.json({ success: true, message: "Demande d'échange rejetée — USDT déverrouillé." });

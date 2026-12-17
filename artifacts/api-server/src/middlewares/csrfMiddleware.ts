@@ -19,6 +19,7 @@ function isServerToServerRequest(req: Request): boolean {
   return path.startsWith("/api/ipn/") ||
     path === "/api/izipay/webhook" ||
     path === "/api/transactions/webhook" ||
+    path === "/api/telegram/webhook" ||
     path.startsWith("/api/merchant/");
 }
 

@@ -27,3 +27,4 @@
 - [Afribapay integration](afribapay-integration.md) — inspect nested Postman folders for payout coverage, raw-body HMAC webhooks, limits, and environment-specific URLs before building.
 - [Postman local authoring](postman-local-authoring.md) — local collections work while signed out; cloud lint and publishing need a real workspace, and backtick-led YAML descriptions must be quoted.
 - [Shared admin PIN lockout](admin-action-pin-lockout.md) — keep failed guesses in one durable global lockout, not separate per-IP or per-admin counters.
+- [Telegram admin bot](telegram-admin-bot.md) — keep YookPay’s sensitive admin changes in the portal’s existing MFA and PIN flow; use Telegram for alerts and read-only tools.

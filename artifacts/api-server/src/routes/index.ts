@@ -14,6 +14,7 @@ import paymentLinksRouter from "./payment-links";
 import notificationsRouter from "./notifications";
 import supportRouter from "./support";
 import merchantRouter from "./merchant";
+import telegramRouter from "./telegram";
 import { maintenanceMiddleware } from "../lib/maintenance";
 
 const router: IRouter = Router();
@@ -34,5 +35,6 @@ router.use("/payment-links", paymentLinksRouter);
 router.use("/notifications", notificationsRouter);
 router.use("/support-links", supportRouter);
 router.use("/merchant", merchantRouter);
+router.use("/telegram", telegramRouter);
 
 export default router;

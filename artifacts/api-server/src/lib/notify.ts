@@ -1,4 +1,5 @@
 import { pgQuery } from "@workspace/db";
+import { dispatchTelegramAdminNotification } from "./telegramBot";
 
 export async function createNotification(
   userId: number,
@@ -32,6 +33,7 @@ export async function createAdminNotification(
        WHERE role = 'ADMIN' AND status = 'ACTIVE'`,
       [type, title, body, transactionId ?? null],
     );
+    void dispatchTelegramAdminNotification(type, title, body).catch(() => {});
   } catch {
     // Admin notifications must never interrupt the user action that created them.
   }

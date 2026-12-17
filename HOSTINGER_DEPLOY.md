@@ -86,6 +86,7 @@ d'environnement. Ne copiez jamais les valeurs secrètes dans le dépôt.
 - `YOOKPAY_DATABASE_DRIVER=mysql`
 - `HOSTINGER_MYSQL_DATABASE_URL`
 - `SESSION_SECRET`
+- `TELEGRAM_BOT_TOKEN` — token du bot YookPay créé avec @BotFather; ajoutez-le au processus Node.js de `api.yookpay.com`, pas à GitHub Actions
 - `ADMIN_TOTP_ENCRYPTION_KEY` (32 octets encodés en hexadécimal ou base64)
 - `TURNSTILE_SECRET_KEY`
 - `VITE_TURNSTILE_SITE_KEY` (available during the frontend build)
