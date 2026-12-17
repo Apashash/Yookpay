@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   setAdminActionPinPromptHandler,
   type AdminActionPinVerifier,
@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -26,6 +25,7 @@ export function AdminActionPinPrompt() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const activeRef = useRef<PendingActionPinPrompt | null>(null);
   const queueRef = useRef<PendingActionPinPrompt[]>([]);
+  const isSubmittingRef = useRef(false);
 
   const finishPrompt = useCallback((request: PendingActionPinPrompt, token: string | null) => {
     if (activeRef.current !== request) return;
@@ -36,6 +36,7 @@ export function AdminActionPinPrompt() {
     setPin("");
     setError("");
     setIsSubmitting(false);
+    isSubmittingRef.current = false;
   }, []);
 
   const promptForPin = useCallback((verify: AdminActionPinVerifier) => (
@@ -61,15 +62,15 @@ export function AdminActionPinPrompt() {
     };
   }, [promptForPin]);
 
-  const submitPin = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const verifyPin = async (candidatePin: string) => {
     const request = activeRef.current;
-    if (!request || !/^\d{4}$/.test(pin) || isSubmitting) return;
+    if (!request || !/^\d{4}$/.test(candidatePin) || isSubmittingRef.current) return;
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     setError("");
     try {
-      const token = await request.verify(pin);
+      const token = await request.verify(candidatePin);
       finishPrompt(request, token);
     } catch (verificationError) {
       if (activeRef.current !== request) return;
@@ -78,6 +79,7 @@ export function AdminActionPinPrompt() {
         : "Impossible de vérifier le code.";
       setPin("");
       setError(message);
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -90,14 +92,11 @@ export function AdminActionPinPrompt() {
 
   return (
     <Dialog open={Boolean(active)} onOpenChange={closePrompt}>
-      <DialogContent data-testid="admin-action-pin-dialog">
+      <DialogContent aria-describedby={undefined} data-testid="admin-action-pin-dialog">
         <DialogHeader>
           <DialogTitle>Confirmer l’action administrateur</DialogTitle>
-          <DialogDescription>
-            Entrez le code à 4 chiffres pour autoriser cette action. Le code ne sera pas enregistré dans le navigateur.
-          </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submitPin}>
+        <div className="space-y-4">
           <Input
             autoFocus
             type="password"
@@ -108,8 +107,10 @@ export function AdminActionPinPrompt() {
             disabled={isSubmitting}
             value={pin}
             onChange={(event) => {
-              setPin(event.target.value.replace(/\D/g, "").slice(0, 4));
+              const nextPin = event.target.value.replace(/\D/g, "").slice(0, 4);
+              setPin(nextPin);
               setError("");
+              if (nextPin.length === 4) void verifyPin(nextPin);
             }}
             aria-label="Code administrateur à 4 chiffres"
             aria-invalid={Boolean(error)}
@@ -119,6 +120,10 @@ export function AdminActionPinPrompt() {
             <p className="text-sm text-destructive" role="alert" data-testid="admin-action-pin-error">
               {error}
             </p>
+          ) : isSubmitting ? (
+            <p className="text-sm text-muted-foreground" role="status" data-testid="text-admin-action-pin-status">
+              Vérification…
+            </p>
           ) : null}
           <DialogFooter>
             <Button
@@ -126,18 +131,12 @@ export function AdminActionPinPrompt() {
               variant="outline"
               onClick={() => closePrompt(false)}
               disabled={isSubmitting}
+              data-testid="button-cancel-admin-action-pin"
             >
               Annuler
             </Button>
-            <Button
-              type="submit"
-              disabled={pin.length !== 4 || isSubmitting}
-              data-testid="button-confirm-admin-action-pin"
-            >
-              {isSubmitting ? "Vérification…" : "Confirmer"}
-            </Button>
           </DialogFooter>
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   );
