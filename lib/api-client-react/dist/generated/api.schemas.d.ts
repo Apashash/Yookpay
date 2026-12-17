@@ -355,9 +355,6 @@ export interface VolumeDataPoint {
     withdrawals: number;
     transfers: number;
 }
-export type DeleteAdminUserBody = {
-    confirmEmail: string;
-};
 export type DeleteAdminUser200 = {
     success: boolean;
     message: string;

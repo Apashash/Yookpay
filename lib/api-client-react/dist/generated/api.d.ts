@@ -1,5 +1,5 @@
 import type { QueryKey, UseMutationOptions, UseMutationResult, UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
-import type { ActionMessage, AdminMfaEnableBody, AdminMfaEnabledResponse, AuthSuccessResponse, CsrfResponse, DashboardSummary, DeleteAdminUser200, DeleteAdminUserBody, DepositBody, ErrorResponse, FeeBreakdown, FeePreviewBody, GetAdminKycSubmissions200, GetAdminKycSubmissionsParams, GetTransactionsParams, HealthStatus, LoginBody, LoginResponse, PasswordResetCompleteBody, PasswordResetLinkResolveBody, PasswordResetLinkResolveResponse, PasswordResetRequestBody, PasswordResetVerifyBody, RegisterBody, SuccessResponse, Transaction, TransactionListResponse, TransactionResponse, TransferBody, User, VolumeDataPoint, Wallet, WithdrawBody } from './api.schemas.ts';
+import type { ActionMessage, AdminMfaEnableBody, AdminMfaEnabledResponse, AuthSuccessResponse, CsrfResponse, DashboardSummary, DeleteAdminUser200, DepositBody, ErrorResponse, FeeBreakdown, FeePreviewBody, GetAdminKycSubmissions200, GetAdminKycSubmissionsParams, GetTransactionsParams, HealthStatus, LoginBody, LoginResponse, PasswordResetCompleteBody, PasswordResetLinkResolveBody, PasswordResetLinkResolveResponse, PasswordResetRequestBody, PasswordResetVerifyBody, RegisterBody, SuccessResponse, Transaction, TransactionListResponse, TransactionResponse, TransferBody, User, VolumeDataPoint, Wallet, WithdrawBody } from './api.schemas.ts';
 import { customFetch } from '../custom-fetch.ts';
 import type { ErrorType, BodyType } from '../custom-fetch.ts';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -8,18 +8,16 @@ export declare const getDeleteAdminUserUrl: (id: number) => string;
  * Administrator only. Self-deletion and deletion of administrator accounts are forbidden. Pending transactions block deletion.
  * @summary Permanently delete a user and associated data
  */
-export declare const deleteAdminUser: (id: number, deleteAdminUserBody: DeleteAdminUserBody, options?: Parameters<typeof customFetch>[1]) => Promise<DeleteAdminUser200>;
+export declare const deleteAdminUser: (id: number, options?: Parameters<typeof customFetch>[1]) => Promise<DeleteAdminUser200>;
 export declare const getDeleteAdminUserMutationKey: () => readonly ["deleteAdminUser"];
 export declare const getDeleteAdminUserMutationOptions: <TError = ErrorType<void>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<Awaited<ReturnType<typeof deleteAdminUser>>, TError, DeleteAdminUserMutationVariables, TContext>;
     request?: SecondParameter<typeof customFetch>;
 }) => UseMutationOptions<Awaited<ReturnType<typeof deleteAdminUser>>, TError, DeleteAdminUserMutationVariables, TContext>;
 export type DeleteAdminUserMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUser>>>;
-export type DeleteAdminUserMutationBody = BodyType<DeleteAdminUserBody>;
 export type DeleteAdminUserMutationError = ErrorType<void>;
 export type DeleteAdminUserMutationVariables = {
     id: number;
-    data: BodyType<DeleteAdminUserBody>;
 };
 /**
 * Administrator only. Self-deletion and deletion of administrator accounts are forbidden. Pending transactions block deletion.

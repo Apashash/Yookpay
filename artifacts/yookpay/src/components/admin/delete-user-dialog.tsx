@@ -4,7 +4,6 @@ import { useLocation } from "wouter";
 import { customFetch } from "@workspace/api-client-react";
 import { Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   AlertDialog, AlertDialogTrigger, AlertDialogContent,
   AlertDialogHeader, AlertDialogTitle, AlertDialogDescription,
@@ -14,14 +13,12 @@ import { useToast } from "@/hooks/use-toast";
 
 export function DeleteUserDialog({ userId, email }: { userId: number; email: string }) {
   const [open, setOpen] = useState(false);
-  const [confirmation, setConfirmation] = useState("");
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const { toast } = useToast();
   const deletion = useMutation({
-    mutationFn: (confirmEmail: string) => customFetch(`/api/admin/users/${userId}`, {
+    mutationFn: () => customFetch(`/api/admin/users/${userId}`, {
       method: "DELETE",
-      body: JSON.stringify({ confirmEmail }),
     }),
     onSuccess: () => {
       setOpen(false);
@@ -40,7 +37,6 @@ export function DeleteUserDialog({ userId, email }: { userId: number; email: str
     <AlertDialog open={open} onOpenChange={(value) => {
       if (deletion.isPending) return;
       setOpen(value);
-      setConfirmation("");
       deletion.reset();
     }}>
       <AlertDialogTrigger asChild>
@@ -52,9 +48,7 @@ export function DeleteUserDialog({ userId, email }: { userId: number; email: str
       <AlertDialogContent>
         <form onSubmit={(event) => {
           event.preventDefault();
-          if (confirmation.trim().toLowerCase() === email.toLowerCase() && !deletion.isPending) {
-            deletion.mutate(confirmation.trim());
-          }
+          if (!deletion.isPending) deletion.mutate();
         }} className="space-y-4">
           <AlertDialogHeader>
             <AlertDialogTitle>Supprimer définitivement ce compte ?</AlertDialogTitle>
@@ -64,19 +58,11 @@ export function DeleteUserDialog({ userId, email }: { userId: number; email: str
               Une transaction en cours doit d’abord être résolue.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="space-y-2">
-            <label htmlFor="delete-user-email" className="text-sm font-medium">
-              Recopiez l’adresse e-mail du compte pour confirmer
-            </label>
-            <Input id="delete-user-email" type="email" autoComplete="off" value={confirmation}
-              disabled={deletion.isPending} onChange={(event) => setConfirmation(event.target.value)}
-              placeholder={email} data-testid="input-delete-user-email" />
-          </div>
           {deletion.isError && <p role="alert" className="text-sm text-destructive">{errorMessage}</p>}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deletion.isPending}>Annuler</AlertDialogCancel>
             <Button type="submit" variant="destructive" data-testid="button-confirm-delete-user"
-              disabled={deletion.isPending || confirmation.trim().toLowerCase() !== email.toLowerCase()}>
+              disabled={deletion.isPending}>
               {deletion.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Supprimer définitivement
             </Button>

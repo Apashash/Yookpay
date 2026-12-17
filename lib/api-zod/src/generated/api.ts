@@ -20,10 +20,6 @@ export const DeleteAdminUserParams = zod.object({
   "id": zod.coerce.number().int().min(deleteAdminUserPathIdMin)
 })
 
-export const DeleteAdminUserBody = zod.object({
-  "confirmEmail": zod.string().email()
-})
-
 export const DeleteAdminUserResponse = zod.object({
   "success": zod.boolean(),
   "message": zod.string()
