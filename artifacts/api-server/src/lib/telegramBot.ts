@@ -136,7 +136,7 @@ async function writeConfig(
     const updated = await pgQuery(
       `UPDATE platform_config
        SET value = $1, updated_at = NOW()
-       WHERE key = $2 AND value = $3`,
+       WHERE "key" = $2 AND value = $3`,
       [value, TELEGRAM_CONFIG_KEY, expectedRaw],
     );
     return updated.affectedRows > 0;
@@ -151,9 +151,9 @@ async function writeConfig(
   }
 
   await pgQuery(
-    `INSERT INTO platform_config (key, value, updated_at)
+    `INSERT INTO platform_config ("key", value, updated_at)
      VALUES ($1, $2, NOW())
-     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+     ON CONFLICT ("key") DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
     [TELEGRAM_CONFIG_KEY, value],
   );
   return true;
@@ -329,7 +329,7 @@ export async function unlinkTelegramAdmin(adminId: number): Promise<void> {
     );
   }
   if (config.linkedAdminId === null && config.pairing === null) return;
-  await pgQuery("DELETE FROM platform_config WHERE key = $1", [TELEGRAM_CONFIG_KEY]);
+  await pgQuery('DELETE FROM platform_config WHERE "key" = $1', [TELEGRAM_CONFIG_KEY]);
 }
 
 function equalHexHash(expected: string, candidate: string): boolean {
