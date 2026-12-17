@@ -13,4 +13,6 @@ export type GetTransactionsParams = {
   status?: GetTransactionsStatus;
   currency?: string;
   country?: string;
+  /** Search by YookPay reference or merchant site reference. */
+  search?: string;
 };

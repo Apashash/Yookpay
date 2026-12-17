@@ -281,12 +281,43 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
   const statusFilter = req.query.status as string | undefined;
   const currencyFilter = req.query.currency as string | undefined;
   const countryFilter = req.query.country as string | undefined;
+  const searchFilter = String(req.query.search ?? "").trim();
 
   try {
     const conditions = [eq(transactionsTable.userId, req.userId!)];
     if (statusFilter) conditions.push(eq(transactionsTable.status, statusFilter));
     if (currencyFilter) conditions.push(eq(transactionsTable.currency, currencyFilter));
     if (countryFilter) conditions.push(eq(transactionsTable.country, countryFilter));
+    if (searchFilter) {
+      const pattern = `%${searchFilter}%`;
+      conditions.push(sql`(
+        ${transactionsTable.reference} LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.merchantReference')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.merchant_reference')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.externalReference')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.external_reference')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.orderId')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.order_id')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.siteReference')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.site_reference')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.clientReference')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.client_reference')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.orderRef')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.order_ref')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.orderNumber')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.order_number')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.invoiceId')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.invoice_id')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.reference')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.ref')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.transactionReference')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.transaction_reference')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.merchantTransactionId')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.merchant_transaction_id')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.customRef')) LIKE ${pattern}
+        OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.custom_ref')) LIKE ${pattern}
+      )`);
+    }
 
     const where = and(...conditions);
 

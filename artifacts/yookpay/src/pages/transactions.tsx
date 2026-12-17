@@ -7,6 +7,7 @@ import {
   getGetDashboardSummaryQueryKey,
   customFetch,
 } from "@workspace/api-client-react";
+import type { GetTransactionsParams } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatCurrency, formatDate } from "@/lib/format";
@@ -540,8 +541,8 @@ export default function Transactions() {
     });
   }, [wallets]);
 
-  const params: Record<string, unknown> = { page, limit: 20 };
-  if (status !== "ALL")   params.status   = status;
+  const params: GetTransactionsParams = { page, limit: 20 };
+  if (status !== "ALL")   params.status   = status as GetTransactionsParams["status"];
   if (walletFilter !== "ALL") {
     const [country, currency] = walletFilter.split(".");
     params.country = country;
@@ -550,9 +551,9 @@ export default function Transactions() {
 
   const prevStatusMapRef = useRef<Record<number, string>>({});
 
-  const { data, isLoading, isFetching, refetch } = useGetTransactions(params as never, {
+  const { data, isLoading, isFetching, refetch } = useGetTransactions(params, {
     query: {
-      queryKey: getGetTransactionsQueryKey(params as never),
+      queryKey: getGetTransactionsQueryKey(params),
       refetchInterval: (query) => {
         const txs = (query.state.data as { transactions?: { status: string }[] } | undefined)?.transactions;
         return txs?.some((tx) => tx.status === "PENDING") ? 3000 : false;

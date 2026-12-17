@@ -316,7 +316,8 @@ export const GetTransactionsQueryParams = zod.object({
   "limit": zod.coerce.number().optional(),
   "status": zod.enum(['PENDING', 'SUCCESS', 'FAILED']).optional(),
   "currency": zod.coerce.string().optional(),
-  "country": zod.coerce.string().optional()
+  "country": zod.coerce.string().optional(),
+  "search": zod.coerce.string().optional().describe('Search by YookPay reference or merchant site reference.')
 })
 
 export const GetTransactionsResponse = zod.object({

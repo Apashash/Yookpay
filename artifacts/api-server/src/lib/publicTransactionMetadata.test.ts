@@ -11,6 +11,9 @@ test("public transaction metadata omits provider fields but preserves merchant m
     serializePublicTransactionMetadata({
       orderId: "ORDER-1",
       customerNote: "Invoice 12",
+      notificationUrl: "https://merchant.example/private-webhook",
+      webhook_url: "https://merchant.example/legacy-webhook",
+      callbackUrl: "https://merchant.example/callback",
       provider: "AFRIBAPAY",
       afribapaySubmissionError: { code: "FORBIDDEN", message: "Payout is not enabled" },
       afribapayOperatorCode: "orange",

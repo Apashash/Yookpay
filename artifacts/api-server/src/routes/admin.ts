@@ -3292,7 +3292,35 @@ router.get("/transactions", async (req: AuthRequest, res) => {
   if (search) {
     params.push(`%${search}%`);
     const idx = params.length;
-    conditions.push(`(t.reference LIKE $${idx} OR u.email LIKE $${idx} OR u.name LIKE $${idx})`);
+    conditions.push(`(
+      t.reference LIKE $${idx}
+      OR u.email LIKE $${idx}
+      OR u.name LIKE $${idx}
+      OR t.metadata ->> 'merchantReference' LIKE $${idx}
+      OR t.metadata ->> 'merchant_reference' LIKE $${idx}
+      OR t.metadata ->> 'externalReference' LIKE $${idx}
+      OR t.metadata ->> 'external_reference' LIKE $${idx}
+      OR t.metadata ->> 'orderId' LIKE $${idx}
+      OR t.metadata ->> 'order_id' LIKE $${idx}
+      OR t.metadata ->> 'orderRef' LIKE $${idx}
+      OR t.metadata ->> 'order_ref' LIKE $${idx}
+      OR t.metadata ->> 'orderNumber' LIKE $${idx}
+      OR t.metadata ->> 'order_number' LIKE $${idx}
+      OR t.metadata ->> 'invoiceId' LIKE $${idx}
+      OR t.metadata ->> 'invoice_id' LIKE $${idx}
+      OR t.metadata ->> 'siteReference' LIKE $${idx}
+      OR t.metadata ->> 'site_reference' LIKE $${idx}
+      OR t.metadata ->> 'clientReference' LIKE $${idx}
+      OR t.metadata ->> 'client_reference' LIKE $${idx}
+      OR t.metadata ->> 'reference' LIKE $${idx}
+      OR t.metadata ->> 'ref' LIKE $${idx}
+      OR t.metadata ->> 'transactionReference' LIKE $${idx}
+      OR t.metadata ->> 'transaction_reference' LIKE $${idx}
+      OR t.metadata ->> 'merchantTransactionId' LIKE $${idx}
+      OR t.metadata ->> 'merchant_transaction_id' LIKE $${idx}
+      OR t.metadata ->> 'customRef' LIKE $${idx}
+      OR t.metadata ->> 'custom_ref' LIKE $${idx}
+    )`);
   }
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
@@ -3309,8 +3337,7 @@ router.get("/transactions", async (req: AuthRequest, res) => {
       `SELECT t.id, t.type, t.status, t.amount, t.fee, t.net_amount,
               t.currency, t.country, t.operator, t.phone, t.reference,
               t.provider_reference, t.fee_rate, t.metadata, t.created_at, t.updated_at,
-              u.id AS user_id, u.email AS user_email, u.name AS user_name,
-              u.webhook_url AS user_webhook_url
+              u.id AS user_id, u.email AS user_email, u.name AS user_name
        FROM transactions t
        JOIN users u ON t.user_id = u.id
        ${where}
@@ -3325,7 +3352,6 @@ router.get("/transactions", async (req: AuthRequest, res) => {
       limit,
       pages: Math.ceil(total / limit),
       transactions: rows.rows.map((r) => {
-        const transactionNotificationUrl = getNotificationUrl(r.metadata);
         return {
           id:                r.id,
           type:              r.type,
@@ -3341,8 +3367,6 @@ router.get("/transactions", async (req: AuthRequest, res) => {
           providerReference: r.provider_reference ?? null,
           feeRate:           r.fee_rate ? parseFloat(r.fee_rate) : null,
           isApiPayment:      isApiPaymentMetadata(r.metadata),
-          merchantReference: extractMerchantSiteReference(r.metadata),
-          webhookUrl:        transactionNotificationUrl ?? r.user_webhook_url ?? null,
           metadata:          r.metadata,
           createdAt:         r.created_at,
           updatedAt:         r.updated_at,

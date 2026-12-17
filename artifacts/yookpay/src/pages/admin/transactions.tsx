@@ -39,8 +39,6 @@ interface AdminTx {
   providerReference: string | null;
   feeRate: number | null;
   isApiPayment?: boolean;
-  merchantReference?: string | null;
-  webhookUrl?: string | null;
   metadata: unknown;
   createdAt: string;
   updatedAt: string;
@@ -689,11 +687,6 @@ export default function AdminTransactions() {
                         {tx.isApiPayment && <ApiPaymentBadge compact />}
                       </div>
                       <p className="text-[10px] text-muted-foreground font-mono truncate">{tx.reference}</p>
-                      {tx.merchantReference && (
-                        <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-mono truncate">
-                          Réf. site : {tx.merchantReference}
-                        </p>
-                      )}
                       <div className="flex items-center gap-1 sm:hidden mt-0.5">
                         <TypeDot type={tx.type} />
                         <span className="text-[10px] text-muted-foreground font-medium truncate">{richTypeLabel(tx)}</span>

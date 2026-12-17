@@ -76,6 +76,9 @@ export function serializePublicTransactionMetadata(value: unknown): unknown {
   return Object.fromEntries(
     Object.entries(metadata).filter(([key]) => {
       const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (["notificationurl", "webhookurl", "callbackurl"].includes(normalizedKey)) {
+        return false;
+      }
       return !INTERNAL_PROVIDER_METADATA_PREFIXES.some((prefix) => normalizedKey.startsWith(prefix));
     }),
   );

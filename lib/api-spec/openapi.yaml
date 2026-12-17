@@ -418,6 +418,12 @@ paths:
           schema:
             type: string
           required: false
+        - in: query
+          name: search
+          description: Search by YookPay reference or merchant site reference.
+          schema:
+            type: string
+          required: false
       responses:
         "200":
           description: Transaction list

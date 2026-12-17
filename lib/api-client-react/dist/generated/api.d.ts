@@ -2,8 +2,6 @@ import type { QueryKey, UseMutationOptions, UseMutationResult, UseQueryOptions, 
 import type { ActionMessage, AdminMfaEnableBody, AdminMfaEnabledResponse, AuthSuccessResponse, CsrfResponse, DashboardSummary, DeleteAdminUser200, DeleteAdminUserBody, DepositBody, ErrorResponse, FeeBreakdown, FeePreviewBody, GetAdminKycSubmissions200, GetAdminKycSubmissionsParams, GetTransactionsParams, HealthStatus, LoginBody, LoginResponse, PasswordResetCompleteBody, PasswordResetLinkResolveBody, PasswordResetLinkResolveResponse, PasswordResetRequestBody, PasswordResetVerifyBody, RegisterBody, SuccessResponse, Transaction, TransactionListResponse, TransactionResponse, TransferBody, User, VolumeDataPoint, Wallet, WithdrawBody } from './api.schemas.ts';
 import { customFetch } from '../custom-fetch.ts';
 import type { ErrorType, BodyType } from '../custom-fetch.ts';
-type AwaitedInput<T> = PromiseLike<T> | T;
-type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 export declare const getDeleteAdminUserUrl: (id: number) => string;
 /**
