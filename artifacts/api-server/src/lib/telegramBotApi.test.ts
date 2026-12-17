@@ -8,7 +8,10 @@ import {
   matchesTelegramWebhookSecret,
   truncateTelegramHtml,
 } from "./telegramBotApi";
-import { isTelegramWebhookRequestAuthorized } from "./telegramBot";
+import {
+  isAuthorizedChat,
+  isTelegramWebhookRequestAuthorized,
+} from "./telegramBot";
 
 const token = "123456789:abcdefghijklmnopqrstuvwxyz0123456789ABCDE";
 
@@ -38,6 +41,16 @@ test("Telegram webhook authorization rejects missing and incorrect request heade
     if (previous === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
     else process.env.TELEGRAM_BOT_TOKEN = previous;
   }
+});
+
+test("Telegram admin authorization compares Telegram IDs, not YookPay admin IDs", () => {
+  const linkedAdmin = { linkedAdminId: 42, chatId: 9001 };
+
+  assert.equal(isAuthorizedChat(linkedAdmin, 9001, 9001), true);
+  assert.equal(isAuthorizedChat(linkedAdmin, 9001, 9002), false);
+  assert.equal(isAuthorizedChat(linkedAdmin, 9002, 9001), false);
+  assert.equal(isAuthorizedChat({ linkedAdminId: null, chatId: 9001 }, 9001, 9001), false);
+  assert.equal(isAuthorizedChat({ linkedAdminId: 42, chatId: null }, 9001, 9001), false);
 });
 
 test("Telegram HTML escaping protects notification content", () => {
