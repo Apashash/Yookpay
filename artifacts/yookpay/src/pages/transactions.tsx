@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OperatorLogo } from "@/components/operator-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -44,6 +45,8 @@ import {
   Send,
   Loader2,
   Code2,
+  Search,
+  X,
 } from "lucide-react";
 import { COUNTRIES, type CountryPickerOption } from "@/lib/countries";
 import { CountryPicker } from "@/components/country-picker";
@@ -66,7 +69,6 @@ type Tx = {
   feeRate: number | null;
   isApiPayment?: boolean;
   merchantReference?: string | null;
-  webhookUrl?: string | null;
   metadata: unknown;
   createdAt: string | Date;
   updatedAt: string | Date;
@@ -327,9 +329,6 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
   const exchRate    = meta?.exchangeRate as string | undefined;
   const apiPayment  = isApiPayment(tx);
   const merchantRef = getMerchantReference(tx);
-  const webhookTargetUrl =
-    (typeof tx.webhookUrl === "string" && tx.webhookUrl.trim() ? tx.webhookUrl.trim() : null) ??
-    (typeof meta?.notificationUrl === "string" && meta.notificationUrl.trim() ? meta.notificationUrl.trim() : null);
 
   const label = richTypeLabel(tx, t);
 
@@ -445,21 +444,6 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
             {apiPayment && (
               <DetailRow label="Source" value={<ApiPaymentBadge />} />
             )}
-            {apiPayment && (
-              <DetailRow
-                label="URL webhook"
-                value={
-                  webhookTargetUrl ? (
-                    <span className="flex items-center justify-end gap-1 min-w-0">
-                      <span className="font-mono text-xs break-all text-right">{webhookTargetUrl}</span>
-                      <CopyButton text={webhookTargetUrl} />
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">Non configurée</span>
-                  )
-                }
-              />
-            )}
             {!exMeta && <DetailRow label="Devise" value={tx.currency} />}
             {tx.phone && (
               <DetailRow label="Numéro de téléphone" value={
@@ -517,6 +501,8 @@ export default function Transactions() {
   const [page, setPage]         = useState(1);
   const [status, setStatus]     = useState<string>("ALL");
   const [walletFilter, setWalletFilter] = useState<string>("ALL");
+  const [searchInput, setSearchInput]   = useState("");
+  const [search, setSearch]             = useState("");
   const [selectedTx, setSelectedTx] = useState<Tx | null>(null);
   const [sheetOpen, setSheetOpen]   = useState(false);
   const { data: wallets } = useGetWallets();
@@ -548,6 +534,17 @@ export default function Transactions() {
     params.country = country;
     params.currency = currency;
   }
+  if (search) params.search = search;
+
+  const applySearch = () => {
+    setSearch(searchInput.trim());
+    setPage(1);
+  };
+  const clearSearch = () => {
+    setSearchInput("");
+    setSearch("");
+    setPage(1);
+  };
 
   const prevStatusMapRef = useRef<Record<number, string>>({});
 
@@ -607,6 +604,36 @@ export default function Transactions() {
             )}
           </div>
           <div className="flex flex-wrap gap-2">
+            <div className="flex items-center gap-1 w-full sm:w-auto">
+              <Input
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && applySearch()}
+                placeholder="Réf. YookPay ou réf. marchand…"
+                className="h-9 sm:w-[220px] text-sm"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={applySearch}
+                className="h-9 w-9 shrink-0 p-0"
+                aria-label="Rechercher"
+              >
+                <Search className="h-3.5 w-3.5" />
+              </Button>
+              {search && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearSearch}
+                  className="h-9 w-9 shrink-0 p-0"
+                  aria-label="Effacer la recherche"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              )}
+            </div>
+
             <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
               <SelectTrigger className="w-[140px] h-9">
                 <SelectValue placeholder="Statut" />

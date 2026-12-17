@@ -605,7 +605,7 @@ export default function AdminTransactions() {
         {/* Search */}
         <div className="col-span-2 flex min-w-0 gap-1 sm:col-span-1">
           <Input
-            placeholder="Référence, email, nom…"
+            placeholder="Réf. YookPay, réf. marchand, email, nom…"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && applySearch()}

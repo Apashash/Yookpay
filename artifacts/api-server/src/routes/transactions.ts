@@ -222,8 +222,7 @@ function formatTx(t: {
   metadata: unknown;
   createdAt: Date;
   updatedAt: Date;
-}, userWebhookUrl?: string | null) {
-  const isApiPayment = isApiPaymentMetadata(t.metadata);
+}) {
   return {
     id: t.id,
     userId: t.userId,
@@ -238,9 +237,8 @@ function formatTx(t: {
     phone: t.phone ?? null,
     reference: t.reference,
     feeRate: t.feeRate ? parseFloat(t.feeRate) : null,
-    isApiPayment,
+    isApiPayment: isApiPaymentMetadata(t.metadata),
     merchantReference: extractMerchantSiteReference(t.metadata),
-    webhookUrl: isApiPayment ? (getNotificationUrl(t.metadata) ?? userWebhookUrl ?? null) : null,
     metadata: serializePublicTransactionMetadata(t.metadata),
     createdAt: t.createdAt,
     updatedAt: t.updatedAt,
@@ -321,7 +319,7 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
 
     const where = and(...conditions);
 
-    const [rows, [{ total }], [owner]] = await Promise.all([
+    const [rows, [{ total }]] = await Promise.all([
       db
         .select()
         .from(transactionsTable)
@@ -330,12 +328,10 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
         .limit(limit)
         .offset(offset),
       db.select({ total: count() }).from(transactionsTable).where(where),
-      db.select({ webhookUrl: usersTable.webhookUrl }).from(usersTable).where(eq(usersTable.id, req.userId!)).limit(1),
     ]);
 
-    const userWebhookUrl = owner?.webhookUrl ?? null;
     res.json({
-      transactions: rows.map((row) => formatTx(row, userWebhookUrl)),
+      transactions: rows.map(formatTx),
       total,
       page,
       limit,
