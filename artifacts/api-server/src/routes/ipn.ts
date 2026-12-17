@@ -977,14 +977,12 @@ async function handleWalletAndNotify(
           : `Votre dépôt de ${parseFloat(tx.netAmount).toLocaleString("fr-FR")} ${tx.currency} a bien été reçu.`,
         tx.id,
       );
-      if (isYookLink) {
-        await createAdminNotification(
-          "DEPOSIT",
-          "Paiement YookLink reçu",
-          `Compte #${tx.userId} · ${parseFloat(tx.netAmount).toLocaleString("fr-FR")} ${tx.currency}${linkTitle ? ` · ${linkTitle}` : ""}.`,
-          tx.id,
-        );
-      }
+      await createAdminNotification(
+        "DEPOSIT",
+        isYookLink ? "Paiement YookLink reçu" : "Dépôt confirmé",
+        `Compte #${tx.userId} · ${parseFloat(tx.netAmount).toLocaleString("fr-FR")} ${tx.currency}${tx.country ? ` · ${tx.country}` : ""}${linkTitle ? ` · ${linkTitle}` : ""} · réf ${tx.reference}.`,
+        tx.id,
+      );
     } else if (tx.type === "WITHDRAWAL") {
       log?.info({ txId: tx.id }, "IPN WITHDRAWAL SUCCESS - balance already reserved");
       await createNotification(
@@ -992,6 +990,12 @@ async function handleWalletAndNotify(
         "WITHDRAWAL",
         "Retrait confirmé ✓",
         `Votre retrait de ${parseFloat(tx.amount).toLocaleString("fr-FR")} ${tx.currency} a été effectué avec succès.`,
+        tx.id,
+      );
+      await createAdminNotification(
+        "WITHDRAWAL",
+        "Retrait confirmé",
+        `Compte #${tx.userId} · ${parseFloat(tx.amount).toLocaleString("fr-FR")} ${tx.currency} · réf ${tx.reference}.`,
         tx.id,
       );
     }
@@ -1016,12 +1020,24 @@ async function handleWalletAndNotify(
         `Votre retrait de ${parseFloat(tx.amount).toLocaleString("fr-FR")} ${tx.currency} a échoué. Votre solde a été remboursé.`,
         tx.id,
       );
+      await createAdminNotification(
+        "WITHDRAWAL",
+        "Échec de retrait",
+        `Compte #${tx.userId} · ${parseFloat(tx.amount).toLocaleString("fr-FR")} ${tx.currency} · réf ${tx.reference}.`,
+        tx.id,
+      );
     } else if (tx.type === "DEPOSIT" || tx.type === "CARD_DEPOSIT") {
       await createNotification(
         tx.userId,
         "DEPOSIT",
         "Dépôt échoué",
         `Votre dépôt de ${parseFloat(tx.amount).toLocaleString("fr-FR")} ${tx.currency} n'a pas pu être traité.`,
+        tx.id,
+      );
+      await createAdminNotification(
+        "DEPOSIT",
+        "Échec de dépôt",
+        `Compte #${tx.userId} · ${parseFloat(tx.amount).toLocaleString("fr-FR")} ${tx.currency} · réf ${tx.reference}.`,
         tx.id,
       );
     }

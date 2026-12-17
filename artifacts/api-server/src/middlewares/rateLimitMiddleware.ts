@@ -9,6 +9,7 @@ export const globalRateLimit = rateLimit({
   skip: (req) =>
     req.method === "OPTIONS" ||
     req.path.startsWith("/api/ipn/") ||
+    req.path === "/api/telegram/webhook" ||
     req.path === "/api/izipay/webhook",
   message: { error: "TooManyRequests", message: "Too many requests, please try again later." },
 });

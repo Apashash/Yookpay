@@ -27,6 +27,7 @@ export function isMaintenanceExemptPath(path: string): boolean {
     path === "/auth/login" ||
     path === "/auth/register" ||
     path === "/auth/admin-mfa/enable" ||
+    path === "/telegram/webhook" ||
     path.startsWith("/ipn/") ||
     path === "/izipay/webhook";
 }
