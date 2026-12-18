@@ -135,10 +135,7 @@ export async function isGlobalOperatorEnabled(country: string, operator: string)
   return true;
 }
 
-/**
- * Returns the platform-wide operator fee, falling back to the existing
- * country/operator defaults when no global override has been saved.
- */
+/** Returns one provider's shared route fee plus the route's global margin. */
 export async function getGlobalOperatorFeeBreakdown(
   country: string,
   operator: string,

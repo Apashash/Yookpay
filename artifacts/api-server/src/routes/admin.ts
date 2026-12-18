@@ -1278,7 +1278,7 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
   }
 });
 
-// PUT /admin/users/:id/operator-fees — bulk upsert operator fees for a user
+// PUT /admin/users/:id/operator-fees — save personal margins and provider choices
 router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
   const userId = parseInt(String(req.params.id), 10);
   if (isNaN(userId)) {
@@ -2990,7 +2990,7 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
   }
 });
 
-// PUT /admin/operator-fees — update global settings for every account without a custom override
+// PUT /admin/operator-fees — update a shared provider fee, route margin, and global provider choice
 router.put("/operator-fees", async (req: AuthRequest, res) => {
   const schema = z.object({
     country: z.string().length(2),
