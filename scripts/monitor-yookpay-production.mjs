@@ -1,3 +1,7 @@
+import { setDefaultResultOrder } from "node:dns";
+
+setDefaultResultOrder("ipv4first");
+
 const ADMIN_ORIGIN = "https://ashtech-backadmin.yookpay.com";
 const API_ORIGIN = "https://api.yookpay.com";
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -119,8 +123,14 @@ async function runCheck(check) {
       return { name: check.name, state: "passed" };
     } catch (error) {
       const message = error instanceof Error ? error.message : "unknown error";
+      const cause =
+        error instanceof Error && error.cause && typeof error.cause === "object"
+          ? error.cause
+          : null;
+      const causeCode =
+        cause && "code" in cause ? ` (${String(cause.code)})` : "";
       console.error(
-        `FAIL ${check.name} attempt=${attempt} duration_ms=${Date.now() - startedAt}: ${message}`,
+        `FAIL ${check.name} attempt=${attempt} duration_ms=${Date.now() - startedAt}: ${message}${causeCode}`,
       );
       if (!firstFailure) firstFailure = message;
       if (attempt === 1) {
