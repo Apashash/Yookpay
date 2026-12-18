@@ -161,6 +161,10 @@ const preserveSignedWebhookBody = (
 };
 
 app.use(
+  "/api/kyc/identity/document",
+  express.json({ limit: "15mb", verify: preserveSignedWebhookBody }),
+);
+app.use(
   "/api/kyc/identity",
   express.json({ limit: "50mb", verify: preserveSignedWebhookBody }),
 );

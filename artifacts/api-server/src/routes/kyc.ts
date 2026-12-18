@@ -7,7 +7,7 @@ import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware"
 import { z } from "zod";
 import { isSafeWebhookTarget } from "../lib/secureWebhookTarget";
 import { createAdminNotification } from "../lib/notify";
-import { KYC_UPLOAD_MIME_TYPES, validateKycUpload } from "../lib/kycUpload";
+import { KYC_UPLOAD_MIME_TYPES, validateKycUpload, type ValidatedKycUpload } from "../lib/kycUpload";
 import { projectCustomerKycProfile } from "../lib/customerKycProfile";
 import {
   buildKycR2ObjectKey,
@@ -21,7 +21,7 @@ import {
 
 const router = Router();
 
-const KYC_DOC_TYPES = ["ID_FRONT", "ID_BACK"] as const;
+const KYC_DOC_TYPES = ["ID_FRONT", "ID_BACK", "SELFIE"] as const;
 const KYB_DOC_TYPES = ["KYB_STATUTS", "KYB_RCCM", "KYB_NIU", "KYB_PLAN_LOC", "KYB_CONTRACT", "KYB_DECLARATION"] as const;
 const ALL_DOC_TYPES = [...KYC_DOC_TYPES, ...KYB_DOC_TYPES] as const;
 type DocType = typeof ALL_DOC_TYPES[number];
@@ -50,6 +50,66 @@ async function removeReplacedReferences(references: string[], req: AuthRequest) 
       { failedCount: failedReferences.length, objectReferences: failedReferences },
       "Could not remove replaced KYC objects from R2",
     );
+  }
+}
+
+async function persistKycDocument(
+  req: AuthRequest,
+  docType: DocType,
+  file: ValidatedKycUpload,
+): Promise<{ replacedRejectedDocument: boolean }> {
+  let uploadedReference: string | null = null;
+  let replacedReference: string | null = null;
+  let documentPersisted = false;
+  try {
+    const objectKey = buildKycR2ObjectKey(docType, file.mimeType);
+    await putKycR2Object(objectKey, uploadBytes(file.dataUrl), file.mimeType);
+    uploadedReference = toKycR2StorageReference(objectKey);
+
+    const existing = await db.select({
+      id: kycDocumentsTable.id,
+      status: kycDocumentsTable.status,
+      fileData: kycDocumentsTable.fileData,
+    })
+      .from(kycDocumentsTable)
+      .where(and(eq(kycDocumentsTable.userId, req.userId!), eq(kycDocumentsTable.type, docType)))
+      .limit(1);
+
+    const replacedRejectedDocument = existing[0]?.status === "REJECTED";
+    if (fromKycR2StorageReference(existing[0]?.fileData)) {
+      replacedReference = existing[0]!.fileData!;
+    }
+
+    await db.transaction(async (tx) => {
+      if (existing.length > 0) {
+        await tx.update(kycDocumentsTable)
+          .set({
+            fileName: file.fileName,
+            fileData: uploadedReference,
+            status: "PENDING",
+            notes: null,
+            updatedAt: new Date(),
+          })
+          .where(eq(kycDocumentsTable.id, existing[0].id));
+      } else {
+        await tx.insert(kycDocumentsTable)
+          .values({
+            userId: req.userId!,
+            type: docType,
+            fileName: file.fileName,
+            fileData: uploadedReference,
+            status: "PENDING",
+          });
+      }
+    });
+    documentPersisted = true;
+    if (replacedReference) await removeReplacedReferences([replacedReference], req);
+    return { replacedRejectedDocument };
+  } catch (error) {
+    if (!documentPersisted && uploadedReference) {
+      await cleanUploadedReferences([uploadedReference], req, "Could not clean up uncommitted KYC R2 upload");
+    }
+    throw error;
   }
 }
 
@@ -136,6 +196,27 @@ router.post("/identity", authMiddleware, async (req: AuthRequest, res) => {
   const replacedReferences: string[] = [];
   let documentsPersisted = false;
   try {
+    const existingIdentityDocuments = await db.select({
+      type: kycDocumentsTable.type,
+      status: kycDocumentsTable.status,
+    })
+      .from(kycDocumentsTable)
+      .where(eq(kycDocumentsTable.userId, req.userId!));
+    const availableDocuments = new Map(existingIdentityDocuments.map((document) => [document.type, document.status]));
+    for (const [docTypeKey] of safeFiles) availableDocuments.set(docTypeKey, "PENDING");
+    const missingIdentityDocuments = KYC_DOC_TYPES.filter((docTypeKey) => {
+      const status = availableDocuments.get(docTypeKey);
+      return !status || status === "REJECTED";
+    });
+    if (missingIdentityDocuments.length > 0) {
+      res.status(400).json({
+        error: "ValidationError",
+        message: "Envoyez le recto, le verso et le selfie avant de soumettre le dossier.",
+        missingDocuments: missingIdentityDocuments,
+      });
+      return;
+    }
+
     const uploadedFiles: Array<{
       type: KycStoredDocumentType;
       file: (typeof safeFiles)[number][1];
@@ -243,6 +324,74 @@ router.post("/identity", authMiddleware, async (req: AuthRequest, res) => {
   }
 });
 
+// POST /kyc/identity/document — save one identity file to private storage immediately
+router.post("/identity/document", authMiddleware, async (req: AuthRequest, res) => {
+  const schema = z.object({
+    docType: z.enum(KYC_DOC_TYPES),
+    name: z.string().min(1).max(255),
+    data: z.string().min(1),
+  });
+  const parse = schema.safeParse(req.body);
+  if (!parse.success) {
+    res.status(400).json({ error: "ValidationError", message: "Document invalide", issues: parse.error.issues });
+    return;
+  }
+
+  const { docType, name, data } = parse.data;
+  const identityAllowedTypes = [
+    KYC_UPLOAD_MIME_TYPES.jpeg,
+    KYC_UPLOAD_MIME_TYPES.png,
+    KYC_UPLOAD_MIME_TYPES.webp,
+    KYC_UPLOAD_MIME_TYPES.pdf,
+  ] as const;
+  const selfieAllowedTypes = [
+    KYC_UPLOAD_MIME_TYPES.jpeg,
+    KYC_UPLOAD_MIME_TYPES.png,
+    KYC_UPLOAD_MIME_TYPES.webp,
+  ] as const;
+  const allowedTypes = docType === "SELFIE" ? selfieAllowedTypes : identityAllowedTypes;
+  const validatedFile = validateKycUpload(name, data, allowedTypes, 10 * 1024 * 1024);
+  if (!validatedFile) {
+    res.status(400).json({
+      error: "ValidationError",
+      message: "Fichier KYC refusé : utilisez un PDF, JPEG, PNG ou WebP valide, dans la limite de 10 Mo.",
+    });
+    return;
+  }
+
+  try {
+    const { replacedRejectedDocument } = await persistKycDocument(req, docType, validatedFile);
+    const previousProfile = await pgQuery<{ kyc_status: string | null }>(
+      `SELECT kyc_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
+      [req.userId],
+    );
+    if (previousProfile.rows.length > 0) {
+      await pgQuery(
+        `UPDATE kyc_profiles SET kyc_status = 'PENDING', updated_at = NOW() WHERE user_id = $1`,
+        [req.userId],
+      );
+    }
+    if (replacedRejectedDocument) {
+      await createAdminNotification(
+        "KYC",
+        "Pièce d’identité renvoyée",
+        `Le compte #${req.userId} a renvoyé une pièce d’identité à vérifier.`,
+      );
+    }
+    res.json({ success: true, type: docType });
+  } catch (err) {
+    req.log.error({ err, docType }, "KYC identity document upload error");
+    if (err instanceof R2StorageConfigurationError) {
+      res.status(503).json({
+        error: "StorageUnavailable",
+        message: "Le stockage sécurisé des documents n’est pas configuré.",
+      });
+      return;
+    }
+    res.status(500).json({ error: "InternalError", message: "Erreur lors de l’enregistrement du document." });
+  }
+});
+
 // POST /kyc/kyb/document — upload one company document at a time (up to 50 MiB)
 router.post("/kyb/document", authMiddleware, async (req: AuthRequest, res) => {
   const schema = z.object({
@@ -267,52 +416,8 @@ router.post("/kyb/document", authMiddleware, async (req: AuthRequest, res) => {
     return;
   }
 
-  let uploadedReference: string | null = null;
-  let replacedReference: string | null = null;
-  let documentPersisted = false;
   try {
-    const objectKey = buildKycR2ObjectKey(docType, validatedFile.mimeType);
-    await putKycR2Object(objectKey, uploadBytes(validatedFile.dataUrl), validatedFile.mimeType);
-    uploadedReference = toKycR2StorageReference(objectKey);
-
-    const existing = await db.select({
-      id: kycDocumentsTable.id,
-      status: kycDocumentsTable.status,
-      fileData: kycDocumentsTable.fileData,
-    })
-      .from(kycDocumentsTable)
-      .where(and(eq(kycDocumentsTable.userId, req.userId!), eq(kycDocumentsTable.type, docType)))
-      .limit(1);
-
-    const replacedRejectedDocument = existing[0]?.status === "REJECTED";
-    if (fromKycR2StorageReference(existing[0]?.fileData)) {
-      replacedReference = existing[0]!.fileData!;
-    }
-
-    await db.transaction(async (tx) => {
-      if (existing.length > 0) {
-        await tx.update(kycDocumentsTable)
-          .set({
-            fileName: validatedFile.fileName,
-            fileData: uploadedReference,
-            status: "PENDING",
-            notes: null,
-            updatedAt: new Date(),
-          })
-          .where(eq(kycDocumentsTable.id, existing[0].id));
-      } else {
-        await tx.insert(kycDocumentsTable)
-          .values({
-            userId: req.userId!,
-            type: docType,
-            fileName: validatedFile.fileName,
-            fileData: uploadedReference,
-            status: "PENDING",
-          });
-      }
-    });
-    documentPersisted = true;
-    if (replacedReference) await removeReplacedReferences([replacedReference], req);
+    const { replacedRejectedDocument } = await persistKycDocument(req, docType, validatedFile);
 
     await pgQuery(
       `UPDATE kyc_profiles SET kyb_status = 'PENDING', updated_at = NOW() WHERE user_id = $1`,
@@ -329,9 +434,6 @@ router.post("/kyb/document", authMiddleware, async (req: AuthRequest, res) => {
 
     res.json({ success: true, type: docType });
   } catch (err) {
-    if (!documentPersisted && uploadedReference) {
-      await cleanUploadedReferences([uploadedReference], req, "Could not clean up uncommitted KYB R2 upload");
-    }
     req.log.error({ err, docType }, "KYB document upload error");
     if (err instanceof R2StorageConfigurationError) {
       res.status(503).json({

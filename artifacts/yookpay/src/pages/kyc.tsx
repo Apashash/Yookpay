@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -33,6 +34,7 @@ import {
   ShieldCheck, ChevronRight, ChevronLeft, PenLine, RotateCcw, FileText,
   ChevronsUpDown, Check,
 } from "lucide-react";
+import { YOOKPAY_API_ORIGIN } from "@/lib/domains";
 
 const KYB_DOCUMENT_ACCEPT = [
   ".pdf", "application/pdf",
@@ -49,6 +51,24 @@ const KYB_DOCUMENT_ACCEPT = [
   ".txt", "text/plain",
   ".csv", "text/csv",
 ].join(",");
+
+type UploadableDocumentType =
+  | "ID_FRONT"
+  | "ID_BACK"
+  | "SELFIE"
+  | "KYB_STATUTS"
+  | "KYB_RCCM"
+  | "KYB_NIU"
+  | "KYB_PLAN_LOC"
+  | "KYB_CONTRACT"
+  | "KYB_DECLARATION";
+
+type SelectedDocument = {
+  name: string;
+  data?: string;
+  uploaded?: boolean;
+  uploading?: boolean;
+};
 
 const KYC_DOCUMENT_UPLOADS: Record<string, {
   label: string;
@@ -287,12 +307,65 @@ type KycValues = z.infer<typeof kycSchema>;
 type KybValues = z.infer<typeof kybSchema>;
 
 // ── File upload helper ───────────────────────────────────────────────────────
-function toBase64(file: File): Promise<string> {
+function toBase64(file: File, onProgress?: (progress: number) => void): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload  = () => resolve(reader.result as string);
     reader.onerror = reject;
+    reader.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 10));
+    };
     reader.readAsDataURL(file);
+  });
+}
+
+function uploadDocumentWithProgress(
+  docType: UploadableDocumentType,
+  fileName: string,
+  data: string,
+  onProgress: (progress: number) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    void customFetch<{ csrfToken: string }>("/api/auth/csrf")
+      .then(({ csrfToken }) => {
+        const xhr = new XMLHttpRequest();
+        const route = docType.startsWith("KYB_")
+          ? "/api/kyc/kyb/document"
+          : "/api/kyc/identity/document";
+        const baseUrl = import.meta.env.DEV ? "" : YOOKPAY_API_ORIGIN;
+
+        xhr.open("POST", `${baseUrl}${route}`);
+        xhr.withCredentials = true;
+        xhr.timeout = 600_000;
+        xhr.setRequestHeader("Accept", "application/json");
+        xhr.setRequestHeader("Content-Type", "application/json");
+        xhr.setRequestHeader("X-CSRF-Token", csrfToken);
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) {
+            onProgress(10 + Math.round((event.loaded / event.total) * 90));
+          }
+        };
+        xhr.onload = () => {
+          let payload: { message?: string } = {};
+          try {
+            payload = JSON.parse(xhr.responseText || "{}");
+          } catch {
+            payload = {};
+          }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve();
+          } else {
+            reject(new Error(payload.message || `L’envoi a échoué (HTTP ${xhr.status}).`));
+          }
+        };
+        xhr.onerror = () => reject(new Error("Connexion interrompue pendant l’envoi."));
+        xhr.ontimeout = () => reject(new Error("L’envoi a dépassé le délai autorisé. Réessayez."));
+        xhr.onabort = () => reject(new Error("Envoi annulé."));
+        xhr.send(JSON.stringify({ docType, name: fileName, data }));
+      })
+      .catch((error: unknown) => {
+        reject(error instanceof Error ? error : new Error("Impossible de préparer l’envoi sécurisé."));
+      });
   });
 }
 
@@ -409,18 +482,26 @@ function SignaturePad({ onChange }: { onChange: (dataUrl: string | null) => void
 
 // ── File upload slot ─────────────────────────────────────────────────────────
 function FileSlot({
-  label, accept, file, onChange, required, example, maxSizeMB = 10,
+  label, accept, file, onChange, required, example, maxSizeMB = 10, uploadDocType, onUploadComplete,
 }: {
   label: string; accept: string; example: KycUploadExample;
-  file: { name: string; preview?: string } | null;
-  onChange: (f: { name: string; data: string } | null) => void;
+  file: SelectedDocument | null;
+  onChange: (f: SelectedDocument | null) => void;
   required?: boolean;
   maxSizeMB?: number;
+  uploadDocType?: UploadableDocumentType;
+  onUploadComplete?: () => void | Promise<unknown>;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [uploadState, setUploadState] = useState<{
+    phase: "preparing" | "uploading" | "complete" | "error";
+    progress: number;
+    error?: string;
+  } | null>(null);
   const { toast } = useToast();
   const guide = KYC_UPLOAD_GUIDES[example];
+  const isUploading = uploadState?.phase === "preparing" || uploadState?.phase === "uploading";
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -434,15 +515,47 @@ function FileSlot({
       });
       return;
     }
-    const data = await toBase64(f);
-    onChange({ name: f.name, data });
     setGuideOpen(false);
-    e.target.value = "";
+    setUploadState(uploadDocType ? { phase: "preparing", progress: 0 } : null);
+    if (uploadDocType) onChange({ name: f.name, uploading: true });
+    try {
+      const data = await toBase64(f, (progress) => {
+        if (uploadDocType) setUploadState({ phase: "preparing", progress });
+      });
+      if (uploadDocType) {
+        setUploadState({ phase: "uploading", progress: 10 });
+        await uploadDocumentWithProgress(uploadDocType, f.name, data, (progress) => {
+          setUploadState({ phase: "uploading", progress });
+        });
+        onChange({ name: f.name, uploaded: true });
+        setUploadState({ phase: "complete", progress: 100 });
+        await onUploadComplete?.();
+      } else {
+        onChange({ name: f.name, data });
+      }
+    } catch (error) {
+      if (uploadDocType) {
+        onChange(file?.uploaded ? file : null);
+        setUploadState({
+          phase: "error",
+          progress: 0,
+          error: error instanceof Error ? error.message : "L’envoi a échoué. Réessayez.",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Erreur",
+          description: error instanceof Error ? error.message : "Impossible de lire ce fichier.",
+        });
+      }
+    } finally {
+      e.target.value = "";
+    }
   };
 
   return (
     <>
-      <input ref={inputRef} type="file" accept={accept} className="hidden" onChange={handleFile} />
+      <input ref={inputRef} type="file" accept={accept} className="hidden" onChange={handleFile} disabled={isUploading} />
       <div
         role="button"
         tabIndex={0}
@@ -466,10 +579,12 @@ function FileSlot({
               {label}{required && <span className="text-destructive ml-0.5">*</span>}
             </p>
             {file
-              ? <p className="text-xs text-green-600 truncate">{file.name}</p>
+              ? <p className={`text-xs truncate ${file.uploaded ? "text-green-600" : "text-muted-foreground"}`}>
+                  {file.name}{file.uploaded && uploadDocType ? " · Envoyé et sauvegardé" : ""}
+                </p>
               : <p className="text-xs text-muted-foreground">Cliquer pour voir l’exemple</p>}
           </div>
-          {file && (
+          {file && !file.uploaded && !isUploading && (
             <Button
               type="button"
               variant="ghost"
@@ -482,6 +597,22 @@ function FileSlot({
             </Button>
           )}
         </div>
+        {uploadState && (
+          <div className="mt-3 space-y-1.5" aria-live="polite">
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className={uploadState.phase === "error" ? "text-destructive" : "text-muted-foreground"}>
+                {uploadState.phase === "preparing" && "Préparation du fichier…"}
+                {uploadState.phase === "uploading" && "Envoi vers le stockage sécurisé…"}
+                {uploadState.phase === "complete" && "Document envoyé et enregistré"}
+                {uploadState.phase === "error" && (uploadState.error || "L’envoi a échoué. Réessayez.")}
+              </span>
+              {uploadState.phase !== "error" && <span>{uploadState.progress}%</span>}
+            </div>
+            {uploadState.phase !== "error" && (
+              <Progress value={uploadState.progress} aria-label={`Progression de l’envoi : ${label}`} />
+            )}
+          </div>
+        )}
       </div>
 
       <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
@@ -503,7 +634,7 @@ function FileSlot({
             <Button type="button" variant="outline" onClick={() => setGuideOpen(false)}>
               Annuler
             </Button>
-            <Button type="button" className="gap-2" onClick={() => inputRef.current?.click()}>
+            <Button type="button" className="gap-2" onClick={() => inputRef.current?.click()} disabled={isUploading}>
               <Upload className="h-4 w-4" />
               Choisir un fichier
             </Button>
@@ -567,19 +698,19 @@ export default function Kyc() {
   const [stepAutoSet, setStepAutoSet] = useState(false);
 
   // Files for step 1
-  const [frontFile,  setFrontFile]  = useState<{ name: string; data: string } | null>(null);
-  const [backFile,   setBackFile]   = useState<{ name: string; data: string } | null>(null);
-  const [selfieFile, setSelfieFile] = useState<{ name: string; data: string } | null>(null);
+  const [frontFile,  setFrontFile]  = useState<SelectedDocument | null>(null);
+  const [backFile,   setBackFile]   = useState<SelectedDocument | null>(null);
+  const [selfieFile, setSelfieFile] = useState<SelectedDocument | null>(null);
   // Files for step 2
-  const [statutsFile, setStatutsFile] = useState<{ name: string; data: string } | null>(null);
-  const [rccmFile,    setRccmFile]    = useState<{ name: string; data: string } | null>(null);
-  const [niuFile,     setNiuFile]     = useState<{ name: string; data: string } | null>(null);
-  const [planLocFile, setPlanLocFile] = useState<{ name: string; data: string } | null>(null);
-  const [contractFile, setContractFile] = useState<{ name: string; data: string } | null>(null);
-  const [declarationFile, setDeclarationFile] = useState<{ name: string; data: string } | null>(null);
+  const [statutsFile, setStatutsFile] = useState<SelectedDocument | null>(null);
+  const [rccmFile,    setRccmFile]    = useState<SelectedDocument | null>(null);
+  const [niuFile,     setNiuFile]     = useState<SelectedDocument | null>(null);
+  const [planLocFile, setPlanLocFile] = useState<SelectedDocument | null>(null);
+  const [contractFile, setContractFile] = useState<SelectedDocument | null>(null);
+  const [declarationFile, setDeclarationFile] = useState<SelectedDocument | null>(null);
   const [kybUploadError, setKybUploadError] = useState<string | null>(null);
   const [signatureData, setSignatureData] = useState<string | null>(null);
-  const [replacementFiles, setReplacementFiles] = useState<Record<string, { name: string; data: string } | null>>({});
+  const [replacementFiles, setReplacementFiles] = useState<Record<string, SelectedDocument | null>>({});
 
   const { data, isLoading } = useQuery<{ profile: any; documents: any[] }>({
     queryKey: ["kyc"],
@@ -622,12 +753,42 @@ export default function Kyc() {
     }
   }, [profile]);
 
+  useEffect(() => {
+    if (!data?.documents) return;
+    const savedFile = (docType: UploadableDocumentType): SelectedDocument | null => {
+      const doc = data.documents.find(
+        (item: { type: string; status: string; fileName?: string | null }) =>
+          item.type === docType && item.status !== "REJECTED" && typeof item.fileName === "string",
+      );
+      return doc?.fileName ? { name: doc.fileName, uploaded: true } : null;
+    };
+    setFrontFile((current) => current ?? savedFile("ID_FRONT"));
+    setBackFile((current) => current ?? savedFile("ID_BACK"));
+    setSelfieFile((current) => current ?? savedFile("SELFIE"));
+    setStatutsFile((current) => current ?? savedFile("KYB_STATUTS"));
+    setRccmFile((current) => current ?? savedFile("KYB_RCCM"));
+    setNiuFile((current) => current ?? savedFile("KYB_NIU"));
+    setPlanLocFile((current) => current ?? savedFile("KYB_PLAN_LOC"));
+    setContractFile((current) => current ?? savedFile("KYB_CONTRACT"));
+    setDeclarationFile((current) => current ?? savedFile("KYB_DECLARATION"));
+  }, [data?.documents]);
+
   const kycMutation = useMutation({
-    mutationFn: (values: KycValues) =>
-      customFetch("/api/kyc/identity", {
+    mutationFn: (values: KycValues) => {
+      const files = [frontFile, backFile, selfieFile];
+      if (files.some((file) => !file || (!file.uploaded && !file.data))) {
+        throw new Error("Envoyez le recto, le verso et le selfie avant de continuer.");
+      }
+      return customFetch("/api/kyc/identity", {
         method: "POST",
-        body: JSON.stringify({ ...values, frontFile, backFile, selfieFile }),
-      }),
+        body: JSON.stringify({
+          ...values,
+          frontFile: frontFile?.uploaded ? undefined : frontFile,
+          backFile: backFile?.uploaded ? undefined : backFile,
+          selfieFile: selfieFile?.uploaded ? undefined : selfieFile,
+        }),
+      });
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["kyc"] });
       setStep(2);
@@ -650,10 +811,13 @@ export default function Kyc() {
       ] as const;
 
       for (const [docType, file] of documents) {
-        if (!file) throw new Error("Veuillez téléverser tous les documents obligatoires.");
+        if (!file || (!file.uploaded && !file.data)) {
+          throw new Error("Envoyez tous les documents obligatoires avant de soumettre le dossier.");
+        }
+        if (file.uploaded) continue;
         await customFetch("/api/kyc/kyb/document", {
           method: "POST",
-          body: JSON.stringify({ docType, ...file }),
+          body: JSON.stringify({ docType, name: file.name, data: file.data }),
         });
       }
 
@@ -672,11 +836,12 @@ export default function Kyc() {
   });
 
   const documentReplacementMutation = useMutation({
-    mutationFn: async ({ docType, file }: { docType: string; file: { name: string; data: string } }) => {
+    mutationFn: async ({ docType, file }: { docType: string; file: SelectedDocument }) => {
+      if (file.uploaded) return { success: true };
       if (docType.startsWith("KYB_")) {
         return customFetch("/api/kyc/kyb/document", {
           method: "POST",
-          body: JSON.stringify({ docType, ...file }),
+          body: JSON.stringify({ docType, name: file.name, data: file.data }),
         });
       }
 
@@ -699,7 +864,7 @@ export default function Kyc() {
           dateOfBirth: String(profile.dateOfBirth).split("T")[0],
           docType: profile.docType,
           docNumber: profile.docNumber,
-          [identityFileField]: file,
+          [identityFileField]: { name: file.name, data: file.data },
         }),
       });
     },
@@ -717,7 +882,7 @@ export default function Kyc() {
   });
 
   const handleKybSubmit = (values: KybValues) => {
-    const requiredDocuments: Array<[string, { name: string; data: string } | null]> = [
+    const requiredDocuments: Array<[string, SelectedDocument | null]> = [
       ["Statuts de l'entreprise", statutsFile],
       ["RCCM", rccmFile],
       ["Document NIU", niuFile],
@@ -725,7 +890,9 @@ export default function Kyc() {
       ["Contrat YookPay signé et cacheté", contractFile],
       ["Déclaration sur l'honneur signée et cachetée", declarationFile],
     ];
-    const missingDocuments = requiredDocuments.filter(([, file]) => !file).map(([label]) => label);
+    const missingDocuments = requiredDocuments
+      .filter(([, file]) => !file || (!file.uploaded && !file.data))
+      .map(([label]) => label);
 
     if (missingDocuments.length > 0) {
       setKybUploadError(`Documents obligatoires manquants : ${missingDocuments.join(", ")}.`);
@@ -758,6 +925,12 @@ export default function Kyc() {
   const kybStatus = profile?.kybStatus ?? "NOT_STARTED";
   const kycConf   = statusConfig[kycStatus];
   const kybConf   = statusConfig[kybStatus];
+  const identityFilesReady = [frontFile, backFile, selfieFile].every((file) =>
+    Boolean(file?.uploaded || file?.data),
+  );
+  const businessFilesReady = [
+    statutsFile, rccmFile, niuFile, planLocFile, contractFile, declarationFile,
+  ].every((file) => Boolean(file?.uploaded || file?.data));
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
@@ -824,10 +997,12 @@ export default function Kyc() {
                             example={upload.example}
                             file={replacementFile}
                             onChange={(file) => setReplacementFiles((current) => ({ ...current, [doc.type]: file }))}
+                            uploadDocType={doc.type as UploadableDocumentType}
+                            onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })}
                             required
                             maxSizeMB={upload.maxSizeMB}
                           />
-                          <Button
+                          {!replacementFile?.uploaded && <Button
                             type="button"
                             className="w-full"
                             disabled={!replacementFile || documentReplacementMutation.isPending}
@@ -835,7 +1010,7 @@ export default function Kyc() {
                             onClick={() => replacementFile && documentReplacementMutation.mutate({ docType: doc.type, file: replacementFile })}
                           >
                             {documentReplacementMutation.isPending ? "Envoi…" : "Renvoyer cette pièce"}
-                          </Button>
+                          </Button>}
                         </div>
                       )}
                     </>
@@ -954,6 +1129,8 @@ export default function Kyc() {
                   example="identity-front"
                   file={frontFile}
                   onChange={setFrontFile}
+                  uploadDocType="ID_FRONT"
+                  onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })}
                   required
                 />
                 <FileSlot
@@ -962,6 +1139,8 @@ export default function Kyc() {
                   example="identity-back"
                   file={backFile}
                   onChange={setBackFile}
+                  uploadDocType="ID_BACK"
+                  onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })}
                   required
                 />
                 <FileSlot
@@ -970,6 +1149,8 @@ export default function Kyc() {
                   example="selfie"
                   file={selfieFile}
                   onChange={setSelfieFile}
+                  uploadDocType="SELFIE"
+                  onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })}
                   required
                 />
                 <p className="text-xs text-muted-foreground">Formats acceptés : JPG, PNG, WebP, PDF · Max 10 Mo par fichier</p>
@@ -980,7 +1161,7 @@ export default function Kyc() {
               </CardContent>
             </Card>
 
-            <Button type="submit" className="w-full gap-2" disabled={kycMutation.isPending}>
+            <Button type="submit" className="w-full gap-2" disabled={kycMutation.isPending || !identityFilesReady}>
               {kycMutation.isPending
                 ? "Enregistrement…"
                 : (profile?.fullName && profile?.kycStatus !== "NOT_STARTED")
@@ -1107,10 +1288,10 @@ export default function Kyc() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <FileSlot label="Statuts de l'entreprise" accept={KYB_DOCUMENT_ACCEPT} example="company-statutes" file={statutsFile} onChange={(file) => { setStatutsFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
-                <FileSlot label="RCCM (Registre du Commerce)" accept={KYB_DOCUMENT_ACCEPT} example="company-registration" file={rccmFile} onChange={(file) => { setRccmFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
-                <FileSlot label="NIU (Numéro d'Identification Unique)" accept={KYB_DOCUMENT_ACCEPT} example="tax-number" file={niuFile} onChange={(file) => { setNiuFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
-                <FileSlot label="Plan de localisation" accept={KYB_DOCUMENT_ACCEPT} example="location" file={planLocFile} onChange={(file) => { setPlanLocFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="Statuts de l'entreprise" accept={KYB_DOCUMENT_ACCEPT} example="company-statutes" file={statutsFile} onChange={(file) => { setStatutsFile(file); setKybUploadError(null); }} uploadDocType="KYB_STATUTS" onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })} required maxSizeMB={50} />
+                <FileSlot label="RCCM (Registre du Commerce)" accept={KYB_DOCUMENT_ACCEPT} example="company-registration" file={rccmFile} onChange={(file) => { setRccmFile(file); setKybUploadError(null); }} uploadDocType="KYB_RCCM" onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })} required maxSizeMB={50} />
+                <FileSlot label="NIU (Numéro d'Identification Unique)" accept={KYB_DOCUMENT_ACCEPT} example="tax-number" file={niuFile} onChange={(file) => { setNiuFile(file); setKybUploadError(null); }} uploadDocType="KYB_NIU" onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })} required maxSizeMB={50} />
+                <FileSlot label="Plan de localisation" accept={KYB_DOCUMENT_ACCEPT} example="location" file={planLocFile} onChange={(file) => { setPlanLocFile(file); setKybUploadError(null); }} uploadDocType="KYB_PLAN_LOC" onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })} required maxSizeMB={50} />
                 <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
                   <p className="text-sm font-semibold">Contrat YookPay <span className="text-destructive">*</span></p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -1131,7 +1312,7 @@ export default function Kyc() {
                     </Button>
                   </div>
                 </div>
-                <FileSlot label="Contrat YookPay rempli, signé et cacheté" accept={KYB_DOCUMENT_ACCEPT} example="contract" file={contractFile} onChange={(file) => { setContractFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="Contrat YookPay rempli, signé et cacheté" accept={KYB_DOCUMENT_ACCEPT} example="contract" file={contractFile} onChange={(file) => { setContractFile(file); setKybUploadError(null); }} uploadDocType="KYB_CONTRACT" onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })} required maxSizeMB={50} />
                 <div className="rounded-xl border border-border bg-muted/20 p-3">
                   <p className="text-sm font-semibold">Déclaration sur l’honneur <span className="text-destructive">*</span></p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -1152,7 +1333,7 @@ export default function Kyc() {
                     </Button>
                   </div>
                 </div>
-                <FileSlot label="Déclaration sur l’honneur remplie, signée et cachetée" accept={KYB_DOCUMENT_ACCEPT} example="declaration" file={declarationFile} onChange={(file) => { setDeclarationFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="Déclaration sur l’honneur remplie, signée et cachetée" accept={KYB_DOCUMENT_ACCEPT} example="declaration" file={declarationFile} onChange={(file) => { setDeclarationFile(file); setKybUploadError(null); }} uploadDocType="KYB_DECLARATION" onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })} required maxSizeMB={50} />
                 <p className="text-xs text-muted-foreground">PDF, image ou document bureautique courant · Max 50 Mo par document d’entreprise</p>
                 {kybUploadError && (
                   <p role="alert" className="text-sm text-destructive">{kybUploadError}</p>
@@ -1183,7 +1364,7 @@ export default function Kyc() {
               <Button
                 type="submit"
                 className="flex-1 gap-2"
-                disabled={kybMutation.isPending || !signatureData}
+                disabled={kybMutation.isPending || !signatureData || !businessFilesReady}
               >
                 {kybMutation.isPending ? "Soumission…" : "Soumettre le dossier"}
                 <ShieldCheck className="h-4 w-4" />

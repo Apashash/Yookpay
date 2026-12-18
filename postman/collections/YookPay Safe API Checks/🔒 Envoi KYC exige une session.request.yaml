@@ -1,0 +1,28 @@
+$kind: http-request
+url: '{{baseUrl}}/api/kyc/identity/document'
+method: POST
+auth:
+  type: noauth
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: X-CSRF-Token
+    value: '{{csrfToken}}'
+body:
+  type: json
+  content: |-
+    {
+      "docType": "ID_FRONT",
+      "name": "identite.pdf",
+      "data": "data:application/pdf;base64,JVBERi0xLjQKJSVFT0YK"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('L’envoi d’une pièce KYC exige une session authentifiée', () => {
+        pm.response.to.have.status(401);
+      });
+      pm.test('La réponse de refus reste structurée', () => {
+        pm.expect(pm.response.json()).to.have.property('error');
+      });
+order: 12000
