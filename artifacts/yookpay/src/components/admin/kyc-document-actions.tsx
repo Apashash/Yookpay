@@ -62,17 +62,38 @@ export function KycDocumentActions({
   };
 
   const handleView = async () => {
+    const safeFileName = getSafeFileName(fileName, `document-kyc-${docId}`);
+    const pdfWindow = /\.pdf$/i.test(safeFileName)
+      ? window.open("about:blank", "_blank")
+      : null;
+    if (pdfWindow) {
+      pdfWindow.opener = null;
+      pdfWindow.document.title = "Ouverture du PDF";
+      pdfWindow.document.body.textContent = "Chargement du document…";
+    }
+
     setBusyAction("view");
     try {
       const file = await fetchFile();
       const mimeType = file.blob.type.toLowerCase();
-      const kind = mimeType.startsWith("image/")
-        ? "image"
-        : mimeType === "application/pdf" || /\.pdf$/i.test(file.fileName)
-          ? "pdf"
-          : "download";
-      setPreview({ src: URL.createObjectURL(file.blob), fileName: file.fileName, kind });
+      const isPdf = mimeType === "application/pdf" || /\.pdf$/i.test(file.fileName);
+      const src = URL.createObjectURL(
+        isPdf && mimeType !== "application/pdf"
+          ? new Blob([file.blob], { type: "application/pdf" })
+          : file.blob,
+      );
+
+      if (isPdf && pdfWindow && !pdfWindow.closed) {
+        pdfWindow.location.replace(src);
+        window.setTimeout(() => URL.revokeObjectURL(src), 30 * 60 * 1000);
+        return;
+      }
+
+      pdfWindow?.close();
+      const kind = mimeType.startsWith("image/") ? "image" : isPdf ? "pdf" : "download";
+      setPreview({ src, fileName: file.fileName, kind });
     } catch {
+      pdfWindow?.close();
       toast({
         title: "Impossible d’ouvrir le document",
         description: "Vérifiez votre connexion puis réessayez.",
