@@ -1,4 +1,6 @@
 const mysql = require("mysql2/promise");
+const { readFileSync } = require("node:fs");
+const { resolve } = require("node:path");
 
 const connectionString = process.env.HOSTINGER_MYSQL_DATABASE_URL;
 const databaseDriver = process.env.YOOKPAY_DATABASE_DRIVER?.toLowerCase();
@@ -31,7 +33,7 @@ if (databaseDriver !== "mysql") {
 }
 
 (async () => {
-  const lockName = "yookpay_webhook_secret_version_schema";
+  const lockName = "yookpay_application_schema";
   let connection;
   let lockAcquired = false;
 
@@ -59,6 +61,112 @@ if (databaseDriver !== "mysql") {
       console.log("Applied the additive webhook secret version migration.");
     }
 
+    const [usersTables] = await connection.query(
+      "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'users'",
+    );
+    if (!usersTables[0]) {
+      throw new Error("REQUIRED_USERS_TABLE_MISSING");
+    }
+    if (String(usersTables[0].ENGINE).toLowerCase() !== "innodb") {
+      throw new Error("USERS_TABLE_NOT_TRANSACTIONAL");
+    }
+
+    const [userIdColumns] = await connection.query(
+      "SELECT column_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'id'",
+    );
+    const userIdType = String(userIdColumns[0]?.column_type ?? "").toLowerCase();
+    if (!/^int(?:\(\d+\))?$/.test(userIdType)) {
+      throw new Error("USERS_ID_TYPE_UNSUPPORTED");
+    }
+
+    const [existingSessionTables] = await connection.query(
+      "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'auth_sessions'",
+    );
+    if (existingSessionTables.length === 0) {
+      const migrationPath = resolve(
+        __dirname,
+        "../lib/db/migrations/20261218_auth_sessions.sql",
+      );
+      await connection.query(readFileSync(migrationPath, "utf8"));
+      console.log("Applied the additive auth sessions migration.");
+    }
+
+    const [sessionTables] = await connection.query(
+      "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'auth_sessions'",
+    );
+    if (!sessionTables[0] || String(sessionTables[0].ENGINE).toLowerCase() !== "innodb") {
+      throw new Error("AUTH_SESSIONS_TABLE_NOT_TRANSACTIONAL");
+    }
+
+    const [sessionColumns] = await connection.query(
+      "SELECT column_name, column_type, is_nullable, column_default, extra FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'auth_sessions'",
+    );
+    const expectedSessionColumns = [
+      { name: "id", type: /^int(?:\(\d+\))?$/, extra: "auto_increment" },
+      { name: "user_id", type: /^int(?:\(\d+\))?$/, extra: "" },
+      { name: "session_hash", type: /^varchar\(64\)$/, extra: "" },
+      { name: "expires_at", type: /^datetime\(6\)$/, extra: "" },
+      {
+        name: "created_at",
+        type: /^datetime\(6\)$/,
+        extra: "",
+        defaultValue: /^current_timestamp(?:\(6\))?$/,
+      },
+    ];
+    const sessionColumnMap = new Map(
+      sessionColumns.map((column) => [column.column_name, column]),
+    );
+    if (sessionColumns.length !== expectedSessionColumns.length) {
+      throw new Error("AUTH_SESSIONS_COLUMNS_MISMATCH");
+    }
+    for (const expected of expectedSessionColumns) {
+      const column = sessionColumnMap.get(expected.name);
+      if (
+        !column ||
+        !expected.type.test(String(column.column_type).toLowerCase()) ||
+        column.is_nullable !== "NO" ||
+        String(column.extra ?? "").toLowerCase() !== expected.extra ||
+        (expected.defaultValue &&
+          !expected.defaultValue.test(String(column.column_default ?? "").toLowerCase()))
+      ) {
+        throw new Error("AUTH_SESSIONS_COLUMNS_MISMATCH");
+      }
+    }
+
+    const [sessionIndexes] = await connection.query(
+      "SELECT index_name, column_name, non_unique FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'auth_sessions'",
+    );
+    const expectedSessionIndexes = [
+      { name: "PRIMARY", column: "id", nonUnique: 0 },
+      { name: "auth_sessions_session_hash_uq", column: "session_hash", nonUnique: 0 },
+      { name: "auth_sessions_user_id_idx", column: "user_id", nonUnique: 1 },
+      { name: "auth_sessions_expiry_idx", column: "expires_at", nonUnique: 1 },
+    ];
+    for (const expected of expectedSessionIndexes) {
+      const matching = sessionIndexes.filter((index) => index.index_name === expected.name);
+      if (
+        matching.length !== 1 ||
+        matching[0].column_name !== expected.column ||
+        Number(matching[0].non_unique) !== expected.nonUnique
+      ) {
+        throw new Error("AUTH_SESSIONS_INDEXES_MISMATCH");
+      }
+    }
+
+    const [sessionForeignKeys] = await connection.query(
+      "SELECT kcu.column_name, kcu.referenced_table_name, kcu.referenced_column_name, rc.delete_rule FROM information_schema.key_column_usage AS kcu INNER JOIN information_schema.referential_constraints AS rc ON rc.constraint_schema = kcu.constraint_schema AND rc.constraint_name = kcu.constraint_name AND rc.table_name = kcu.table_name WHERE kcu.table_schema = DATABASE() AND kcu.table_name = 'auth_sessions' AND kcu.constraint_name = 'auth_sessions_user_id_users_id_fk'",
+    );
+    const sessionForeignKey = sessionForeignKeys[0];
+    if (
+      !sessionForeignKey ||
+      sessionForeignKey.column_name !== "user_id" ||
+      sessionForeignKey.referenced_table_name !== "users" ||
+      sessionForeignKey.referenced_column_name !== "id" ||
+      String(sessionForeignKey.delete_rule).toUpperCase() !== "CASCADE"
+    ) {
+      throw new Error("AUTH_SESSIONS_FOREIGN_KEY_MISMATCH");
+    }
+
     const [verified] = await connection.query(
       "SELECT COUNT(*) AS column_count FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'webhook_secret_version'",
     );
@@ -66,10 +174,10 @@ if (databaseDriver !== "mysql") {
       throw new Error("WEBHOOK_SECRET_VERSION_COLUMN_NOT_CONFIRMED");
     }
 
-    console.log("Hostinger schema check passed.");
+    console.log("Hostinger schema checks passed.");
   } catch (error) {
     const code = error && typeof error.code === "string" ? error.code : error?.message ?? "unknown";
-    console.error(`Hostinger schema check or migration failed: ${code}. Verify the column before retrying.`);
+    console.error(`Hostinger schema check or migration failed: ${code}. Verify the schema before retrying.`);
     process.exitCode = 1;
   } finally {
     if (connection && lockAcquired) {

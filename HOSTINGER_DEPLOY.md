@@ -165,9 +165,12 @@ celles-ci. La migration du blocage PIN peut être relancée sans créer de doubl
 
 ### Révocation des sessions — avant de publier cette amélioration
 
-1. Sauvegardez la base MySQL Hostinger.
-2. Exécutez une seule fois `lib/db/migrations/20261218_auth_sessions.sql`.
-3. Déployez ensuite le code qui vérifie les sessions côté serveur.
+1. Vérifiez qu’une sauvegarde MySQL Hostinger récente peut être restaurée.
+2. Publiez le commit approuvé. Avant de construire l’API, le build Hostinger
+   vérifie la clé `users.id`, crée `auth_sessions` avec la migration
+   `lib/db/migrations/20261218_auth_sessions.sql` si elle n’existe pas, puis
+   vérifie ses colonnes, index, moteur InnoDB et clé étrangère. Le contrôle est
+   verrouillé et idempotent; le build local sur socket de développement l’ignore.
 
 Les sessions émises avant cette mise à jour ne possèdent pas d’enregistrement
 serveur et ne seront plus acceptées. Chaque utilisateur devra se reconnecter une

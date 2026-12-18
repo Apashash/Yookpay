@@ -29,6 +29,23 @@ CREATE TABLE IF NOT EXISTS `users` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ------------------------------------------------------------
+-- auth_sessions
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `auth_sessions` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `user_id` INT NOT NULL,
+  `session_hash` VARCHAR(64) NOT NULL,
+  `expires_at` DATETIME(6) NOT NULL,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `auth_sessions_session_hash_uq` (`session_hash`),
+  KEY `auth_sessions_user_id_idx` (`user_id`),
+  KEY `auth_sessions_expiry_idx` (`expires_at`),
+  CONSTRAINT `auth_sessions_user_id_users_id_fk`
+    FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ------------------------------------------------------------
 -- wallets
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wallets` (
