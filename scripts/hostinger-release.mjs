@@ -15,7 +15,7 @@ const PUBLIC_PROBES = [
 ];
 const BUILD_TIMEOUT_MS = 15 * 60 * 1000;
 const BUILD_POLL_INTERVAL_MS = 5_000;
-const HEALTH_TIMEOUT_MS = 3 * 60 * 1000;
+const HEALTH_TIMEOUT_MS = 5 * 60 * 1000;
 const HEALTH_POLL_INTERVAL_MS = 5_000;
 
 function getBuildCommit(build) {
