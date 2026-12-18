@@ -151,7 +151,9 @@ export default function AdminFees() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, navigate] = useLocation();
-  const [expandedCountry, setExpandedCountry] = useState("BJ");
+  const [expandedCountries, setExpandedCountries] = useState<Set<string>>(
+    () => new Set(COUNTRIES.map((country) => country.code)),
+  );
   const [pendingDeactivation, setPendingDeactivation] = useState<OperatorFee | null>(null);
   const [defaultMarginDraft, setDefaultMarginDraft] = useState("2.50");
 
@@ -183,6 +185,36 @@ export default function AdminFees() {
       description: "La marge par défaut n'a pas pu être enregistrée.",
       variant: "destructive",
     }),
+  });
+
+  const saveGridProviderMutation = useMutation({
+    mutationFn: (payload: {
+      country: string;
+      operator: string;
+      provider: Provider;
+      transactionType: TransactionType;
+      providerFeePercent: number;
+      yookMarginPercent: number;
+    }) =>
+      customFetch("/api/admin/operator-fees", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: async (_result, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] });
+      toast({
+        title: "Fournisseur par défaut mis à jour",
+        description: `Le réglage de ${variables.transactionType === "DEPOSIT" ? "dépôt" : "retrait"} est enregistré. Les frais personnels restent prioritaires.`,
+      });
+    },
+    onError: (error: unknown) => {
+      const message =
+        (error as { error?: { message?: string } })?.error?.message ||
+        (error as { message?: string })?.message ||
+        "Le fournisseur n’a pas pu être enregistré.";
+      toast({ title: "Modification impossible", description: message, variant: "destructive" });
+    },
   });
 
   const saveOperatorStatusMutation = useMutation({
@@ -245,8 +277,42 @@ export default function AdminFees() {
     [feeRows],
   );
 
-  function startEditing(row: OperatorFee) {
-    navigate(`/admin/fees/${row.country}/${row.operator}`);
+  function startEditing(row: OperatorFee, transactionType?: TransactionType) {
+    const operationQuery = transactionType ? `?operation=${transactionType}` : "";
+    navigate(`/admin/fees/${row.country}/${row.operator}${operationQuery}`);
+  }
+
+  function changeGridProvider(row: OperatorFee, transactionType: TransactionType, provider: Provider) {
+    const availableProviders = transactionType === "DEPOSIT"
+      ? row.availableProvidersDeposit
+      : row.availableProvidersWithdrawal;
+    if (!availableProviders.includes(provider)) {
+      toast({
+        title: "Fournisseur indisponible",
+        description: "Cette route n’est pas configurée pour cet opérateur et cette opération.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const isDeposit = transactionType === "DEPOSIT";
+    saveGridProviderMutation.mutate({
+      country: row.country,
+      operator: row.operator,
+      provider,
+      transactionType,
+      providerFeePercent: (isDeposit ? row.providerFeeDeposit : row.providerFeeWithdrawal) * 100,
+      yookMarginPercent: (isDeposit ? row.yookMarginDeposit : row.yookMarginWithdrawal) * 100,
+    });
+  }
+
+  function toggleCountry(countryCode: string) {
+    setExpandedCountries((current) => {
+      const next = new Set(current);
+      if (next.has(countryCode)) next.delete(countryCode);
+      else next.add(countryCode);
+      return next;
+    });
   }
 
   function saveDefaultMargin() {
@@ -306,136 +372,162 @@ export default function AdminFees() {
       ) : (
         <section className="space-y-3" aria-label="Frais globaux par pays">
           {groups.map((country) => {
-            const isExpanded = expandedCountry === country.code;
-            const activeRows = country.rows.filter((row) => row.enabled);
-            const providerCounts = activeRows.reduce<Partial<Record<Provider, number>>>((counts, row) => {
-              counts[row.provider] = (counts[row.provider] ?? 0) + 1;
-              return counts;
-            }, {});
+            const isExpanded = expandedCountries.has(country.code);
 
             return (
               <Card key={country.code} className="overflow-hidden">
                 <button
                   type="button"
-                  className="flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-muted/40"
+                  className="flex w-full items-center gap-3 border-b px-4 py-3 text-left transition-colors hover:bg-muted/40"
                   aria-expanded={isExpanded}
-                  onClick={() => setExpandedCountry(isExpanded ? "" : country.code)}
+                  onClick={() => toggleCountry(country.code)}
+                  data-testid={`button-toggle-fee-country-${country.code.toLowerCase()}`}
                 >
                   <span className="text-xl" aria-hidden="true">{country.flag}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold">{country.name}</span>
-                      <Badge variant="outline">{country.code}</Badge>
-                      <Badge variant="secondary">{country.currency}</Badge>
-                    </span>
-                    <span className="mt-1 flex flex-wrap gap-1.5">
-                      {Object.entries(providerCounts).map(([key, count]) => (
-                        <Badge key={key} variant="outline" className="gap-1 py-0 text-[11px] font-normal">
-                          <Zap className="h-3 w-3" />
-                          {count} {PROVIDER_LABELS[key as Provider]}
-                        </Badge>
-                      ))}
-                      <span className="self-center text-xs text-muted-foreground">
-                        {activeRows.length}/{country.rows.length} actif{activeRows.length === 1 ? "" : "s"}
-                      </span>
-                    </span>
-                  </span>
+                  <span className="min-w-0 flex-1 text-lg font-medium text-muted-foreground">{country.name}</span>
                   {isExpanded
-                    ? <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground" />
-                    : <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />}
+                    ? <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
                 </button>
 
                 {isExpanded && (
                   <div className="divide-y border-t">
                     {country.rows.map((row) => {
-                      const hasDifferentDefaults =
-                        row.providerFeeDeposit !== row.providerFeeWithdrawal ||
-                        row.yookMarginDeposit !== row.yookMarginWithdrawal;
                       return (
                         <div
                           key={`${row.country}:${row.operator}`}
-                          className={`flex items-start gap-3 px-4 py-4 ${row.enabled ? "" : "bg-muted/30"}`}
+                          className={`px-3 py-4 sm:px-4 ${row.enabled ? "" : "bg-muted/30"}`}
                         >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <OperatorLogo operator={row.operator} size="sm" decorative />
-                              <span className="font-medium">
+                          <div className="mb-3 flex min-w-0 items-center gap-2.5">
+                            <OperatorLogo operator={row.operator} size="md" decorative />
+                            <span className="min-w-0 flex-1 truncate text-base font-bold">
                                 {OPERATOR_LABELS[row.operator] ?? row.operator}
-                              </span>
-                              {row.providerMatchesBothRoutes ? (
-                                <Badge className="gap-1 border border-primary/20 bg-primary/10 text-primary-ink">
-                                  <Zap className="h-3 w-3" />
-                                  {PROVIDER_LABELS[row.providerDeposit]}
-                                </Badge>
-                              ) : (
-                                <>
-                                  <Badge variant="outline" className="gap-1 text-[11px]">
-                                    <Zap className="h-3 w-3" />
-                                    Dépôt · {PROVIDER_LABELS[row.providerDeposit]}
-                                  </Badge>
-                                  <Badge variant="outline" className="gap-1 text-[11px]">
-                                    <Zap className="h-3 w-3" />
-                                    Retrait · {PROVIDER_LABELS[row.providerWithdrawal]}
-                                  </Badge>
-                                </>
-                              )}
-                              {row.isCustomized && (
-                                <Badge variant="outline" className="text-[10px]">Configuré</Badge>
-                              )}
-                              {!row.enabled && (
-                                <Badge variant="secondary" className="text-[10px]">Désactivé</Badge>
-                              )}
-                            </div>
-                            {!row.providerMatchesBothRoutes && (
-                              <p className="mt-2 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
-                                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                                {row.providerIsPayinOnly
-                                  ? `${PROVIDER_LABELS[row.providerDeposit]} traite les dépôts uniquement pour cette route; le fournisseur de retrait reste inchangé.`
-                                  : "Dépôt et retrait ont actuellement des fournisseurs différents."}
-                              </p>
+                            </span>
+                            {!row.enabled && (
+                              <Badge variant="secondary" className="shrink-0 text-[10px]">Désactivé</Badge>
                             )}
-                            <div className="mt-2 space-y-1 text-xs text-muted-foreground">
-                              {hasDifferentDefaults ? (
-                                <>
-                                  <p>Dépôt : fournisseur {percent(row.providerFeeDeposit)} + marge {percent(row.yookMarginDeposit)} = <span className="font-semibold text-emerald-700 dark:text-emerald-400">{getRowTotal(row.providerFeeDeposit, row.yookMarginDeposit)}</span></p>
-                                  <p>Retrait : fournisseur {percent(row.providerFeeWithdrawal)} + marge {percent(row.yookMarginWithdrawal)} = <span className="font-semibold text-emerald-700 dark:text-emerald-400">{getRowTotal(row.providerFeeWithdrawal, row.yookMarginWithdrawal)}</span></p>
-                                </>
-                              ) : (
-                                <p>
-                                  Frais fournisseur : {percent(row.providerFeeDeposit)}
-                                  <span className="px-1.5">+</span>
-                                  Marge YookPay : {percent(row.yookMarginDeposit)}
-                                  <span className="px-1.5">=</span>
-                                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                                    {getRowTotal(row.providerFeeDeposit, row.yookMarginDeposit)}
-                                  </span>
-                                </p>
-                              )}
-                            </div>
+                            <Switch
+                              checked={row.enabled}
+                              disabled={saveOperatorStatusMutation.isPending}
+                              aria-label={`${row.enabled ? "Désactiver" : "Activer"} ${OPERATOR_LABELS[row.operator] ?? row.operator}`}
+                              data-testid={`switch-operator-${row.country}-${row.operator.toLowerCase()}`}
+                              onCheckedChange={(enabled) => {
+                                if (!enabled) setPendingDeactivation(row);
+                                else saveOperatorStatusMutation.mutate({
+                                  country: row.country,
+                                  operator: row.operator,
+                                  enabled: true,
+                                });
+                              }}
+                            />
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 shrink-0"
+                              aria-label={`Modifier les frais ${OPERATOR_LABELS[row.operator] ?? row.operator}`}
+                              data-testid={`button-edit-fees-${row.country}-${row.operator.toLowerCase()}`}
+                              onClick={() => startEditing(row)}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
                           </div>
-                          <Switch
-                            checked={row.enabled}
-                            disabled={saveOperatorStatusMutation.isPending}
-                            aria-label={`${row.enabled ? "Désactiver" : "Activer"} ${OPERATOR_LABELS[row.operator] ?? row.operator}`}
-                            onCheckedChange={(enabled) => {
-                              if (!enabled) setPendingDeactivation(row);
-                              else saveOperatorStatusMutation.mutate({
-                                country: row.country,
-                                operator: row.operator,
-                                enabled: true,
-                              });
-                            }}
-                          />
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="shrink-0"
-                            aria-label={`Modifier les frais ${OPERATOR_LABELS[row.operator] ?? row.operator}`}
-                            data-testid={`button-edit-fees-${row.country}-${row.operator.toLowerCase()}`}
-                            onClick={() => startEditing(row)}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
+                          <div className="space-y-2">
+                            {([
+                              {
+                                type: "DEPOSIT" as const,
+                                label: "DÉPÔT",
+                                provider: row.providerDeposit,
+                                availableProviders: row.availableProvidersDeposit,
+                                providerFee: row.providerFeeDeposit,
+                                margin: row.yookMarginDeposit,
+                              },
+                              {
+                                type: "WITHDRAWAL" as const,
+                                label: "RETRAIT",
+                                provider: row.providerWithdrawal,
+                                availableProviders: row.availableProvidersWithdrawal,
+                                providerFee: row.providerFeeWithdrawal,
+                                margin: row.yookMarginWithdrawal,
+                              },
+                            ]).map((operation) => (
+                              <div
+                                key={operation.type}
+                                className="grid grid-cols-[2.25rem_minmax(6.6rem,1.5fr)_minmax(3.4rem,.8fr)_minmax(3.4rem,.8fr)_minmax(3.2rem,.7fr)] items-end gap-1 max-[380px]:grid-cols-[2rem_minmax(4.6rem,1.2fr)_minmax(2.8rem,.7fr)_minmax(2.8rem,.7fr)_minmax(2.8rem,.7fr)] sm:gap-2"
+                              >
+                                <span className="pb-2 text-[9px] font-semibold uppercase leading-none tracking-wide text-muted-foreground sm:text-[10px]">
+                                  {operation.label}
+                                </span>
+                                <label className="min-w-0">
+                                  <span className="mb-1 block truncate text-center text-[9px] leading-none text-muted-foreground sm:text-[11px]">
+                                    Fournisseur
+                                  </span>
+                                  <Select
+                                    value={operation.provider}
+                                    onValueChange={(value) => changeGridProvider(row, operation.type, value as Provider)}
+                                  >
+                                    <SelectTrigger
+                                      className="h-9 min-w-0 px-1.5 text-[10px] sm:px-2 sm:text-xs"
+                                      data-testid={`select-global-provider-${row.country}-${row.operator.toLowerCase()}-${operation.type.toLowerCase()}`}
+                                      aria-label={`Fournisseur par défaut pour le ${operation.label.toLowerCase()} ${OPERATOR_LABELS[row.operator] ?? row.operator} en ${country.name}`}
+                                      disabled={saveGridProviderMutation.isPending}
+                                    >
+                                      <SelectValue className="truncate" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {PROVIDERS.map((item) => (
+                                        <SelectItem
+                                          key={item.value}
+                                          value={item.value}
+                                          disabled={!operation.availableProviders.includes(item.value)}
+                                        >
+                                          Global · {PROVIDER_LABELS[item.value]}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </label>
+                                <div className="min-w-0">
+                                  <span className="mb-1 block truncate text-center text-[9px] leading-none text-muted-foreground sm:text-[11px]">
+                                    Frais
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="flex h-9 w-full min-w-0 items-center justify-center rounded-md border bg-background px-1 text-[11px] font-medium tabular-nums shadow-sm hover:bg-muted/40 sm:text-sm"
+                                    aria-label={`Modifier les frais fournisseur du ${operation.label.toLowerCase()} ${OPERATOR_LABELS[row.operator] ?? row.operator}`}
+                                    data-testid={`value-provider-fee-${row.country}-${row.operator.toLowerCase()}-${operation.type.toLowerCase()}`}
+                                    onClick={() => startEditing(row, operation.type)}
+                                  >
+                                    {percent(operation.providerFee)}
+                                  </button>
+                                </div>
+                                <div className="min-w-0">
+                                  <span className="mb-1 block truncate text-center text-[9px] leading-none text-muted-foreground sm:text-[11px]">
+                                    Marge
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="flex h-9 w-full min-w-0 items-center justify-center rounded-md border bg-background px-1 text-[11px] font-medium tabular-nums shadow-sm hover:bg-muted/40 sm:text-sm"
+                                    aria-label={`Modifier la marge du ${operation.label.toLowerCase()} ${OPERATOR_LABELS[row.operator] ?? row.operator}`}
+                                    data-testid={`value-yookpay-margin-${row.country}-${row.operator.toLowerCase()}-${operation.type.toLowerCase()}`}
+                                    onClick={() => startEditing(row, operation.type)}
+                                  >
+                                    {percent(operation.margin)}
+                                  </button>
+                                </div>
+                                <div className="min-w-0">
+                                  <span className="mb-1 block truncate text-center text-[9px] leading-none text-muted-foreground sm:text-[11px]">
+                                    Total
+                                  </span>
+                                  <span
+                                    className="flex h-9 items-center justify-center whitespace-nowrap text-[11px] font-bold tabular-nums text-emerald-700 dark:text-emerald-400 sm:text-sm"
+                                    data-testid={`text-total-fee-${row.country}-${row.operator.toLowerCase()}-${operation.type.toLowerCase()}`}
+                                  >
+                                    {getRowTotal(operation.providerFee, operation.margin)}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       );
                     })}
@@ -540,7 +632,11 @@ export function AdminFeeOperatorEditor() {
   const [, params] = useRoute("/admin/fees/:country/:operator");
   const countryCode = params?.country?.toUpperCase();
   const operatorCode = params?.operator?.toUpperCase();
-  const [editingOperation, setEditingOperation] = useState<TransactionType>("DEPOSIT");
+  const requestedOperation: TransactionType =
+    new URLSearchParams(window.location.search).get("operation") === "WITHDRAWAL"
+      ? "WITHDRAWAL"
+      : "DEPOSIT";
+  const [editingOperation, setEditingOperation] = useState<TransactionType>(requestedOperation);
   const [operationDrafts, setOperationDrafts] = useState<Record<TransactionType, OperationDraft> | null>(null);
   const [pendingDeactivation, setPendingDeactivation] = useState(false);
   const [pixPayDialogOpen, setPixPayDialogOpen] = useState(false);
@@ -617,7 +713,7 @@ export function AdminFeeOperatorEditor() {
         yookMargin: (row.yookMarginWithdrawal * 100).toFixed(4),
       },
     });
-    setEditingOperation("DEPOSIT");
+    setEditingOperation(requestedOperation);
   }, [row?.country, row?.operator]);
 
   const saveOperatorMutation = useMutation({
