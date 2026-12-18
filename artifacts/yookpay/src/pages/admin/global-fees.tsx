@@ -7,7 +7,6 @@ import {
   ChevronDown,
   ChevronRight,
   Loader2,
-  Pencil,
   RotateCw,
   Save,
   Zap,
@@ -152,12 +151,12 @@ function getRowTotal(providerFee: number, margin: number) {
 export default function AdminFees() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [, navigate] = useLocation();
   const [expandedCountries, setExpandedCountries] = useState<Set<string>>(
     () => new Set(COUNTRIES.map((country) => country.code)),
   );
   const [pendingDeactivation, setPendingDeactivation] = useState<OperatorFee | null>(null);
   const [defaultMarginDraft, setDefaultMarginDraft] = useState("2.50");
+  const [gridDrafts, setGridDrafts] = useState<Record<string, OperationDraft>>({});
 
   const feesQuery = useQuery({
     queryKey: ["/api/admin/operator-fees"],
@@ -205,9 +204,14 @@ export default function AdminFees() {
       }),
     onSuccess: async (_result, variables) => {
       await queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] });
+      setGridDrafts((current) => {
+        const next = { ...current };
+        delete next[`${variables.country}:${variables.operator}:${variables.transactionType}`];
+        return next;
+      });
       toast({
-        title: "Fournisseur par défaut mis à jour",
-        description: `Le réglage de ${variables.transactionType === "DEPOSIT" ? "dépôt" : "retrait"} est enregistré. Les marges personnalisées des comptes ne changent pas.`,
+        title: `Ligne ${variables.transactionType === "DEPOSIT" ? "dépôt" : "retrait"} enregistrée`,
+        description: "Le fournisseur et les frais sont enregistrés sur cette page. Les marges personnelles restent séparées.",
       });
     },
     onError: (error: unknown) => {
@@ -279,11 +283,6 @@ export default function AdminFees() {
     [feeRows],
   );
 
-  function startEditing(row: OperatorFee, transactionType?: TransactionType) {
-    const operationQuery = transactionType ? `?operation=${transactionType}` : "";
-    navigate(`/admin/fees/${row.country}/${row.operator}${operationQuery}`);
-  }
-
   function changeGridProvider(row: OperatorFee, transactionType: TransactionType, provider: Provider) {
     const availableProviders = transactionType === "DEPOSIT"
       ? row.availableProvidersDeposit
@@ -301,13 +300,71 @@ export default function AdminFees() {
     const providerFee = isDeposit
       ? row.providerFeesDeposit[provider]
       : row.providerFeesWithdrawal[provider];
+    const key = `${row.country}:${row.operator}:${transactionType}`;
+    setGridDrafts((current) => ({
+      ...current,
+      [key]: {
+        ...(current[key] ?? {
+          provider: isDeposit ? row.providerDeposit : row.providerWithdrawal,
+          providerFee: ((isDeposit ? row.providerFeeDeposit : row.providerFeeWithdrawal) * 100).toFixed(2),
+          yookMargin: ((isDeposit ? row.yookMarginDeposit : row.yookMarginWithdrawal) * 100).toFixed(2),
+        }),
+        provider,
+        providerFee: (providerFee * 100).toFixed(2),
+      },
+    }));
+  }
+
+  function updateGridDraft(
+    row: OperatorFee,
+    transactionType: TransactionType,
+    patch: Partial<OperationDraft>,
+  ) {
+    const isDeposit = transactionType === "DEPOSIT";
+    const key = `${row.country}:${row.operator}:${transactionType}`;
+    setGridDrafts((current) => ({
+      ...current,
+      [key]: {
+        ...(current[key] ?? {
+          provider: isDeposit ? row.providerDeposit : row.providerWithdrawal,
+          providerFee: ((isDeposit ? row.providerFeeDeposit : row.providerFeeWithdrawal) * 100).toFixed(2),
+          yookMargin: ((isDeposit ? row.yookMarginDeposit : row.yookMarginWithdrawal) * 100).toFixed(2),
+        }),
+        ...patch,
+      },
+    }));
+  }
+
+  function saveGridOperation(row: OperatorFee, transactionType: TransactionType, draft: OperationDraft) {
+    const providerFeePercent = numberFromPercent(draft.providerFee);
+    const yookMarginPercent = numberFromPercent(draft.yookMargin);
+    const availableProviders = transactionType === "DEPOSIT"
+      ? row.availableProvidersDeposit
+      : row.availableProvidersWithdrawal;
+    if (!availableProviders.includes(draft.provider)) {
+      toast({
+        title: "Fournisseur indisponible",
+        description: "Choisissez un fournisseur actif pour cette route avant d’enregistrer.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!Number.isFinite(providerFeePercent) || providerFeePercent < 0 || providerFeePercent > 100 ||
+        !Number.isFinite(yookMarginPercent) || yookMarginPercent < 0 || yookMarginPercent > 50) {
+      toast({
+        title: "Valeurs invalides",
+        description: "Les frais fournisseur doivent être entre 0 et 100 %, et la marge entre 0 et 50 %.",
+        variant: "destructive",
+      });
+      return;
+    }
     saveGridProviderMutation.mutate({
       country: row.country,
       operator: row.operator,
-      provider,
+      provider: draft.provider,
       transactionType,
-      providerFeePercent: providerFee * 100,
-      yookMarginPercent: (isDeposit ? row.yookMarginDeposit : row.yookMarginWithdrawal) * 100,
+      providerFeePercent,
+      yookMarginPercent,
     });
   }
 
@@ -339,7 +396,7 @@ export default function AdminFees() {
         <div>
           <h1 className="text-2xl font-bold">Grille des frais</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Choisissez le fournisseur et les frais globaux pour chaque opérateur.
+            Modifiez le fournisseur, les frais et la marge directement dans chaque ligne, puis enregistrez-la.
           </p>
         </div>
         <Button
@@ -425,16 +482,6 @@ export default function AdminFees() {
                                 });
                               }}
                             />
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 shrink-0"
-                              aria-label={`Modifier les frais ${OPERATOR_LABELS[row.operator] ?? row.operator}`}
-                              data-testid={`button-edit-fees-${row.country}-${row.operator.toLowerCase()}`}
-                              onClick={() => startEditing(row)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
                           </div>
                           <div className="space-y-2">
                             {([
@@ -454,10 +501,25 @@ export default function AdminFees() {
                                 providerFee: row.providerFeeWithdrawal,
                                 margin: row.yookMarginWithdrawal,
                               },
-                            ]).map((operation) => (
+                            ]).map((operation) => {
+                              const draftKey = `${row.country}:${row.operator}:${operation.type}`;
+                              const draft = gridDrafts[draftKey] ?? {
+                                provider: operation.provider,
+                                providerFee: (operation.providerFee * 100).toFixed(2),
+                                yookMargin: (operation.margin * 100).toFixed(2),
+                              };
+                              const providerFeeRate = numberFromPercent(draft.providerFee) / 100;
+                              const marginRate = numberFromPercent(draft.yookMargin) / 100;
+                              const defaultFeeDraft = (operation.providerFee * 100).toFixed(2);
+                              const defaultMarginDraft = (operation.margin * 100).toFixed(2);
+                              const hasChanges =
+                                draft.provider !== operation.provider ||
+                                draft.providerFee !== defaultFeeDraft ||
+                                draft.yookMargin !== defaultMarginDraft;
+                              return (
                               <div
                                 key={operation.type}
-                                className="grid grid-cols-[2.25rem_minmax(6.6rem,1.5fr)_minmax(3.4rem,.8fr)_minmax(3.4rem,.8fr)_minmax(3.2rem,.7fr)] items-end gap-1 max-[380px]:grid-cols-[2rem_minmax(4.6rem,1.2fr)_minmax(2.8rem,.7fr)_minmax(2.8rem,.7fr)_minmax(2.8rem,.7fr)] sm:gap-2"
+                                className="grid grid-cols-[2rem_minmax(5.5rem,1.4fr)_minmax(3.1rem,.8fr)_minmax(3.1rem,.8fr)_minmax(2.8rem,.7fr)_2rem] items-end gap-1 max-[380px]:grid-cols-[1.9rem_minmax(4.6rem,1.2fr)_minmax(2.75rem,.7fr)_minmax(2.75rem,.7fr)_minmax(2.5rem,.6fr)_1.9rem] sm:grid-cols-[2.25rem_minmax(8rem,1.5fr)_minmax(5rem,.8fr)_minmax(5rem,.8fr)_minmax(4rem,.7fr)_2.25rem] sm:gap-2"
                               >
                                 <span className="pb-2 text-[9px] font-semibold uppercase leading-none tracking-wide text-muted-foreground sm:text-[10px]">
                                   {operation.label}
@@ -467,7 +529,7 @@ export default function AdminFees() {
                                     Fournisseur
                                   </span>
                                   <Select
-                                    value={operation.provider}
+                                    value={draft.provider}
                                     onValueChange={(value) => changeGridProvider(row, operation.type, value as Provider)}
                                   >
                                     <SelectTrigger
@@ -495,29 +557,35 @@ export default function AdminFees() {
                                   <span className="mb-1 block truncate text-center text-[9px] leading-none text-muted-foreground sm:text-[11px]">
                                     Frais
                                   </span>
-                                  <button
-                                    type="button"
-                                    className="flex h-9 w-full min-w-0 items-center justify-center rounded-md border bg-background px-1 text-[11px] font-medium tabular-nums shadow-sm hover:bg-muted/40 sm:text-sm"
-                                    aria-label={`Modifier les frais fournisseur du ${operation.label.toLowerCase()} ${OPERATOR_LABELS[row.operator] ?? row.operator}`}
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    step="0.01"
+                                    className="h-9 min-w-0 px-1 text-center text-[11px] tabular-nums sm:text-sm"
+                                    value={draft.providerFee}
+                                    aria-label={`Frais fournisseur du ${operation.label.toLowerCase()} ${OPERATOR_LABELS[row.operator] ?? row.operator} en pourcentage`}
                                     data-testid={`value-provider-fee-${row.country}-${row.operator.toLowerCase()}-${operation.type.toLowerCase()}`}
-                                    onClick={() => startEditing(row, operation.type)}
-                                  >
-                                    {percent(operation.providerFee)}
-                                  </button>
+                                    onChange={(event) => updateGridDraft(row, operation.type, { providerFee: event.target.value })}
+                                    disabled={saveGridProviderMutation.isPending}
+                                  />
                                 </div>
                                 <div className="min-w-0">
                                   <span className="mb-1 block truncate text-center text-[9px] leading-none text-muted-foreground sm:text-[11px]">
                                     Marge
                                   </span>
-                                  <button
-                                    type="button"
-                                    className="flex h-9 w-full min-w-0 items-center justify-center rounded-md border bg-background px-1 text-[11px] font-medium tabular-nums shadow-sm hover:bg-muted/40 sm:text-sm"
-                                    aria-label={`Modifier la marge du ${operation.label.toLowerCase()} ${OPERATOR_LABELS[row.operator] ?? row.operator}`}
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    max="50"
+                                    step="0.01"
+                                    className="h-9 min-w-0 px-1 text-center text-[11px] tabular-nums sm:text-sm"
+                                    value={draft.yookMargin}
+                                    aria-label={`Marge YookPay du ${operation.label.toLowerCase()} ${OPERATOR_LABELS[row.operator] ?? row.operator} en pourcentage`}
                                     data-testid={`value-yookpay-margin-${row.country}-${row.operator.toLowerCase()}-${operation.type.toLowerCase()}`}
-                                    onClick={() => startEditing(row, operation.type)}
-                                  >
-                                    {percent(operation.margin)}
-                                  </button>
+                                    onChange={(event) => updateGridDraft(row, operation.type, { yookMargin: event.target.value })}
+                                    disabled={saveGridProviderMutation.isPending}
+                                  />
                                 </div>
                                 <div className="min-w-0">
                                   <span className="mb-1 block truncate text-center text-[9px] leading-none text-muted-foreground sm:text-[11px]">
@@ -527,11 +595,30 @@ export default function AdminFees() {
                                     className="flex h-9 items-center justify-center whitespace-nowrap text-[11px] font-bold tabular-nums text-emerald-700 dark:text-emerald-400 sm:text-sm"
                                     data-testid={`text-total-fee-${row.country}-${row.operator.toLowerCase()}-${operation.type.toLowerCase()}`}
                                   >
-                                    {getRowTotal(operation.providerFee, operation.margin)}
+                                    {getRowTotal(
+                                      Number.isFinite(providerFeeRate) ? providerFeeRate : 0,
+                                      Number.isFinite(marginRate) ? marginRate : 0,
+                                    )}
                                   </span>
                                 </div>
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant={hasChanges ? "default" : "outline"}
+                                  className="h-8 w-8"
+                                  aria-label={`Enregistrer les frais du ${operation.label.toLowerCase()} ${OPERATOR_LABELS[row.operator] ?? row.operator}`}
+                                  title={`Enregistrer le ${operation.label.toLowerCase()}`}
+                                  data-testid={`button-save-global-fee-${row.country}-${row.operator.toLowerCase()}-${operation.type.toLowerCase()}`}
+                                  onClick={() => saveGridOperation(row, operation.type, draft)}
+                                  disabled={!hasChanges || saveGridProviderMutation.isPending}
+                                >
+                                  {saveGridProviderMutation.isPending
+                                    ? <Loader2 className="h-4 w-4 animate-spin" />
+                                    : <Save className="h-4 w-4" />}
+                                </Button>
                               </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         </div>
                       );

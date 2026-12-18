@@ -7,6 +7,8 @@ The global provider grid is the default for all users. A user's deposit or withd
 
 Provider fees are shared globally by country, operator, provider, and operation (deposit or withdrawal). Changing a provider's fee affects every account using that provider on that route. A user's provider choice selects which shared fee applies; only the account's personal margin remains independently configurable.
 
-**Why:** the user confirmed that provider rates belong to the global route/provider configuration, while provider selection and personal margin remain account-specific.
+The admin fee grid is the single editing surface for global provider choices, provider fees, and margins. Editing these values from the grid must not navigate to a separate fee editor.
 
-**How to apply:** keep account-level provider choices in separate records keyed by user, country, operator, and deposit/withdrawal type. Resolve an explicit account override first, then fall back to the global grid. Resolve the provider fee from the selected provider's shared route rate, never from a per-account provider fee field.
+**Why:** the user confirmed that provider rates belong to the global route/provider configuration, while provider selection and personal margin remain account-specific, and asked to make all fee edits directly in the grid.
+
+**How to apply:** keep account-level provider choices in separate records keyed by user, country, operator, and deposit/withdrawal type. Resolve an explicit account override first, then fall back to the global grid. Resolve the provider fee from the selected provider's shared route rate, never from a per-account provider fee field. Keep editing controls on the global fee grid.
