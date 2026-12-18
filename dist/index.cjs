@@ -196,18 +196,18 @@ var require_common = __commonJS({
           if (typeof args[0] !== "string") {
             args.unshift("%O");
           }
-          let index5 = 0;
+          let index6 = 0;
           args[0] = args[0].replace(/%([a-zA-Z%])/g, (match, format) => {
             if (match === "%%") {
               return "%";
             }
-            index5++;
+            index6++;
             const formatter = createDebug.formatters[format];
             if (typeof formatter === "function") {
-              const val = args[index5];
+              const val = args[index6];
               match = formatter.call(self, val);
-              args.splice(index5, 1);
-              index5--;
+              args.splice(index6, 1);
+              index6--;
             }
             return match;
           });
@@ -442,15 +442,15 @@ var require_browser = __commonJS({
       }
       const c = "color: " + this.color;
       args.splice(1, 0, c, "color: inherit");
-      let index5 = 0;
+      let index6 = 0;
       let lastC = 0;
       args[0].replace(/%[a-zA-Z%]/g, (match) => {
         if (match === "%%") {
           return;
         }
-        index5++;
+        index6++;
         if (match === "%c") {
-          lastC = index5;
+          lastC = index6;
         }
       });
       args.splice(lastC, 0, c);
@@ -5672,15 +5672,15 @@ var require_dist = __commonJS({
     function parse3(header, options) {
       const stopChar = options?.comma === true ? COMMA : 65536;
       const len = header.length;
-      let index5 = skipOWS(header, options?.start ?? 0, len);
-      const valueStart = index5;
-      index5 = skipValue(header, index5, len, stopChar);
-      const valueEnd = trailingOWS(header, valueStart, index5);
+      let index6 = skipOWS(header, options?.start ?? 0, len);
+      const valueStart = index6;
+      index6 = skipValue(header, index6, len, stopChar);
+      const valueEnd = trailingOWS(header, valueStart, index6);
       const type = header.slice(valueStart, valueEnd).toLowerCase();
       if (options?.parameters === false) {
-        return { type, index: index5, parameters: new NullObject() };
+        return { type, index: index6, parameters: new NullObject() };
       }
-      return parseParameters(header, type, index5, len, stopChar);
+      return parseParameters(header, type, index6, len, stopChar);
     }
     var SP = 32;
     var HTAB = 9;
@@ -5689,72 +5689,72 @@ var require_dist = __commonJS({
     var DQUOTE = 34;
     var BSLASH = 92;
     var COMMA = 44;
-    function parseParameters(header, type, index5, len, stopChar) {
+    function parseParameters(header, type, index6, len, stopChar) {
       const parameters = new NullObject();
-      parameter: while (index5 < len) {
-        if (header.charCodeAt(index5) === stopChar)
+      parameter: while (index6 < len) {
+        if (header.charCodeAt(index6) === stopChar)
           break;
-        index5 = skipOWS(header, index5 + 1, len);
-        const keyStart = index5;
-        while (index5 < len) {
-          const code = header.charCodeAt(index5);
+        index6 = skipOWS(header, index6 + 1, len);
+        const keyStart = index6;
+        while (index6 < len) {
+          const code = header.charCodeAt(index6);
           if (code === stopChar)
             break parameter;
           if (code === SEMI)
             continue parameter;
           if (code === EQ) {
-            const keyEnd = trailingOWS(header, keyStart, index5);
+            const keyEnd = trailingOWS(header, keyStart, index6);
             const key = header.slice(keyStart, keyEnd).toLowerCase();
-            index5 = skipOWS(header, index5 + 1, len);
-            if (index5 < len && header.charCodeAt(index5) === DQUOTE) {
-              index5++;
+            index6 = skipOWS(header, index6 + 1, len);
+            if (index6 < len && header.charCodeAt(index6) === DQUOTE) {
+              index6++;
               let value = "";
-              while (index5 < len) {
-                const code2 = header.charCodeAt(index5++);
+              while (index6 < len) {
+                const code2 = header.charCodeAt(index6++);
                 if (code2 === DQUOTE) {
-                  index5 = skipValue(header, index5, len, stopChar);
+                  index6 = skipValue(header, index6, len, stopChar);
                   if (parameters[key] === void 0)
                     parameters[key] = value;
                   break;
                 }
-                if (code2 === BSLASH && index5 < len) {
-                  value += header[index5++];
+                if (code2 === BSLASH && index6 < len) {
+                  value += header[index6++];
                   continue;
                 }
                 value += String.fromCharCode(code2);
               }
               continue parameter;
             }
-            const valueStart = index5;
-            index5 = skipValue(header, index5, len, stopChar);
+            const valueStart = index6;
+            index6 = skipValue(header, index6, len, stopChar);
             if (parameters[key] === void 0) {
-              const valueEnd = trailingOWS(header, valueStart, index5);
+              const valueEnd = trailingOWS(header, valueStart, index6);
               parameters[key] = header.slice(valueStart, valueEnd);
             }
             continue parameter;
           }
-          index5++;
+          index6++;
         }
       }
-      return { type, index: index5, parameters };
+      return { type, index: index6, parameters };
     }
-    function skipValue(str, index5, len, stopChar) {
-      while (index5 < len) {
-        const code = str.charCodeAt(index5);
+    function skipValue(str, index6, len, stopChar) {
+      while (index6 < len) {
+        const code = str.charCodeAt(index6);
         if (code === SEMI || code === stopChar)
           break;
-        index5++;
+        index6++;
       }
-      return index5;
+      return index6;
     }
-    function skipOWS(header, index5, len) {
-      while (index5 < len) {
-        const char = header.charCodeAt(index5);
+    function skipOWS(header, index6, len) {
+      while (index6 < len) {
+        const char = header.charCodeAt(index6);
         if (char !== SP && char !== HTAB)
           break;
-        index5++;
+        index6++;
       }
-      return index5;
+      return index6;
     }
     function trailingOWS(header, start, end) {
       while (end > start) {
@@ -15335,10 +15335,10 @@ var require_media_typer = __commonJS({
       var type = match[1];
       var subtype = match[2];
       var suffix;
-      var index5 = subtype.lastIndexOf("+");
-      if (index5 !== -1) {
-        suffix = subtype.substr(index5 + 1);
-        subtype = subtype.substr(0, index5);
+      var index6 = subtype.lastIndexOf("+");
+      if (index6 !== -1) {
+        suffix = subtype.substr(index6 + 1);
+        subtype = subtype.substr(0, index6);
       }
       return new MediaType(type, subtype, suffix);
     }
@@ -15722,10 +15722,10 @@ var require_json = __commonJS({
       };
     }
     function createStrictSyntaxError(str, char) {
-      const index5 = str.indexOf(char);
+      const index6 = str.indexOf(char);
       let partial2 = "";
-      if (index5 !== -1) {
-        partial2 = str.substring(0, index5) + JSON_SYNTAX_CHAR.repeat(str.length - index5);
+      if (index6 !== -1) {
+        partial2 = str.substring(0, index6) + JSON_SYNTAX_CHAR.repeat(str.length - index6);
       }
       try {
         JSON.parse(partial2);
@@ -15733,7 +15733,7 @@ var require_json = __commonJS({
       } catch (e) {
         return normalizeJsonSyntaxError(e, {
           message: e.message.replace(JSON_SYNTAX_REGEXP, function(placeholder) {
-            return str.substring(index5, index5 + placeholder.length);
+            return str.substring(index6, index6 + placeholder.length);
           }),
           stack: e.stack
         });
@@ -15857,9 +15857,9 @@ var require_object_inspect = __commonJS({
       }
       var sepRegex = /[0-9](?=(?:[0-9]{3})+(?![0-9]))/g;
       if (typeof num === "number") {
-        var int28 = num < 0 ? -$floor(-num) : $floor(num);
-        if (int28 !== num) {
-          var intStr = String(int28);
+        var int29 = num < 0 ? -$floor(-num) : $floor(num);
+        if (int29 !== num) {
+          var intStr = String(int29);
           var dec = $slice.call(str, intStr.length + 1);
           return $replace.call(intStr, sepRegex, "$&_") + "." + $replace.call($replace.call(dec, /([0-9]{3})/g, "$&_"), /_$/, "");
         }
@@ -18392,18 +18392,18 @@ var require_parse = __commonJS({
           obj = options.plainObjects ? { __proto__: null } : {};
           var cleanRoot = stripWrappingBrackets(root);
           var decodedRoot = options.decodeDotInKeys ? cleanRoot.replace(/%2E/gi, ".") : cleanRoot;
-          var index5 = parseInt(decodedRoot, 10);
-          var isValidArrayIndex = !isNaN(index5) && root !== decodedRoot && String(index5) === decodedRoot && index5 >= 0 && options.parseArrays;
+          var index6 = parseInt(decodedRoot, 10);
+          var isValidArrayIndex = !isNaN(index6) && root !== decodedRoot && String(index6) === decodedRoot && index6 >= 0 && options.parseArrays;
           if (!options.parseArrays && decodedRoot === "") {
             obj[0] = leaf;
-          } else if (isValidArrayIndex && index5 < options.arrayLimit) {
+          } else if (isValidArrayIndex && index6 < options.arrayLimit) {
             obj = [];
-            obj[index5] = leaf;
+            obj[index6] = leaf;
           } else if (isValidArrayIndex && options.throwOnLimitExceeded) {
             throw new RangeError("Array limit exceeded. Only " + options.arrayLimit + " element" + (options.arrayLimit === 1 ? "" : "s") + " allowed in an array.");
           } else if (isValidArrayIndex) {
-            obj[index5] = leaf;
-            utils.markOverflow(obj, index5);
+            obj[index6] = leaf;
+            utils.markOverflow(obj, index6);
           } else if (decodedRoot !== "__proto__") {
             obj[decodedRoot] = leaf;
           }
@@ -18672,12 +18672,12 @@ var require_urlencoded = __commonJS({
     }
     function parameterCount(body, limit) {
       let count4 = 0;
-      let index5 = -1;
+      let index6 = -1;
       do {
         count4++;
         if (count4 > limit) return void 0;
-        index5 = body.indexOf("&", index5 + 1);
-      } while (index5 !== -1);
+        index6 = body.indexOf("&", index6 + 1);
+      } while (index6 !== -1);
       return count4;
     }
   }
@@ -18750,10 +18750,10 @@ var require_escape_html = __commonJS({
       }
       var escape2;
       var html = "";
-      var index5 = 0;
+      var index6 = 0;
       var lastIndex = 0;
-      for (index5 = match.index; index5 < str.length; index5++) {
-        switch (str.charCodeAt(index5)) {
+      for (index6 = match.index; index6 < str.length; index6++) {
+        switch (str.charCodeAt(index6)) {
           case 34:
             escape2 = "&quot;";
             break;
@@ -18772,13 +18772,13 @@ var require_escape_html = __commonJS({
           default:
             continue;
         }
-        if (lastIndex !== index5) {
-          html += str.substring(lastIndex, index5);
+        if (lastIndex !== index6) {
+          html += str.substring(lastIndex, index6);
         }
-        lastIndex = index5 + 1;
+        lastIndex = index6 + 1;
         html += escape2;
       }
-      return lastIndex !== index5 ? html + str.substring(lastIndex, index5) : html;
+      return lastIndex !== index6 ? html + str.substring(lastIndex, index6) : html;
     }
   }
 });
@@ -19131,22 +19131,22 @@ var require_content_type = __commonJS({
       if (typeof header !== "string") {
         throw new TypeError("argument string is required to be a string");
       }
-      var index5 = header.indexOf(";");
-      var type = index5 !== -1 ? header.slice(0, index5).trim() : header.trim();
+      var index6 = header.indexOf(";");
+      var type = index6 !== -1 ? header.slice(0, index6).trim() : header.trim();
       if (!TYPE_REGEXP.test(type)) {
         throw new TypeError("invalid media type");
       }
       var obj = new ContentType(type.toLowerCase());
-      if (index5 !== -1) {
+      if (index6 !== -1) {
         var key;
         var match;
         var value;
-        PARAM_REGEXP.lastIndex = index5;
+        PARAM_REGEXP.lastIndex = index6;
         while (match = PARAM_REGEXP.exec(header)) {
-          if (match.index !== index5) {
+          if (match.index !== index6) {
             throw new TypeError("invalid parameter format");
           }
-          index5 += match[0].length;
+          index6 += match[0].length;
           key = match[1].toLowerCase();
           value = match[2];
           if (value.charCodeAt(0) === 34) {
@@ -19157,7 +19157,7 @@ var require_content_type = __commonJS({
           }
           obj.parameters[key] = value;
         }
-        if (index5 !== header.length) {
+        if (index6 !== header.length) {
           throw new TypeError("invalid parameter format");
         }
       }
@@ -20102,25 +20102,25 @@ var require_utils3 = __commonJS({
     function acceptParams(str) {
       var length = str.length;
       var colonIndex = str.indexOf(";");
-      var index5 = colonIndex === -1 ? length : colonIndex;
-      var ret = { value: str.slice(0, index5).trim(), quality: 1, params: {} };
-      while (index5 < length) {
-        var splitIndex = str.indexOf("=", index5);
+      var index6 = colonIndex === -1 ? length : colonIndex;
+      var ret = { value: str.slice(0, index6).trim(), quality: 1, params: {} };
+      while (index6 < length) {
+        var splitIndex = str.indexOf("=", index6);
         if (splitIndex === -1) break;
-        var colonIndex = str.indexOf(";", index5);
+        var colonIndex = str.indexOf(";", index6);
         var endIndex = colonIndex === -1 ? length : colonIndex;
         if (splitIndex > endIndex) {
-          index5 = str.lastIndexOf(";", splitIndex - 1) + 1;
+          index6 = str.lastIndexOf(";", splitIndex - 1) + 1;
           continue;
         }
-        var key = str.slice(index5, splitIndex).trim();
+        var key = str.slice(index6, splitIndex).trim();
         var value = str.slice(splitIndex + 1, endIndex).trim();
         if (key === "q") {
           ret.quality = parseFloat(value);
         } else {
           ret.params[key] = value;
         }
-        index5 = endIndex + 1;
+        index6 = endIndex + 1;
       }
       return ret;
     }
@@ -20333,7 +20333,7 @@ var require_dist2 = __commonJS({
     function parse3(str, options = {}) {
       const { encodePath = NOOP_VALUE } = options;
       const chars = [...str];
-      let index5 = 0;
+      let index6 = 0;
       function consumeUntil(end) {
         const output2 = [];
         let path3 = "";
@@ -20346,44 +20346,44 @@ var require_dist2 = __commonJS({
           });
           path3 = "";
         }
-        while (index5 < chars.length) {
-          const value = chars[index5++];
+        while (index6 < chars.length) {
+          const value = chars[index6++];
           if (value === end) {
             writePath();
             return output2;
           }
           if (value === "\\") {
-            if (index5 === chars.length) {
-              throw new PathError(`Unexpected end after \\ at index ${index5}`, str);
+            if (index6 === chars.length) {
+              throw new PathError(`Unexpected end after \\ at index ${index6}`, str);
             }
-            path3 += chars[index5++];
+            path3 += chars[index6++];
             continue;
           }
           if (value === ":" || value === "*") {
             const type = value === ":" ? "param" : "wildcard";
             let name = "";
-            if (ID_START.test(chars[index5])) {
+            if (ID_START.test(chars[index6])) {
               do {
-                name += chars[index5++];
-              } while (ID_CONTINUE.test(chars[index5]));
-            } else if (chars[index5] === '"') {
-              let quoteStart = index5;
-              while (index5 < chars.length) {
-                if (chars[++index5] === '"') {
-                  index5++;
+                name += chars[index6++];
+              } while (ID_CONTINUE.test(chars[index6]));
+            } else if (chars[index6] === '"') {
+              let quoteStart = index6;
+              while (index6 < chars.length) {
+                if (chars[++index6] === '"') {
+                  index6++;
                   quoteStart = 0;
                   break;
                 }
-                if (chars[index5] === "\\")
-                  index5++;
-                name += chars[index5];
+                if (chars[index6] === "\\")
+                  index6++;
+                name += chars[index6];
               }
               if (quoteStart) {
                 throw new PathError(`Unterminated quote at index ${quoteStart}`, str);
               }
             }
             if (!name) {
-              throw new PathError(`Missing parameter name at index ${index5}`, str);
+              throw new PathError(`Missing parameter name at index ${index6}`, str);
             }
             writePath();
             output2.push({ type, name });
@@ -20398,12 +20398,12 @@ var require_dist2 = __commonJS({
             continue;
           }
           if (value === "}" || value === "(" || value === ")" || value === "[" || value === "]" || value === "+" || value === "?" || value === "!") {
-            throw new PathError(`Unexpected ${value} at index ${index5 - 1}`, str);
+            throw new PathError(`Unexpected ${value} at index ${index6 - 1}`, str);
           }
           path3 += value;
         }
         if (end) {
-          throw new PathError(`Unexpected end at index ${index5}, expected ${end}`, str);
+          throw new PathError(`Unexpected end at index ${index6}, expected ${end}`, str);
         }
         writePath();
         return output2;
@@ -20537,12 +20537,12 @@ var require_dist2 = __commonJS({
       pattern += end ? "$" : "(?=" + escape2(delimiter) + "|$)";
       return { regexp: new RegExp(pattern, sensitive ? "" : "i"), keys };
     }
-    function flatten(tokens, index5, result, callback) {
-      while (index5 < tokens.length) {
-        const token = tokens[index5++];
+    function flatten(tokens, index6, result, callback) {
+      while (index6 < tokens.length) {
+        const token = tokens[index6++];
         if (token.type === "group") {
           const len = result.length;
-          flatten(token.tokens, 0, result, (seq) => flatten(tokens, index5, seq, callback));
+          flatten(token.tokens, 0, result, (seq) => flatten(tokens, index6, seq, callback));
           result.length = len;
           continue;
         }
@@ -20556,10 +20556,10 @@ var require_dist2 = __commonJS({
       let wildcardBacktrack = "";
       let prevCaptureType = 0;
       let hasSegmentCapture = 0;
-      let index5 = 0;
-      function hasInSegment(index6, type) {
-        while (index6 < tokens.length) {
-          const token = tokens[index6++];
+      let index6 = 0;
+      function hasInSegment(index7, type) {
+        while (index7 < tokens.length) {
+          const token = tokens[index7++];
           if (token.type === type)
             return true;
           if (token.type === "text") {
@@ -20569,18 +20569,18 @@ var require_dist2 = __commonJS({
         }
         return false;
       }
-      function peekText(index6) {
+      function peekText(index7) {
         let result2 = "";
-        while (index6 < tokens.length) {
-          const token = tokens[index6++];
+        while (index7 < tokens.length) {
+          const token = tokens[index7++];
           if (token.type !== "text")
             break;
           result2 += token.value;
         }
         return result2;
       }
-      while (index5 < tokens.length) {
-        const token = tokens[index5++];
+      while (index6 < tokens.length) {
+        const token = tokens[index6++];
         if (token.type === "text") {
           result += escape2(token.value);
           backtrack += token.value;
@@ -20595,7 +20595,7 @@ var require_dist2 = __commonJS({
             throw new PathError(`Missing text before "${token.name}" ${token.type}`, originalPath);
           }
           if (token.type === "param") {
-            result += hasSegmentCapture & 2 ? `(${negate(delimiter, backtrack)}+)` : hasInSegment(index5, "wildcard") ? `(${negate(delimiter, peekText(index5))}+)` : hasSegmentCapture & 1 ? `(${negate(delimiter, backtrack)}+|${escape2(backtrack)})` : `(${negate(delimiter, "")}+)`;
+            result += hasSegmentCapture & 2 ? `(${negate(delimiter, backtrack)}+)` : hasInSegment(index6, "wildcard") ? `(${negate(delimiter, peekText(index6))}+)` : hasSegmentCapture & 1 ? `(${negate(delimiter, backtrack)}+|${escape2(backtrack)})` : `(${negate(delimiter, "")}+)`;
             hasSegmentCapture |= prevCaptureType = 1;
           } else {
             result += hasSegmentCapture & 2 ? `(${negate(backtrack, "")}+)` : wildcardBacktrack ? `(${negate(wildcardBacktrack, "")}+|${negate(delimiter, "")}+)` : `([^]+)`;
@@ -20621,10 +20621,10 @@ var require_dist2 = __commonJS({
         return `(?:(?!${escape2(a)})[^${escape2(b)}])`;
       return `[^${escape2(a + b)}]`;
     }
-    function stringifyTokens(tokens, index5) {
+    function stringifyTokens(tokens, index6) {
       let value = "";
-      while (index5 < tokens.length) {
-        const token = tokens[index5++];
+      while (index6 < tokens.length) {
+        const token = tokens[index6++];
         if (token.type === "text") {
           value += escapeText(token.value);
           continue;
@@ -20634,11 +20634,11 @@ var require_dist2 = __commonJS({
           continue;
         }
         if (token.type === "param") {
-          value += ":" + stringifyName(token.name, tokens[index5]);
+          value += ":" + stringifyName(token.name, tokens[index6]);
           continue;
         }
         if (token.type === "wildcard") {
-          value += "*" + stringifyName(token.name, tokens[index5]);
+          value += "*" + stringifyName(token.name, tokens[index6]);
           continue;
         }
         throw new TypeError(`Unknown token type: ${token.type}`);
@@ -21627,17 +21627,17 @@ var require_charset = __commonJS({
         i
       };
     }
-    function getCharsetPriority(charset, accepted, index5) {
+    function getCharsetPriority(charset, accepted, index6) {
       var priority = { o: -1, q: 0, s: 0 };
       for (var i = 0; i < accepted.length; i++) {
-        var spec = specify(charset, accepted[i], index5);
+        var spec = specify(charset, accepted[i], index6);
         if (spec && (priority.s - spec.s || priority.q - spec.q || priority.o - spec.o) < 0) {
           priority = spec;
         }
       }
       return priority;
     }
-    function specify(charset, spec, index5) {
+    function specify(charset, spec, index6) {
       var s = 0;
       if (spec.charset.toLowerCase() === charset.toLowerCase()) {
         s |= 1;
@@ -21645,7 +21645,7 @@ var require_charset = __commonJS({
         return null;
       }
       return {
-        i: index5,
+        i: index6,
         o: spec.i,
         q: spec.q,
         s
@@ -21656,8 +21656,8 @@ var require_charset = __commonJS({
       if (!provided) {
         return accepts.filter(isQuality).sort(compareSpecs).map(getFullCharset);
       }
-      var priorities = provided.map(function getPriority(type, index5) {
-        return getCharsetPriority(type, accepts, index5);
+      var priorities = provided.map(function getPriority(type, index6) {
+        return getCharsetPriority(type, accepts, index6);
       });
       return priorities.filter(isQuality).sort(compareSpecs).map(function getCharset(priority) {
         return provided[priorities.indexOf(priority)];
@@ -21725,17 +21725,17 @@ var require_encoding = __commonJS({
         i
       };
     }
-    function getEncodingPriority(encoding, accepted, index5) {
+    function getEncodingPriority(encoding, accepted, index6) {
       var priority = { encoding, o: -1, q: 0, s: 0 };
       for (var i = 0; i < accepted.length; i++) {
-        var spec = specify(encoding, accepted[i], index5);
+        var spec = specify(encoding, accepted[i], index6);
         if (spec && (priority.s - spec.s || priority.q - spec.q || priority.o - spec.o) < 0) {
           priority = spec;
         }
       }
       return priority;
     }
-    function specify(encoding, spec, index5) {
+    function specify(encoding, spec, index6) {
       var s = 0;
       if (spec.encoding.toLowerCase() === encoding.toLowerCase()) {
         s |= 1;
@@ -21744,7 +21744,7 @@ var require_encoding = __commonJS({
       }
       return {
         encoding,
-        i: index5,
+        i: index6,
         o: spec.i,
         q: spec.q,
         s
@@ -21769,8 +21769,8 @@ var require_encoding = __commonJS({
       if (!provided) {
         return accepts.filter(isQuality).sort(comparator).map(getFullEncoding);
       }
-      var priorities = provided.map(function getPriority(type, index5) {
-        return getEncodingPriority(type, accepts, index5);
+      var priorities = provided.map(function getPriority(type, index6) {
+        return getEncodingPriority(type, accepts, index6);
       });
       return priorities.filter(isQuality).sort(comparator).map(function getEncoding(priority) {
         return provided[priorities.indexOf(priority)];
@@ -21829,17 +21829,17 @@ var require_language = __commonJS({
         full
       };
     }
-    function getLanguagePriority(language, accepted, index5) {
+    function getLanguagePriority(language, accepted, index6) {
       var priority = { o: -1, q: 0, s: 0 };
       for (var i = 0; i < accepted.length; i++) {
-        var spec = specify(language, accepted[i], index5);
+        var spec = specify(language, accepted[i], index6);
         if (spec && (priority.s - spec.s || priority.q - spec.q || priority.o - spec.o) < 0) {
           priority = spec;
         }
       }
       return priority;
     }
-    function specify(language, spec, index5) {
+    function specify(language, spec, index6) {
       var p = parseLanguage(language);
       if (!p) return null;
       var s = 0;
@@ -21853,7 +21853,7 @@ var require_language = __commonJS({
         return null;
       }
       return {
-        i: index5,
+        i: index6,
         o: spec.i,
         q: spec.q,
         s
@@ -21864,8 +21864,8 @@ var require_language = __commonJS({
       if (!provided) {
         return accepts.filter(isQuality).sort(compareSpecs).map(getFullLanguage);
       }
-      var priorities = provided.map(function getPriority(type, index5) {
-        return getLanguagePriority(type, accepts, index5);
+      var priorities = provided.map(function getPriority(type, index6) {
+        return getLanguagePriority(type, accepts, index6);
       });
       return priorities.filter(isQuality).sort(compareSpecs).map(function getLanguage(priority) {
         return provided[priorities.indexOf(priority)];
@@ -21930,17 +21930,17 @@ var require_mediaType = __commonJS({
         i
       };
     }
-    function getMediaTypePriority(type, accepted, index5) {
+    function getMediaTypePriority(type, accepted, index6) {
       var priority = { o: -1, q: 0, s: 0 };
       for (var i = 0; i < accepted.length; i++) {
-        var spec = specify(type, accepted[i], index5);
+        var spec = specify(type, accepted[i], index6);
         if (spec && (priority.s - spec.s || priority.q - spec.q || priority.o - spec.o) < 0) {
           priority = spec;
         }
       }
       return priority;
     }
-    function specify(type, spec, index5) {
+    function specify(type, spec, index6) {
       var p = parseMediaType(type);
       var s = 0;
       if (!p) {
@@ -21967,7 +21967,7 @@ var require_mediaType = __commonJS({
         }
       }
       return {
-        i: index5,
+        i: index6,
         o: spec.i,
         q: spec.q,
         s
@@ -21978,8 +21978,8 @@ var require_mediaType = __commonJS({
       if (!provided) {
         return accepts.filter(isQuality).sort(compareSpecs).map(getFullType);
       }
-      var priorities = provided.map(function getPriority(type, index5) {
-        return getMediaTypePriority(type, accepts, index5);
+      var priorities = provided.map(function getPriority(type, index6) {
+        return getMediaTypePriority(type, accepts, index6);
       });
       return priorities.filter(isQuality).sort(compareSpecs).map(function getType(priority) {
         return provided[priorities.indexOf(priority)];
@@ -21996,22 +21996,22 @@ var require_mediaType = __commonJS({
     }
     function quoteCount(string4) {
       var count4 = 0;
-      var index5 = 0;
-      while ((index5 = string4.indexOf('"', index5)) !== -1) {
+      var index6 = 0;
+      while ((index6 = string4.indexOf('"', index6)) !== -1) {
         count4++;
-        index5++;
+        index6++;
       }
       return count4;
     }
     function splitKeyValuePair(str) {
-      var index5 = str.indexOf("=");
+      var index6 = str.indexOf("=");
       var key;
       var val;
-      if (index5 === -1) {
+      if (index6 === -1) {
         key = str;
       } else {
-        key = str.slice(0, index5);
-        val = str.slice(index5 + 1);
+        key = str.slice(0, index6);
+        val = str.slice(index6 + 1);
       }
       return [key, val];
     }
@@ -22357,13 +22357,13 @@ var require_range_parser = __commonJS({
       if (typeof str !== "string") {
         throw new TypeError("argument str must be a string");
       }
-      var index5 = str.indexOf("=");
-      if (index5 === -1) {
+      var index6 = str.indexOf("=");
+      if (index6 === -1) {
         return -2;
       }
-      var arr = str.slice(index5 + 1).split(",");
+      var arr = str.slice(index6 + 1).split(",");
       var ranges = [];
-      ranges.type = str.slice(0, index5);
+      ranges.type = str.slice(0, index6);
       for (var i = 0; i < arr.length; i++) {
         var range = arr[i].split("-");
         var start = parseInt(range[0], 10);
@@ -22407,11 +22407,11 @@ var require_range_parser = __commonJS({
       combined.type = ranges.type;
       return combined;
     }
-    function mapWithIndex(range, index5) {
+    function mapWithIndex(range, index6) {
       return {
         start: range.start,
         end: range.end,
-        index: index5
+        index: index6
       };
     }
     function mapWithoutIndex(range) {
@@ -22504,8 +22504,8 @@ var require_request = __commonJS({
         return proto;
       }
       var header = this.get("X-Forwarded-Proto") || proto;
-      var index5 = header.indexOf(",");
-      return index5 !== -1 ? header.substring(0, index5).trim() : header.trim();
+      var index6 = header.indexOf(",");
+      return index6 !== -1 ? header.substring(0, index6).trim() : header.trim();
     });
     defineGetter(req, "secure", function secure() {
       return this.protocol === "https";
@@ -22544,8 +22544,8 @@ var require_request = __commonJS({
       var host = this.host;
       if (!host) return;
       var offset = host[0] === "[" ? host.indexOf("]") + 1 : 0;
-      var index5 = host.indexOf(":", offset);
-      return index5 !== -1 ? host.substring(0, index5) : host;
+      var index6 = host.indexOf(":", offset);
+      return index6 !== -1 ? host.substring(0, index6) : host;
     });
     defineGetter(req, "fresh", function() {
       var method = this.method;
@@ -22681,18 +22681,18 @@ var require_content_disposition = __commonJS({
       if (!match) {
         throw new TypeError("invalid type format");
       }
-      var index5 = match[0].length;
+      var index6 = match[0].length;
       var type = match[1].toLowerCase();
       var key;
       var names = [];
       var params = {};
       var value;
-      index5 = PARAM_REGEXP.lastIndex = match[0].slice(-1) === ";" ? index5 - 1 : index5;
+      index6 = PARAM_REGEXP.lastIndex = match[0].slice(-1) === ";" ? index6 - 1 : index6;
       while (match = PARAM_REGEXP.exec(string4)) {
-        if (match.index !== index5) {
+        if (match.index !== index6) {
           throw new TypeError("invalid parameter format");
         }
-        index5 += match[0].length;
+        index6 += match[0].length;
         key = match[1].toLowerCase();
         value = match[2];
         if (names.indexOf(key) !== -1) {
@@ -22713,7 +22713,7 @@ var require_content_disposition = __commonJS({
         }
         params[key] = value;
       }
-      if (index5 !== -1 && index5 !== string4.length) {
+      if (index6 !== -1 && index6 !== string4.length) {
         throw new TypeError("invalid parameter format");
       }
       return new ContentDisposition(type, params);
@@ -22778,20 +22778,20 @@ var require_cookie = __commonJS({
       var len = str.length;
       if (len < 2) return obj;
       var dec = opt && opt.decode || decode3;
-      var index5 = 0;
+      var index6 = 0;
       var eqIdx = 0;
       var endIdx = 0;
       do {
-        eqIdx = str.indexOf("=", index5);
+        eqIdx = str.indexOf("=", index6);
         if (eqIdx === -1) break;
-        endIdx = str.indexOf(";", index5);
+        endIdx = str.indexOf(";", index6);
         if (endIdx === -1) {
           endIdx = len;
         } else if (eqIdx > endIdx) {
-          index5 = str.lastIndexOf(";", eqIdx - 1) + 1;
+          index6 = str.lastIndexOf(";", eqIdx - 1) + 1;
           continue;
         }
-        var keyStartIdx = startIndex(str, index5, eqIdx);
+        var keyStartIdx = startIndex(str, index6, eqIdx);
         var keyEndIdx = endIndex(str, eqIdx, keyStartIdx);
         var key = str.slice(keyStartIdx, keyEndIdx);
         if (!__hasOwnProperty.call(obj, key)) {
@@ -22804,21 +22804,21 @@ var require_cookie = __commonJS({
           var val = str.slice(valStartIdx, valEndIdx);
           obj[key] = tryDecode(val, dec);
         }
-        index5 = endIdx + 1;
-      } while (index5 < len);
+        index6 = endIdx + 1;
+      } while (index6 < len);
       return obj;
     }
-    function startIndex(str, index5, max) {
+    function startIndex(str, index6, max) {
       do {
-        var code = str.charCodeAt(index5);
-        if (code !== 32 && code !== 9) return index5;
-      } while (++index5 < max);
+        var code = str.charCodeAt(index6);
+        if (code !== 32 && code !== 9) return index6;
+      } while (++index6 < max);
       return max;
     }
-    function endIndex(str, index5, min) {
-      while (index5 > min) {
-        var code = str.charCodeAt(--index5);
-        if (code !== 32 && code !== 9) return index5 + 1;
+    function endIndex(str, index6, min) {
+      while (index6 > min) {
+        var code = str.charCodeAt(--index6);
+        if (code !== 32 && code !== 9) return index6 + 1;
       }
       return min;
     }
@@ -25423,8 +25423,8 @@ var require_redaction = __commonJS({
         if (o[ns] === null) {
           return o;
         }
-        const { index: index5 } = next;
-        const nextPath = `${str.substr(index5, str.length - 1)}`;
+        const { index: index6 } = next;
+        const nextPath = `${str.substr(index6, str.length - 1)}`;
         o[ns] = o[ns] || [];
         if (ns !== wildcardFirstSym && o[ns].length === 0) {
           o[ns].push(...o[wildcardFirstSym] || []);
@@ -25530,8 +25530,8 @@ var require_quick_format_unescaped = __commonJS({
         if (len === 1) return f;
         var objects = new Array(len);
         objects[0] = ss(f);
-        for (var index5 = 1; index5 < len; index5++) {
-          objects[index5] = ss(args[index5]);
+        for (var index6 = 1; index6 < len; index6++) {
+          objects[index6] = ss(args[index6]);
         }
         return objects.join(" ");
       }
@@ -26302,8 +26302,8 @@ var require_on_exit_leak_free = __commonJS({
     }
     function clear(ref) {
       for (const event of ["exit", "beforeExit"]) {
-        const index5 = refs[event].indexOf(ref);
-        refs[event].splice(index5, index5 + 1);
+        const index6 = refs[event].indexOf(ref);
+        refs[event].splice(index6, index6 + 1);
         uninstall(event);
       }
     }
@@ -26413,9 +26413,9 @@ var require_wait = __commonJS({
   "../../node_modules/.pnpm/thread-stream@3.1.0/node_modules/thread-stream/lib/wait.js"(exports2, module2) {
     "use strict";
     var MAX_TIMEOUT = 1e3;
-    function wait(state, index5, expected, timeout, done) {
+    function wait(state, index6, expected, timeout, done) {
       const max = Date.now() + timeout;
-      let current = Atomics.load(state, index5);
+      let current = Atomics.load(state, index6);
       if (current === expected) {
         done(null, "ok");
         return;
@@ -26427,7 +26427,7 @@ var require_wait = __commonJS({
         } else {
           setTimeout(() => {
             prior = current;
-            current = Atomics.load(state, index5);
+            current = Atomics.load(state, index6);
             if (current === prior) {
               check2(backoff >= MAX_TIMEOUT ? MAX_TIMEOUT : backoff * 2);
             } else {
@@ -26439,9 +26439,9 @@ var require_wait = __commonJS({
       };
       check2(1);
     }
-    function waitDiff(state, index5, expected, timeout, done) {
+    function waitDiff(state, index6, expected, timeout, done) {
       const max = Date.now() + timeout;
-      let current = Atomics.load(state, index5);
+      let current = Atomics.load(state, index6);
       if (current !== expected) {
         done(null, "ok");
         return;
@@ -26451,7 +26451,7 @@ var require_wait = __commonJS({
           done(null, "timed-out");
         } else {
           setTimeout(() => {
-            current = Atomics.load(state, index5);
+            current = Atomics.load(state, index6);
             if (current !== expected) {
               done(null, "ok");
             } else {
@@ -28535,9 +28535,9 @@ var require_multistream = __commonJS({
       }
       function remove(id) {
         const { streams } = this;
-        const index5 = streams.findIndex((s) => s.id === id);
-        if (index5 >= 0) {
-          streams.splice(index5, 1);
+        const index6 = streams.findIndex((s) => s.id === id);
+        if (index6 >= 0) {
+          streams.splice(index6, 1);
           streams.sort(compareByLevel);
           this.minLevel = streams.length > 0 ? streams[0].level : -1;
         }
@@ -30023,13 +30023,13 @@ var require_re = __commonJS({
     };
     var createToken = (name, value, isGlobal) => {
       const safe = makeSafeRegex(value);
-      const index5 = R++;
-      debug(name, index5, value);
-      t[name] = index5;
-      src[index5] = value;
-      safeSrc[index5] = safe;
-      re[index5] = new RegExp(value, isGlobal ? "g" : void 0);
-      safeRe[index5] = new RegExp(safe, isGlobal ? "g" : void 0);
+      const index6 = R++;
+      debug(name, index6, value);
+      t[name] = index6;
+      src[index6] = value;
+      safeSrc[index6] = safe;
+      re[index6] = new RegExp(value, isGlobal ? "g" : void 0);
+      safeRe[index6] = new RegExp(safe, isGlobal ? "g" : void 0);
     };
     createToken("NUMERICIDENTIFIER", "0|[1-9]\\d*");
     createToken("NUMERICIDENTIFIERLOOSE", "\\d+");
@@ -32446,17 +32446,17 @@ var require_lodash = __commonJS({
     var reIsUint = /^(?:0|[1-9]\d*)$/;
     var freeParseInt = parseInt;
     function arrayMap(array2, iteratee) {
-      var index5 = -1, length = array2 ? array2.length : 0, result = Array(length);
-      while (++index5 < length) {
-        result[index5] = iteratee(array2[index5], index5, array2);
+      var index6 = -1, length = array2 ? array2.length : 0, result = Array(length);
+      while (++index6 < length) {
+        result[index6] = iteratee(array2[index6], index6, array2);
       }
       return result;
     }
     function baseFindIndex(array2, predicate, fromIndex, fromRight) {
-      var length = array2.length, index5 = fromIndex + (fromRight ? 1 : -1);
-      while (fromRight ? index5-- : ++index5 < length) {
-        if (predicate(array2[index5], index5, array2)) {
-          return index5;
+      var length = array2.length, index6 = fromIndex + (fromRight ? 1 : -1);
+      while (fromRight ? index6-- : ++index6 < length) {
+        if (predicate(array2[index6], index6, array2)) {
+          return index6;
         }
       }
       return -1;
@@ -32465,10 +32465,10 @@ var require_lodash = __commonJS({
       if (value !== value) {
         return baseFindIndex(array2, baseIsNaN, fromIndex);
       }
-      var index5 = fromIndex - 1, length = array2.length;
-      while (++index5 < length) {
-        if (array2[index5] === value) {
-          return index5;
+      var index6 = fromIndex - 1, length = array2.length;
+      while (++index6 < length) {
+        if (array2[index6] === value) {
+          return index6;
         }
       }
       return -1;
@@ -32477,9 +32477,9 @@ var require_lodash = __commonJS({
       return value !== value;
     }
     function baseTimes(n, iteratee) {
-      var index5 = -1, result = Array(n);
-      while (++index5 < n) {
-        result[index5] = iteratee(index5);
+      var index6 = -1, result = Array(n);
+      while (++index6 < n) {
+        result[index6] = iteratee(index6);
       }
       return result;
     }
@@ -34353,46 +34353,46 @@ var require_cert_signatures = __commonJS({
     function x509Error(msg, cert) {
       return new Error("SASL channel binding: " + msg + " when parsing public certificate " + cert.toString("base64"));
     }
-    function readASN1Length(data, index5) {
-      let length = data[index5++];
-      if (length < 128) return { length, index: index5 };
+    function readASN1Length(data, index6) {
+      let length = data[index6++];
+      if (length < 128) return { length, index: index6 };
       const lengthBytes = length & 127;
       if (lengthBytes > 4) throw x509Error("bad length", data);
       length = 0;
       for (let i = 0; i < lengthBytes; i++) {
-        length = length << 8 | data[index5++];
+        length = length << 8 | data[index6++];
       }
-      return { length, index: index5 };
+      return { length, index: index6 };
     }
-    function readASN1OID(data, index5) {
-      if (data[index5++] !== 6) throw x509Error("non-OID data", data);
-      const { length: OIDLength, index: indexAfterOIDLength } = readASN1Length(data, index5);
-      index5 = indexAfterOIDLength;
-      const lastIndex = index5 + OIDLength;
-      const byte1 = data[index5++];
+    function readASN1OID(data, index6) {
+      if (data[index6++] !== 6) throw x509Error("non-OID data", data);
+      const { length: OIDLength, index: indexAfterOIDLength } = readASN1Length(data, index6);
+      index6 = indexAfterOIDLength;
+      const lastIndex = index6 + OIDLength;
+      const byte1 = data[index6++];
       let oid = (byte1 / 40 >> 0) + "." + byte1 % 40;
-      while (index5 < lastIndex) {
+      while (index6 < lastIndex) {
         let value = 0;
-        while (index5 < lastIndex) {
-          const nextByte = data[index5++];
+        while (index6 < lastIndex) {
+          const nextByte = data[index6++];
           value = value << 7 | nextByte & 127;
           if (nextByte < 128) break;
         }
         oid += "." + value;
       }
-      return { oid, index: index5 };
+      return { oid, index: index6 };
     }
-    function expectASN1Seq(data, index5) {
-      if (data[index5++] !== 48) throw x509Error("non-sequence data", data);
-      return readASN1Length(data, index5);
+    function expectASN1Seq(data, index6) {
+      if (data[index6++] !== 48) throw x509Error("non-sequence data", data);
+      return readASN1Length(data, index6);
     }
-    function signatureAlgorithmHashFromCertificate(data, index5) {
-      if (index5 === void 0) index5 = 0;
-      index5 = expectASN1Seq(data, index5).index;
-      const { length: certInfoLength, index: indexAfterCertInfoLength } = expectASN1Seq(data, index5);
-      index5 = indexAfterCertInfoLength + certInfoLength;
-      index5 = expectASN1Seq(data, index5).index;
-      const { oid, index: indexAfterOID } = readASN1OID(data, index5);
+    function signatureAlgorithmHashFromCertificate(data, index6) {
+      if (index6 === void 0) index6 = 0;
+      index6 = expectASN1Seq(data, index6).index;
+      const { length: certInfoLength, index: indexAfterCertInfoLength } = expectASN1Seq(data, index6);
+      index6 = indexAfterCertInfoLength + certInfoLength;
+      index6 = expectASN1Seq(data, index6).index;
+      const { oid, index: indexAfterOID } = readASN1OID(data, index6);
       switch (oid) {
         // RSA
         case "1.2.840.113549.1.1.4":
@@ -34424,12 +34424,12 @@ var require_cert_signatures = __commonJS({
           return "SHA-512";
         // RSASSA-PSS: hash is indicated separately
         case "1.2.840.113549.1.1.10": {
-          index5 = indexAfterOID;
-          index5 = expectASN1Seq(data, index5).index;
-          if (data[index5++] !== 160) throw x509Error("non-tag data", data);
-          index5 = readASN1Length(data, index5).index;
-          index5 = expectASN1Seq(data, index5).index;
-          const { oid: hashOID } = readASN1OID(data, index5);
+          index6 = indexAfterOID;
+          index6 = expectASN1Seq(data, index6).index;
+          if (data[index6++] !== 160) throw x509Error("non-tag data", data);
+          index6 = readASN1Length(data, index6).index;
+          index6 = expectASN1Seq(data, index6).index;
+          const { oid: hashOID } = readASN1OID(data, index6);
           switch (hashOID) {
             // standalone hash OIDs
             case "1.2.840.113549.2.5":
@@ -37224,9 +37224,9 @@ var require_client = __commonJS({
             queryCallback(error62);
             query.callback = () => {
             };
-            const index5 = this._queryQueue.indexOf(query);
-            if (index5 > -1) {
-              this._queryQueue.splice(index5, 1);
+            const index6 = this._queryQueue.indexOf(query);
+            if (index6 > -1) {
+              this._queryQueue.splice(index6, 1);
             }
             this._pulseQueryQueue();
           }, readTimeout);
@@ -38016,9 +38016,9 @@ var require_client2 = __commonJS({
           queryCallback(error62);
           query.callback = () => {
           };
-          const index5 = this._queryQueue.indexOf(query);
-          if (index5 > -1) {
-            this._queryQueue.splice(index5, 1);
+          const index6 = this._queryQueue.indexOf(query);
+          if (index6 > -1) {
+            this._queryQueue.splice(index6, 1);
           }
           this._pulseQueryQueue();
         }, readTimeout);
@@ -39723,8 +39723,8 @@ var require_ipv6 = __commonJS({
         }
         const zeroLengths = zeroes.map((n) => n[1] - n[0] + 1);
         if (zeroes.length > 0) {
-          const index5 = zeroLengths.indexOf(Math.max(...zeroLengths));
-          groups = compact(this.parsedAddress, zeroes[index5]);
+          const index6 = zeroLengths.indexOf(Math.max(...zeroLengths));
+          groups = compact(this.parsedAddress, zeroes[index6]);
         } else {
           groups = this.parsedAddress;
         }
@@ -43923,11 +43923,11 @@ function capSize(inst, size) {
 var arraySize = (input2) => Array.isArray(input2) ? input2.length : -1;
 var mapSize = (input2) => input2 instanceof Map ? input2.size : -1;
 var setSize = (input2) => input2 instanceof Set ? input2.size : -1;
-function handleArrayResult(result, final, index5) {
+function handleArrayResult(result, final, index6) {
   if (result.issues.length) {
-    final.issues.push(...prefixIssues(index5, result.issues));
+    final.issues.push(...prefixIssues(index6, result.issues));
   }
-  final.value[index5] = result.value;
+  final.value[index6] = result.value;
 }
 var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
   $ZodType.init(inst, def);
@@ -44539,14 +44539,14 @@ function mergeValues(a, b) {
       return { valid: false, mergeErrorPath: [] };
     }
     const newArray = [];
-    for (let index5 = 0; index5 < a.length; index5++) {
-      const itemA = a[index5];
-      const itemB = b[index5];
+    for (let index6 = 0; index6 < a.length; index6++) {
+      const itemA = a[index6];
+      const itemB = b[index6];
       const sharedValue = mergeValues(itemA, itemB);
       if (!sharedValue.valid) {
         return {
           valid: false,
-          mergeErrorPath: [index5, ...sharedValue.mergeErrorPath]
+          mergeErrorPath: [index6, ...sharedValue.mergeErrorPath]
         };
       }
       newArray.push(sharedValue.data);
@@ -44697,11 +44697,11 @@ function getTupleOptStart(items, key) {
   }
   return 0;
 }
-function handleTupleResult(result, final, index5) {
+function handleTupleResult(result, final, index6) {
   if (result.issues.length) {
-    final.issues.push(...prefixIssues(index5, result.issues));
+    final.issues.push(...prefixIssues(index6, result.issues));
   }
-  final.value[index5] = result.value;
+  final.value[index6] = result.value;
 }
 function handleTupleResults(itemResults, final, items, input2, optoutStart) {
   for (let i = 0; i < items.length; i++) {
@@ -59392,7 +59392,7 @@ function detectVersion(schema, defaultTarget) {
   return defaultTarget ?? "draft-2020-12";
 }
 function applyMinItems(items, minItems) {
-  return items.map((item, index5) => index5 < minItems ? item : item.optional());
+  return items.map((item, index6) => index6 < minItems ? item : item.optional());
 }
 function decodeJSONPointerSegment(segment) {
   return segment.replace(/~1/g, "/").replace(/~0/g, "~");
@@ -60660,7 +60660,7 @@ var import_jsonwebtoken3 = __toESM(require_jsonwebtoken(), 1);
 // ../../lib/db/src/index.ts
 var import_node_postgres = require("drizzle-orm/node-postgres");
 var import_mysql2 = require("drizzle-orm/mysql2");
-var import_drizzle_orm30 = require("drizzle-orm");
+var import_drizzle_orm31 = require("drizzle-orm");
 
 // ../../node_modules/.pnpm/pg@8.20.0/node_modules/pg/esm/index.mjs
 var import_lib = __toESM(require_lib5(), 1);
@@ -60693,6 +60693,7 @@ __export(schema_exports, {
   cryptoExchangesTable: () => cryptoExchangesTable,
   globalOperatorFeesTable: () => globalOperatorFeesTable,
   globalOperatorStatusTable: () => globalOperatorStatusTable,
+  globalProviderFeesTable: () => globalProviderFeesTable,
   insertConversionFeeSchema: () => insertConversionFeeSchema,
   insertCryptoExchangeSchema: () => insertCryptoExchangeSchema,
   insertKycProfileSchema: () => insertKycProfileSchema,
@@ -61383,113 +61384,135 @@ var globalOperatorFeesTable = (0, import_mysql_core21.mysqlTable)("global_operat
   (0, import_mysql_core21.uniqueIndex)("global_operator_fees_uq").on(table.country, table.operator)
 ]);
 
-// ../../lib/db/src/schema/global-operator-status.ts
+// ../../lib/db/src/schema/global-provider-fees.ts
 var import_drizzle_orm23 = require("drizzle-orm");
 var import_mysql_core22 = require("drizzle-orm/mysql-core");
-var globalOperatorStatusTable = (0, import_mysql_core22.mysqlTable)("global_operator_status", {
+var globalProviderFeesTable = (0, import_mysql_core22.mysqlTable)("global_provider_fees", {
   id: (0, import_mysql_core22.int)("id").autoincrement().primaryKey(),
   country: (0, import_mysql_core22.varchar)("country", { length: 5 }).notNull(),
   operator: (0, import_mysql_core22.varchar)("operator", { length: 30 }).notNull(),
-  active: (0, import_mysql_core22.boolean)("active").notNull().default(true),
+  provider: (0, import_mysql_core22.varchar)("provider", { length: 30 }).notNull(),
+  transactionType: (0, import_mysql_core22.varchar)("transaction_type", { length: 20 }).notNull(),
+  providerFee: (0, import_mysql_core22.decimal)("provider_fee", { precision: 6, scale: 4 }).notNull(),
+  createdAt: (0, import_mysql_core22.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm23.sql`CURRENT_TIMESTAMP(6)`).notNull(),
   updatedAt: (0, import_mysql_core22.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm23.sql`CURRENT_TIMESTAMP(6)`).notNull()
 }, (table) => [
-  (0, import_mysql_core22.uniqueIndex)("global_operator_status_uq").on(table.country, table.operator)
+  (0, import_mysql_core22.uniqueIndex)("global_provider_fees_route_uq").on(
+    table.country,
+    table.operator,
+    table.provider,
+    table.transactionType
+  ),
+  (0, import_mysql_core22.index)("global_provider_fees_provider_idx").on(table.provider)
+]);
+
+// ../../lib/db/src/schema/global-operator-status.ts
+var import_drizzle_orm24 = require("drizzle-orm");
+var import_mysql_core23 = require("drizzle-orm/mysql-core");
+var globalOperatorStatusTable = (0, import_mysql_core23.mysqlTable)("global_operator_status", {
+  id: (0, import_mysql_core23.int)("id").autoincrement().primaryKey(),
+  country: (0, import_mysql_core23.varchar)("country", { length: 5 }).notNull(),
+  operator: (0, import_mysql_core23.varchar)("operator", { length: 30 }).notNull(),
+  active: (0, import_mysql_core23.boolean)("active").notNull().default(true),
+  updatedAt: (0, import_mysql_core23.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm24.sql`CURRENT_TIMESTAMP(6)`).notNull()
+}, (table) => [
+  (0, import_mysql_core23.uniqueIndex)("global_operator_status_uq").on(table.country, table.operator)
 ]);
 
 // ../../lib/db/src/schema/wallet-ledger.ts
-var import_drizzle_orm24 = require("drizzle-orm");
-var import_mysql_core23 = require("drizzle-orm/mysql-core");
-var walletLedgerTable = (0, import_mysql_core23.mysqlTable)("wallet_ledger", {
-  id: (0, import_mysql_core23.bigint)("id", { mode: "number" }).autoincrement().primaryKey(),
-  transactionId: (0, import_mysql_core23.int)("transaction_id").notNull().references(() => transactionsTable.id),
-  walletId: (0, import_mysql_core23.int)("wallet_id").notNull().references(() => walletsTable.id),
-  movementType: (0, import_mysql_core23.varchar)("movement_type", { length: 20 }).notNull(),
-  amount: (0, import_mysql_core23.decimal)("amount", { precision: 18, scale: 2 }).notNull(),
-  createdAt: (0, import_mysql_core23.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm24.sql`CURRENT_TIMESTAMP(6)`).notNull()
+var import_drizzle_orm25 = require("drizzle-orm");
+var import_mysql_core24 = require("drizzle-orm/mysql-core");
+var walletLedgerTable = (0, import_mysql_core24.mysqlTable)("wallet_ledger", {
+  id: (0, import_mysql_core24.bigint)("id", { mode: "number" }).autoincrement().primaryKey(),
+  transactionId: (0, import_mysql_core24.int)("transaction_id").notNull().references(() => transactionsTable.id),
+  walletId: (0, import_mysql_core24.int)("wallet_id").notNull().references(() => walletsTable.id),
+  movementType: (0, import_mysql_core24.varchar)("movement_type", { length: 20 }).notNull(),
+  amount: (0, import_mysql_core24.decimal)("amount", { precision: 18, scale: 2 }).notNull(),
+  createdAt: (0, import_mysql_core24.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm25.sql`CURRENT_TIMESTAMP(6)`).notNull()
 }, (table) => [
-  (0, import_mysql_core23.uniqueIndex)("wallet_ledger_tx_movement_uq").on(table.transactionId, table.movementType),
-  (0, import_mysql_core23.index)("wallet_ledger_wallet_idx").on(table.walletId)
+  (0, import_mysql_core24.uniqueIndex)("wallet_ledger_tx_movement_uq").on(table.transactionId, table.movementType),
+  (0, import_mysql_core24.index)("wallet_ledger_wallet_idx").on(table.walletId)
 ]);
 
 // ../../lib/db/src/schema/auth-tokens.ts
-var import_drizzle_orm25 = require("drizzle-orm");
-var import_mysql_core24 = require("drizzle-orm/mysql-core");
-var authTokensTable = (0, import_mysql_core24.mysqlTable)(
+var import_drizzle_orm26 = require("drizzle-orm");
+var import_mysql_core25 = require("drizzle-orm/mysql-core");
+var authTokensTable = (0, import_mysql_core25.mysqlTable)(
   "auth_tokens",
   {
-    id: (0, import_mysql_core24.int)("id").autoincrement().primaryKey(),
-    userId: (0, import_mysql_core24.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-    purpose: (0, import_mysql_core24.varchar)("purpose", { length: 24 }).notNull(),
-    tokenHash: (0, import_mysql_core24.varchar)("token_hash", { length: 64 }).notNull(),
-    expiresAt: (0, import_mysql_core24.datetime)("expires_at", { fsp: 6 }).notNull(),
-    createdAt: (0, import_mysql_core24.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm25.sql`CURRENT_TIMESTAMP(6)`).notNull()
+    id: (0, import_mysql_core25.int)("id").autoincrement().primaryKey(),
+    userId: (0, import_mysql_core25.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+    purpose: (0, import_mysql_core25.varchar)("purpose", { length: 24 }).notNull(),
+    tokenHash: (0, import_mysql_core25.varchar)("token_hash", { length: 64 }).notNull(),
+    expiresAt: (0, import_mysql_core25.datetime)("expires_at", { fsp: 6 }).notNull(),
+    createdAt: (0, import_mysql_core25.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm26.sql`CURRENT_TIMESTAMP(6)`).notNull()
   },
   (table) => [
-    (0, import_mysql_core24.uniqueIndex)("auth_tokens_token_hash_uq").on(table.tokenHash),
-    (0, import_mysql_core24.index)("auth_tokens_user_purpose_idx").on(table.userId, table.purpose),
-    (0, import_mysql_core24.index)("auth_tokens_expiry_idx").on(table.expiresAt)
+    (0, import_mysql_core25.uniqueIndex)("auth_tokens_token_hash_uq").on(table.tokenHash),
+    (0, import_mysql_core25.index)("auth_tokens_user_purpose_idx").on(table.userId, table.purpose),
+    (0, import_mysql_core25.index)("auth_tokens_expiry_idx").on(table.expiresAt)
   ]
 );
 
 // ../../lib/db/src/schema/admin-audit-logs.ts
-var import_drizzle_orm26 = require("drizzle-orm");
-var import_mysql_core25 = require("drizzle-orm/mysql-core");
-var adminAuditLogsTable = (0, import_mysql_core25.mysqlTable)(
+var import_drizzle_orm27 = require("drizzle-orm");
+var import_mysql_core26 = require("drizzle-orm/mysql-core");
+var adminAuditLogsTable = (0, import_mysql_core26.mysqlTable)(
   "admin_audit_logs",
   {
-    id: (0, import_mysql_core25.int)("id").autoincrement().primaryKey(),
-    adminUserId: (0, import_mysql_core25.int)("admin_user_id").notNull(),
-    method: (0, import_mysql_core25.varchar)("method", { length: 10 }).notNull(),
-    path: (0, import_mysql_core25.varchar)("path", { length: 500 }).notNull(),
-    statusCode: (0, import_mysql_core25.int)("status_code").notNull(),
-    requestId: (0, import_mysql_core25.varchar)("request_id", { length: 100 }),
-    createdAt: (0, import_mysql_core25.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm26.sql`CURRENT_TIMESTAMP(6)`).notNull()
+    id: (0, import_mysql_core26.int)("id").autoincrement().primaryKey(),
+    adminUserId: (0, import_mysql_core26.int)("admin_user_id").notNull(),
+    method: (0, import_mysql_core26.varchar)("method", { length: 10 }).notNull(),
+    path: (0, import_mysql_core26.varchar)("path", { length: 500 }).notNull(),
+    statusCode: (0, import_mysql_core26.int)("status_code").notNull(),
+    requestId: (0, import_mysql_core26.varchar)("request_id", { length: 100 }),
+    createdAt: (0, import_mysql_core26.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm27.sql`CURRENT_TIMESTAMP(6)`).notNull()
   },
   (table) => [
-    (0, import_mysql_core25.index)("admin_audit_actor_created_idx").on(table.adminUserId, table.createdAt),
-    (0, import_mysql_core25.index)("admin_audit_created_idx").on(table.createdAt)
+    (0, import_mysql_core26.index)("admin_audit_actor_created_idx").on(table.adminUserId, table.createdAt),
+    (0, import_mysql_core26.index)("admin_audit_created_idx").on(table.createdAt)
   ]
 );
 
 // ../../lib/db/src/schema/admin-mfa.ts
-var import_drizzle_orm27 = require("drizzle-orm");
-var import_mysql_core26 = require("drizzle-orm/mysql-core");
-var adminMfaTable = (0, import_mysql_core26.mysqlTable)("admin_mfa", {
-  userId: (0, import_mysql_core26.int)("user_id").primaryKey().references(() => usersTable.id, { onDelete: "cascade" }),
-  secretEncrypted: (0, import_mysql_core26.text)("secret_encrypted"),
-  enabledAt: (0, import_mysql_core26.datetime)("enabled_at", { fsp: 6 }),
-  recoveryCodes: (0, import_mysql_core26.text)("recovery_codes"),
-  createdAt: (0, import_mysql_core26.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm27.sql`CURRENT_TIMESTAMP(6)`).notNull(),
-  updatedAt: (0, import_mysql_core26.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm27.sql`CURRENT_TIMESTAMP(6)`).notNull()
-});
-
-// ../../lib/db/src/schema/admin-action-pin-lockout.ts
 var import_drizzle_orm28 = require("drizzle-orm");
 var import_mysql_core27 = require("drizzle-orm/mysql-core");
-var adminActionPinLockoutTable = (0, import_mysql_core27.mysqlTable)("admin_action_pin_lockout", {
-  id: (0, import_mysql_core27.int)("id").primaryKey(),
-  failedAttempts: (0, import_mysql_core27.int)("failed_attempts").notNull().default(0),
-  windowStartedAt: (0, import_mysql_core27.datetime)("window_started_at", { fsp: 6 }),
-  lockedUntil: (0, import_mysql_core27.datetime)("locked_until", { fsp: 6 }),
+var adminMfaTable = (0, import_mysql_core27.mysqlTable)("admin_mfa", {
+  userId: (0, import_mysql_core27.int)("user_id").primaryKey().references(() => usersTable.id, { onDelete: "cascade" }),
+  secretEncrypted: (0, import_mysql_core27.text)("secret_encrypted"),
+  enabledAt: (0, import_mysql_core27.datetime)("enabled_at", { fsp: 6 }),
+  recoveryCodes: (0, import_mysql_core27.text)("recovery_codes"),
+  createdAt: (0, import_mysql_core27.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm28.sql`CURRENT_TIMESTAMP(6)`).notNull(),
   updatedAt: (0, import_mysql_core27.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm28.sql`CURRENT_TIMESTAMP(6)`).notNull()
 });
 
-// ../../lib/db/src/schema/auth-sessions.ts
+// ../../lib/db/src/schema/admin-action-pin-lockout.ts
 var import_drizzle_orm29 = require("drizzle-orm");
 var import_mysql_core28 = require("drizzle-orm/mysql-core");
-var authSessionsTable = (0, import_mysql_core28.mysqlTable)(
+var adminActionPinLockoutTable = (0, import_mysql_core28.mysqlTable)("admin_action_pin_lockout", {
+  id: (0, import_mysql_core28.int)("id").primaryKey(),
+  failedAttempts: (0, import_mysql_core28.int)("failed_attempts").notNull().default(0),
+  windowStartedAt: (0, import_mysql_core28.datetime)("window_started_at", { fsp: 6 }),
+  lockedUntil: (0, import_mysql_core28.datetime)("locked_until", { fsp: 6 }),
+  updatedAt: (0, import_mysql_core28.datetime)("updated_at", { fsp: 6 }).default(import_drizzle_orm29.sql`CURRENT_TIMESTAMP(6)`).notNull()
+});
+
+// ../../lib/db/src/schema/auth-sessions.ts
+var import_drizzle_orm30 = require("drizzle-orm");
+var import_mysql_core29 = require("drizzle-orm/mysql-core");
+var authSessionsTable = (0, import_mysql_core29.mysqlTable)(
   "auth_sessions",
   {
-    id: (0, import_mysql_core28.int)("id").autoincrement().primaryKey(),
-    userId: (0, import_mysql_core28.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-    sessionHash: (0, import_mysql_core28.varchar)("session_hash", { length: 64 }).notNull(),
-    expiresAt: (0, import_mysql_core28.datetime)("expires_at", { fsp: 6 }).notNull(),
-    createdAt: (0, import_mysql_core28.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm29.sql`CURRENT_TIMESTAMP(6)`).notNull()
+    id: (0, import_mysql_core29.int)("id").autoincrement().primaryKey(),
+    userId: (0, import_mysql_core29.int)("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+    sessionHash: (0, import_mysql_core29.varchar)("session_hash", { length: 64 }).notNull(),
+    expiresAt: (0, import_mysql_core29.datetime)("expires_at", { fsp: 6 }).notNull(),
+    createdAt: (0, import_mysql_core29.datetime)("created_at", { fsp: 6 }).default(import_drizzle_orm30.sql`CURRENT_TIMESTAMP(6)`).notNull()
   },
   (table) => [
-    (0, import_mysql_core28.uniqueIndex)("auth_sessions_session_hash_uq").on(table.sessionHash),
-    (0, import_mysql_core28.index)("auth_sessions_user_id_idx").on(table.userId),
-    (0, import_mysql_core28.index)("auth_sessions_expiry_idx").on(table.expiresAt)
+    (0, import_mysql_core29.uniqueIndex)("auth_sessions_session_hash_uq").on(table.sessionHash),
+    (0, import_mysql_core29.index)("auth_sessions_user_id_idx").on(table.userId),
+    (0, import_mysql_core29.index)("auth_sessions_expiry_idx").on(table.expiresAt)
   ]
 );
 
@@ -61575,109 +61598,109 @@ function normalizeMysqlResult(result) {
   };
 }
 function rewritePostgresSqlForMysql(text15) {
-  let sql40 = text15;
+  let sql41 = text15;
   let returningColumn = null;
-  sql40 = sql40.replace(
+  sql41 = sql41.replace(
     /\s+RETURNING\s+([A-Za-z_][A-Za-z0-9_]*)\s*;?\s*$/i,
     (_match, column) => {
       returningColumn = column;
       return "";
     }
   );
-  sql40 = sql40.replace(
+  sql41 = sql41.replace(
     /COALESCE\(([\w.]+),\s*'\{\}'::jsonb\)\s*\|\|\s*(\$\d+|\?)::jsonb/gi,
     "JSON_MERGE_PATCH(COALESCE($1, JSON_OBJECT()), $2)"
   );
-  sql40 = sql40.replace(
+  sql41 = sql41.replace(
     /jsonb_set\(\s*COALESCE\(([\w.]+),\s*'\{\}'::jsonb\)\s*,\s*'\{([^}]+)\}'\s*,\s*to_jsonb\((\$\d+|\?)::bigint\)\s*,\s*true\s*\)/gi,
     "JSON_SET(COALESCE($1, JSON_OBJECT()), '$.$2', CAST($3 AS UNSIGNED))"
   );
-  sql40 = sql40.replace(
+  sql41 = sql41.replace(
     /([\w.]+)\s*->>\s*'([^']+)'/g,
     "JSON_UNQUOTE(JSON_EXTRACT($1, '$.$2'))"
   );
-  sql40 = sql40.replace(
+  sql41 = sql41.replace(
     /([\w.]+)\s*=\s*ANY\((\$\d+|\?)::(?:int|integer)\[\]\)/gi,
     "$1 IN ($2)"
   );
-  sql40 = sql40.replace(
+  sql41 = sql41.replace(
     /\((JSON_UNQUOTE\(JSON_EXTRACT\([\s\S]*?\)\))\)::bigint/gi,
     "CAST($1 AS SIGNED)"
   );
-  sql40 = sql40.replace(/::(?:jsonb|json|bigint|integer|int|text|numeric)\b/gi, "");
-  sql40 = sql40.replace(/\bAS\s+INTEGER\b/gi, "AS SIGNED");
-  sql40 = sql40.replace(/INTERVAL\s+'(\d+)\s+hours?'/gi, "INTERVAL $1 HOUR");
-  sql40 = sql40.replace(/\bON\s+CONFLICT(?:\s*\([^)]*\))?\s+DO\s+NOTHING\b/gi, "");
-  sql40 = sql40.replace(
+  sql41 = sql41.replace(/::(?:jsonb|json|bigint|integer|int|text|numeric)\b/gi, "");
+  sql41 = sql41.replace(/\bAS\s+INTEGER\b/gi, "AS SIGNED");
+  sql41 = sql41.replace(/INTERVAL\s+'(\d+)\s+hours?'/gi, "INTERVAL $1 HOUR");
+  sql41 = sql41.replace(/\bON\s+CONFLICT(?:\s*\([^)]*\))?\s+DO\s+NOTHING\b/gi, "");
+  sql41 = sql41.replace(
     /\bON\s+CONFLICT(?:\s*\([^)]*\))?\s+DO\s+UPDATE\s+SET\b/gi,
     "ON DUPLICATE KEY UPDATE"
   );
-  sql40 = sql40.replace(/\bEXCLUDED\.([A-Za-z_][A-Za-z0-9_]*)/gi, "VALUES($1)");
-  sql40 = sql40.replace(
+  sql41 = sql41.replace(/\bEXCLUDED\.([A-Za-z_][A-Za-z0-9_]*)/gi, "VALUES($1)");
+  sql41 = sql41.replace(
     /\bINSERT\s+INTO\b/i,
     (match) => /\bON\s+CONFLICT\b/i.test(text15) && /\bDO\s+NOTHING\b/i.test(text15) ? match.replace(/\bINSERT\b/i, "INSERT IGNORE") : match
   );
-  sql40 = sql40.replace(/"([A-Za-z_][A-Za-z0-9_]*)"/g, "`$1`");
-  return { sql: sql40, returningColumn };
+  sql41 = sql41.replace(/"([A-Za-z_][A-Za-z0-9_]*)"/g, "`$1`");
+  return { sql: sql41, returningColumn };
 }
 function bindPostgresPlaceholders(text15, params) {
-  let sql40 = "";
+  let sql41 = "";
   const values = [];
   let quote = null;
-  for (let index5 = 0; index5 < text15.length; index5 += 1) {
-    const character = text15[index5];
+  for (let index6 = 0; index6 < text15.length; index6 += 1) {
+    const character = text15[index6];
     if (quote) {
-      sql40 += character;
+      sql41 += character;
       if (character === quote) {
-        if (text15[index5 + 1] === quote) {
-          sql40 += text15[index5 + 1];
-          index5 += 1;
+        if (text15[index6 + 1] === quote) {
+          sql41 += text15[index6 + 1];
+          index6 += 1;
         } else {
           quote = null;
         }
-      } else if (character === "\\" && index5 + 1 < text15.length) {
-        sql40 += text15[index5 + 1];
-        index5 += 1;
+      } else if (character === "\\" && index6 + 1 < text15.length) {
+        sql41 += text15[index6 + 1];
+        index6 += 1;
       }
       continue;
     }
     if (character === "'" || character === '"' || character === "`") {
       quote = character;
-      sql40 += character;
+      sql41 += character;
       continue;
     }
-    if (character === "$" && /\d/.test(text15[index5 + 1] ?? "")) {
-      let end = index5 + 1;
+    if (character === "$" && /\d/.test(text15[index6 + 1] ?? "")) {
+      let end = index6 + 1;
       while (/\d/.test(text15[end] ?? "")) end += 1;
-      const parameterIndex = Number(text15.slice(index5 + 1, end)) - 1;
+      const parameterIndex = Number(text15.slice(index6 + 1, end)) - 1;
       if (parameterIndex < 0 || parameterIndex >= params.length) {
         throw new Error(`SQL references missing parameter $${parameterIndex + 1}.`);
       }
-      sql40 += "?";
+      sql41 += "?";
       values.push(params[parameterIndex]);
-      index5 = end - 1;
+      index6 = end - 1;
       continue;
     }
-    sql40 += character;
+    sql41 += character;
   }
-  return { sql: sql40, params: values };
+  return { sql: sql41, params: values };
 }
 function makeMysqlSqlFragment(text15, params) {
   const parts = [];
   let quote = null;
   let fragmentStart = 0;
   let parameterIndex = 0;
-  for (let index5 = 0; index5 < text15.length; index5 += 1) {
-    const character = text15[index5];
+  for (let index6 = 0; index6 < text15.length; index6 += 1) {
+    const character = text15[index6];
     if (quote) {
       if (character === quote) {
-        if (text15[index5 + 1] === quote) {
-          index5 += 1;
+        if (text15[index6 + 1] === quote) {
+          index6 += 1;
         } else {
           quote = null;
         }
-      } else if (character === "\\" && index5 + 1 < text15.length) {
-        index5 += 1;
+      } else if (character === "\\" && index6 + 1 < text15.length) {
+        index6 += 1;
       }
       continue;
     }
@@ -61689,17 +61712,17 @@ function makeMysqlSqlFragment(text15, params) {
       if (parameterIndex >= params.length) {
         throw new Error("MySQL SQL references more placeholders than supplied values.");
       }
-      parts.push(import_drizzle_orm30.sql.raw(text15.slice(fragmentStart, index5)));
-      parts.push(import_drizzle_orm30.sql`${import_drizzle_orm30.sql.param(params[parameterIndex])}`);
+      parts.push(import_drizzle_orm31.sql.raw(text15.slice(fragmentStart, index6)));
+      parts.push(import_drizzle_orm31.sql`${import_drizzle_orm31.sql.param(params[parameterIndex])}`);
       parameterIndex += 1;
-      fragmentStart = index5 + 1;
+      fragmentStart = index6 + 1;
     }
   }
   if (parameterIndex !== params.length) {
     throw new Error("MySQL SQL received unused parameter values.");
   }
-  parts.push(import_drizzle_orm30.sql.raw(text15.slice(fragmentStart)));
-  return import_drizzle_orm30.sql.join(parts);
+  parts.push(import_drizzle_orm31.sql.raw(text15.slice(fragmentStart)));
+  return import_drizzle_orm31.sql.join(parts);
 }
 async function executeStatement(executor, query, args = []) {
   if (!isMysqlDatabase() || !query || typeof query.toQuery !== "function") {
@@ -61794,7 +61817,7 @@ async function insertAndSelect(executor, table, values) {
     if (inserted?.id == null) {
       throw new Error("MySQL insert completed without returning an auto-increment ID.");
     }
-    [row] = await executor.select().from(table).where((0, import_drizzle_orm30.eq)(table.id, inserted.id)).limit(1);
+    [row] = await executor.select().from(table).where((0, import_drizzle_orm31.eq)(table.id, inserted.id)).limit(1);
   } else {
     [row] = await executor.insert(table).values(values).returning();
   }
@@ -61820,6 +61843,7 @@ var hostingerMigrationOrder = [
   "conversion_fees",
   "crypto_exchanges",
   "global_operator_fees",
+  "global_provider_fees",
   "global_operator_status",
   "kyc_documents",
   "kyc_profiles",
@@ -61865,7 +61889,7 @@ async function copyPostgresToHostinger(mode) {
     );
     const tableMetadata = tableRows;
     const actualTables = tableMetadata.map(({ TABLE_NAME }) => TABLE_NAME.toLowerCase()).sort();
-    if (actualTables.length !== expectedTables.length || actualTables.some((table, index5) => table !== expectedTables[index5])) {
+    if (actualTables.length !== expectedTables.length || actualTables.some((table, index6) => table !== expectedTables[index6])) {
       throw Object.assign(new Error("Hostinger schema inventory does not match the migration schema."), {
         code: "TARGET_SCHEMA_MISMATCH"
       });
@@ -61904,6 +61928,10 @@ async function copyPostgresToHostinger(mode) {
     source = await getPostgresPool().connect();
     await source.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     sourceTransactionOpen = true;
+    const optionalFeeTableResult = await source.query(
+      "SELECT to_regclass('public.global_provider_fees')::text AS table_name"
+    );
+    const sourceHasGlobalProviderFees = Boolean(optionalFeeTableResult.rows[0]?.table_name);
     if (mode === "replace") {
       const maintenanceResult = await source.query(
         'SELECT value FROM public.platform_config WHERE "key" = $1 LIMIT 1',
@@ -61940,11 +61968,14 @@ async function copyPostgresToHostinger(mode) {
     };
     const tableCounts = {};
     for (const table of hostingerMigrationOrder) {
-      const sourceResult = await source.query({
-        text: `SELECT * FROM public."${table}"`,
-        types: exactSourceTypes
-      });
-      const rows = sourceResult.rows;
+      let rows = [];
+      if (table !== "global_provider_fees" || sourceHasGlobalProviderFees) {
+        const sourceResult = await source.query({
+          text: `SELECT * FROM public."${table}"`,
+          types: exactSourceTypes
+        });
+        rows = sourceResult.rows;
+      }
       tableCounts[table] = rows.length;
       for (const row of rows) {
         const columns = Object.keys(row);
@@ -62004,12 +62035,12 @@ async function refreshPostgresToHostinger() {
 }
 
 // src/lib/maintenance.ts
-var import_drizzle_orm33 = require("drizzle-orm");
+var import_drizzle_orm34 = require("drizzle-orm");
 
 // src/middlewares/authMiddleware.ts
 var import_jsonwebtoken2 = __toESM(require_jsonwebtoken(), 1);
 var import_node_crypto3 = require("node:crypto");
-var import_drizzle_orm32 = require("drizzle-orm");
+var import_drizzle_orm33 = require("drizzle-orm");
 
 // src/lib/authCookies.ts
 var import_node_crypto = require("node:crypto");
@@ -62092,7 +62123,7 @@ function getRequestSessionToken(req) {
 
 // src/lib/authSessions.ts
 var import_jsonwebtoken = __toESM(require_jsonwebtoken(), 1);
-var import_drizzle_orm31 = require("drizzle-orm");
+var import_drizzle_orm32 = require("drizzle-orm");
 
 // src/lib/authSessionUtils.ts
 var import_node_crypto2 = require("node:crypto");
@@ -62119,7 +62150,7 @@ async function createAuthSessionRecord(userId, now = /* @__PURE__ */ new Date())
   }
   const sessionId = createAuthSessionId();
   const expiresAt = new Date(now.getTime() + AUTH_SESSION_ACTIVE_TTL_MS);
-  await db.delete(authSessionsTable).where((0, import_drizzle_orm31.lt)(authSessionsTable.expiresAt, now));
+  await db.delete(authSessionsTable).where((0, import_drizzle_orm32.lt)(authSessionsTable.expiresAt, now));
   await db.insert(authSessionsTable).values({
     userId,
     sessionHash: hashAuthSessionId(sessionId),
@@ -62133,9 +62164,9 @@ async function hasActiveAuthSession(userId, sessionId, now = Date.now()) {
     userId: authSessionsTable.userId,
     sessionHash: authSessionsTable.sessionHash,
     expiresAt: authSessionsTable.expiresAt
-  }).from(authSessionsTable).where((0, import_drizzle_orm31.and)(
-    (0, import_drizzle_orm31.eq)(authSessionsTable.userId, userId),
-    (0, import_drizzle_orm31.eq)(authSessionsTable.sessionHash, hashAuthSessionId(sessionId))
+  }).from(authSessionsTable).where((0, import_drizzle_orm32.and)(
+    (0, import_drizzle_orm32.eq)(authSessionsTable.userId, userId),
+    (0, import_drizzle_orm32.eq)(authSessionsTable.sessionHash, hashAuthSessionId(sessionId))
   )).limit(1);
   return isAuthSessionRecordActive(record2, userId, sessionId, now);
 }
@@ -62152,9 +62183,9 @@ async function revokeAuthSessionFromToken(token) {
   if (!Number.isSafeInteger(payload.userId) || !isValidAuthSessionId(payload.sessionId)) {
     return;
   }
-  await db.delete(authSessionsTable).where((0, import_drizzle_orm31.and)(
-    (0, import_drizzle_orm31.eq)(authSessionsTable.userId, payload.userId),
-    (0, import_drizzle_orm31.eq)(authSessionsTable.sessionHash, hashAuthSessionId(payload.sessionId))
+  await db.delete(authSessionsTable).where((0, import_drizzle_orm32.and)(
+    (0, import_drizzle_orm32.eq)(authSessionsTable.userId, payload.userId),
+    (0, import_drizzle_orm32.eq)(authSessionsTable.sessionHash, hashAuthSessionId(payload.sessionId))
   ));
 }
 
@@ -62200,7 +62231,7 @@ async function authMiddleware(req, res, next) {
       id: usersTable.id,
       status: usersTable.status,
       passwordHash: usersTable.passwordHash
-    }).from(usersTable).where((0, import_drizzle_orm32.eq)(usersTable.id, payload.userId)).limit(1);
+    }).from(usersTable).where((0, import_drizzle_orm33.eq)(usersTable.id, payload.userId)).limit(1);
     if (!user) {
       res.status(401).json({ error: "Unauthorized", message: "Ce compte n\u2019existe plus." });
       return;
@@ -62247,7 +62278,7 @@ function signAdminMfaSetupToken(userId, passwordHash) {
 var MAINTENANCE_CONFIG_KEY = "maintenance_mode";
 var MAINTENANCE_MESSAGE = "YookPay est temporairement en maintenance. R\xE9essayez plus tard.";
 async function isMaintenanceEnabled() {
-  const [setting] = await db.select({ value: platformConfigTable.value }).from(platformConfigTable).where((0, import_drizzle_orm33.eq)(platformConfigTable.key, MAINTENANCE_CONFIG_KEY)).limit(1);
+  const [setting] = await db.select({ value: platformConfigTable.value }).from(platformConfigTable).where((0, import_drizzle_orm34.eq)(platformConfigTable.key, MAINTENANCE_CONFIG_KEY)).limit(1);
   return setting?.value === "true";
 }
 function isMaintenanceExemptPath(path3) {
@@ -62287,7 +62318,7 @@ async function maintenanceMiddleware(req, res, next) {
             role: usersTable.role,
             status: usersTable.status,
             passwordHash: usersTable.passwordHash
-          }).from(usersTable).where((0, import_drizzle_orm33.eq)(usersTable.id, payload.userId)).limit(1);
+          }).from(usersTable).where((0, import_drizzle_orm34.eq)(usersTable.id, payload.userId)).limit(1);
           if (isMaintenanceAdminUser(user) && isSessionBoundToPassword(payload.session, user.passwordHash, secret)) {
             next();
             return;
@@ -64060,7 +64091,7 @@ var bcryptjs_default = {
 // src/routes/auth.ts
 var import_jsonwebtoken4 = __toESM(require_jsonwebtoken(), 1);
 var import_node_crypto14 = require("node:crypto");
-var import_drizzle_orm35 = require("drizzle-orm");
+var import_drizzle_orm36 = require("drizzle-orm");
 
 // ../../node_modules/.pnpm/express-rate-limit@8.7.5_express@5.2.1/node_modules/express-rate-limit/dist/index.mjs
 var import_node_net = require("node:net");
@@ -65269,7 +65300,7 @@ function requireTurnstile(expectedAction) {
 
 // src/lib/telegramBot.ts
 var import_node_crypto7 = require("node:crypto");
-var import_drizzle_orm34 = require("drizzle-orm");
+var import_drizzle_orm35 = require("drizzle-orm");
 
 // src/lib/logger.ts
 var import_pino = __toESM(require_pino(), 1);
@@ -65324,14 +65355,14 @@ function truncateTelegramHtml(value, maxLength = 4e3) {
   };
   const openTags = [];
   let output2 = "";
-  let index5 = 0;
+  let index6 = 0;
   const suffix = "\u2026";
-  while (index5 < value.length) {
+  while (index6 < value.length) {
     let token;
     let nextOpenTags = [...openTags];
-    const closing = value.slice(index5).match(/^<\/(b|i|code)>/);
-    const opening = value.slice(index5).match(/^<(b|i|code)>/);
-    const entity = value.slice(index5).match(/^&(?:#[0-9]+|#x[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]+);/);
+    const closing = value.slice(index6).match(/^<\/(b|i|code)>/);
+    const opening = value.slice(index6).match(/^<(b|i|code)>/);
+    const entity = value.slice(index6).match(/^&(?:#[0-9]+|#x[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]+);/);
     if (closing) {
       token = closing[0];
       if (nextOpenTags.at(-1) === closing[1]) nextOpenTags.pop();
@@ -65341,19 +65372,19 @@ function truncateTelegramHtml(value, maxLength = 4e3) {
     } else if (entity) {
       token = entity[0];
     } else {
-      const codePoint = value.codePointAt(index5);
+      const codePoint = value.codePointAt(index6);
       token = String.fromCodePoint(codePoint ?? 0);
     }
-    const nextIndex = index5 + token.length;
+    const nextIndex = index6 + token.length;
     const nextClosures = nextOpenTags.slice().reverse().map((tag) => closingTags[tag]).join("");
     const shouldTruncate = nextIndex < value.length;
     const reserved = shouldTruncate ? suffix.length + nextClosures.length : 0;
     if (output2.length + token.length + reserved > limit) break;
     output2 += token;
     openTags.splice(0, openTags.length, ...nextOpenTags);
-    index5 = nextIndex;
+    index6 = nextIndex;
   }
-  if (index5 >= value.length) return output2;
+  if (index6 >= value.length) return output2;
   const closures = openTags.slice().reverse().map((tag) => closingTags[tag]).join("");
   return `${output2}${suffix}${closures}`;
 }
@@ -65610,7 +65641,7 @@ async function getTelegramTopBalancesReport() {
      LIMIT 10`
   );
   const lines = result.rows.map(
-    (wallet, index5) => `${index5 + 1}. #${Number(wallet.user_id)} ${escapeTelegramHtml(wallet.name)} \xB7 ${amount(wallet.balance, wallet.currency)} (${escapeTelegramHtml(wallet.country)})`
+    (wallet, index6) => `${index6 + 1}. #${Number(wallet.user_id)} ${escapeTelegramHtml(wallet.name)} \xB7 ${amount(wallet.balance, wallet.currency)} (${escapeTelegramHtml(wallet.country)})`
   );
   return [
     "\u{1F3C6} <b>Top 10 des soldes de portefeuilles</b>",
@@ -65856,7 +65887,7 @@ function emptyConfig() {
   };
 }
 async function readConfig() {
-  const result = await db.select({ value: platformConfigTable.value }).from(platformConfigTable).where((0, import_drizzle_orm34.eq)(platformConfigTable.key, TELEGRAM_CONFIG_KEY)).limit(1);
+  const result = await db.select({ value: platformConfigTable.value }).from(platformConfigTable).where((0, import_drizzle_orm35.eq)(platformConfigTable.key, TELEGRAM_CONFIG_KEY)).limit(1);
   const raw = result[0]?.value ?? null;
   if (raw === null) return { config: emptyConfig(), raw: null };
   let value;
@@ -65881,7 +65912,7 @@ async function writeConfig(config2, expectedRaw) {
     return updated.affectedRows > 0;
   }
   if (expectedRaw === null) {
-    const current = await db.select({ key: platformConfigTable.key }).from(platformConfigTable).where((0, import_drizzle_orm34.eq)(platformConfigTable.key, TELEGRAM_CONFIG_KEY)).limit(1);
+    const current = await db.select({ key: platformConfigTable.key }).from(platformConfigTable).where((0, import_drizzle_orm35.eq)(platformConfigTable.key, TELEGRAM_CONFIG_KEY)).limit(1);
     if (current.length) return false;
   }
   await pgQuery(
@@ -65938,7 +65969,7 @@ async function createTelegramAdminPairing(adminId) {
     name: usersTable.name,
     role: usersTable.role,
     status: usersTable.status
-  }).from(usersTable).where((0, import_drizzle_orm34.eq)(usersTable.id, adminId)).limit(1);
+  }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, adminId)).limit(1);
   if (!admin || admin.role !== "ADMIN" || admin.status !== "ACTIVE") {
     throw new TelegramBotSetupError(
       "TELEGRAM_ADMIN_INACTIVE",
@@ -66021,7 +66052,7 @@ function equalHexHash(expected, candidate) {
   return left.length === right.length && (0, import_node_crypto7.timingSafeEqual)(left, right);
 }
 async function isActiveAdmin(adminId) {
-  const [admin] = await db.select({ role: usersTable.role, status: usersTable.status }).from(usersTable).where((0, import_drizzle_orm34.eq)(usersTable.id, adminId)).limit(1);
+  const [admin] = await db.select({ role: usersTable.role, status: usersTable.status }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, adminId)).limit(1);
   return admin?.role === "ADMIN" && admin.status === "ACTIVE";
 }
 var menu = {
@@ -66426,7 +66457,7 @@ function readZipEntries(buffer) {
   const entries = /* @__PURE__ */ new Map();
   const directoryEnd = directoryOffset + directorySize;
   let cursor = directoryOffset;
-  for (let index5 = 0; index5 < totalEntries; index5 += 1) {
+  for (let index6 = 0; index6 < totalEntries; index6 += 1) {
     if (cursor + 46 > directoryEnd || buffer.readUInt32LE(cursor) !== 33639248) return null;
     const flags = buffer.readUInt16LE(cursor + 8);
     const compressionMethod = buffer.readUInt16LE(cursor + 10);
@@ -66962,9 +66993,9 @@ function decodeBase32(value) {
   const normalized = value.toUpperCase().replace(/=+$/, "");
   let bits = "";
   for (const char of normalized) {
-    const index5 = BASE32_ALPHABET.indexOf(char);
-    if (index5 < 0) throw new Error("Invalid base32 TOTP secret");
-    bits += index5.toString(2).padStart(5, "0");
+    const index6 = BASE32_ALPHABET.indexOf(char);
+    if (index6 < 0) throw new Error("Invalid base32 TOTP secret");
+    bits += index6.toString(2).padStart(5, "0");
   }
   const bytes = [];
   for (let offset = 0; offset + 8 <= bits.length; offset += 8) {
@@ -67260,13 +67291,13 @@ function readRecoveryHashes(raw) {
 async function consumeAdminRecoveryCode(userId, code) {
   const targetHash = hashRecoveryCode(code);
   return db.transaction(async (tx) => {
-    const [mfa] = await tx.select({ recoveryCodes: adminMfaTable.recoveryCodes }).from(adminMfaTable).where((0, import_drizzle_orm35.eq)(adminMfaTable.userId, userId)).limit(1).for("update");
+    const [mfa] = await tx.select({ recoveryCodes: adminMfaTable.recoveryCodes }).from(adminMfaTable).where((0, import_drizzle_orm36.eq)(adminMfaTable.userId, userId)).limit(1).for("update");
     if (!mfa) return false;
     const hashes = readRecoveryHashes(mfa.recoveryCodes);
-    const index5 = hashes.indexOf(targetHash);
-    if (index5 < 0) return false;
-    hashes.splice(index5, 1);
-    await tx.update(adminMfaTable).set({ recoveryCodes: JSON.stringify(hashes), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm35.eq)(adminMfaTable.userId, userId));
+    const index6 = hashes.indexOf(targetHash);
+    if (index6 < 0) return false;
+    hashes.splice(index6, 1);
+    await tx.update(adminMfaTable).set({ recoveryCodes: JSON.stringify(hashes), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm36.eq)(adminMfaTable.userId, userId));
     return true;
   });
 }
@@ -67274,11 +67305,11 @@ async function getOrCreateAdminTotpSecret(userId) {
   if (!getTotpEncryptionKey()) throw new Error("Admin TOTP encryption key is not configured");
   const encryptedCandidate = encryptTotpSecret(createTotpSecret());
   await db.insert(adminMfaTable).values({ userId, secretEncrypted: encryptedCandidate }).onDuplicateKeyUpdate({ set: { updatedAt: /* @__PURE__ */ new Date() } });
-  let [record2] = await db.select().from(adminMfaTable).where((0, import_drizzle_orm35.eq)(adminMfaTable.userId, userId)).limit(1);
+  let [record2] = await db.select().from(adminMfaTable).where((0, import_drizzle_orm36.eq)(adminMfaTable.userId, userId)).limit(1);
   if (!record2) throw new Error("Could not initialize administrator MFA");
   if (!record2.secretEncrypted) {
-    await db.update(adminMfaTable).set({ secretEncrypted: encryptedCandidate, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm35.and)((0, import_drizzle_orm35.eq)(adminMfaTable.userId, userId), (0, import_drizzle_orm35.isNull)(adminMfaTable.secretEncrypted)));
-    [record2] = await db.select().from(adminMfaTable).where((0, import_drizzle_orm35.eq)(adminMfaTable.userId, userId)).limit(1);
+    await db.update(adminMfaTable).set({ secretEncrypted: encryptedCandidate, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm36.and)((0, import_drizzle_orm36.eq)(adminMfaTable.userId, userId), (0, import_drizzle_orm36.isNull)(adminMfaTable.secretEncrypted)));
+    [record2] = await db.select().from(adminMfaTable).where((0, import_drizzle_orm36.eq)(adminMfaTable.userId, userId)).limit(1);
   }
   if (!record2?.secretEncrypted) throw new Error("Could not initialize administrator MFA");
   return decryptTotpSecret(record2.secretEncrypted);
@@ -67311,7 +67342,7 @@ router2.post("/register", authRateLimit, requireTurnstile("register"), async (re
       });
       return;
     }
-    const existing = await db.select().from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.email, email3)).limit(1);
+    const existing = await db.select().from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.email, email3)).limit(1);
     if (existing.length > 0) {
       res.status(400).json({ error: "Conflict", message: "Email already registered" });
       return;
@@ -67380,24 +67411,24 @@ router2.post("/bootstrap-admin", authRateLimit, authMiddleware, async (req, res)
     return;
   }
   try {
-    const [currentUser] = await db.select({ id: usersTable.id, email: usersTable.email, role: usersTable.role, status: usersTable.status }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, req.userId)).limit(1);
+    const [currentUser] = await db.select({ id: usersTable.id, email: usersTable.email, role: usersTable.role, status: usersTable.status }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.id, req.userId)).limit(1);
     if (!currentUser || currentUser.email.trim().toLowerCase() !== bootstrapEmail || currentUser.status !== "ACTIVE") {
       res.status(403).json({ error: "Forbidden", message: "Ce compte n'est pas autoris\xE9 \xE0 effectuer cette r\xE9cup\xE9ration." });
       return;
     }
     const result = await db.transaction(async (tx) => {
-      const [usedMarker] = await tx.select({ key: platformConfigTable.key }).from(platformConfigTable).where((0, import_drizzle_orm35.eq)(platformConfigTable.key, adminBootstrapMarker)).limit(1);
+      const [usedMarker] = await tx.select({ key: platformConfigTable.key }).from(platformConfigTable).where((0, import_drizzle_orm36.eq)(platformConfigTable.key, adminBootstrapMarker)).limit(1);
       if (usedMarker) return "used";
-      const [existingAdmin] = await tx.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.role, "ADMIN")).limit(1);
+      const [existingAdmin] = await tx.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.role, "ADMIN")).limit(1);
       if (existingAdmin) return "admin_exists";
-      await tx.update(usersTable).set({ role: "ADMIN", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm35.and)(
-        (0, import_drizzle_orm35.eq)(usersTable.id, currentUser.id),
-        (0, import_drizzle_orm35.eq)(usersTable.role, "USER"),
-        import_drizzle_orm35.sql`lower(${usersTable.email}) = ${bootstrapEmail}`
+      await tx.update(usersTable).set({ role: "ADMIN", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm36.and)(
+        (0, import_drizzle_orm36.eq)(usersTable.id, currentUser.id),
+        (0, import_drizzle_orm36.eq)(usersTable.role, "USER"),
+        import_drizzle_orm36.sql`lower(${usersTable.email}) = ${bootstrapEmail}`
       ));
-      const [promoted] = await tx.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm35.and)((0, import_drizzle_orm35.eq)(usersTable.id, currentUser.id), (0, import_drizzle_orm35.eq)(usersTable.role, "ADMIN"))).limit(1);
+      const [promoted] = await tx.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm36.and)((0, import_drizzle_orm36.eq)(usersTable.id, currentUser.id), (0, import_drizzle_orm36.eq)(usersTable.role, "ADMIN"))).limit(1);
       if (!promoted) return "not_eligible";
-      await tx.delete(authSessionsTable).where((0, import_drizzle_orm35.eq)(authSessionsTable.userId, currentUser.id));
+      await tx.delete(authSessionsTable).where((0, import_drizzle_orm36.eq)(authSessionsTable.userId, currentUser.id));
       const markerInserted = await insertIfAbsent(
         tx,
         platformConfigTable,
@@ -67435,7 +67466,7 @@ router2.post("/login", authRateLimit, requireTurnstile("login"), async (req, res
       res.status(503).json({ error: "AuthUnavailable", message: "L\u2019authentification n\u2019est pas configur\xE9e de fa\xE7on s\xE9curis\xE9e." });
       return;
     }
-    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.email, email3)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.email, email3)).limit(1);
     if (!user) {
       res.status(401).json({ error: "Unauthorized", message: "Email ou mot de passe incorrect." });
       return;
@@ -67463,7 +67494,7 @@ router2.post("/login", authRateLimit, requireTurnstile("login"), async (req, res
       return;
     }
     if (user.role === "ADMIN") {
-      const [mfa] = await db.select().from(adminMfaTable).where((0, import_drizzle_orm35.eq)(adminMfaTable.userId, user.id)).limit(1);
+      const [mfa] = await db.select().from(adminMfaTable).where((0, import_drizzle_orm36.eq)(adminMfaTable.userId, user.id)).limit(1);
       const encryptionKeyConfigured = Boolean(getTotpEncryptionKey());
       const mfaMode = getAdminMfaLoginMode(Boolean(mfa?.enabledAt), encryptionKeyConfigured);
       if (mfaMode === "verify" && !encryptionKeyConfigured) {
@@ -67547,7 +67578,7 @@ router2.post(
         return;
       }
       const email3 = parse3.data.email.trim().toLowerCase();
-      const [candidate] = await db.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.email, email3)).limit(1);
+      const [candidate] = await db.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.email, email3)).limit(1);
       if (!candidate) {
         res.status(202).json({ message: passwordResetGenericMessage });
         return;
@@ -67557,23 +67588,23 @@ router2.post(
           id: usersTable.id,
           email: usersTable.email,
           status: usersTable.status
-        }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, candidate.id)).limit(1).for("update");
+        }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.id, candidate.id)).limit(1).for("update");
         if (!user || user.status !== "ACTIVE") return null;
         const now = /* @__PURE__ */ new Date();
         const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1e3);
-        await tx.delete(authTokensTable).where((0, import_drizzle_orm35.and)(
-          (0, import_drizzle_orm35.eq)(authTokensTable.userId, user.id),
-          (0, import_drizzle_orm35.inArray)(authTokensTable.purpose, passwordResetCleanupPurposes),
-          (0, import_drizzle_orm35.lt)(authTokensTable.createdAt, oneHourAgo)
+        await tx.delete(authTokensTable).where((0, import_drizzle_orm36.and)(
+          (0, import_drizzle_orm36.eq)(authTokensTable.userId, user.id),
+          (0, import_drizzle_orm36.inArray)(authTokensTable.purpose, passwordResetCleanupPurposes),
+          (0, import_drizzle_orm36.lt)(authTokensTable.createdAt, oneHourAgo)
         ));
         const recentRequests = await tx.select({
           id: authTokensTable.id,
           createdAt: authTokensTable.createdAt
-        }).from(authTokensTable).where((0, import_drizzle_orm35.and)(
-          (0, import_drizzle_orm35.eq)(authTokensTable.userId, user.id),
-          (0, import_drizzle_orm35.inArray)(authTokensTable.purpose, passwordResetRequestHistoryPurposes),
-          (0, import_drizzle_orm35.gt)(authTokensTable.createdAt, oneHourAgo)
-        )).orderBy((0, import_drizzle_orm35.desc)(authTokensTable.createdAt)).limit(5);
+        }).from(authTokensTable).where((0, import_drizzle_orm36.and)(
+          (0, import_drizzle_orm36.eq)(authTokensTable.userId, user.id),
+          (0, import_drizzle_orm36.inArray)(authTokensTable.purpose, passwordResetRequestHistoryPurposes),
+          (0, import_drizzle_orm36.gt)(authTokensTable.createdAt, oneHourAgo)
+        )).orderBy((0, import_drizzle_orm36.desc)(authTokensTable.createdAt)).limit(5);
         const hasRecentRequest = recentRequests.some(
           (request4) => now.getTime() - request4.createdAt.getTime() < 60 * 1e3
         );
@@ -67582,13 +67613,13 @@ router2.post(
         const tokenHash = hashPasswordResetCode(code, user.id);
         const linkToken = createPasswordResetToken();
         const linkTokenHash = hashPasswordResetToken(linkToken);
-        await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_OLD" }).where((0, import_drizzle_orm35.and)(
-          (0, import_drizzle_orm35.eq)(authTokensTable.userId, user.id),
-          (0, import_drizzle_orm35.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE)
+        await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_OLD" }).where((0, import_drizzle_orm36.and)(
+          (0, import_drizzle_orm36.eq)(authTokensTable.userId, user.id),
+          (0, import_drizzle_orm36.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE)
         ));
-        await tx.update(authTokensTable).set({ purpose: PASSWORD_RESET_LINK_OLD_PURPOSE }).where((0, import_drizzle_orm35.and)(
-          (0, import_drizzle_orm35.eq)(authTokensTable.userId, user.id),
-          (0, import_drizzle_orm35.eq)(authTokensTable.purpose, PASSWORD_RESET_LINK_PURPOSE)
+        await tx.update(authTokensTable).set({ purpose: PASSWORD_RESET_LINK_OLD_PURPOSE }).where((0, import_drizzle_orm36.and)(
+          (0, import_drizzle_orm36.eq)(authTokensTable.userId, user.id),
+          (0, import_drizzle_orm36.eq)(authTokensTable.purpose, PASSWORD_RESET_LINK_PURPOSE)
         ));
         await tx.insert(authTokensTable).values({
           userId: user.id,
@@ -67617,8 +67648,8 @@ router2.post(
             { code: mailError.code, status: mailError.status },
             "Password reset email delivery failed"
           );
-          await db.update(authTokensTable).set({ purpose: "PASSWORD_RESET_FAILED", expiresAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm35.eq)(authTokensTable.tokenHash, issuance.tokenHash));
-          await db.update(authTokensTable).set({ purpose: PASSWORD_RESET_LINK_FAILED_PURPOSE, expiresAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm35.eq)(authTokensTable.tokenHash, issuance.linkTokenHash));
+          await db.update(authTokensTable).set({ purpose: "PASSWORD_RESET_FAILED", expiresAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm36.eq)(authTokensTable.tokenHash, issuance.tokenHash));
+          await db.update(authTokensTable).set({ purpose: PASSWORD_RESET_LINK_FAILED_PURPOSE, expiresAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm36.eq)(authTokensTable.tokenHash, issuance.linkTokenHash));
         }
       }
       res.status(202).json({ message: passwordResetGenericMessage });
@@ -67646,23 +67677,23 @@ router2.post("/password/verify", passwordResetCompleteRateLimit, async (req, res
       const [user] = await tx.select({
         id: usersTable.id,
         status: usersTable.status
-      }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.email, email3)).limit(1).for("update");
+      }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.email, email3)).limit(1).for("update");
       if (!user || user.status !== "ACTIVE") return false;
       const now = /* @__PURE__ */ new Date();
-      const [resetToken] = await tx.select().from(authTokensTable).where((0, import_drizzle_orm35.and)(
-        (0, import_drizzle_orm35.eq)(authTokensTable.userId, user.id),
-        (0, import_drizzle_orm35.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
-        (0, import_drizzle_orm35.gt)(authTokensTable.expiresAt, now)
-      )).orderBy((0, import_drizzle_orm35.desc)(authTokensTable.createdAt)).limit(1).for("update");
+      const [resetToken] = await tx.select().from(authTokensTable).where((0, import_drizzle_orm36.and)(
+        (0, import_drizzle_orm36.eq)(authTokensTable.userId, user.id),
+        (0, import_drizzle_orm36.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+        (0, import_drizzle_orm36.gt)(authTokensTable.expiresAt, now)
+      )).orderBy((0, import_drizzle_orm36.desc)(authTokensTable.createdAt)).limit(1).for("update");
       if (!resetToken) return false;
       if (verifyPasswordResetCode(parse3.data.code, user.id, resetToken.tokenHash)) {
         return true;
       }
-      const previousAttempts = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm35.and)(
-        (0, import_drizzle_orm35.eq)(authTokensTable.userId, user.id),
-        (0, import_drizzle_orm35.eq)(authTokensTable.purpose, PASSWORD_RESET_ATTEMPT_PURPOSE),
-        (0, import_drizzle_orm35.gte)(authTokensTable.createdAt, resetToken.createdAt),
-        (0, import_drizzle_orm35.gt)(authTokensTable.expiresAt, now)
+      const previousAttempts = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm36.and)(
+        (0, import_drizzle_orm36.eq)(authTokensTable.userId, user.id),
+        (0, import_drizzle_orm36.eq)(authTokensTable.purpose, PASSWORD_RESET_ATTEMPT_PURPOSE),
+        (0, import_drizzle_orm36.gte)(authTokensTable.createdAt, resetToken.createdAt),
+        (0, import_drizzle_orm36.gt)(authTokensTable.expiresAt, now)
       )).limit(5);
       if (previousAttempts.length < 5) {
         await tx.insert(authTokensTable).values({
@@ -67672,7 +67703,7 @@ router2.post("/password/verify", passwordResetCompleteRateLimit, async (req, res
           expiresAt: resetToken.expiresAt
         });
         if (previousAttempts.length + 1 >= 5) {
-          await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_FAILED" }).where((0, import_drizzle_orm35.eq)(authTokensTable.id, resetToken.id));
+          await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_FAILED" }).where((0, import_drizzle_orm36.eq)(authTokensTable.id, resetToken.id));
         }
       }
       return false;
@@ -67706,21 +67737,21 @@ router2.post("/password/link/resolve", passwordResetCompleteRateLimit, async (re
     const linkTokenHash = hashPasswordResetToken(parse3.data.linkToken);
     const email3 = await db.transaction(async (tx) => {
       const now = /* @__PURE__ */ new Date();
-      const [link] = await tx.select({ userId: authTokensTable.userId }).from(authTokensTable).where((0, import_drizzle_orm35.and)(
-        (0, import_drizzle_orm35.eq)(authTokensTable.tokenHash, linkTokenHash),
-        (0, import_drizzle_orm35.eq)(authTokensTable.purpose, PASSWORD_RESET_LINK_PURPOSE),
-        (0, import_drizzle_orm35.gt)(authTokensTable.expiresAt, now)
+      const [link] = await tx.select({ userId: authTokensTable.userId }).from(authTokensTable).where((0, import_drizzle_orm36.and)(
+        (0, import_drizzle_orm36.eq)(authTokensTable.tokenHash, linkTokenHash),
+        (0, import_drizzle_orm36.eq)(authTokensTable.purpose, PASSWORD_RESET_LINK_PURPOSE),
+        (0, import_drizzle_orm36.gt)(authTokensTable.expiresAt, now)
       )).limit(1).for("update");
       if (!link) return null;
       const [user] = await tx.select({
         email: usersTable.email,
         status: usersTable.status
-      }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, link.userId)).limit(1).for("update");
+      }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.id, link.userId)).limit(1).for("update");
       if (!user || user.status !== "ACTIVE") return null;
-      const [activeCode] = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm35.and)(
-        (0, import_drizzle_orm35.eq)(authTokensTable.userId, link.userId),
-        (0, import_drizzle_orm35.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
-        (0, import_drizzle_orm35.gt)(authTokensTable.expiresAt, now)
+      const [activeCode] = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm36.and)(
+        (0, import_drizzle_orm36.eq)(authTokensTable.userId, link.userId),
+        (0, import_drizzle_orm36.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+        (0, import_drizzle_orm36.gt)(authTokensTable.expiresAt, now)
       )).limit(1);
       return activeCode ? user.email : null;
     });
@@ -67758,18 +67789,18 @@ router2.post("/password/reset", passwordResetCompleteRateLimit, async (req, res)
       let userId;
       if (legacyToken) {
         const tokenHash = hashPasswordResetToken(legacyToken);
-        const [candidateToken] = await tx.select({ userId: authTokensTable.userId }).from(authTokensTable).where((0, import_drizzle_orm35.and)(
-          (0, import_drizzle_orm35.eq)(authTokensTable.tokenHash, tokenHash),
-          (0, import_drizzle_orm35.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
-          (0, import_drizzle_orm35.gt)(authTokensTable.expiresAt, /* @__PURE__ */ new Date())
+        const [candidateToken] = await tx.select({ userId: authTokensTable.userId }).from(authTokensTable).where((0, import_drizzle_orm36.and)(
+          (0, import_drizzle_orm36.eq)(authTokensTable.tokenHash, tokenHash),
+          (0, import_drizzle_orm36.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+          (0, import_drizzle_orm36.gt)(authTokensTable.expiresAt, /* @__PURE__ */ new Date())
         )).limit(1);
         if (!candidateToken) return false;
-        const [user] = await tx.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, candidateToken.userId)).limit(1).for("update");
+        const [user] = await tx.select({ id: usersTable.id }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.id, candidateToken.userId)).limit(1).for("update");
         if (!user) return false;
-        const [resetToken] = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm35.and)(
-          (0, import_drizzle_orm35.eq)(authTokensTable.tokenHash, tokenHash),
-          (0, import_drizzle_orm35.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
-          (0, import_drizzle_orm35.gt)(authTokensTable.expiresAt, /* @__PURE__ */ new Date())
+        const [resetToken] = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm36.and)(
+          (0, import_drizzle_orm36.eq)(authTokensTable.tokenHash, tokenHash),
+          (0, import_drizzle_orm36.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+          (0, import_drizzle_orm36.gt)(authTokensTable.expiresAt, /* @__PURE__ */ new Date())
         )).limit(1).for("update");
         if (!resetToken) return false;
         userId = user.id;
@@ -67778,21 +67809,21 @@ router2.post("/password/reset", passwordResetCompleteRateLimit, async (req, res)
         const [user] = await tx.select({
           id: usersTable.id,
           status: usersTable.status
-        }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.email, email3)).limit(1).for("update");
+        }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.email, email3)).limit(1).for("update");
         if (!user || user.status !== "ACTIVE") return false;
         const now = /* @__PURE__ */ new Date();
-        const [resetToken] = await tx.select().from(authTokensTable).where((0, import_drizzle_orm35.and)(
-          (0, import_drizzle_orm35.eq)(authTokensTable.userId, user.id),
-          (0, import_drizzle_orm35.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
-          (0, import_drizzle_orm35.gt)(authTokensTable.expiresAt, now)
-        )).orderBy((0, import_drizzle_orm35.desc)(authTokensTable.createdAt)).limit(1).for("update");
+        const [resetToken] = await tx.select().from(authTokensTable).where((0, import_drizzle_orm36.and)(
+          (0, import_drizzle_orm36.eq)(authTokensTable.userId, user.id),
+          (0, import_drizzle_orm36.eq)(authTokensTable.purpose, PASSWORD_RESET_PURPOSE),
+          (0, import_drizzle_orm36.gt)(authTokensTable.expiresAt, now)
+        )).orderBy((0, import_drizzle_orm36.desc)(authTokensTable.createdAt)).limit(1).for("update");
         if (!resetToken) return false;
         if (!verifyPasswordResetCode(code, user.id, resetToken.tokenHash)) {
-          const previousAttempts = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm35.and)(
-            (0, import_drizzle_orm35.eq)(authTokensTable.userId, user.id),
-            (0, import_drizzle_orm35.eq)(authTokensTable.purpose, PASSWORD_RESET_ATTEMPT_PURPOSE),
-            (0, import_drizzle_orm35.gte)(authTokensTable.createdAt, resetToken.createdAt),
-            (0, import_drizzle_orm35.gt)(authTokensTable.expiresAt, now)
+          const previousAttempts = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm36.and)(
+            (0, import_drizzle_orm36.eq)(authTokensTable.userId, user.id),
+            (0, import_drizzle_orm36.eq)(authTokensTable.purpose, PASSWORD_RESET_ATTEMPT_PURPOSE),
+            (0, import_drizzle_orm36.gte)(authTokensTable.createdAt, resetToken.createdAt),
+            (0, import_drizzle_orm36.gt)(authTokensTable.expiresAt, now)
           )).limit(5);
           if (previousAttempts.length < 5) {
             await tx.insert(authTokensTable).values({
@@ -67802,22 +67833,22 @@ router2.post("/password/reset", passwordResetCompleteRateLimit, async (req, res)
               expiresAt: resetToken.expiresAt
             });
             if (previousAttempts.length + 1 >= 5) {
-              await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_FAILED" }).where((0, import_drizzle_orm35.eq)(authTokensTable.id, resetToken.id));
+              await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_FAILED" }).where((0, import_drizzle_orm36.eq)(authTokensTable.id, resetToken.id));
             }
           }
           return false;
         }
         userId = user.id;
       }
-      await tx.update(usersTable).set({ passwordHash }).where((0, import_drizzle_orm35.eq)(usersTable.id, userId));
-      await tx.delete(authSessionsTable).where((0, import_drizzle_orm35.eq)(authSessionsTable.userId, userId));
-      await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_USED" }).where((0, import_drizzle_orm35.and)(
-        (0, import_drizzle_orm35.eq)(authTokensTable.userId, userId),
-        (0, import_drizzle_orm35.inArray)(authTokensTable.purpose, [PASSWORD_RESET_PURPOSE, "PASSWORD_RESET_OLD"])
+      await tx.update(usersTable).set({ passwordHash }).where((0, import_drizzle_orm36.eq)(usersTable.id, userId));
+      await tx.delete(authSessionsTable).where((0, import_drizzle_orm36.eq)(authSessionsTable.userId, userId));
+      await tx.update(authTokensTable).set({ purpose: "PASSWORD_RESET_USED" }).where((0, import_drizzle_orm36.and)(
+        (0, import_drizzle_orm36.eq)(authTokensTable.userId, userId),
+        (0, import_drizzle_orm36.inArray)(authTokensTable.purpose, [PASSWORD_RESET_PURPOSE, "PASSWORD_RESET_OLD"])
       ));
-      await tx.update(authTokensTable).set({ purpose: PASSWORD_RESET_LINK_USED_PURPOSE }).where((0, import_drizzle_orm35.and)(
-        (0, import_drizzle_orm35.eq)(authTokensTable.userId, userId),
-        (0, import_drizzle_orm35.inArray)(authTokensTable.purpose, [PASSWORD_RESET_LINK_PURPOSE, PASSWORD_RESET_LINK_OLD_PURPOSE])
+      await tx.update(authTokensTable).set({ purpose: PASSWORD_RESET_LINK_USED_PURPOSE }).where((0, import_drizzle_orm36.and)(
+        (0, import_drizzle_orm36.eq)(authTokensTable.userId, userId),
+        (0, import_drizzle_orm36.inArray)(authTokensTable.purpose, [PASSWORD_RESET_LINK_PURPOSE, PASSWORD_RESET_LINK_OLD_PURPOSE])
       ));
       return true;
     });
@@ -67859,12 +67890,12 @@ router2.post("/admin-mfa/enable", authRateLimit, async (req, res) => {
       res.status(401).json({ error: "Unauthorized", message: "Session d\u2019activation 2FA invalide." });
       return;
     }
-    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, payload.userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.id, payload.userId)).limit(1);
     if (!user || user.role !== "ADMIN" || user.status !== "ACTIVE" || !isSessionBoundToPassword(payload.session, user.passwordHash, secret)) {
       res.status(401).json({ error: "Unauthorized", message: "Session d\u2019activation 2FA expir\xE9e." });
       return;
     }
-    const [mfa] = await db.select().from(adminMfaTable).where((0, import_drizzle_orm35.eq)(adminMfaTable.userId, user.id)).limit(1);
+    const [mfa] = await db.select().from(adminMfaTable).where((0, import_drizzle_orm36.eq)(adminMfaTable.userId, user.id)).limit(1);
     if (!mfa?.secretEncrypted || mfa.enabledAt) {
       res.status(409).json({ error: "Conflict", message: "Cette activation 2FA n\u2019est plus disponible." });
       return;
@@ -67880,10 +67911,10 @@ router2.post("/admin-mfa/enable", authRateLimit, async (req, res) => {
         enabledAt: /* @__PURE__ */ new Date(),
         recoveryCodes: JSON.stringify(recovery.hashes),
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm35.and)((0, import_drizzle_orm35.eq)(adminMfaTable.userId, user.id), (0, import_drizzle_orm35.isNull)(adminMfaTable.enabledAt)));
-      const [updatedMfa] = await tx.select({ enabledAt: adminMfaTable.enabledAt }).from(adminMfaTable).where((0, import_drizzle_orm35.eq)(adminMfaTable.userId, user.id)).limit(1);
+      }).where((0, import_drizzle_orm36.and)((0, import_drizzle_orm36.eq)(adminMfaTable.userId, user.id), (0, import_drizzle_orm36.isNull)(adminMfaTable.enabledAt)));
+      const [updatedMfa] = await tx.select({ enabledAt: adminMfaTable.enabledAt }).from(adminMfaTable).where((0, import_drizzle_orm36.eq)(adminMfaTable.userId, user.id)).limit(1);
       if (!updatedMfa?.enabledAt) return false;
-      await tx.delete(authSessionsTable).where((0, import_drizzle_orm35.eq)(authSessionsTable.userId, user.id));
+      await tx.delete(authSessionsTable).where((0, import_drizzle_orm36.eq)(authSessionsTable.userId, user.id));
       return true;
     });
     if (!enrollmentSaved) {
@@ -67922,7 +67953,7 @@ router2.post("/logout", async (_req, res) => {
 });
 router2.get("/me", authMiddleware, async (req, res) => {
   try {
-    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, req.userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.id, req.userId)).limit(1);
     if (!user) {
       res.status(404).json({ error: "NotFound", message: "User not found" });
       return;
@@ -67970,23 +68001,23 @@ async function requestAccountSecurityCode(req, res, action, password) {
       email: usersTable.email,
       passwordHash: usersTable.passwordHash,
       status: usersTable.status
-    }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, userId)).limit(1).for("update");
+    }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.id, userId)).limit(1).for("update");
     if (!user) return { kind: "missing" };
     if (user.status !== "ACTIVE") return { kind: "inactive" };
     if (!await bcryptjs_default.compare(password, user.passwordHash)) {
       return { kind: "invalid-password" };
     }
-    const recent = await tx.select({ createdAt: authTokensTable.createdAt }).from(authTokensTable).where((0, import_drizzle_orm35.and)(
-      (0, import_drizzle_orm35.eq)(authTokensTable.userId, userId),
-      (0, import_drizzle_orm35.inArray)(authTokensTable.purpose, recentRequestPurposes),
-      (0, import_drizzle_orm35.gte)(authTokensTable.createdAt, new Date(now.getTime() - accountSecurityCodeHistoryWindowMs))
-    )).orderBy((0, import_drizzle_orm35.desc)(authTokensTable.createdAt)).limit(accountSecurityCodeMaxRequestsPerHour).for("update");
+    const recent = await tx.select({ createdAt: authTokensTable.createdAt }).from(authTokensTable).where((0, import_drizzle_orm36.and)(
+      (0, import_drizzle_orm36.eq)(authTokensTable.userId, userId),
+      (0, import_drizzle_orm36.inArray)(authTokensTable.purpose, recentRequestPurposes),
+      (0, import_drizzle_orm36.gte)(authTokensTable.createdAt, new Date(now.getTime() - accountSecurityCodeHistoryWindowMs))
+    )).orderBy((0, import_drizzle_orm36.desc)(authTokensTable.createdAt)).limit(accountSecurityCodeMaxRequestsPerHour).for("update");
     if (recent.length >= accountSecurityCodeMaxRequestsPerHour || recent[0] && now.getTime() - recent[0].createdAt.getTime() < accountSecurityCodeCooldownMs) {
       return { kind: "rate-limited" };
     }
-    await tx.update(authTokensTable).set({ purpose: purposes.old }).where((0, import_drizzle_orm35.and)(
-      (0, import_drizzle_orm35.eq)(authTokensTable.userId, userId),
-      (0, import_drizzle_orm35.eq)(authTokensTable.purpose, purposes.active)
+    await tx.update(authTokensTable).set({ purpose: purposes.old }).where((0, import_drizzle_orm36.and)(
+      (0, import_drizzle_orm36.eq)(authTokensTable.userId, userId),
+      (0, import_drizzle_orm36.eq)(authTokensTable.purpose, purposes.active)
     ));
     await tx.insert(authTokensTable).values({
       userId,
@@ -68017,7 +68048,7 @@ async function requestAccountSecurityCode(req, res, action, password) {
   } catch (error62) {
     const mailError = error62;
     req.log.error({ code: mailError.code, status: mailError.status }, "Account security email delivery failed");
-    await db.update(authTokensTable).set({ purpose: purposes.failed, expiresAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm35.eq)(authTokensTable.tokenHash, tokenHash));
+    await db.update(authTokensTable).set({ purpose: purposes.failed, expiresAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm36.eq)(authTokensTable.tokenHash, tokenHash));
     res.status(503).json({
       error: "EmailDeliveryFailed",
       message: "Le code n\u2019a pas pu \xEAtre envoy\xE9. R\xE9essayez plus tard."
@@ -68066,7 +68097,7 @@ router2.put("/password", authRateLimit, authMiddleware, async (req, res) => {
         id: usersTable.id,
         passwordHash: usersTable.passwordHash,
         status: usersTable.status
-      }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, req.userId)).limit(1).for("update");
+      }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.id, req.userId)).limit(1).for("update");
       if (!user) return "missing";
       if (user.status !== "ACTIVE") return "inactive";
       if (!await bcryptjs_default.compare(currentPassword, user.passwordHash)) {
@@ -68074,18 +68105,18 @@ router2.put("/password", authRateLimit, authMiddleware, async (req, res) => {
       }
       const now = /* @__PURE__ */ new Date();
       const purposes = ACCOUNT_SECURITY_PURPOSES.changePassword;
-      const [challenge] = await tx.select().from(authTokensTable).where((0, import_drizzle_orm35.and)(
-        (0, import_drizzle_orm35.eq)(authTokensTable.userId, user.id),
-        (0, import_drizzle_orm35.eq)(authTokensTable.purpose, purposes.active),
-        (0, import_drizzle_orm35.gt)(authTokensTable.expiresAt, now)
-      )).orderBy((0, import_drizzle_orm35.desc)(authTokensTable.createdAt)).limit(1).for("update");
+      const [challenge] = await tx.select().from(authTokensTable).where((0, import_drizzle_orm36.and)(
+        (0, import_drizzle_orm36.eq)(authTokensTable.userId, user.id),
+        (0, import_drizzle_orm36.eq)(authTokensTable.purpose, purposes.active),
+        (0, import_drizzle_orm36.gt)(authTokensTable.expiresAt, now)
+      )).orderBy((0, import_drizzle_orm36.desc)(authTokensTable.createdAt)).limit(1).for("update");
       if (!challenge) return "invalid-code";
       if (!verifyAccountSecurityCode(verificationCode, user.id, "changePassword", challenge.tokenHash)) {
-        const attempts = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm35.and)(
-          (0, import_drizzle_orm35.eq)(authTokensTable.userId, user.id),
-          (0, import_drizzle_orm35.eq)(authTokensTable.purpose, purposes.attempt),
-          (0, import_drizzle_orm35.gte)(authTokensTable.createdAt, challenge.createdAt),
-          (0, import_drizzle_orm35.gt)(authTokensTable.expiresAt, now)
+        const attempts = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm36.and)(
+          (0, import_drizzle_orm36.eq)(authTokensTable.userId, user.id),
+          (0, import_drizzle_orm36.eq)(authTokensTable.purpose, purposes.attempt),
+          (0, import_drizzle_orm36.gte)(authTokensTable.createdAt, challenge.createdAt),
+          (0, import_drizzle_orm36.gt)(authTokensTable.expiresAt, now)
         )).limit(5).for("update");
         if (attempts.length < 5) {
           await tx.insert(authTokensTable).values({
@@ -68095,14 +68126,14 @@ router2.put("/password", authRateLimit, authMiddleware, async (req, res) => {
             expiresAt: challenge.expiresAt
           });
           if (attempts.length + 1 >= 5) {
-            await tx.update(authTokensTable).set({ purpose: purposes.failed }).where((0, import_drizzle_orm35.eq)(authTokensTable.id, challenge.id));
+            await tx.update(authTokensTable).set({ purpose: purposes.failed }).where((0, import_drizzle_orm36.eq)(authTokensTable.id, challenge.id));
           }
         }
         return "invalid-code";
       }
-      await tx.update(usersTable).set({ passwordHash: newHash, updatedAt: now }).where((0, import_drizzle_orm35.eq)(usersTable.id, user.id));
-      await tx.delete(authSessionsTable).where((0, import_drizzle_orm35.eq)(authSessionsTable.userId, user.id));
-      await tx.update(authTokensTable).set({ purpose: purposes.used }).where((0, import_drizzle_orm35.eq)(authTokensTable.id, challenge.id));
+      await tx.update(usersTable).set({ passwordHash: newHash, updatedAt: now }).where((0, import_drizzle_orm36.eq)(usersTable.id, user.id));
+      await tx.delete(authSessionsTable).where((0, import_drizzle_orm36.eq)(authSessionsTable.userId, user.id));
+      await tx.update(authTokensTable).set({ purpose: purposes.used }).where((0, import_drizzle_orm36.eq)(authTokensTable.id, challenge.id));
       return "changed";
     });
     if (result === "missing") {
@@ -68150,7 +68181,7 @@ router2.patch("/profile", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    await db.update(usersTable).set({ webhookUrl: webhookUrl2 === "" ? null : webhookUrl2 ?? null, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm35.eq)(usersTable.id, req.userId));
+    await db.update(usersTable).set({ webhookUrl: webhookUrl2 === "" ? null : webhookUrl2 ?? null, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm36.eq)(usersTable.id, req.userId));
     res.json({ success: true, message: "Profil mis \xE0 jour." });
   } catch (err) {
     req.log.error({ err }, "Profile update error");
@@ -68159,7 +68190,7 @@ router2.patch("/profile", authMiddleware, async (req, res) => {
 });
 router2.get("/webhook-secret", authMiddleware, async (req, res) => {
   try {
-    const [user] = await db.select({ webhookSecretVersion: usersTable.webhookSecretVersion }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, req.userId)).limit(1);
+    const [user] = await db.select({ webhookSecretVersion: usersTable.webhookSecretVersion }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.id, req.userId)).limit(1);
     if (!user) {
       res.status(404).json({ error: "NotFound", message: "Compte introuvable." });
       return;
@@ -68180,8 +68211,8 @@ router2.post("/webhook-secret/rotate", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    await db.update(usersTable).set({ webhookSecretVersion: import_drizzle_orm35.sql`${usersTable.webhookSecretVersion} + 1`, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm35.eq)(usersTable.id, req.userId));
-    const [user] = await db.select({ webhookSecretVersion: usersTable.webhookSecretVersion }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, req.userId)).limit(1);
+    await db.update(usersTable).set({ webhookSecretVersion: import_drizzle_orm36.sql`${usersTable.webhookSecretVersion} + 1`, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm36.eq)(usersTable.id, req.userId));
+    const [user] = await db.select({ webhookSecretVersion: usersTable.webhookSecretVersion }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.id, req.userId)).limit(1);
     if (!user) {
       res.status(404).json({ error: "NotFound", message: "Compte introuvable." });
       return;
@@ -68235,23 +68266,23 @@ router2.delete("/account", authRateLimit, authMiddleware, async (req, res) => {
       const [user] = await tx.select({
         id: usersTable.id,
         status: usersTable.status
-      }).from(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, req.userId)).limit(1).for("update");
+      }).from(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.id, req.userId)).limit(1).for("update");
       if (!user) return "missing";
       if (user.status !== "ACTIVE") return "inactive";
       const now = /* @__PURE__ */ new Date();
       const purposes = ACCOUNT_SECURITY_PURPOSES.deleteAccount;
-      const [challenge] = await tx.select().from(authTokensTable).where((0, import_drizzle_orm35.and)(
-        (0, import_drizzle_orm35.eq)(authTokensTable.userId, user.id),
-        (0, import_drizzle_orm35.eq)(authTokensTable.purpose, purposes.active),
-        (0, import_drizzle_orm35.gt)(authTokensTable.expiresAt, now)
-      )).orderBy((0, import_drizzle_orm35.desc)(authTokensTable.createdAt)).limit(1).for("update");
+      const [challenge] = await tx.select().from(authTokensTable).where((0, import_drizzle_orm36.and)(
+        (0, import_drizzle_orm36.eq)(authTokensTable.userId, user.id),
+        (0, import_drizzle_orm36.eq)(authTokensTable.purpose, purposes.active),
+        (0, import_drizzle_orm36.gt)(authTokensTable.expiresAt, now)
+      )).orderBy((0, import_drizzle_orm36.desc)(authTokensTable.createdAt)).limit(1).for("update");
       if (!challenge) return "invalid-code";
       if (!verifyAccountSecurityCode(parse3.data.verificationCode, user.id, "deleteAccount", challenge.tokenHash)) {
-        const attempts = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm35.and)(
-          (0, import_drizzle_orm35.eq)(authTokensTable.userId, user.id),
-          (0, import_drizzle_orm35.eq)(authTokensTable.purpose, purposes.attempt),
-          (0, import_drizzle_orm35.gte)(authTokensTable.createdAt, challenge.createdAt),
-          (0, import_drizzle_orm35.gt)(authTokensTable.expiresAt, now)
+        const attempts = await tx.select({ id: authTokensTable.id }).from(authTokensTable).where((0, import_drizzle_orm36.and)(
+          (0, import_drizzle_orm36.eq)(authTokensTable.userId, user.id),
+          (0, import_drizzle_orm36.eq)(authTokensTable.purpose, purposes.attempt),
+          (0, import_drizzle_orm36.gte)(authTokensTable.createdAt, challenge.createdAt),
+          (0, import_drizzle_orm36.gt)(authTokensTable.expiresAt, now)
         )).limit(5).for("update");
         if (attempts.length < 5) {
           await tx.insert(authTokensTable).values({
@@ -68261,25 +68292,25 @@ router2.delete("/account", authRateLimit, authMiddleware, async (req, res) => {
             expiresAt: challenge.expiresAt
           });
           if (attempts.length + 1 >= 5) {
-            await tx.update(authTokensTable).set({ purpose: purposes.failed }).where((0, import_drizzle_orm35.eq)(authTokensTable.id, challenge.id));
+            await tx.update(authTokensTable).set({ purpose: purposes.failed }).where((0, import_drizzle_orm36.eq)(authTokensTable.id, challenge.id));
           }
         }
         return "invalid-code";
       }
-      await tx.update(authTokensTable).set({ purpose: purposes.used }).where((0, import_drizzle_orm35.eq)(authTokensTable.id, challenge.id));
-      const documents = await tx.select({ fileData: kycDocumentsTable.fileData }).from(kycDocumentsTable).where((0, import_drizzle_orm35.eq)(kycDocumentsTable.userId, user.id));
+      await tx.update(authTokensTable).set({ purpose: purposes.used }).where((0, import_drizzle_orm36.eq)(authTokensTable.id, challenge.id));
+      const documents = await tx.select({ fileData: kycDocumentsTable.fileData }).from(kycDocumentsTable).where((0, import_drizzle_orm36.eq)(kycDocumentsTable.userId, user.id));
       for (const document2 of documents) {
         if (fromKycR2StorageReference(document2.fileData)) {
           r2References.push(document2.fileData);
         }
       }
-      const profiles = await tx.select({ signatureData: kycProfilesTable.signatureData }).from(kycProfilesTable).where((0, import_drizzle_orm35.eq)(kycProfilesTable.userId, user.id));
+      const profiles = await tx.select({ signatureData: kycProfilesTable.signatureData }).from(kycProfilesTable).where((0, import_drizzle_orm36.eq)(kycProfilesTable.userId, user.id));
       for (const profile of profiles) {
         if (fromKycR2StorageReference(profile.signatureData)) {
           r2References.push(profile.signatureData);
         }
       }
-      await tx.delete(usersTable).where((0, import_drizzle_orm35.eq)(usersTable.id, user.id));
+      await tx.delete(usersTable).where((0, import_drizzle_orm36.eq)(usersTable.id, user.id));
       return "deleted";
     });
     if (result === "missing") {
@@ -68299,7 +68330,7 @@ router2.delete("/account", authRateLimit, authMiddleware, async (req, res) => {
     }
     const cleanupResults = await Promise.allSettled(r2References.map(deleteKycR2Reference));
     const failedReferences = cleanupResults.flatMap(
-      (cleanup, index5) => cleanup.status === "rejected" ? [r2References[index5]] : []
+      (cleanup, index6) => cleanup.status === "rejected" ? [r2References[index6]] : []
     );
     if (failedReferences.length > 0) {
       req.log.error(
@@ -68325,11 +68356,11 @@ var auth_default = router2;
 
 // src/routes/wallets.ts
 var import_express3 = __toESM(require_express2(), 1);
-var import_drizzle_orm38 = require("drizzle-orm");
+var import_drizzle_orm39 = require("drizzle-orm");
 
 // src/lib/wallets.ts
-var import_drizzle_orm36 = require("drizzle-orm");
 var import_drizzle_orm37 = require("drizzle-orm");
+var import_drizzle_orm38 = require("drizzle-orm");
 function walletCountry(currency, country) {
   return currency.toUpperCase() === "USDT" ? "ZZ" : (country ?? "").toUpperCase();
 }
@@ -68340,11 +68371,11 @@ async function getPendingDepositBalances(userId) {
   const rows = await db.select({
     currency: transactionsTable.currency,
     country: transactionsTable.country,
-    amount: (0, import_drizzle_orm36.sum)(transactionsTable.amount)
-  }).from(transactionsTable).where((0, import_drizzle_orm36.and)(
-    (0, import_drizzle_orm36.eq)(transactionsTable.userId, userId),
-    (0, import_drizzle_orm36.inArray)(transactionsTable.type, ["DEPOSIT", "CARD_DEPOSIT"]),
-    (0, import_drizzle_orm36.eq)(transactionsTable.status, "PENDING")
+    amount: (0, import_drizzle_orm37.sum)(transactionsTable.amount)
+  }).from(transactionsTable).where((0, import_drizzle_orm37.and)(
+    (0, import_drizzle_orm37.eq)(transactionsTable.userId, userId),
+    (0, import_drizzle_orm37.inArray)(transactionsTable.type, ["DEPOSIT", "CARD_DEPOSIT"]),
+    (0, import_drizzle_orm37.eq)(transactionsTable.status, "PENDING")
   )).groupBy(transactionsTable.currency, transactionsTable.country);
   const balances = /* @__PURE__ */ new Map();
   for (const row of rows) {
@@ -68360,15 +68391,15 @@ async function getOrCreateWallet(userId, currency, country) {
   const normalizedCurrency = currency.toUpperCase();
   const normalizedCountry = walletCountry(normalizedCurrency, country);
   if (!normalizedCountry) throw new Error("A country is required for a fiat wallet");
-  await db.execute(import_drizzle_orm37.sql`
+  await db.execute(import_drizzle_orm38.sql`
     INSERT INTO wallets (user_id, currency, country, balance, locked_balance)
     VALUES (${userId}, ${normalizedCurrency}, ${normalizedCountry}, 0, 0)
     ON CONFLICT (user_id, currency, country) DO NOTHING
   `);
-  const [wallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm36.and)(
-    (0, import_drizzle_orm36.eq)(walletsTable.userId, userId),
-    (0, import_drizzle_orm36.eq)(walletsTable.currency, normalizedCurrency),
-    (0, import_drizzle_orm36.eq)(walletsTable.country, normalizedCountry)
+  const [wallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm37.and)(
+    (0, import_drizzle_orm37.eq)(walletsTable.userId, userId),
+    (0, import_drizzle_orm37.eq)(walletsTable.currency, normalizedCurrency),
+    (0, import_drizzle_orm37.eq)(walletsTable.country, normalizedCountry)
   )).limit(1);
   if (!wallet) throw new Error("Unable to create country wallet");
   return wallet;
@@ -68379,7 +68410,7 @@ var router3 = (0, import_express3.Router)();
 router3.get("/", authMiddleware, async (req, res) => {
   try {
     const [wallets, pendingBalances] = await Promise.all([
-      db.select().from(walletsTable).where((0, import_drizzle_orm38.eq)(walletsTable.userId, req.userId)),
+      db.select().from(walletsTable).where((0, import_drizzle_orm39.eq)(walletsTable.userId, req.userId)),
       getPendingDepositBalances(req.userId)
     ]);
     res.json(
@@ -68419,16 +68450,16 @@ function affectedRows(result) {
 }
 
 // src/routes/transactions.ts
-var import_drizzle_orm46 = require("drizzle-orm");
 var import_drizzle_orm47 = require("drizzle-orm");
+var import_drizzle_orm48 = require("drizzle-orm");
 
 // src/middlewares/verificationMiddleware.ts
-var import_drizzle_orm39 = require("drizzle-orm");
+var import_drizzle_orm40 = require("drizzle-orm");
 async function getMissingVerification(userId, level) {
   const [profile] = await db.select({
     kycStatus: kycProfilesTable.kycStatus,
     kybStatus: kycProfilesTable.kybStatus
-  }).from(kycProfilesTable).where((0, import_drizzle_orm39.eq)(kycProfilesTable.userId, userId)).limit(1);
+  }).from(kycProfilesTable).where((0, import_drizzle_orm40.eq)(kycProfilesTable.userId, userId)).limit(1);
   const isApproved = (status) => status === "APPROVED" || status === "VERIFIED";
   if (!isApproved(profile?.kycStatus)) return "kyc";
   if (level === "kyb" && !isApproved(profile?.kybStatus)) return "kyb";
@@ -68784,17 +68815,17 @@ async function reconcileIziPayTransaction(tx) {
 }
 
 // src/lib/izipaySettlement.ts
-var import_drizzle_orm41 = require("drizzle-orm");
+var import_drizzle_orm42 = require("drizzle-orm");
 
 // src/lib/webhookDispatch.ts
-var import_drizzle_orm40 = require("drizzle-orm");
+var import_drizzle_orm41 = require("drizzle-orm");
 function dispatchWebhook(userId, payload, notificationUrl) {
   void (async () => {
     try {
       const [user] = await db.select({
         webhookUrl: usersTable.webhookUrl,
         webhookSecretVersion: usersTable.webhookSecretVersion
-      }).from(usersTable).where((0, import_drizzle_orm40.eq)(usersTable.id, userId)).limit(1);
+      }).from(usersTable).where((0, import_drizzle_orm41.eq)(usersTable.id, userId)).limit(1);
       const url2 = notificationUrl ?? user?.webhookUrl ?? null;
       if (!url2) return;
       const body = JSON.stringify(payload);
@@ -68854,13 +68885,13 @@ function metadataRecord2(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 async function finalizeIziPayTransaction(transactionId, status, metadataPatch, depositAmounts) {
-  const [before] = await db.select().from(transactionsTable).where((0, import_drizzle_orm41.eq)(transactionsTable.id, transactionId)).limit(1);
+  const [before] = await db.select().from(transactionsTable).where((0, import_drizzle_orm42.eq)(transactionsTable.id, transactionId)).limit(1);
   if (!before || before.status !== "PENDING") return false;
   if (status === "SUCCESS" && (before.type === "DEPOSIT" || before.type === "CARD_DEPOSIT") || status === "FAILED" && before.type === "WITHDRAWAL") {
     await getOrCreateWallet(before.userId, before.currency, before.country);
   }
   const settled = await db.transaction(async (txdb) => {
-    const [tx] = await txdb.select().from(transactionsTable).where((0, import_drizzle_orm41.eq)(transactionsTable.id, transactionId)).for("update").limit(1);
+    const [tx] = await txdb.select().from(transactionsTable).where((0, import_drizzle_orm42.eq)(transactionsTable.id, transactionId)).for("update").limit(1);
     if (!tx || tx.status !== "PENDING") return null;
     const now = /* @__PURE__ */ new Date();
     const metadata = {
@@ -68869,28 +68900,28 @@ async function finalizeIziPayTransaction(transactionId, status, metadataPatch, d
       settledAt: now.toISOString()
     };
     if (status === "SUCCESS" && (tx.type === "DEPOSIT" || tx.type === "CARD_DEPOSIT")) {
-      const [wallet] = await txdb.select().from(walletsTable).where((0, import_drizzle_orm41.and)(
-        (0, import_drizzle_orm41.eq)(walletsTable.userId, tx.userId),
-        (0, import_drizzle_orm41.eq)(walletsTable.currency, tx.currency),
-        (0, import_drizzle_orm41.eq)(walletsTable.country, tx.currency === "USDT" ? "ZZ" : tx.country ?? "")
+      const [wallet] = await txdb.select().from(walletsTable).where((0, import_drizzle_orm42.and)(
+        (0, import_drizzle_orm42.eq)(walletsTable.userId, tx.userId),
+        (0, import_drizzle_orm42.eq)(walletsTable.currency, tx.currency),
+        (0, import_drizzle_orm42.eq)(walletsTable.country, tx.currency === "USDT" ? "ZZ" : tx.country ?? "")
       )).for("update").limit(1);
       if (!wallet) throw new Error("Wallet not found while finalizing IziChange deposit");
       const credit = Number(depositAmounts?.netAmount ?? tx.netAmount);
       await txdb.update(walletsTable).set({
         balance: (Number(wallet.balance) + credit).toFixed(2),
         updatedAt: now
-      }).where((0, import_drizzle_orm41.eq)(walletsTable.id, wallet.id));
+      }).where((0, import_drizzle_orm42.eq)(walletsTable.id, wallet.id));
     } else if (status === "FAILED" && tx.type === "WITHDRAWAL") {
-      const [wallet] = await txdb.select().from(walletsTable).where((0, import_drizzle_orm41.and)(
-        (0, import_drizzle_orm41.eq)(walletsTable.userId, tx.userId),
-        (0, import_drizzle_orm41.eq)(walletsTable.currency, tx.currency),
-        (0, import_drizzle_orm41.eq)(walletsTable.country, tx.currency === "USDT" ? "ZZ" : tx.country ?? "")
+      const [wallet] = await txdb.select().from(walletsTable).where((0, import_drizzle_orm42.and)(
+        (0, import_drizzle_orm42.eq)(walletsTable.userId, tx.userId),
+        (0, import_drizzle_orm42.eq)(walletsTable.currency, tx.currency),
+        (0, import_drizzle_orm42.eq)(walletsTable.country, tx.currency === "USDT" ? "ZZ" : tx.country ?? "")
       )).for("update").limit(1);
       if (!wallet) throw new Error("Wallet not found while refunding IziChange withdrawal");
       await txdb.update(walletsTable).set({
         balance: (Number(wallet.balance) + Number(tx.amount)).toFixed(2),
         updatedAt: now
-      }).where((0, import_drizzle_orm41.eq)(walletsTable.id, wallet.id));
+      }).where((0, import_drizzle_orm42.eq)(walletsTable.id, wallet.id));
     }
     await txdb.update(transactionsTable).set({
       status,
@@ -68901,7 +68932,7 @@ async function finalizeIziPayTransaction(transactionId, status, metadataPatch, d
         netAmount: depositAmounts.netAmount
       } : {},
       updatedAt: now
-    }).where((0, import_drizzle_orm41.eq)(transactionsTable.id, transactionId));
+    }).where((0, import_drizzle_orm42.eq)(transactionsTable.id, transactionId));
     return {
       ...tx,
       status,
@@ -68919,14 +68950,14 @@ async function finalizeIziPayTransaction(transactionId, status, metadataPatch, d
   return true;
 }
 async function updatePendingIziPayMetadata(transactionId, metadataPatch) {
-  const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm41.eq)(transactionsTable.id, transactionId)).limit(1);
+  const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm42.eq)(transactionsTable.id, transactionId)).limit(1);
   if (!tx || tx.status !== "PENDING") return;
   await db.update(transactionsTable).set({
     metadata: { ...metadataRecord2(tx.metadata), ...metadataPatch },
     updatedAt: /* @__PURE__ */ new Date()
-  }).where((0, import_drizzle_orm41.and)(
-    (0, import_drizzle_orm41.eq)(transactionsTable.id, transactionId),
-    (0, import_drizzle_orm41.eq)(transactionsTable.status, "PENDING")
+  }).where((0, import_drizzle_orm42.and)(
+    (0, import_drizzle_orm42.eq)(transactionsTable.id, transactionId),
+    (0, import_drizzle_orm42.eq)(transactionsTable.status, "PENDING")
   ));
 }
 
@@ -68977,7 +69008,7 @@ async function getMinExchangeAmount(currency, minimumXafEquivalent = DEFAULT_MIN
 }
 
 // src/lib/adminRates.ts
-var import_drizzle_orm42 = require("drizzle-orm");
+var import_drizzle_orm43 = require("drizzle-orm");
 var USDT_PAIRS = [
   "USDT_XAF",
   "XAF_USDT",
@@ -68995,7 +69026,7 @@ var USDT_PAIRS = [
 var DEFAULT_EXCHANGE_FEE = 0.02;
 var EXCHANGE_MINIMUM_XAF_KEY = "EXCHANGE_MIN_XAF";
 async function getAllUsdtRates() {
-  const result = await db.execute(import_drizzle_orm42.sql`SELECT pair, rate FROM usdt_rates ORDER BY pair`);
+  const result = await db.execute(import_drizzle_orm43.sql`SELECT pair, rate FROM usdt_rates ORDER BY pair`);
   const rates = {};
   for (const row of result.rows) {
     rates[row.pair] = parseFloat(row.rate ?? "0");
@@ -69003,13 +69034,13 @@ async function getAllUsdtRates() {
   return rates;
 }
 async function getAdminRate(pair) {
-  const result = await db.execute(import_drizzle_orm42.sql`SELECT rate FROM usdt_rates WHERE pair = ${pair} LIMIT 1`);
+  const result = await db.execute(import_drizzle_orm43.sql`SELECT rate FROM usdt_rates WHERE pair = ${pair} LIMIT 1`);
   if (!result.rows.length) return null;
   const r = parseFloat(result.rows[0].rate ?? "0");
   return r > 0 ? r : null;
 }
 async function setUsdtRate(pair, rate) {
-  await db.execute(import_drizzle_orm42.sql`
+  await db.execute(import_drizzle_orm43.sql`
     INSERT INTO usdt_rates (pair, rate, updated_at)
     VALUES (${pair}, ${rate}, NOW())
     ON CONFLICT (pair) DO UPDATE SET rate = EXCLUDED.rate, updated_at = NOW()
@@ -69315,7 +69346,343 @@ function invalidateMarginCache() {
   cacheExpiry2 = 0;
 }
 
+// src/lib/publicTransactionMetadata.ts
+var INTERNAL_PROVIDER_METADATA_PREFIXES = [
+  "provider",
+  "accountpe",
+  "afribapay",
+  "enkap",
+  "izichangepay",
+  "maviance",
+  "mesomb",
+  "pawa",
+  "paydunya",
+  "pixpay"
+];
+var MERCHANT_REFERENCE_KEYS = [
+  "externalReference",
+  "external_reference",
+  "merchantReference",
+  "merchant_reference",
+  "siteReference",
+  "site_reference",
+  "clientReference",
+  "client_reference",
+  "orderId",
+  "order_id",
+  "orderRef",
+  "order_ref",
+  "orderNumber",
+  "order_number",
+  "invoiceId",
+  "invoice_id",
+  "reference",
+  "ref",
+  "transactionReference",
+  "transaction_reference",
+  "merchantTransactionId",
+  "merchant_transaction_id",
+  "customRef",
+  "custom_ref"
+];
+function extractMerchantSiteReference(value) {
+  if (value == null || typeof value !== "object" || Array.isArray(value)) return null;
+  const metadata = value;
+  for (const key of MERCHANT_REFERENCE_KEYS) {
+    const raw = metadata[key];
+    if (typeof raw === "string" && raw.trim().length > 0) {
+      return raw.trim();
+    }
+    if (typeof raw === "number" && Number.isFinite(raw)) {
+      return String(raw);
+    }
+  }
+  return null;
+}
+function isApiPaymentMetadata(value) {
+  if (value == null || typeof value !== "object" || Array.isArray(value)) return false;
+  const metadata = value;
+  if (metadata.source === "API" || metadata.apiPayment === true) return true;
+  if (typeof metadata.apiKeyId === "number" && Number.isFinite(metadata.apiKeyId)) return true;
+  if (typeof metadata.notificationUrl === "string" && metadata.notificationUrl.trim().length > 0) return true;
+  if (metadata.flow === "direct" || metadata.flow === "redirect") return true;
+  return false;
+}
+function serializePublicTransactionMetadata(value) {
+  if (value == null || typeof value !== "object" || Array.isArray(value)) return value ?? null;
+  const metadata = value;
+  return Object.fromEntries(
+    Object.entries(metadata).filter(([key]) => {
+      const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (["notificationurl", "webhookurl", "callbackurl"].includes(normalizedKey)) {
+        return false;
+      }
+      return !INTERNAL_PROVIDER_METADATA_PREFIXES.some((prefix) => normalizedKey.startsWith(prefix));
+    })
+  );
+}
+
+// src/lib/merchantApiContract.ts
+var merchantNotificationUrlSchema = external_exports.string().url().refine((value) => {
+  try {
+    const url2 = new URL(value);
+    return url2.protocol === "https:" && !url2.username && !url2.password;
+  } catch {
+    return false;
+  }
+}, "notificationUrl doit \xEAtre une URL HTTPS sans identifiants.");
+var MERCHANT_ACCOUNT_NUMBER_ERROR = "user_id doit \xEAtre l\u2019identifiant public \xE0 9 chiffres de votre compte YookPay.";
+var merchantIdentitySchema = {
+  user_id: external_exports.union([
+    external_exports.number().int().refine(
+      (value) => ACCOUNT_NUMBER_PATTERN.test(String(value)),
+      MERCHANT_ACCOUNT_NUMBER_ERROR
+    ).transform((value) => String(value)),
+    external_exports.string().trim().regex(
+      ACCOUNT_NUMBER_PATTERN,
+      MERCHANT_ACCOUNT_NUMBER_ERROR
+    )
+  ], {
+    message: MERCHANT_ACCOUNT_NUMBER_ERROR
+  })
+};
+var merchantReferenceValueSchema = external_exports.union([
+  external_exports.string().trim().min(1).max(120),
+  external_exports.number().int().transform((value) => String(value))
+]);
+var merchantWebhookAndReferenceFields = {
+  notificationUrl: merchantNotificationUrlSchema.optional(),
+  notification_url: merchantNotificationUrlSchema.optional(),
+  webhookUrl: merchantNotificationUrlSchema.optional(),
+  webhook_url: merchantNotificationUrlSchema.optional(),
+  callbackUrl: merchantNotificationUrlSchema.optional(),
+  callback_url: merchantNotificationUrlSchema.optional(),
+  externalReference: merchantReferenceValueSchema.optional(),
+  external_reference: merchantReferenceValueSchema.optional(),
+  merchantReference: merchantReferenceValueSchema.optional(),
+  merchant_reference: merchantReferenceValueSchema.optional(),
+  siteReference: merchantReferenceValueSchema.optional(),
+  site_reference: merchantReferenceValueSchema.optional(),
+  clientReference: merchantReferenceValueSchema.optional(),
+  client_reference: merchantReferenceValueSchema.optional(),
+  orderId: merchantReferenceValueSchema.optional(),
+  order_id: merchantReferenceValueSchema.optional(),
+  reference: merchantReferenceValueSchema.optional()
+};
+var payinSchema = external_exports.object({
+  ...merchantIdentitySchema,
+  country: external_exports.string().length(2).toUpperCase(),
+  operator: external_exports.string().min(2).max(20).toUpperCase(),
+  phone: external_exports.string().min(6).max(20).optional().default(""),
+  name: external_exports.string().trim().min(1).max(100).optional(),
+  email: external_exports.string().email().optional(),
+  amount: external_exports.number().int().positive(),
+  omOtp: external_exports.string().optional(),
+  ...merchantWebhookAndReferenceFields,
+  metadata: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+});
+var payoutSchema = external_exports.object({
+  ...merchantIdentitySchema,
+  country: external_exports.string().length(2).toUpperCase(),
+  operator: external_exports.string().min(2).max(20).toUpperCase(),
+  phone: external_exports.string().min(6).max(20),
+  beneficiaryName: external_exports.string().trim().min(2).max(120).optional(),
+  bankCode: external_exports.string().trim().max(20).optional(),
+  accountNumber: external_exports.string().trim().max(32).optional(),
+  amount: external_exports.number().int().positive(),
+  feeBearer: external_exports.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
+  ...merchantWebhookAndReferenceFields,
+  metadata: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+});
+function resolveMerchantNotificationUrl(input2, fallbackUserWebhookUrl) {
+  const candidates = [
+    input2.notificationUrl,
+    input2.notification_url,
+    input2.webhookUrl,
+    input2.webhook_url,
+    input2.callbackUrl,
+    input2.callback_url,
+    fallbackUserWebhookUrl ?? void 0
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim().length > 0) {
+      return candidate.trim();
+    }
+  }
+  return null;
+}
+function resolveMerchantSiteReference(input2, metadata) {
+  const candidates = [
+    input2.externalReference,
+    input2.external_reference,
+    input2.merchantReference,
+    input2.merchant_reference,
+    input2.siteReference,
+    input2.site_reference,
+    input2.clientReference,
+    input2.client_reference,
+    input2.orderId,
+    input2.order_id,
+    input2.reference
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim().length > 0) {
+      return candidate.trim();
+    }
+  }
+  return extractMerchantSiteReference(metadata);
+}
+function validateMerchantRequiredFields(input2) {
+  if (!input2.merchantSiteReference) {
+    return "La r\xE9f\xE9rence de votre site marchand (reference, orderId ou externalReference) est obligatoire.";
+  }
+  if (!input2.notificationUrl) {
+    return "notificationUrl est obligatoire car aucune URL webhook n\u2019est configur\xE9e sur votre compte YookPay.";
+  }
+  return null;
+}
+function merchantKeyMatchesEndpoint(actualType, endpointType) {
+  return actualType === endpointType;
+}
+function merchantUserIdMatches(submittedAccountNumber, keyOwnerAccountNumber) {
+  if (!keyOwnerAccountNumber || !ACCOUNT_NUMBER_PATTERN.test(keyOwnerAccountNumber)) {
+    return false;
+  }
+  return submittedAccountNumber === keyOwnerAccountNumber;
+}
+function resolveMerchantFeeBreakdown(customFee, legacyFee, globalFee) {
+  if (customFee) return customFee;
+  if (legacyFee !== null) {
+    return { total: legacyFee, providerFee: legacyFee, margin: 0 };
+  }
+  return globalFee;
+}
+var PAYMENT_PROVIDERS = /* @__PURE__ */ new Set([
+  "PIXPAY",
+  "MAVIANCE",
+  "PAWAPAY",
+  "ACCOUNTPE",
+  "PAYDUNYA",
+  "MESOMB",
+  "AFRIBAPAY"
+]);
+function resolvePaymentProvider(configuredProvider, environmentProvider) {
+  const configured = configuredProvider?.toUpperCase();
+  if (configured && PAYMENT_PROVIDERS.has(configured)) {
+    return configured;
+  }
+  const environment = environmentProvider?.toUpperCase();
+  return environment === "MAVIANCE" || environment === "PAWAPAY" ? environment : "PIXPAY";
+}
+
+// src/lib/providerPreference.ts
+function resolveProviderPreference(userProvider, globalProvider, environmentFallback) {
+  return resolvePaymentProvider(userProvider ?? globalProvider, environmentFallback);
+}
+
+// src/lib/providerRouting.ts
+async function getConfiguredProviderForRoute(country, operator, type, userId) {
+  if (userId != null) {
+    const result = await pgQuery(
+      `SELECT provider
+       FROM user_operator_provider_overrides
+       WHERE user_id = $1 AND country = $2 AND operator = $3 AND type = $4
+       LIMIT 1`,
+      [userId, country.toUpperCase(), operator.toUpperCase(), type]
+    );
+    const userProvider = result.rows[0]?.provider;
+    if (userProvider) return resolveProviderPreference(userProvider, void 0);
+  }
+  try {
+    const result = await pgQuery(
+      `SELECT provider
+       FROM payment_provider_config
+       WHERE country = $1 AND operator = $2 AND type = $3
+       LIMIT 1`,
+      [country.toUpperCase(), operator.toUpperCase(), type]
+    );
+    return resolveProviderPreference(void 0, result.rows[0]?.provider, process.env["PAYMENT_PROVIDER"]);
+  } catch {
+    return resolveProviderPreference(void 0, void 0, process.env["PAYMENT_PROVIDER"]);
+  }
+}
+
 // src/lib/globalOperatorFees.ts
+var PAYMENT_PROVIDERS2 = [
+  "PIXPAY",
+  "MAVIANCE",
+  "PAWAPAY",
+  "ACCOUNTPE",
+  "PAYDUNYA",
+  "MESOMB",
+  "AFRIBAPAY"
+];
+function resolveProviderFeeRate({
+  provider,
+  defaultProvider,
+  savedProviderFee,
+  legacyProviderFee,
+  fallbackProviderFee
+}) {
+  if (savedProviderFee !== void 0 && Number.isFinite(savedProviderFee)) {
+    return savedProviderFee;
+  }
+  if (provider === defaultProvider && legacyProviderFee !== void 0 && Number.isFinite(legacyProviderFee)) {
+    return legacyProviderFee;
+  }
+  return fallbackProviderFee;
+}
+async function getGlobalProviderFeeConfiguration(country, operator, type) {
+  const normalizedCountry = country.toUpperCase();
+  const normalizedOperator = operator.toUpperCase();
+  const routeDefault = FEE_TABLE[normalizedCountry]?.[normalizedOperator]?.[type]?.rate;
+  if (routeDefault === void 0) return void 0;
+  const [defaultProvider, legacyRows, providerRows] = await Promise.all([
+    getConfiguredProviderForRoute(normalizedCountry, normalizedOperator, type),
+    pgQuery(
+      `SELECT COALESCE(
+         CASE WHEN $3 = 'DEPOSIT' THEN provider_fee_deposit ELSE provider_fee_withdrawal END,
+         provider_fee
+       ) AS provider_fee,
+       COALESCE(
+         CASE WHEN $3 = 'DEPOSIT' THEN yook_margin_deposit ELSE yook_margin_withdrawal END,
+         yook_margin
+       ) AS yook_margin
+       FROM global_operator_fees
+       WHERE country = $1 AND operator = $2
+       LIMIT 1`,
+      [normalizedCountry, normalizedOperator, type]
+    ).catch(() => ({ rows: [] })),
+    pgQuery(
+      `SELECT provider, provider_fee
+       FROM global_provider_fees
+       WHERE country = $1 AND operator = $2 AND transaction_type = $3`,
+      [normalizedCountry, normalizedOperator, type]
+    ).catch(() => ({ rows: [] }))
+  ]);
+  const savedRates = new Map(
+    providerRows.rows.map((row) => [row.provider.toUpperCase(), Number(row.provider_fee)])
+  );
+  const legacyProviderFee = legacyRows.rows[0] ? Number(legacyRows.rows[0].provider_fee) : void 0;
+  const providerFees = Object.fromEntries(
+    PAYMENT_PROVIDERS2.map((provider) => [
+      provider,
+      resolveProviderFeeRate({
+        provider,
+        defaultProvider,
+        savedProviderFee: savedRates.get(provider),
+        legacyProviderFee,
+        fallbackProviderFee: routeDefault
+      })
+    ])
+  );
+  const savedMargin = legacyRows.rows[0] ? Number(legacyRows.rows[0].yook_margin) : Number.NaN;
+  return {
+    provider: defaultProvider,
+    providerFees,
+    margin: Number.isFinite(savedMargin) ? savedMargin : await getDefaultMargin()
+  };
+}
 async function isGlobalOperatorEnabled(country, operator) {
   try {
     const result = await pgQuery(
@@ -69329,35 +69696,12 @@ async function isGlobalOperatorEnabled(country, operator) {
   }
   return true;
 }
-async function getGlobalOperatorFeeBreakdown(country, operator, type) {
-  try {
-    const result = await pgQuery(
-      `SELECT
-         COALESCE(
-           CASE WHEN $3 = 'DEPOSIT' THEN provider_fee_deposit ELSE provider_fee_withdrawal END,
-           provider_fee
-         ) AS provider_fee,
-         COALESCE(
-           CASE WHEN $3 = 'DEPOSIT' THEN yook_margin_deposit ELSE yook_margin_withdrawal END,
-           yook_margin
-         ) AS yook_margin
-       FROM global_operator_fees
-       WHERE country = $1 AND operator = $2
-       LIMIT 1`,
-      [country.toUpperCase(), operator.toUpperCase(), type]
-    );
-    if (result.rows.length > 0) {
-      const providerFee2 = Number(result.rows[0].provider_fee);
-      const margin2 = Number(result.rows[0].yook_margin);
-      if (Number.isFinite(providerFee2) && Number.isFinite(margin2)) {
-        return { total: providerFee2 + margin2, providerFee: providerFee2, margin: margin2 };
-      }
-    }
-  } catch {
-  }
-  const providerFee = FEE_TABLE[country]?.[operator]?.[type]?.rate;
-  if (providerFee === void 0) return void 0;
-  const margin = await getDefaultMargin();
+async function getGlobalOperatorFeeBreakdown(country, operator, type, provider) {
+  const configuration = await getGlobalProviderFeeConfiguration(country, operator, type);
+  if (!configuration) return void 0;
+  const selectedProvider = provider ?? configuration.provider;
+  const providerFee = configuration.providerFees[selectedProvider];
+  const margin = configuration.margin;
   return { total: providerFee + margin, providerFee, margin };
 }
 
@@ -70228,11 +70572,11 @@ function parseAttempts(metadata) {
   });
 }
 function upsertAttempt(attempts, attempt) {
-  const index5 = attempts.findIndex((existing2) => existing2.reference === attempt.reference);
-  if (index5 < 0) return [...attempts, attempt];
+  const index6 = attempts.findIndex((existing2) => existing2.reference === attempt.reference);
+  if (index6 < 0) return [...attempts, attempt];
   const next = [...attempts];
-  const existing = next[index5];
-  next[index5] = {
+  const existing = next[index6];
+  next[index6] = {
     ...existing,
     ...attempt,
     submittedAt: attempt.submittedAt || existing.submittedAt,
@@ -71533,7 +71877,7 @@ function getPaydunyaDisbursementStatus(disburseToken) {
 }
 
 // src/lib/paydunyaSettlement.ts
-var import_drizzle_orm43 = require("drizzle-orm");
+var import_drizzle_orm44 = require("drizzle-orm");
 function getMetadata(tx) {
   return tx.metadata ?? {};
 }
@@ -71609,16 +71953,16 @@ async function reconcilePaydunyaTransaction(tx) {
     await db.update(transactionsTable).set({
       metadata: syncedMetadata,
       updatedAt: syncedAt
-    }).where((0, import_drizzle_orm43.and)(
-      (0, import_drizzle_orm43.eq)(transactionsTable.id, tx.id),
-      (0, import_drizzle_orm43.eq)(transactionsTable.status, "PENDING")
+    }).where((0, import_drizzle_orm44.and)(
+      (0, import_drizzle_orm44.eq)(transactionsTable.id, tx.id),
+      (0, import_drizzle_orm44.eq)(transactionsTable.status, "PENDING")
     ));
     return { state: "PENDING", providerStatus };
   }
   const settled = await settleProviderTransaction(tx.id, finalStatus);
   if (!settled) return { state: "ALREADY_PROCESSED" };
   const settledAt = /* @__PURE__ */ new Date();
-  const [settledTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm43.eq)(transactionsTable.id, tx.id)).limit(1);
+  const [settledTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm44.eq)(transactionsTable.id, tx.id)).limit(1);
   const settledMetadata = {
     ...getMetadata(settledTx ?? tx),
     paydunyaStatus: providerStatus,
@@ -71629,7 +71973,7 @@ async function reconcilePaydunyaTransaction(tx) {
   await db.update(transactionsTable).set({
     metadata: settledMetadata,
     updatedAt: settledAt
-  }).where((0, import_drizzle_orm43.eq)(transactionsTable.id, tx.id));
+  }).where((0, import_drizzle_orm44.eq)(transactionsTable.id, tx.id));
   dispatchWebhook(
     tx.userId,
     buildTxPayload({ ...tx, status: finalStatus, updatedAt: settledAt }),
@@ -71659,7 +72003,7 @@ async function reconcilePaydunyaTransaction(tx) {
 async function startPaydunyaDeposit(tx, input2) {
   const metadata = getMetadata(tx);
   const amount3 = Number(metadata["providerAmount"] ?? tx.amount);
-  const account = (await db.select({ name: usersTable.name, email: usersTable.email }).from(usersTable).where((0, import_drizzle_orm43.eq)(usersTable.id, tx.userId)).limit(1))[0];
+  const account = (await db.select({ name: usersTable.name, email: usersTable.email }).from(usersTable).where((0, import_drizzle_orm44.eq)(usersTable.id, tx.userId)).limit(1))[0];
   const customerName = input2.customer?.name?.trim() || account?.name?.trim() || "Client YookPay";
   const customerEmail = input2.customer?.email?.trim() || account?.email?.trim() || "payments@yookpay.com";
   let providerToken;
@@ -71687,11 +72031,11 @@ async function startPaydunyaDeposit(tx, input2) {
     providerReference: providerToken,
     metadata: tokenMetadata,
     updatedAt: /* @__PURE__ */ new Date()
-  }).where((0, import_drizzle_orm43.and)(
-    (0, import_drizzle_orm43.eq)(transactionsTable.id, tx.id),
-    (0, import_drizzle_orm43.eq)(transactionsTable.status, "PENDING")
+  }).where((0, import_drizzle_orm44.and)(
+    (0, import_drizzle_orm44.eq)(transactionsTable.id, tx.id),
+    (0, import_drizzle_orm44.eq)(transactionsTable.status, "PENDING")
   ));
-  const [saved] = await db.select().from(transactionsTable).where((0, import_drizzle_orm43.eq)(transactionsTable.id, tx.id)).limit(1);
+  const [saved] = await db.select().from(transactionsTable).where((0, import_drizzle_orm44.eq)(transactionsTable.id, tx.id)).limit(1);
   if (!saved || saved.status !== "PENDING" || saved.providerReference !== providerToken) {
     return {
       state: saved?.status === "SUCCESS" || saved?.status === "FAILED" ? "SETTLED" : "PENDING",
@@ -71749,9 +72093,9 @@ async function startPaydunyaDeposit(tx, input2) {
   await db.update(transactionsTable).set({
     metadata: startedMetadata,
     updatedAt: startedAt
-  }).where((0, import_drizzle_orm43.and)(
-    (0, import_drizzle_orm43.eq)(transactionsTable.id, tx.id),
-    (0, import_drizzle_orm43.eq)(transactionsTable.status, "PENDING")
+  }).where((0, import_drizzle_orm44.and)(
+    (0, import_drizzle_orm44.eq)(transactionsTable.id, tx.id),
+    (0, import_drizzle_orm44.eq)(transactionsTable.status, "PENDING")
   ));
   let settlement = null;
   try {
@@ -71785,7 +72129,7 @@ async function markPaydunyaTransactionFailed(tx, failureCode) {
   await db.update(transactionsTable).set({
     metadata: updatedMetadata,
     updatedAt: settledAt
-  }).where((0, import_drizzle_orm43.eq)(transactionsTable.id, tx.id));
+  }).where((0, import_drizzle_orm44.eq)(transactionsTable.id, tx.id));
   dispatchWebhook(
     tx.userId,
     buildTxPayload({ ...tx, status: "FAILED", updatedAt: settledAt }),
@@ -72256,7 +72600,7 @@ function getMeSombSettlementAmountDiagnostic(error62) {
 }
 
 // src/lib/mesombSettlement.ts
-var import_drizzle_orm44 = require("drizzle-orm");
+var import_drizzle_orm45 = require("drizzle-orm");
 
 // src/lib/mesombSettlementAmount.ts
 function getMeSombSettlementAmount(transactionType, transaction) {
@@ -72338,16 +72682,16 @@ async function settleMeSombTransaction(tx, providerTransaction, eventId) {
       providerReference: providerTransaction.pk ?? tx.providerReference,
       metadata: syncedMetadata,
       updatedAt: syncedAt
-    }).where((0, import_drizzle_orm44.and)(
-      (0, import_drizzle_orm44.eq)(transactionsTable.id, tx.id),
-      (0, import_drizzle_orm44.eq)(transactionsTable.status, "PENDING")
+    }).where((0, import_drizzle_orm45.and)(
+      (0, import_drizzle_orm45.eq)(transactionsTable.id, tx.id),
+      (0, import_drizzle_orm45.eq)(transactionsTable.status, "PENDING")
     ));
     return { state: "PENDING", providerStatus };
   }
   const settled = await settleProviderTransaction(tx.id, finalStatus);
   if (!settled) return { state: "ALREADY_PROCESSED" };
   const settledAt = /* @__PURE__ */ new Date();
-  const [settledTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm44.eq)(transactionsTable.id, tx.id)).limit(1);
+  const [settledTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm45.eq)(transactionsTable.id, tx.id)).limit(1);
   const settledMetadata = {
     ...getMetadata2(settledTx ?? tx),
     mesombStatus: providerStatus,
@@ -72360,7 +72704,7 @@ async function settleMeSombTransaction(tx, providerTransaction, eventId) {
     providerReference: providerTransaction.pk ?? tx.providerReference,
     metadata: settledMetadata,
     updatedAt: settledAt
-  }).where((0, import_drizzle_orm44.eq)(transactionsTable.id, tx.id));
+  }).where((0, import_drizzle_orm45.eq)(transactionsTable.id, tx.id));
   dispatchWebhook(
     tx.userId,
     buildTxPayload({ ...tx, status: finalStatus, updatedAt: settledAt }),
@@ -72409,9 +72753,9 @@ async function reconcileMeSombTransaction(tx) {
         mesombStatusSyncedAt: syncedAt.toISOString()
       },
       updatedAt: syncedAt
-    }).where((0, import_drizzle_orm44.and)(
-      (0, import_drizzle_orm44.eq)(transactionsTable.id, tx.id),
-      (0, import_drizzle_orm44.eq)(transactionsTable.status, "PENDING")
+    }).where((0, import_drizzle_orm45.and)(
+      (0, import_drizzle_orm45.eq)(transactionsTable.id, tx.id),
+      (0, import_drizzle_orm45.eq)(transactionsTable.status, "PENDING")
     ));
     return { state: "PENDING", providerStatus: "NOT_FOUND" };
   }
@@ -72949,7 +73293,7 @@ function verifyAfribapayWebhookSignature(rawBody, signatureHeader, apiKey2 = pro
 }
 
 // src/lib/afribapaySettlement.ts
-var import_drizzle_orm45 = require("drizzle-orm");
+var import_drizzle_orm46 = require("drizzle-orm");
 function amountMatches(actual, expected) {
   const actualAmount = Number(actual);
   const expectedAmount = Number(expected);
@@ -73003,13 +73347,13 @@ async function settleAfribapayResult(tx, result, options = {}) {
     ...result.transaction_id ? { providerReference: result.transaction_id } : {},
     metadata: nextMetadata,
     updatedAt: /* @__PURE__ */ new Date()
-  }).where((0, import_drizzle_orm45.and)((0, import_drizzle_orm45.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm45.eq)(transactionsTable.status, "PENDING")));
+  }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
   if (result.status === "PENDING") {
     return { status: "PENDING", settled: false };
   }
   const settled = await settleProviderTransaction(tx.id, result.status);
   if (!settled) return { status: result.status, settled: false };
-  const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm45.eq)(transactionsTable.id, tx.id)).limit(1);
+  const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
   const finalTx = updated ?? { ...tx, status: result.status, metadata: nextMetadata, updatedAt: /* @__PURE__ */ new Date() };
   dispatchWebhook(
     tx.userId,
@@ -73055,267 +73399,6 @@ async function settleAfribapayResult(tx, result, options = {}) {
   return { status: result.status, settled: true };
 }
 
-// src/lib/publicTransactionMetadata.ts
-var INTERNAL_PROVIDER_METADATA_PREFIXES = [
-  "provider",
-  "accountpe",
-  "afribapay",
-  "enkap",
-  "izichangepay",
-  "maviance",
-  "mesomb",
-  "pawa",
-  "paydunya",
-  "pixpay"
-];
-var MERCHANT_REFERENCE_KEYS = [
-  "externalReference",
-  "external_reference",
-  "merchantReference",
-  "merchant_reference",
-  "siteReference",
-  "site_reference",
-  "clientReference",
-  "client_reference",
-  "orderId",
-  "order_id",
-  "orderRef",
-  "order_ref",
-  "orderNumber",
-  "order_number",
-  "invoiceId",
-  "invoice_id",
-  "reference",
-  "ref",
-  "transactionReference",
-  "transaction_reference",
-  "merchantTransactionId",
-  "merchant_transaction_id",
-  "customRef",
-  "custom_ref"
-];
-function extractMerchantSiteReference(value) {
-  if (value == null || typeof value !== "object" || Array.isArray(value)) return null;
-  const metadata = value;
-  for (const key of MERCHANT_REFERENCE_KEYS) {
-    const raw = metadata[key];
-    if (typeof raw === "string" && raw.trim().length > 0) {
-      return raw.trim();
-    }
-    if (typeof raw === "number" && Number.isFinite(raw)) {
-      return String(raw);
-    }
-  }
-  return null;
-}
-function isApiPaymentMetadata(value) {
-  if (value == null || typeof value !== "object" || Array.isArray(value)) return false;
-  const metadata = value;
-  if (metadata.source === "API" || metadata.apiPayment === true) return true;
-  if (typeof metadata.apiKeyId === "number" && Number.isFinite(metadata.apiKeyId)) return true;
-  if (typeof metadata.notificationUrl === "string" && metadata.notificationUrl.trim().length > 0) return true;
-  if (metadata.flow === "direct" || metadata.flow === "redirect") return true;
-  return false;
-}
-function serializePublicTransactionMetadata(value) {
-  if (value == null || typeof value !== "object" || Array.isArray(value)) return value ?? null;
-  const metadata = value;
-  return Object.fromEntries(
-    Object.entries(metadata).filter(([key]) => {
-      const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, "");
-      if (["notificationurl", "webhookurl", "callbackurl"].includes(normalizedKey)) {
-        return false;
-      }
-      return !INTERNAL_PROVIDER_METADATA_PREFIXES.some((prefix) => normalizedKey.startsWith(prefix));
-    })
-  );
-}
-
-// src/lib/merchantApiContract.ts
-var merchantNotificationUrlSchema = external_exports.string().url().refine((value) => {
-  try {
-    const url2 = new URL(value);
-    return url2.protocol === "https:" && !url2.username && !url2.password;
-  } catch {
-    return false;
-  }
-}, "notificationUrl doit \xEAtre une URL HTTPS sans identifiants.");
-var MERCHANT_ACCOUNT_NUMBER_ERROR = "user_id doit \xEAtre l\u2019identifiant public \xE0 9 chiffres de votre compte YookPay.";
-var merchantIdentitySchema = {
-  user_id: external_exports.union([
-    external_exports.number().int().refine(
-      (value) => ACCOUNT_NUMBER_PATTERN.test(String(value)),
-      MERCHANT_ACCOUNT_NUMBER_ERROR
-    ).transform((value) => String(value)),
-    external_exports.string().trim().regex(
-      ACCOUNT_NUMBER_PATTERN,
-      MERCHANT_ACCOUNT_NUMBER_ERROR
-    )
-  ], {
-    message: MERCHANT_ACCOUNT_NUMBER_ERROR
-  })
-};
-var merchantReferenceValueSchema = external_exports.union([
-  external_exports.string().trim().min(1).max(120),
-  external_exports.number().int().transform((value) => String(value))
-]);
-var merchantWebhookAndReferenceFields = {
-  notificationUrl: merchantNotificationUrlSchema.optional(),
-  notification_url: merchantNotificationUrlSchema.optional(),
-  webhookUrl: merchantNotificationUrlSchema.optional(),
-  webhook_url: merchantNotificationUrlSchema.optional(),
-  callbackUrl: merchantNotificationUrlSchema.optional(),
-  callback_url: merchantNotificationUrlSchema.optional(),
-  externalReference: merchantReferenceValueSchema.optional(),
-  external_reference: merchantReferenceValueSchema.optional(),
-  merchantReference: merchantReferenceValueSchema.optional(),
-  merchant_reference: merchantReferenceValueSchema.optional(),
-  siteReference: merchantReferenceValueSchema.optional(),
-  site_reference: merchantReferenceValueSchema.optional(),
-  clientReference: merchantReferenceValueSchema.optional(),
-  client_reference: merchantReferenceValueSchema.optional(),
-  orderId: merchantReferenceValueSchema.optional(),
-  order_id: merchantReferenceValueSchema.optional(),
-  reference: merchantReferenceValueSchema.optional()
-};
-var payinSchema = external_exports.object({
-  ...merchantIdentitySchema,
-  country: external_exports.string().length(2).toUpperCase(),
-  operator: external_exports.string().min(2).max(20).toUpperCase(),
-  phone: external_exports.string().min(6).max(20).optional().default(""),
-  name: external_exports.string().trim().min(1).max(100).optional(),
-  email: external_exports.string().email().optional(),
-  amount: external_exports.number().int().positive(),
-  omOtp: external_exports.string().optional(),
-  ...merchantWebhookAndReferenceFields,
-  metadata: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
-});
-var payoutSchema = external_exports.object({
-  ...merchantIdentitySchema,
-  country: external_exports.string().length(2).toUpperCase(),
-  operator: external_exports.string().min(2).max(20).toUpperCase(),
-  phone: external_exports.string().min(6).max(20),
-  beneficiaryName: external_exports.string().trim().min(2).max(120).optional(),
-  bankCode: external_exports.string().trim().max(20).optional(),
-  accountNumber: external_exports.string().trim().max(32).optional(),
-  amount: external_exports.number().int().positive(),
-  feeBearer: external_exports.enum(["SENDER", "RECIPIENT"]).default("SENDER"),
-  ...merchantWebhookAndReferenceFields,
-  metadata: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
-});
-function resolveMerchantNotificationUrl(input2, fallbackUserWebhookUrl) {
-  const candidates = [
-    input2.notificationUrl,
-    input2.notification_url,
-    input2.webhookUrl,
-    input2.webhook_url,
-    input2.callbackUrl,
-    input2.callback_url,
-    fallbackUserWebhookUrl ?? void 0
-  ];
-  for (const candidate of candidates) {
-    if (typeof candidate === "string" && candidate.trim().length > 0) {
-      return candidate.trim();
-    }
-  }
-  return null;
-}
-function resolveMerchantSiteReference(input2, metadata) {
-  const candidates = [
-    input2.externalReference,
-    input2.external_reference,
-    input2.merchantReference,
-    input2.merchant_reference,
-    input2.siteReference,
-    input2.site_reference,
-    input2.clientReference,
-    input2.client_reference,
-    input2.orderId,
-    input2.order_id,
-    input2.reference
-  ];
-  for (const candidate of candidates) {
-    if (typeof candidate === "string" && candidate.trim().length > 0) {
-      return candidate.trim();
-    }
-  }
-  return extractMerchantSiteReference(metadata);
-}
-function validateMerchantRequiredFields(input2) {
-  if (!input2.merchantSiteReference) {
-    return "La r\xE9f\xE9rence de votre site marchand (reference, orderId ou externalReference) est obligatoire.";
-  }
-  if (!input2.notificationUrl) {
-    return "notificationUrl est obligatoire car aucune URL webhook n\u2019est configur\xE9e sur votre compte YookPay.";
-  }
-  return null;
-}
-function merchantKeyMatchesEndpoint(actualType, endpointType) {
-  return actualType === endpointType;
-}
-function merchantUserIdMatches(submittedAccountNumber, keyOwnerAccountNumber) {
-  if (!keyOwnerAccountNumber || !ACCOUNT_NUMBER_PATTERN.test(keyOwnerAccountNumber)) {
-    return false;
-  }
-  return submittedAccountNumber === keyOwnerAccountNumber;
-}
-function resolveMerchantFeeBreakdown(customFee, legacyFee, globalFee) {
-  if (customFee) return customFee;
-  if (legacyFee !== null) {
-    return { total: legacyFee, providerFee: legacyFee, margin: 0 };
-  }
-  return globalFee;
-}
-var PAYMENT_PROVIDERS = /* @__PURE__ */ new Set([
-  "PIXPAY",
-  "MAVIANCE",
-  "PAWAPAY",
-  "ACCOUNTPE",
-  "PAYDUNYA",
-  "MESOMB",
-  "AFRIBAPAY"
-]);
-function resolvePaymentProvider(configuredProvider, environmentProvider) {
-  const configured = configuredProvider?.toUpperCase();
-  if (configured && PAYMENT_PROVIDERS.has(configured)) {
-    return configured;
-  }
-  const environment = environmentProvider?.toUpperCase();
-  return environment === "MAVIANCE" || environment === "PAWAPAY" ? environment : "PIXPAY";
-}
-
-// src/lib/providerPreference.ts
-function resolveProviderPreference(userProvider, globalProvider, environmentFallback) {
-  return resolvePaymentProvider(userProvider ?? globalProvider, environmentFallback);
-}
-
-// src/lib/providerRouting.ts
-async function getConfiguredProviderForRoute(country, operator, type, userId) {
-  if (userId != null) {
-    const result = await pgQuery(
-      `SELECT provider
-       FROM user_operator_provider_overrides
-       WHERE user_id = $1 AND country = $2 AND operator = $3 AND type = $4
-       LIMIT 1`,
-      [userId, country.toUpperCase(), operator.toUpperCase(), type]
-    );
-    const userProvider = result.rows[0]?.provider;
-    if (userProvider) return resolveProviderPreference(userProvider, void 0);
-  }
-  try {
-    const result = await pgQuery(
-      `SELECT provider
-       FROM payment_provider_config
-       WHERE country = $1 AND operator = $2 AND type = $3
-       LIMIT 1`,
-      [country.toUpperCase(), operator.toUpperCase(), type]
-    );
-    return resolveProviderPreference(void 0, result.rows[0]?.provider, process.env["PAYMENT_PROVIDER"]);
-  } catch {
-    return resolveProviderPreference(void 0, void 0, process.env["PAYMENT_PROVIDER"]);
-  }
-}
-
 // src/routes/transactions.ts
 var EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"];
 var OPERATOR_LABELS = {
@@ -73336,24 +73419,25 @@ var GLOBAL_COUNTRY = "ZZ";
 var GLOBAL_OPERATOR = "GLOBAL";
 async function getUserOperatorFeeRate(userId, country, operator, type) {
   try {
-    const result = await pgQuery(
-      "SELECT pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3",
-      [userId, country, operator]
-    );
-    if (result.rows.length) {
-      const r = result.rows[0];
-      const pixpay = parseFloat(type === "DEPOSIT" ? r.pixpay_deposit : r.pixpay_withdrawal);
-      const margin = parseFloat(type === "DEPOSIT" ? r.margin_deposit : r.margin_withdrawal);
-      return { total: pixpay + margin, pixpay, margin };
-    }
-    const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type);
-    return globalFee ? { total: globalFee.total, pixpay: globalFee.providerFee, margin: globalFee.margin } : void 0;
+    const [result, provider] = await Promise.all([
+      pgQuery(
+        "SELECT pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3",
+        [userId, country, operator]
+      ),
+      getConfiguredProviderForRoute(country, operator, type, userId)
+    ]);
+    const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type, provider);
+    if (!globalFee) return void 0;
+    const saved = result.rows[0];
+    const customMargin = saved ? Number(type === "DEPOSIT" ? saved.margin_deposit : saved.margin_withdrawal) : Number.NaN;
+    const margin = Number.isFinite(customMargin) ? customMargin : globalFee.margin;
+    return { total: globalFee.providerFee + margin, pixpay: globalFee.providerFee, margin };
   } catch {
     return void 0;
   }
 }
 async function getUserFeeRate(userId, country, operator, type) {
-  const overrides = await db.select().from(userFeesTable).where((0, import_drizzle_orm46.eq)(userFeesTable.userId, userId));
+  const overrides = await db.select().from(userFeesTable).where((0, import_drizzle_orm47.eq)(userFeesTable.userId, userId));
   let specific;
   let global2;
   for (const o of overrides) {
@@ -73398,9 +73482,9 @@ async function markManualBalanceWithdrawal(transactionId, provider, reference, m
     evidence,
     providerReference
   });
-  await db.update(transactionsTable).set({ metadata: nextMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)(
-    (0, import_drizzle_orm46.eq)(transactionsTable.id, transactionId),
-    (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")
+  await db.update(transactionsTable).set({ metadata: nextMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)(
+    (0, import_drizzle_orm47.eq)(transactionsTable.id, transactionId),
+    (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")
   ));
   return nextMetadata;
 }
@@ -73413,13 +73497,13 @@ router4.get("/", authMiddleware, async (req, res) => {
   const countryFilter = req.query.country;
   const searchFilter = String(req.query.search ?? "").trim();
   try {
-    const conditions = [(0, import_drizzle_orm46.eq)(transactionsTable.userId, req.userId)];
-    if (statusFilter) conditions.push((0, import_drizzle_orm46.eq)(transactionsTable.status, statusFilter));
-    if (currencyFilter) conditions.push((0, import_drizzle_orm46.eq)(transactionsTable.currency, currencyFilter));
-    if (countryFilter) conditions.push((0, import_drizzle_orm46.eq)(transactionsTable.country, countryFilter));
+    const conditions = [(0, import_drizzle_orm47.eq)(transactionsTable.userId, req.userId)];
+    if (statusFilter) conditions.push((0, import_drizzle_orm47.eq)(transactionsTable.status, statusFilter));
+    if (currencyFilter) conditions.push((0, import_drizzle_orm47.eq)(transactionsTable.currency, currencyFilter));
+    if (countryFilter) conditions.push((0, import_drizzle_orm47.eq)(transactionsTable.country, countryFilter));
     if (searchFilter) {
       const pattern = `%${searchFilter}%`;
-      conditions.push(import_drizzle_orm47.sql`(
+      conditions.push(import_drizzle_orm48.sql`(
         ${transactionsTable.reference} LIKE ${pattern}
         OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.merchantReference')) LIKE ${pattern}
         OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.merchant_reference')) LIKE ${pattern}
@@ -73447,10 +73531,10 @@ router4.get("/", authMiddleware, async (req, res) => {
         OR JSON_UNQUOTE(JSON_EXTRACT(${transactionsTable.metadata}, '$.custom_ref')) LIKE ${pattern}
       )`);
     }
-    const where = (0, import_drizzle_orm46.and)(...conditions);
+    const where = (0, import_drizzle_orm47.and)(...conditions);
     const [rows, [{ total }]] = await Promise.all([
-      db.select().from(transactionsTable).where(where).orderBy((0, import_drizzle_orm46.desc)(transactionsTable.createdAt)).limit(limit).offset(offset),
-      db.select({ total: (0, import_drizzle_orm46.count)() }).from(transactionsTable).where(where)
+      db.select().from(transactionsTable).where(where).orderBy((0, import_drizzle_orm47.desc)(transactionsTable.createdAt)).limit(limit).offset(offset),
+      db.select({ total: (0, import_drizzle_orm47.count)() }).from(transactionsTable).where(where)
     ]);
     res.json({
       transactions: rows.map(formatTx),
@@ -73503,7 +73587,7 @@ router4.get("/:id", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, id), (0, import_drizzle_orm46.eq)(transactionsTable.userId, req.userId))).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, id), (0, import_drizzle_orm47.eq)(transactionsTable.userId, req.userId))).limit(1);
     if (!tx) {
       res.status(404).json({ error: "NotFound", message: "Transaction not found" });
       return;
@@ -73529,7 +73613,7 @@ router4.get("/:id", authMiddleware, async (req, res) => {
           } else {
             await updatePendingIziPayMetadata(tx.id, reconciliation.metadataPatch);
           }
-          const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+          const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
           if (updated) {
             res.json(formatTx(updated));
             return;
@@ -73584,7 +73668,7 @@ router4.get("/:id", authMiddleware, async (req, res) => {
             try {
               const result = await getAfribapayTransactionStatus({ orderId });
               await settleAfribapayResult(tx, result);
-              const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+              const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
               if (updated) {
                 res.json(formatTx(updated));
                 return;
@@ -73596,15 +73680,15 @@ router4.get("/:id", authMiddleware, async (req, res) => {
               await db.update(transactionsTable).set({
                 metadata: lookupMetadata,
                 updatedAt: checkedAt
-              }).where((0, import_drizzle_orm46.and)(
-                (0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id),
-                (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")
+              }).where((0, import_drizzle_orm47.and)(
+                (0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id),
+                (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")
               ));
             }
           }
         } else if (txProv === "MESOMB") {
           await reconcileMeSombTransaction(tx);
-          const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+          const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
           if (updated) {
             res.json(formatTx(updated));
             return;
@@ -73615,7 +73699,7 @@ router4.get("/:id", authMiddleware, async (req, res) => {
             return;
           }
           await reconcilePaydunyaTransaction(tx);
-          const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+          const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
           if (updated) {
             res.json(formatTx(updated));
             return;
@@ -73633,7 +73717,7 @@ router4.get("/:id", authMiddleware, async (req, res) => {
               accountPePayoutStatusSyncedAt: (/* @__PURE__ */ new Date()).toISOString()
             };
             if (!newStatus) {
-              await db.update(transactionsTable).set({ metadata: { ...meta3, ...syncMeta }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+              await db.update(transactionsTable).set({ metadata: { ...meta3, ...syncMeta }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
             }
           }
         } else {
@@ -73657,7 +73741,7 @@ router4.get("/:id", authMiddleware, async (req, res) => {
             const settled = await settleProviderTransaction(tx.id, newStatus);
             if (settled && isManualRetryInFlight) {
               const settledAt = /* @__PURE__ */ new Date();
-              const [settledTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+              const [settledTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
               const settledMetadata = {
                 ...settledTx?.metadata ?? txMetaForSync,
                 ...syncMeta
@@ -73665,11 +73749,11 @@ router4.get("/:id", authMiddleware, async (req, res) => {
               await db.update(transactionsTable).set({
                 metadata: settledMetadata,
                 updatedAt: settledAt
-              }).where((0, import_drizzle_orm46.and)(
-                (0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id),
-                (0, import_drizzle_orm46.eq)(transactionsTable.status, newStatus)
+              }).where((0, import_drizzle_orm47.and)(
+                (0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id),
+                (0, import_drizzle_orm47.eq)(transactionsTable.status, newStatus)
               ));
-              const [finalTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+              const [finalTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
               dispatchWebhook(
                 tx.userId,
                 buildTxPayload(finalTx ?? { ...tx, status: newStatus, metadata: settledMetadata, updatedAt: settledAt }),
@@ -73685,14 +73769,14 @@ router4.get("/:id", authMiddleware, async (req, res) => {
             }
             if (txProv === "ACCOUNTPE" && settled) {
               const metadata = { ...meta3, ...syncMeta };
-              await db.update(transactionsTable).set({ metadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, newStatus)));
+              await db.update(transactionsTable).set({ metadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, newStatus)));
               dispatchWebhook(
                 tx.userId,
                 buildTxPayload({ ...tx, status: newStatus, updatedAt: /* @__PURE__ */ new Date() }),
                 getNotificationUrl(metadata)
               );
             }
-            const [updated2] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, id)).limit(1);
+            const [updated2] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, id)).limit(1);
             if (updated2) {
               res.json(formatTx(updated2));
               return;
@@ -73702,24 +73786,24 @@ router4.get("/:id", authMiddleware, async (req, res) => {
             status: newStatus,
             metadata: { ...meta3, ...syncMeta },
             updatedAt: /* @__PURE__ */ new Date()
-          }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+          }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
           const rowClaimed = affectedRows(syncResult) > 0;
           if (rowClaimed && newStatus === "SUCCESS" && (tx.type === "DEPOSIT" || tx.type === "CARD_DEPOSIT")) {
             const wallet = await getOrCreateWallet(tx.userId, tx.currency, tx.country);
             if (wallet) {
               const credit = parseFloat(tx.netAmount);
-              await db.update(walletsTable).set({ balance: (parseFloat(wallet.balance) + credit).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.eq)(walletsTable.id, wallet.id));
+              await db.update(walletsTable).set({ balance: (parseFloat(wallet.balance) + credit).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.eq)(walletsTable.id, wallet.id));
               req.log.info({ txId: tx.id, credit, currency: tx.currency }, "Auto-sync DEPOSIT credited wallet");
             }
           } else if (rowClaimed && newStatus === "FAILED" && tx.type === "WITHDRAWAL") {
             const wallet = await getOrCreateWallet(tx.userId, tx.currency, tx.country);
             if (wallet) {
               const refund = parseFloat(tx.netAmount) + parseFloat(tx.fee);
-              await db.update(walletsTable).set({ balance: (parseFloat(wallet.balance) + refund).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.eq)(walletsTable.id, wallet.id));
+              await db.update(walletsTable).set({ balance: (parseFloat(wallet.balance) + refund).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.eq)(walletsTable.id, wallet.id));
               req.log.info({ txId: tx.id, refund, currency: tx.currency }, "Auto-sync WITHDRAWAL FAILED refunded wallet");
             }
           }
-          const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, id)).limit(1);
+          const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, id)).limit(1);
           if (updated) {
             res.json(formatTx(updated));
             return;
@@ -73766,7 +73850,7 @@ async function getPixPayServiceId(operator, currency, type, country) {
   }
   try {
     const result = await db.execute(
-      import_drizzle_orm47.sql`SELECT service_id FROM pixpay_services
+      import_drizzle_orm48.sql`SELECT service_id FROM pixpay_services
           WHERE operator = ${operator.toUpperCase()}
             AND currency = ${currency.toUpperCase()}
             AND type = ${type}
@@ -73786,7 +73870,7 @@ async function getPixPayServiceId(operator, currency, type, country) {
 async function getPlatformConfig(key) {
   try {
     const result = await db.execute(
-      import_drizzle_orm47.sql`SELECT value FROM platform_config WHERE key = ${key} LIMIT 1`
+      import_drizzle_orm48.sql`SELECT value FROM platform_config WHERE key = ${key} LIMIT 1`
     );
     if (result.rows.length > 0) return String(result.rows[0].value);
   } catch {
@@ -73796,7 +73880,7 @@ async function getPlatformConfig(key) {
 async function getMavianceServiceId(operator, currency, type, country) {
   try {
     const result = await db.execute(
-      import_drizzle_orm47.sql`SELECT service_id FROM maviance_services
+      import_drizzle_orm48.sql`SELECT service_id FROM maviance_services
           WHERE operator = ${operator.toUpperCase()}
             AND currency = ${currency.toUpperCase()}
             AND type = ${type}
@@ -73815,7 +73899,7 @@ async function getMavianceServiceId(operator, currency, type, country) {
 }
 async function getPawaPayProviderCode(operator, currency, type, country) {
   try {
-    const result = await db.execute(import_drizzle_orm47.sql`SELECT provider_code FROM pawapay_services
+    const result = await db.execute(import_drizzle_orm48.sql`SELECT provider_code FROM pawapay_services
       WHERE operator=${operator.toUpperCase()} AND currency=${currency.toUpperCase()} AND type=${type}
       AND country=${country.toUpperCase()} AND active=true LIMIT 1`);
     return result.rows[0] ? String(result.rows[0].provider_code) : null;
@@ -73857,9 +73941,9 @@ router4.post("/pixpay/qmoney/confirm", authMiddleware, transactionRateLimit, asy
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.and)(
-      (0, import_drizzle_orm46.eq)(transactionsTable.id, parsed.data.transactionId),
-      (0, import_drizzle_orm46.eq)(transactionsTable.userId, req.userId)
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.and)(
+      (0, import_drizzle_orm47.eq)(transactionsTable.id, parsed.data.transactionId),
+      (0, import_drizzle_orm47.eq)(transactionsTable.userId, req.userId)
     )).limit(1);
     if (!tx) {
       res.status(404).json({ error: "NotFound", message: "Transaction introuvable." });
@@ -73878,7 +73962,7 @@ router4.post("/pixpay/qmoney/confirm", authMiddleware, transactionRateLimit, asy
     await db.update(transactionsTable).set({
       metadata: { ...metadata, qmoneyConfirmedAt: (/* @__PURE__ */ new Date()).toISOString() },
       updatedAt: /* @__PURE__ */ new Date()
-    }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+    }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
     res.status(202).json({ success: true, pending: true });
   } catch (error62) {
     req.log.error({ err: error62, transactionId: parsed.data.transactionId }, "PixPay QMoney OTP confirmation failed");
@@ -74078,7 +74162,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
         afribapayOperatorCode: afribaRoute.providerCode,
         afribapayInitiatedAt: (/* @__PURE__ */ new Date()).toISOString()
       };
-      await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+      await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
       let result = null;
       try {
         result = await createAfribapayPayin({
@@ -74093,7 +74177,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
         });
       } catch (error62) {
         afribapayMetadata = afribapaySubmissionFailureMetadata(afribapayMetadata, error62);
-        await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         req.log.warn(
           {
             txId: tx.id,
@@ -74106,7 +74190,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
           result = await getAfribapayTransactionStatus({ orderId: reference });
         } catch (statusError) {
           afribapayMetadata = afribapayStatusLookupFailureMetadata(afribapayMetadata, statusError);
-          await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+          await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         }
       }
       if (result) {
@@ -74117,7 +74201,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
           result = null;
         }
       }
-      const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+      const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
       const currentTx = updatedTx ?? tx;
       const externalPaymentUrl = result?.provider_link ?? result?.payment_link ?? void 0;
       res.status(currentTx.status === "PENDING" ? 202 : 200).json({
@@ -74149,7 +74233,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
               mesombStatus: String(result.status ?? "FAILED").toUpperCase()
             },
             updatedAt: /* @__PURE__ */ new Date()
-          }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+          }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
           res.status(422).json({
             error: "ProviderFailed",
             transaction: formatTx({ ...tx, status: "FAILED" }),
@@ -74169,7 +74253,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
           providerReference: providerTransaction?.pk ?? tx.providerReference,
           metadata,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         let settlement = null;
         if (providerTransaction) {
           try {
@@ -74192,7 +74276,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
             );
           }
         }
-        const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+        const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
         if (settlement?.state === "SETTLED" && settlement.status === "FAILED") {
           res.status(422).json({
             error: "ProviderFailed",
@@ -74227,9 +74311,9 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
             ...providerDiagnostics
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.and)(
-          (0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id),
-          (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")
+        }).where((0, import_drizzle_orm47.and)(
+          (0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id),
+          (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")
         ));
         req.log.warn(
           { txId: tx.id, reference, errorCode, ...providerDiagnostics },
@@ -74248,7 +74332,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     if (provider === "PAYDUNYA") {
       try {
         const result = await startPaydunyaDeposit(tx, { otp: omOtp });
-        const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+        const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
         res.status(result.state === "SETTLED" ? 201 : 202).json({
           transaction: formatTx(updatedTx ?? tx),
           feeBreakdown,
@@ -74275,7 +74359,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
         if (!accountPeMethod) {
           throw new AccountPeError("AccountPe ne propose pas cet op\xE9rateur dans ce pays.", 503, "SERVICE_NOT_AVAILABLE");
         }
-        const [account] = await db.select({ name: usersTable.name, email: usersTable.email }).from(usersTable).where((0, import_drizzle_orm46.eq)(usersTable.id, req.userId)).limit(1);
+        const [account] = await db.select({ name: usersTable.name, email: usersTable.email }).from(usersTable).where((0, import_drizzle_orm47.eq)(usersTable.id, req.userId)).limit(1);
         if (!account?.name) {
           throw new AccountPeError("Le profil du compte ne contient pas de nom complet.", 400, "CUSTOMER_NAME_REQUIRED");
         }
@@ -74301,7 +74385,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
             accountPeCheckoutUrl: result.payment_link ?? null
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         res.status(201).json({
           transaction: formatTx(tx),
           feeBreakdown,
@@ -74326,7 +74410,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
             accountPeErrorCode
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
         req.log.error(
           { err, txId: tx.id, reference, accountPeStatus, accountPeErrorCode },
           "AccountPe deposit request failed"
@@ -74340,12 +74424,12 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
     }
     if (provider === "PAWAPAY") {
       const pawaId = (0, import_crypto5.randomUUID)();
-      await db.update(transactionsTable).set({ providerReference: pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+      await db.update(transactionsTable).set({ providerReference: pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
       try {
         const result = await initiateDeposit2({ amount: providerAmount, currency, phone: normalizePawaPayPhone(phone, country), provider: String(serviceId), depositId: pawaId });
         const state = pawaResultStatus(result);
         const final = state.status.toUpperCase() === "REJECTED" ? "FAILED" : pawaFinalStatus(state.status);
-        await db.update(transactionsTable).set({ providerReference: state.depositId ?? pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        await db.update(transactionsTable).set({ providerReference: state.depositId ?? pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         if (final) await settleProviderTransaction(tx.id, final);
         if (final === "FAILED") {
           res.status(422).json({ error: "ProviderFailed", message: state.failureReason?.failureMessage ?? "D\xE9p\xF4t refus\xE9" });
@@ -74354,7 +74438,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
         res.status(201).json({ transaction: formatTx(tx), feeBreakdown, feeBearer, provider: "PAWAPAY", pending: true, message: "Validez le paiement Mobile Money sur votre t\xE9l\xE9phone." });
         return;
       } catch (err) {
-        await db.update(transactionsTable).set({ metadata: { ...tx.metadata, pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        await db.update(transactionsTable).set({ metadata: { ...tx.metadata, pawaTransportError: err instanceof Error ? err.message : "pawaPay unavailable" }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         res.status(202).json({ transaction: formatTx(tx), provider: "PAWAPAY", pending: true, message: "Demande en cours de r\xE9conciliation." });
         return;
       }
@@ -74383,7 +74467,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
             providerError: mavErr instanceof Error ? mavErr.message : String(mavErr)
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
         req.log.error({ err: mavErr, txId: tx.id }, "Maviance deposit call failed");
         const msg = mavErr instanceof Error ? mavErr.message : "D\xE9p\xF4t Maviance \xE9chou\xE9";
         res.status(502).json({ error: "ProviderError", message: msg });
@@ -74409,7 +74493,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
           mavQuoteFees: mavResult.quote.fees
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
       if (isImmediatelyFailed) {
         req.log.warn({ txId: tx.id, payToken: mavResult.payToken, status: mavResult.collect.status }, "Maviance deposit immediately FAILED");
         res.status(422).json({
@@ -74461,7 +74545,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
         providerError
       );
       if (manualMetadata) {
-        const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+        const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
         res.status(202).json({
           transaction: formatTx(manualTx ?? tx),
           pending: true,
@@ -74485,7 +74569,7 @@ router4.post("/deposit", authMiddleware, transactionRateLimit, async (req, res) 
         smsLink: pixResult.smsLink
       },
       updatedAt: /* @__PURE__ */ new Date()
-    }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
     if (isPixFailed) {
       req.log.warn(
         { txId: tx.id, pixId: pixResult.pixTransactionId, pixState: pixResult.state, pixMessage: pixResult.message, serviceId, currency, operator, country },
@@ -74692,7 +74776,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
       }
     }
     const newBalance = parseFloat(wallet.balance) - walletDebit;
-    if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE" && provider !== "PAYDUNYA" && provider !== "MESOMB" && provider !== "AFRIBAPAY") await db.update(walletsTable).set({ balance: Math.max(newBalance, 0).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.eq)(walletsTable.id, wallet.id));
+    if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE" && provider !== "PAYDUNYA" && provider !== "MESOMB" && provider !== "AFRIBAPAY") await db.update(walletsTable).set({ balance: Math.max(newBalance, 0).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.eq)(walletsTable.id, wallet.id));
     const tx = await insertAndSelect(db, transactionsTable, {
       userId: req.userId,
       type: "WITHDRAWAL",
@@ -74713,7 +74797,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
       try {
         await reserveWithdrawal(tx.id, wallet.id, walletDebit);
       } catch {
-        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         res.status(400).json({ error: "InsufficientFunds", message: "Solde insuffisant ou modifi\xE9 simultan\xE9ment." });
         return;
       }
@@ -74736,7 +74820,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
         afribapayOperatorCode: afribaRoute.providerCode,
         afribapayInitiatedAt: (/* @__PURE__ */ new Date()).toISOString()
       };
-      await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+      await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
       let result = null;
       try {
         result = await createAfribapayPayout({
@@ -74755,7 +74839,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
       } catch (error62) {
         const submissionError = error62 instanceof AfribapayApiError ? error62 : null;
         afribapayMetadata = afribapaySubmissionFailureMetadata(afribapayMetadata, error62);
-        await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         const manualMetadata2 = await markManualBalanceWithdrawal(
           tx.id,
           "AFRIBAPAY",
@@ -74764,7 +74848,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
           error62
         );
         if (manualMetadata2) {
-          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
           res.status(202).json({
             success: true,
             pending: true,
@@ -74790,7 +74874,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
           };
         } catch (statusError) {
           afribapayMetadata = afribapayStatusLookupFailureMetadata(afribapayMetadata, statusError);
-          await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+          await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         }
       }
       if (result?.status === "FAILED") {
@@ -74812,14 +74896,14 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
       }
       if (result) {
         try {
-          await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+          await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
           await settleAfribapayResult({ ...tx, metadata: afribapayMetadata }, result);
         } catch (error62) {
           req.log.error({ txId: tx.id, err: error62 }, "Afribapay payout result did not match the transaction");
           result = null;
         }
       }
-      const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+      const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
       const currentTx = updatedTx ?? tx;
       res.status(currentTx.status === "PENDING" ? 202 : 200).json({
         success: true,
@@ -74838,7 +74922,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
       await db.update(transactionsTable).set({
         metadata: initialMetadata,
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+      }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
       try {
         const result = await createMeSombPayout({
           amount: phoneNetAmount,
@@ -74859,7 +74943,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
           providerTransaction?.pk ?? null
         );
         if (manualMetadata2) {
-          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
           res.status(202).json({
             transaction: formatTx(manualTx ?? tx),
             pending: true,
@@ -74883,7 +74967,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
           providerReference: providerTransaction?.pk ?? tx.providerReference,
           metadata,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         let settlement = null;
         if (providerTransaction) {
           try {
@@ -74895,7 +74979,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
             req.log.warn({ txId: tx.id, reference }, "MeSomb payout response could not be verified; keeping wallet reservation");
           }
         }
-        const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+        const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
         if (settlement?.state === "SETTLED" && settlement.status === "FAILED") {
           res.status(422).json({
             error: "ProviderFailed",
@@ -74926,7 +75010,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
           error62
         );
         if (manualMetadata2) {
-          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
           res.status(202).json({
             transaction: formatTx(manualTx ?? tx),
             pending: true,
@@ -74941,7 +75025,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
             ...providerDiagnostics
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         if (definitive) {
           await settleProviderTransaction(tx.id, "FAILED");
           res.status(422).json({
@@ -74965,7 +75049,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
     }
     if (provider === "PAWAPAY") {
       const pawaId = (0, import_crypto5.randomUUID)();
-      await db.update(transactionsTable).set({ providerReference: pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+      await db.update(transactionsTable).set({ providerReference: pawaId, metadata: { ...tx.metadata, provider: "PAWAPAY", pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() }, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
       try {
         const result = await initiatePayout({ amount: pixPayAmount, currency, phone: normalizePawaPayPhone(phone, country), provider: String(serviceId), payoutId: pawaId });
         const state = pawaResultStatus(result);
@@ -74977,9 +75061,9 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
           providerReference,
           metadata: manualMetadata2 ?? pawaMetadata,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         if (manualMetadata2) {
-          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
           res.status(202).json({
             transaction: formatTx(manualTx ?? tx),
             pending: true,
@@ -75000,9 +75084,9 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
         await db.update(transactionsTable).set({
           metadata: manualMetadata2 ?? pawaMetadata,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         if (manualMetadata2) {
-          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
           res.status(202).json({
             transaction: formatTx(manualTx ?? tx),
             pending: true,
@@ -75020,7 +75104,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
         provider: "ACCOUNTPE",
         accountPePayoutType: "TRANSFER"
       };
-      await db.update(transactionsTable).set({ providerReference: reference, metadata: initialMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+      await db.update(transactionsTable).set({ providerReference: reference, metadata: initialMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
       try {
         const result = await createAccountPePayout({
           country_code: country,
@@ -75036,7 +75120,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
         const providerStatus = String(result.data?.status ?? "PENDING").toUpperCase();
         const providerReference = String(result.data?.id ?? result.data?.transaction_id ?? reference);
         const metadata = { ...initialMetadata, accountPePayoutStatus: providerStatus };
-        await db.update(transactionsTable).set({ providerReference, metadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        await db.update(transactionsTable).set({ providerReference, metadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         const manualMetadata2 = await markManualBalanceWithdrawal(
           tx.id,
           "ACCOUNTPE",
@@ -75046,7 +75130,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
           providerReference
         );
         if (manualMetadata2) {
-          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
           res.status(202).json({
             transaction: formatTx(manualTx ?? tx),
             pending: true,
@@ -75062,7 +75146,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
             return;
           }
         }
-        const [finalTx] = finalStatus ? await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1) : [];
+        const [finalTx] = finalStatus ? await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1) : [];
         res.status(201).json({
           transaction: formatTx(finalTx ?? tx),
           feeBreakdown,
@@ -75084,7 +75168,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
           reference
         );
         if (manualMetadata2) {
-          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
           res.status(202).json({
             transaction: formatTx(manualTx ?? tx),
             pending: true,
@@ -75094,7 +75178,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
         }
         if (isDefinitiveRejection) {
           const metadata = { ...initialMetadata, accountPePayoutError: errorMessage };
-          await db.update(transactionsTable).set({ metadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+          await db.update(transactionsTable).set({ metadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
           await settleProviderTransaction(tx.id, "FAILED");
           req.log.warn({ txId: tx.id, reference, status: accountPeErr.status }, "AccountPe rejected Mobile Money payout; wallet reservation released");
           res.status(422).json({ error: "ProviderFailed", message: errorMessage });
@@ -75103,7 +75187,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
         await db.update(transactionsTable).set({
           metadata: { ...initialMetadata, accountPePayoutTransportError: errorMessage },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         req.log.warn({ err: accountPeErr, txId: tx.id, reference }, "AccountPe payout outcome is uncertain; keeping wallet reservation");
         res.status(202).json({
           transaction: formatTx(tx),
@@ -75141,9 +75225,9 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
           providerReference: disburseToken,
           metadata,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.and)(
-          (0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id),
-          (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")
+        }).where((0, import_drizzle_orm47.and)(
+          (0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id),
+          (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")
         ));
         if (affectedRows(tokenSaveResult) === 0) {
           throw new Error("Could not persist PayDunya payout token");
@@ -75161,7 +75245,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
             disburseToken
           );
           if (manualMetadata2) {
-            const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+            const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
             res.status(202).json({
               transaction: formatTx(manualTx ?? txWithToken),
               pending: true,
@@ -75185,7 +75269,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
             err
           );
           if (manualMetadata2) {
-            const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+            const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
             res.status(202).json({
               transaction: formatTx(manualTx ?? tx),
               pending: true,
@@ -75213,7 +75297,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
             });
             return;
           }
-          const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+          const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
           res.status(201).json({
             transaction: formatTx(currentTx ?? txWithToken),
             feeBreakdown,
@@ -75256,7 +75340,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
           mavErr
         );
         if (manualMetadata3) {
-          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+          const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
           res.status(202).json({
             transaction: formatTx(manualTx ?? tx),
             pending: true,
@@ -75269,9 +75353,9 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
           await db.update(walletsTable).set({
             balance: (parseFloat(cw.balance) + walletDebit).toFixed(2),
             updatedAt: /* @__PURE__ */ new Date()
-          }).where((0, import_drizzle_orm46.eq)(walletsTable.id, cw.id));
+          }).where((0, import_drizzle_orm47.eq)(walletsTable.id, cw.id));
         }
-        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
+        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
         req.log.error({ err: mavErr, txId: tx.id }, "Maviance withdrawal call failed \u2014 wallet refunded");
         const msg = mavErr instanceof Error ? mavErr.message : "Retrait Maviance \xE9chou\xE9";
         res.status(500).json({ error: "ProviderError", message: msg });
@@ -75308,9 +75392,9 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
         status: isImmediatelyFailed && !manualMetadata2 ? "FAILED" : "PENDING",
         metadata: mavMetadata,
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
       if (isImmediatelyFailed && manualMetadata2) {
-        const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+        const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
         res.status(202).json({
           transaction: formatTx(manualTx ?? tx),
           pending: true,
@@ -75324,7 +75408,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
           await db.update(walletsTable).set({
             balance: (parseFloat(cw.balance) + walletDebit).toFixed(2),
             updatedAt: /* @__PURE__ */ new Date()
-          }).where((0, import_drizzle_orm46.eq)(walletsTable.id, cw.id));
+          }).where((0, import_drizzle_orm47.eq)(walletsTable.id, cw.id));
         }
         req.log.warn({ txId: tx.id, payToken: mavResult.payToken, status: mavResult.collect.status }, "Maviance withdrawal immediately FAILED \u2014 wallet refunded");
         res.status(422).json({
@@ -75388,9 +75472,9 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
       status: isPixFailed && !manualMetadata ? "FAILED" : "PENDING",
       metadata: pixMetadata,
       updatedAt: /* @__PURE__ */ new Date()
-    }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
     if (isPixFailed && manualMetadata) {
-      const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+      const [manualTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
       res.status(202).json({
         transaction: formatTx(manualTx ?? tx),
         pending: true,
@@ -75404,7 +75488,7 @@ router4.post("/withdraw", authMiddleware, requireVerification("kyc"), transactio
         await db.update(walletsTable).set({
           balance: (parseFloat(currentWallet.balance) + walletDebit).toFixed(2),
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.eq)(walletsTable.id, currentWallet.id));
+        }).where((0, import_drizzle_orm47.eq)(walletsTable.id, currentWallet.id));
       }
       req.log.warn(
         { txId: tx.id, pixId: pixResult.pixTransactionId, pixState: pixResult.state },
@@ -75490,7 +75574,7 @@ router4.post("/card-deposit", authMiddleware, transactionRateLimit, async (req, 
       tx.id
     );
     req.log.info({ txId: tx.id, reference, amount: amount3, currency, country }, "Card deposit created \u2014 calling Maviance e-nkap");
-    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm46.eq)(usersTable.id, req.userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm47.eq)(usersTable.id, req.userId)).limit(1);
     let order;
     try {
       order = await placeOrder({
@@ -75512,7 +75596,7 @@ router4.post("/card-deposit", authMiddleware, transactionRateLimit, async (req, 
           providerError: err instanceof Error ? err.message : String(err)
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
       throw err;
     }
     await db.update(transactionsTable).set({
@@ -75527,7 +75611,7 @@ router4.post("/card-deposit", authMiddleware, transactionRateLimit, async (req, 
         failUrl
       },
       updatedAt: /* @__PURE__ */ new Date()
-    }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
     req.log.info({ txId: tx.id, orderTxId: order.orderTransactionId, redirectUrl: order.redirectUrl }, "Maviance e-nkap card deposit initiated");
     res.status(201).json({
       transaction: formatTx(tx),
@@ -75565,7 +75649,7 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
   let platformRate = 0.019;
   try {
     const pairs = [fromCurrency, toCurrency].sort().join(":");
-    const res2 = await db.execute(import_drizzle_orm47.sql`SELECT rate FROM conversion_fees WHERE pair = ${pairs} LIMIT 1`);
+    const res2 = await db.execute(import_drizzle_orm48.sql`SELECT rate FROM conversion_fees WHERE pair = ${pairs} LIMIT 1`);
     if (res2.rows.length > 0) {
       platformRate = parseFloat(String(res2.rows[0].rate));
     }
@@ -75575,12 +75659,12 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
   const fee = Math.round(amount3 * globalTransferRate);
   const netAmount = amount3 - fee;
   try {
-    const [fromWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(walletsTable.userId, req.userId), (0, import_drizzle_orm46.eq)(walletsTable.currency, fromCurrency))).limit(1);
+    const [fromWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(walletsTable.userId, req.userId), (0, import_drizzle_orm47.eq)(walletsTable.currency, fromCurrency))).limit(1);
     if (!fromWallet || parseFloat(fromWallet.balance) < amount3) {
       res.status(400).json({ error: "InsufficientFunds", message: "Insufficient wallet balance" });
       return;
     }
-    const [toWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(walletsTable.userId, req.userId), (0, import_drizzle_orm46.eq)(walletsTable.currency, toCurrency))).limit(1);
+    const [toWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(walletsTable.userId, req.userId), (0, import_drizzle_orm47.eq)(walletsTable.currency, toCurrency))).limit(1);
     if (!toWallet) {
       res.status(404).json({ error: "NotFound", message: "Target wallet not found" });
       return;
@@ -75601,13 +75685,13 @@ router4.post("/transfer", authMiddleware, transactionRateLimit, async (req, res)
     await db.update(walletsTable).set({
       balance: (parseFloat(fromWallet.balance) - amount3).toString(),
       updatedAt: /* @__PURE__ */ new Date()
-    }).where((0, import_drizzle_orm46.eq)(walletsTable.id, fromWallet.id));
+    }).where((0, import_drizzle_orm47.eq)(walletsTable.id, fromWallet.id));
     await db.update(walletsTable).set({
       balance: (parseFloat(toWallet.balance) + netAmount).toString(),
       updatedAt: /* @__PURE__ */ new Date()
-    }).where((0, import_drizzle_orm46.eq)(walletsTable.id, toWallet.id));
-    await db.update(transactionsTable).set({ status: "SUCCESS", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
-    const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+    }).where((0, import_drizzle_orm47.eq)(walletsTable.id, toWallet.id));
+    await db.update(transactionsTable).set({ status: "SUCCESS", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
+    const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
     req.log.info(
       { txId: tx.id, reference, userId: req.userId, amount: amount3, fromCurrency, toCurrency, fee, netAmount },
       "Transfer SUCCESS"
@@ -75668,7 +75752,7 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
   const depositNet = Number((amountUsdt - depositFee).toFixed(2));
   const reference = generateReference();
   try {
-    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm46.eq)(usersTable.id, req.userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm47.eq)(usersTable.id, req.userId)).limit(1);
     if (!user?.email) {
       res.status(400).json({ error: "CustomerProfileRequired", message: "Un courriel est requis pour cr\xE9er le paiement." });
       return;
@@ -75741,8 +75825,8 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
           expiresAt: result.expiresAt ?? null,
           initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
         }
-      }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
-      const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+      }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
+      const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
       res.status(201).json({
         transaction: formatTx(updatedTx ?? tx),
         payAddress: result.depositAddress,
@@ -75770,7 +75854,7 @@ router4.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req
             initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm46.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm47.eq)(transactionsTable.status, "PENDING")));
         res.status(400).json({
           error: "IziChangePayError",
           message: providerError.message,
@@ -75839,10 +75923,10 @@ router4.post("/crypto-withdraw", authMiddleware, requireVerification("kyc"), tra
   const fee = Number((amountUsdt * feeRate).toFixed(2));
   const netAmount = Number((amountUsdt - fee).toFixed(2));
   try {
-    const [usdtWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm46.and)(
-      (0, import_drizzle_orm46.eq)(walletsTable.userId, req.userId),
-      (0, import_drizzle_orm46.eq)(walletsTable.currency, "USDT"),
-      (0, import_drizzle_orm46.eq)(walletsTable.country, "ZZ")
+    const [usdtWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm47.and)(
+      (0, import_drizzle_orm47.eq)(walletsTable.userId, req.userId),
+      (0, import_drizzle_orm47.eq)(walletsTable.currency, "USDT"),
+      (0, import_drizzle_orm47.eq)(walletsTable.country, "ZZ")
     )).limit(1);
     const lockedUsdtBal = parseFloat(usdtWallet?.lockedBalance ?? "0");
     const available = usdtWallet ? parseFloat(usdtWallet.balance) - lockedUsdtBal : 0;
@@ -75855,7 +75939,7 @@ router4.post("/crypto-withdraw", authMiddleware, requireVerification("kyc"), tra
     await db.update(walletsTable).set({
       balance: (parseFloat(usdtWallet.balance) - amountUsdt).toFixed(2),
       updatedAt: /* @__PURE__ */ new Date()
-    }).where((0, import_drizzle_orm46.eq)(walletsTable.id, usdtWallet.id));
+    }).where((0, import_drizzle_orm47.eq)(walletsTable.id, usdtWallet.id));
     const tx = await insertAndSelect(db, transactionsTable, {
       userId: req.userId,
       type: "WITHDRAWAL",
@@ -75907,8 +75991,8 @@ router4.post("/crypto-withdraw", authMiddleware, requireVerification("kyc"), tra
           initiatedAt: (/* @__PURE__ */ new Date()).toISOString()
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id));
-      const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, tx.id)).limit(1);
+      }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id));
+      const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, tx.id)).limit(1);
       res.status(201).json({
         transaction: formatTx(updatedTx ?? tx),
         address,
@@ -75979,10 +76063,10 @@ router4.post("/exchange-step1", authMiddleware, requireVerification("kyc"), tran
       });
       return;
     }
-    const [fromWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm46.and)(
-      (0, import_drizzle_orm46.eq)(walletsTable.userId, req.userId),
-      (0, import_drizzle_orm46.eq)(walletsTable.currency, fromCurrency),
-      (0, import_drizzle_orm46.eq)(walletsTable.country, fromCountry)
+    const [fromWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm47.and)(
+      (0, import_drizzle_orm47.eq)(walletsTable.userId, req.userId),
+      (0, import_drizzle_orm47.eq)(walletsTable.currency, fromCurrency),
+      (0, import_drizzle_orm47.eq)(walletsTable.country, fromCountry)
     )).limit(1);
     if (!fromWallet) {
       res.status(404).json({ error: "WalletNotFound", message: `Portefeuille ${fromCountry}.${fromCurrency} introuvable` });
@@ -75992,10 +76076,10 @@ router4.post("/exchange-step1", authMiddleware, requireVerification("kyc"), tran
       res.status(400).json({ error: "InsufficientFunds", message: `Solde ${fromCountry}.${fromCurrency} insuffisant` });
       return;
     }
-    const [usdtWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm46.and)(
-      (0, import_drizzle_orm46.eq)(walletsTable.userId, req.userId),
-      (0, import_drizzle_orm46.eq)(walletsTable.currency, "USDT"),
-      (0, import_drizzle_orm46.eq)(walletsTable.country, "ZZ")
+    const [usdtWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm47.and)(
+      (0, import_drizzle_orm47.eq)(walletsTable.userId, req.userId),
+      (0, import_drizzle_orm47.eq)(walletsTable.currency, "USDT"),
+      (0, import_drizzle_orm47.eq)(walletsTable.country, "ZZ")
     )).limit(1);
     if (!usdtWallet) {
       res.status(404).json({ error: "NotFound", message: "Wallet USDT introuvable" });
@@ -76038,21 +76122,21 @@ router4.post("/exchange-step1", authMiddleware, requireVerification("kyc"), tran
     const transactionId = txEx1.id;
     await new Promise((resolve) => setTimeout(resolve, settlementDelayMs));
     const settlement = await db.transaction(async (txdb) => {
-      const [pendingTx] = await txdb.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, transactionId)).for("update").limit(1);
+      const [pendingTx] = await txdb.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, transactionId)).for("update").limit(1);
       if (!pendingTx || pendingTx.status !== "PENDING") {
         return { completed: false, reason: "Cette demande d\u2019\xE9change a d\xE9j\xE0 \xE9t\xE9 trait\xE9e." };
       }
-      const [sourceWallet] = await txdb.select().from(walletsTable).where((0, import_drizzle_orm46.and)(
-        (0, import_drizzle_orm46.eq)(walletsTable.id, fromWallet.id),
-        (0, import_drizzle_orm46.eq)(walletsTable.userId, req.userId),
-        (0, import_drizzle_orm46.eq)(walletsTable.currency, fromCurrency),
-        (0, import_drizzle_orm46.eq)(walletsTable.country, fromCountry)
+      const [sourceWallet] = await txdb.select().from(walletsTable).where((0, import_drizzle_orm47.and)(
+        (0, import_drizzle_orm47.eq)(walletsTable.id, fromWallet.id),
+        (0, import_drizzle_orm47.eq)(walletsTable.userId, req.userId),
+        (0, import_drizzle_orm47.eq)(walletsTable.currency, fromCurrency),
+        (0, import_drizzle_orm47.eq)(walletsTable.country, fromCountry)
       )).for("update").limit(1);
-      const [targetWallet] = await txdb.select().from(walletsTable).where((0, import_drizzle_orm46.and)(
-        (0, import_drizzle_orm46.eq)(walletsTable.id, usdtWallet.id),
-        (0, import_drizzle_orm46.eq)(walletsTable.userId, req.userId),
-        (0, import_drizzle_orm46.eq)(walletsTable.currency, "USDT"),
-        (0, import_drizzle_orm46.eq)(walletsTable.country, "ZZ")
+      const [targetWallet] = await txdb.select().from(walletsTable).where((0, import_drizzle_orm47.and)(
+        (0, import_drizzle_orm47.eq)(walletsTable.id, usdtWallet.id),
+        (0, import_drizzle_orm47.eq)(walletsTable.userId, req.userId),
+        (0, import_drizzle_orm47.eq)(walletsTable.currency, "USDT"),
+        (0, import_drizzle_orm47.eq)(walletsTable.country, "ZZ")
       )).for("update").limit(1);
       if (!sourceWallet || !targetWallet) {
         throw new Error("Wallet missing while settling fiat-to-USDT exchange");
@@ -76068,25 +76152,25 @@ router4.post("/exchange-step1", authMiddleware, requireVerification("kyc"), tran
           status: "FAILED",
           metadata: metadata2,
           updatedAt: failedAt
-        }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, transactionId));
+        }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, transactionId));
         return { completed: false, reason: "Solde insuffisant au moment de la conversion." };
       }
       const settledAt = /* @__PURE__ */ new Date();
       await txdb.update(walletsTable).set({
         balance: (parseFloat(sourceWallet.balance) - amount3).toFixed(2),
         updatedAt: settledAt
-      }).where((0, import_drizzle_orm46.eq)(walletsTable.id, sourceWallet.id));
+      }).where((0, import_drizzle_orm47.eq)(walletsTable.id, sourceWallet.id));
       await txdb.update(walletsTable).set({
         balance: (parseFloat(targetWallet.balance) + usdtAmount).toFixed(8),
         updatedAt: settledAt
-      }).where((0, import_drizzle_orm46.eq)(walletsTable.id, targetWallet.id));
+      }).where((0, import_drizzle_orm47.eq)(walletsTable.id, targetWallet.id));
       const metadata = { ...exchangeMetadata, completedAt: settledAt.toISOString() };
       await txdb.update(transactionsTable).set({
         status: "SUCCESS",
         metadata,
         updatedAt: settledAt
-      }).where((0, import_drizzle_orm46.eq)(transactionsTable.id, transactionId));
-      await txdb.execute(import_drizzle_orm47.sql`
+      }).where((0, import_drizzle_orm47.eq)(transactionsTable.id, transactionId));
+      await txdb.execute(import_drizzle_orm48.sql`
         INSERT INTO crypto_exchanges (user_id, from_currency, to_currency, from_amount, usdt_amount, exchange_rate, fee_amount, status, tx_step1_id)
         VALUES (${req.userId}, ${fromCurrency}, 'USDT', ${amount3}, ${usdtAmount}, ${rate}, ${fee}, 'STEP1_DONE', ${transactionId})
       `);
@@ -76099,7 +76183,7 @@ router4.post("/exchange-step1", authMiddleware, requireVerification("kyc"), tran
       });
       return;
     }
-    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.eq)(transactionsTable.id, transactionId)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.eq)(transactionsTable.id, transactionId)).limit(1);
     if (!tx) throw new Error("Settled exchange transaction could not be reloaded");
     await createNotification(
       req.userId,
@@ -76141,16 +76225,16 @@ router4.post("/exchange-step2", authMiddleware, requireVerification("kyc"), tran
   }
   const { amountUsdt, toCurrency, toCountry } = parse3.data;
   try {
-    const [targetWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm46.and)(
-      (0, import_drizzle_orm46.eq)(walletsTable.userId, req.userId),
-      (0, import_drizzle_orm46.eq)(walletsTable.currency, toCurrency),
-      (0, import_drizzle_orm46.eq)(walletsTable.country, toCountry)
+    const [targetWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm47.and)(
+      (0, import_drizzle_orm47.eq)(walletsTable.userId, req.userId),
+      (0, import_drizzle_orm47.eq)(walletsTable.currency, toCurrency),
+      (0, import_drizzle_orm47.eq)(walletsTable.country, toCountry)
     )).limit(1);
     if (!targetWallet) {
       res.status(404).json({ error: "WalletNotFound", message: `Portefeuille ${toCountry}.${toCurrency} introuvable` });
       return;
     }
-    const [usdtWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(walletsTable.userId, req.userId), (0, import_drizzle_orm46.eq)(walletsTable.currency, "USDT"))).limit(1);
+    const [usdtWallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(walletsTable.userId, req.userId), (0, import_drizzle_orm47.eq)(walletsTable.currency, "USDT"))).limit(1);
     const lockedBal = parseFloat(usdtWallet?.locked_balance ?? "0");
     const totalBal = usdtWallet ? parseFloat(usdtWallet.balance) : 0;
     const available = totalBal - lockedBal;
@@ -76165,7 +76249,7 @@ router4.post("/exchange-step2", authMiddleware, requireVerification("kyc"), tran
     const estimatedFiat = await convertWithAdminRate(netUsdt, "USDT", toCurrency);
     const rate = await getEffectiveRate("USDT", toCurrency);
     const reference = generateReference();
-    await db.execute(import_drizzle_orm47.sql`
+    await db.execute(import_drizzle_orm48.sql`
       UPDATE wallets SET locked_balance = locked_balance + ${amountUsdt}, updated_at = NOW()
       WHERE user_id = ${req.userId} AND currency = 'USDT'
     `);
@@ -76193,7 +76277,7 @@ router4.post("/exchange-step2", authMiddleware, requireVerification("kyc"), tran
         pendingSince: (/* @__PURE__ */ new Date()).toISOString()
       }
     });
-    await db.execute(import_drizzle_orm47.sql`
+    await db.execute(import_drizzle_orm48.sql`
       INSERT INTO crypto_exchanges (user_id, from_currency, to_currency, from_amount, usdt_amount, to_amount, exchange_rate, fee_amount, status, tx_step2_id)
       VALUES (${req.userId}, 'USDT', ${toCurrency}, ${amountUsdt}, ${amountUsdt}, ${estimatedFiat}, ${rate}, ${fee}, 'PENDING_ADMIN', ${tx.id})
     `);
@@ -76237,7 +76321,7 @@ router4.post("/:id/notify", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm46.and)((0, import_drizzle_orm46.eq)(transactionsTable.id, txId), (0, import_drizzle_orm46.eq)(transactionsTable.userId, req.userId))).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm47.and)((0, import_drizzle_orm47.eq)(transactionsTable.id, txId), (0, import_drizzle_orm47.eq)(transactionsTable.userId, req.userId))).limit(1);
     if (!tx) {
       res.status(404).json({ error: "NotFound", message: "Transaction introuvable." });
       return;
@@ -76252,7 +76336,7 @@ router4.post("/:id/notify", authMiddleware, async (req, res) => {
     const [user] = await db.select({
       webhookUrl: usersTable.webhookUrl,
       webhookSecretVersion: usersTable.webhookSecretVersion
-    }).from(usersTable).where((0, import_drizzle_orm46.eq)(usersTable.id, req.userId)).limit(1);
+    }).from(usersTable).where((0, import_drizzle_orm47.eq)(usersTable.id, req.userId)).limit(1);
     const webhookUrl2 = getNotificationUrl(tx.metadata) ?? user?.webhookUrl ?? null;
     if (!webhookUrl2) {
       res.status(400).json({
@@ -76321,7 +76405,7 @@ var transactions_default = router4;
 
 // src/routes/dashboard.ts
 var import_express5 = __toESM(require_express2(), 1);
-var import_drizzle_orm48 = require("drizzle-orm");
+var import_drizzle_orm49 = require("drizzle-orm");
 var router5 = (0, import_express5.Router)();
 router5.get("/summary", authMiddleware, async (req, res) => {
   const userId = req.userId;
@@ -76330,21 +76414,21 @@ router5.get("/summary", authMiddleware, async (req, res) => {
     const toParam = req.query.to;
     const fromDate = fromParam ? new Date(fromParam) : null;
     const toDate = toParam ? new Date(toParam) : null;
-    const dateFilter = (0, import_drizzle_orm48.and)(
-      (0, import_drizzle_orm48.eq)(transactionsTable.userId, userId),
-      fromDate ? (0, import_drizzle_orm48.gte)(transactionsTable.createdAt, fromDate) : void 0,
-      toDate ? (0, import_drizzle_orm48.lte)(transactionsTable.createdAt, toDate) : void 0
+    const dateFilter = (0, import_drizzle_orm49.and)(
+      (0, import_drizzle_orm49.eq)(transactionsTable.userId, userId),
+      fromDate ? (0, import_drizzle_orm49.gte)(transactionsTable.createdAt, fromDate) : void 0,
+      toDate ? (0, import_drizzle_orm49.lte)(transactionsTable.createdAt, toDate) : void 0
     );
     const [wallets, statsRows, recentTxs, pendingBalances] = await Promise.all([
-      db.select().from(walletsTable).where((0, import_drizzle_orm48.eq)(walletsTable.userId, userId)),
+      db.select().from(walletsTable).where((0, import_drizzle_orm49.eq)(walletsTable.userId, userId)),
       db.select({
         type: transactionsTable.type,
         status: transactionsTable.status,
-        totalAmount: (0, import_drizzle_orm48.sum)(transactionsTable.amount),
-        totalFees: (0, import_drizzle_orm48.sum)(transactionsTable.fee),
-        txCount: (0, import_drizzle_orm48.count)()
+        totalAmount: (0, import_drizzle_orm49.sum)(transactionsTable.amount),
+        totalFees: (0, import_drizzle_orm49.sum)(transactionsTable.fee),
+        txCount: (0, import_drizzle_orm49.count)()
       }).from(transactionsTable).where(dateFilter).groupBy(transactionsTable.type, transactionsTable.status),
-      db.select().from(transactionsTable).where(dateFilter).orderBy((0, import_drizzle_orm48.desc)(transactionsTable.createdAt)).limit(200),
+      db.select().from(transactionsTable).where(dateFilter).orderBy((0, import_drizzle_orm49.desc)(transactionsTable.createdAt)).limit(200),
       getPendingDepositBalances(userId)
     ]);
     let totalDeposited = 0;
@@ -76407,7 +76491,7 @@ router5.get("/summary", authMiddleware, async (req, res) => {
 router5.get("/recent-activity", authMiddleware, async (req, res) => {
   const userId = req.userId;
   try {
-    const txs = await db.select().from(transactionsTable).where((0, import_drizzle_orm48.eq)(transactionsTable.userId, userId)).orderBy((0, import_drizzle_orm48.desc)(transactionsTable.createdAt)).limit(10);
+    const txs = await db.select().from(transactionsTable).where((0, import_drizzle_orm49.eq)(transactionsTable.userId, userId)).orderBy((0, import_drizzle_orm49.desc)(transactionsTable.createdAt)).limit(10);
     res.json(
       txs.map((t) => ({
         id: t.id,
@@ -76441,16 +76525,16 @@ router5.get("/volume-chart", authMiddleware, async (req, res) => {
     const sevenDaysAgo = /* @__PURE__ */ new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     const rows = await db.select({
-      date: import_drizzle_orm48.sql`DATE(${transactionsTable.createdAt})`.as("date"),
+      date: import_drizzle_orm49.sql`DATE(${transactionsTable.createdAt})`.as("date"),
       type: transactionsTable.type,
-      total: (0, import_drizzle_orm48.sum)(transactionsTable.amount)
+      total: (0, import_drizzle_orm49.sum)(transactionsTable.amount)
     }).from(transactionsTable).where(
-      (0, import_drizzle_orm48.and)(
-        (0, import_drizzle_orm48.eq)(transactionsTable.userId, userId),
-        (0, import_drizzle_orm48.eq)(transactionsTable.status, "SUCCESS"),
-        (0, import_drizzle_orm48.gte)(transactionsTable.createdAt, sevenDaysAgo)
+      (0, import_drizzle_orm49.and)(
+        (0, import_drizzle_orm49.eq)(transactionsTable.userId, userId),
+        (0, import_drizzle_orm49.eq)(transactionsTable.status, "SUCCESS"),
+        (0, import_drizzle_orm49.gte)(transactionsTable.createdAt, sevenDaysAgo)
       )
-    ).groupBy(import_drizzle_orm48.sql`DATE(${transactionsTable.createdAt})`, transactionsTable.type).orderBy(import_drizzle_orm48.sql`DATE(${transactionsTable.createdAt})`);
+    ).groupBy(import_drizzle_orm49.sql`DATE(${transactionsTable.createdAt})`, transactionsTable.type).orderBy(import_drizzle_orm49.sql`DATE(${transactionsTable.createdAt})`);
     const dateMap = {};
     for (let i = 6; i >= 0; i--) {
       const d = /* @__PURE__ */ new Date();
@@ -76477,7 +76561,7 @@ var dashboard_default = router5;
 
 // src/routes/services.ts
 var import_express6 = __toESM(require_express2(), 1);
-var import_drizzle_orm49 = require("drizzle-orm");
+var import_drizzle_orm50 = require("drizzle-orm");
 var router6 = (0, import_express6.Router)();
 router6.get("/accountpe/nigeria-banks", authMiddleware, async (_req, res) => {
   if (!isAccountPePayoutConfigured()) {
@@ -76496,7 +76580,7 @@ router6.get("/accountpe/nigeria-banks", authMiddleware, async (_req, res) => {
 });
 router6.get("/maviance", publicReadRateLimit, async (_req, res) => {
   try {
-    const result = await db.execute(import_drizzle_orm49.sql`
+    const result = await db.execute(import_drizzle_orm50.sql`
       SELECT country, currency, operator, type, service_id, active, notes
       FROM maviance_services
       WHERE active = true
@@ -76590,7 +76674,7 @@ router6.post("/maviance/quote", publicReadRateLimit, async (req, res) => {
 });
 router6.get("/fees", authMiddleware, async (req, res) => {
   try {
-    const overrideRows = await db.execute(import_drizzle_orm49.sql`
+    const overrideRows = await db.execute(import_drizzle_orm50.sql`
       SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal
       FROM user_operator_fees
       WHERE user_id = ${req.userId}
@@ -76612,6 +76696,9 @@ router6.get("/fees", authMiddleware, async (req, res) => {
         COALESCE(yook_margin_withdrawal, yook_margin) AS yook_margin_withdrawal
       FROM global_operator_fees
     `);
+    const globalProviderFeeRows = await pgQuery(
+      "SELECT country, operator, provider, transaction_type, provider_fee FROM global_provider_fees"
+    ).catch(() => ({ rows: [] }));
     const providerConfigRows = await pgQuery("SELECT country, operator, type, provider FROM payment_provider_config");
     const userProviderRows = await pgQuery(
       "SELECT country, operator, type, provider FROM user_operator_provider_overrides WHERE user_id = $1",
@@ -76627,6 +76714,12 @@ router6.get("/fees", authMiddleware, async (req, res) => {
       providerConfigRows.rows.map((row) => [
         `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
         row.provider
+      ])
+    );
+    const globalProviderFeeMap = new Map(
+      globalProviderFeeRows.rows.map((row) => [
+        `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.provider.toUpperCase()}:${row.transaction_type.toUpperCase()}`,
+        Number(row.provider_fee)
       ])
     );
     const globalFeeMap = {};
@@ -76647,18 +76740,43 @@ router6.get("/fees", authMiddleware, async (req, res) => {
         const override = overrideMap[`${country}:${operator}`];
         const globalFee = globalFeeMap[`${country.toUpperCase()}:${operator.toUpperCase()}`];
         const isCustom = !!override;
-        const pixpayD = override ? override.pixpayD : globalFee?.providerFeeDeposit ?? config2.DEPOSIT.rate;
-        const pixpayW = override ? override.pixpayW : globalFee?.providerFeeWithdrawal ?? config2.WITHDRAWAL.rate;
+        const providerFor = (type) => resolvePaymentProvider(
+          userProviderConfig.get(`${country}:${operator}:${type}`) ?? providerConfig.get(`${country}:${operator}:${type}`),
+          process.env["PAYMENT_PROVIDER"]
+        );
+        const defaultProviderFor = (type) => resolvePaymentProvider(
+          providerConfig.get(`${country}:${operator}:${type}`),
+          process.env["PAYMENT_PROVIDER"]
+        );
+        const depositProvider = providerFor("DEPOSIT");
+        const withdrawalProvider = providerFor("WITHDRAWAL");
+        const legacyDepositFee = globalFee?.providerFeeDeposit;
+        const legacyWithdrawalFee = globalFee?.providerFeeWithdrawal;
+        const pixpayD = resolveProviderFeeRate({
+          provider: depositProvider,
+          defaultProvider: defaultProviderFor("DEPOSIT"),
+          savedProviderFee: globalProviderFeeMap.get(
+            `${country.toUpperCase()}:${operator.toUpperCase()}:${depositProvider}:DEPOSIT`
+          ),
+          legacyProviderFee: legacyDepositFee,
+          fallbackProviderFee: config2.DEPOSIT.rate
+        });
+        const pixpayW = resolveProviderFeeRate({
+          provider: withdrawalProvider,
+          defaultProvider: defaultProviderFor("WITHDRAWAL"),
+          savedProviderFee: globalProviderFeeMap.get(
+            `${country.toUpperCase()}:${operator.toUpperCase()}:${withdrawalProvider}:WITHDRAWAL`
+          ),
+          legacyProviderFee: legacyWithdrawalFee,
+          fallbackProviderFee: config2.WITHDRAWAL.rate
+        });
         const pixpayT = config2.TRANSFER.rate;
         const marginD = override ? override.marginD : globalFee?.marginDeposit ?? defMargin;
         const marginW = override ? override.marginW : globalFee?.marginWithdrawal ?? defMargin;
         const marginT = override ? override.marginD : defMargin;
         const currency = CURRENCY_MAP[country];
         const getTaxRate = async (type) => {
-          const provider = resolvePaymentProvider(
-            userProviderConfig.get(`${country}:${operator}:${type}`) ?? providerConfig.get(`${country}:${operator}:${type}`),
-            process.env["PAYMENT_PROVIDER"]
-          );
+          const provider = providerFor(type);
           if (provider !== "AFRIBAPAY") return 0;
           const route = await getAfribapayRoute(
             country,
@@ -76717,13 +76835,13 @@ router6.get("/fees", authMiddleware, async (req, res) => {
 async function getAvailableOperatorMap(userId) {
   const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes, paydunyaRoutes, meSombRoutes, afribaPayRoutes, globalProviderRows, userProviderRows] = await Promise.all([
     db.execute(
-      import_drizzle_orm49.sql`SELECT operator, country, type FROM pixpay_services WHERE active = true`
+      import_drizzle_orm50.sql`SELECT operator, country, type FROM pixpay_services WHERE active = true`
     ),
     db.execute(
-      import_drizzle_orm49.sql`SELECT operator, country, type FROM maviance_services WHERE active = true`
+      import_drizzle_orm50.sql`SELECT operator, country, type FROM maviance_services WHERE active = true`
     ).catch(() => ({ rows: [] })),
     db.execute(
-      import_drizzle_orm49.sql`SELECT operator, country, type FROM pawapay_services WHERE active = true`
+      import_drizzle_orm50.sql`SELECT operator, country, type FROM pawapay_services WHERE active = true`
     ).catch(() => ({ rows: [] })),
     pgQuery(
       "SELECT country, operator, active FROM global_operator_status"
@@ -76954,7 +77072,7 @@ router6.get("/my-available-operators", authMiddleware, publicReadRateLimit, asyn
 router6.get("/card-available", publicReadRateLimit, async (_req, res) => {
   try {
     const result = await db.execute(
-      import_drizzle_orm49.sql`SELECT DISTINCT country, currency FROM maviance_services WHERE type = 'CARD' AND active = true`
+      import_drizzle_orm50.sql`SELECT DISTINCT country, currency FROM maviance_services WHERE type = 'CARD' AND active = true`
     ).catch(() => ({ rows: [] }));
     res.json({ available: result.rows });
   } catch {
@@ -76965,7 +77083,7 @@ var services_default = router6;
 
 // src/routes/apikeys.ts
 var import_express7 = __toESM(require_express2(), 1);
-var import_drizzle_orm50 = require("drizzle-orm");
+var import_drizzle_orm51 = require("drizzle-orm");
 var import_crypto6 = require("crypto");
 var router7 = (0, import_express7.Router)();
 var KEY_TYPE_SCHEMA = external_exports.enum(["payin", "payout"]);
@@ -76989,7 +77107,7 @@ function formatKey(k) {
 }
 router7.get("/", authMiddleware, requireVerification("kyb"), async (req, res) => {
   try {
-    const keys = await db.select().from(apiKeysTable).where((0, import_drizzle_orm50.and)((0, import_drizzle_orm50.eq)(apiKeysTable.userId, req.userId), (0, import_drizzle_orm50.eq)(apiKeysTable.active, true)));
+    const keys = await db.select().from(apiKeysTable).where((0, import_drizzle_orm51.and)((0, import_drizzle_orm51.eq)(apiKeysTable.userId, req.userId), (0, import_drizzle_orm51.eq)(apiKeysTable.active, true)));
     res.json({ keys: keys.map(formatKey) });
   } catch (err) {
     req.log.error({ err }, "List API keys error");
@@ -77010,10 +77128,10 @@ router7.post("/", authMiddleware, requireVerification("kyb"), async (req, res) =
   const name = parse3.data.name ?? (type === "payin" ? "Cl\xE9 Payin" : "Cl\xE9 Payout");
   try {
     const existing = await db.select({ id: apiKeysTable.id }).from(apiKeysTable).where(
-      (0, import_drizzle_orm50.and)(
-        (0, import_drizzle_orm50.eq)(apiKeysTable.userId, req.userId),
-        (0, import_drizzle_orm50.eq)(apiKeysTable.active, true),
-        (0, import_drizzle_orm50.eq)(apiKeysTable.keyType, type)
+      (0, import_drizzle_orm51.and)(
+        (0, import_drizzle_orm51.eq)(apiKeysTable.userId, req.userId),
+        (0, import_drizzle_orm51.eq)(apiKeysTable.active, true),
+        (0, import_drizzle_orm51.eq)(apiKeysTable.keyType, type)
       )
     );
     if (existing.length >= 1) {
@@ -77051,7 +77169,7 @@ router7.get("/:id", authMiddleware, requireVerification("kyb"), async (req, res)
     return;
   }
   try {
-    const [key] = await db.select().from(apiKeysTable).where((0, import_drizzle_orm50.and)((0, import_drizzle_orm50.eq)(apiKeysTable.id, id), (0, import_drizzle_orm50.eq)(apiKeysTable.userId, req.userId))).limit(1);
+    const [key] = await db.select().from(apiKeysTable).where((0, import_drizzle_orm51.and)((0, import_drizzle_orm51.eq)(apiKeysTable.id, id), (0, import_drizzle_orm51.eq)(apiKeysTable.userId, req.userId))).limit(1);
     if (!key) {
       res.status(404).json({ error: "NotFound", message: "Cl\xE9 introuvable" });
       return;
@@ -77069,12 +77187,12 @@ router7.post("/:id/regenerate", authMiddleware, requireVerification("kyb"), asyn
     return;
   }
   try {
-    const [key] = await db.select().from(apiKeysTable).where((0, import_drizzle_orm50.and)((0, import_drizzle_orm50.eq)(apiKeysTable.id, id), (0, import_drizzle_orm50.eq)(apiKeysTable.userId, req.userId))).limit(1);
+    const [key] = await db.select().from(apiKeysTable).where((0, import_drizzle_orm51.and)((0, import_drizzle_orm51.eq)(apiKeysTable.id, id), (0, import_drizzle_orm51.eq)(apiKeysTable.userId, req.userId))).limit(1);
     if (!key || !key.active) {
       res.status(404).json({ error: "NotFound", message: "Cl\xE9 introuvable ou d\xE9j\xE0 r\xE9voqu\xE9e" });
       return;
     }
-    await db.update(apiKeysTable).set({ active: false }).where((0, import_drizzle_orm50.eq)(apiKeysTable.id, id));
+    await db.update(apiKeysTable).set({ active: false }).where((0, import_drizzle_orm51.eq)(apiKeysTable.id, id));
     const type = key.keyType ?? "payin";
     const { raw, hash: hash3, prefix } = generateKey(type);
     const newKey = await insertAndSelect(
@@ -77104,12 +77222,12 @@ router7.delete("/:id", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    const [key] = await db.select().from(apiKeysTable).where((0, import_drizzle_orm50.and)((0, import_drizzle_orm50.eq)(apiKeysTable.id, id), (0, import_drizzle_orm50.eq)(apiKeysTable.userId, req.userId))).limit(1);
+    const [key] = await db.select().from(apiKeysTable).where((0, import_drizzle_orm51.and)((0, import_drizzle_orm51.eq)(apiKeysTable.id, id), (0, import_drizzle_orm51.eq)(apiKeysTable.userId, req.userId))).limit(1);
     if (!key) {
       res.status(404).json({ error: "NotFound", message: "Cl\xE9 introuvable" });
       return;
     }
-    await db.update(apiKeysTable).set({ active: false }).where((0, import_drizzle_orm50.eq)(apiKeysTable.id, id));
+    await db.update(apiKeysTable).set({ active: false }).where((0, import_drizzle_orm51.eq)(apiKeysTable.id, id));
     req.log.info({ userId: req.userId, keyId: id }, "API key revoked");
     res.json({ success: true, message: "Cl\xE9 r\xE9voqu\xE9e avec succ\xE8s" });
   } catch (err) {
@@ -77121,7 +77239,7 @@ var apikeys_default = router7;
 
 // src/routes/kyc.ts
 var import_express8 = __toESM(require_express2(), 1);
-var import_drizzle_orm51 = require("drizzle-orm");
+var import_drizzle_orm52 = require("drizzle-orm");
 
 // src/lib/customerKycProfile.ts
 function projectCustomerKycProfile(raw) {
@@ -77180,7 +77298,7 @@ function uploadBytes(dataUrl) {
 async function cleanUploadedReferences(references, req, message) {
   const results = await Promise.allSettled(references.map(deleteKycR2Reference));
   const failedReferences = results.flatMap(
-    (result, index5) => result.status === "rejected" ? [references[index5]] : []
+    (result, index6) => result.status === "rejected" ? [references[index6]] : []
   );
   if (failedReferences.length > 0) {
     req.log.error({ failedCount: failedReferences.length, objectReferences: failedReferences }, message);
@@ -77189,7 +77307,7 @@ async function cleanUploadedReferences(references, req, message) {
 async function removeReplacedReferences(references, req) {
   const results = await Promise.allSettled(references.map(deleteKycR2Reference));
   const failedReferences = results.flatMap(
-    (result, index5) => result.status === "rejected" ? [references[index5]] : []
+    (result, index6) => result.status === "rejected" ? [references[index6]] : []
   );
   if (failedReferences.length > 0) {
     req.log.error(
@@ -77210,7 +77328,7 @@ async function persistKycDocument(req, docType, file2) {
       id: kycDocumentsTable.id,
       status: kycDocumentsTable.status,
       fileData: kycDocumentsTable.fileData
-    }).from(kycDocumentsTable).where((0, import_drizzle_orm51.and)((0, import_drizzle_orm51.eq)(kycDocumentsTable.userId, req.userId), (0, import_drizzle_orm51.eq)(kycDocumentsTable.type, docType))).limit(1);
+    }).from(kycDocumentsTable).where((0, import_drizzle_orm52.and)((0, import_drizzle_orm52.eq)(kycDocumentsTable.userId, req.userId), (0, import_drizzle_orm52.eq)(kycDocumentsTable.type, docType))).limit(1);
     const replacedRejectedDocument = existing[0]?.status === "REJECTED";
     if (fromKycR2StorageReference(existing[0]?.fileData)) {
       replacedReference = existing[0].fileData;
@@ -77223,7 +77341,7 @@ async function persistKycDocument(req, docType, file2) {
           status: "PENDING",
           notes: null,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm51.eq)(kycDocumentsTable.id, existing[0].id));
+        }).where((0, import_drizzle_orm52.eq)(kycDocumentsTable.id, existing[0].id));
       } else {
         await tx.insert(kycDocumentsTable).values({
           userId: req.userId,
@@ -77260,7 +77378,7 @@ router8.get("/", authMiddleware, async (req, res) => {
       notes: kycDocumentsTable.notes,
       createdAt: kycDocumentsTable.createdAt,
       updatedAt: kycDocumentsTable.updatedAt
-    }).from(kycDocumentsTable).where((0, import_drizzle_orm51.eq)(kycDocumentsTable.userId, req.userId));
+    }).from(kycDocumentsTable).where((0, import_drizzle_orm52.eq)(kycDocumentsTable.userId, req.userId));
     res.json({ profile, documents: docs });
   } catch (err) {
     req.log.error({ err }, "Get KYC error");
@@ -77319,7 +77437,7 @@ router8.post("/identity", authMiddleware, async (req, res) => {
     const existingIdentityDocuments = await db.select({
       type: kycDocumentsTable.type,
       status: kycDocumentsTable.status
-    }).from(kycDocumentsTable).where((0, import_drizzle_orm51.eq)(kycDocumentsTable.userId, req.userId));
+    }).from(kycDocumentsTable).where((0, import_drizzle_orm52.eq)(kycDocumentsTable.userId, req.userId));
     const availableDocuments = new Map(existingIdentityDocuments.map((document2) => [document2.type, document2.status]));
     for (const [docTypeKey] of safeFiles) availableDocuments.set(docTypeKey, "PENDING");
     const missingIdentityDocuments = KYC_DOC_TYPES.filter((docTypeKey) => {
@@ -77365,9 +77483,9 @@ router8.post("/identity", authMiddleware, async (req, res) => {
           id: kycDocumentsTable.id,
           status: kycDocumentsTable.status,
           fileData: kycDocumentsTable.fileData
-        }).from(kycDocumentsTable).where((0, import_drizzle_orm51.and)(
-          (0, import_drizzle_orm51.eq)(kycDocumentsTable.userId, req.userId),
-          (0, import_drizzle_orm51.eq)(kycDocumentsTable.type, uploaded.type)
+        }).from(kycDocumentsTable).where((0, import_drizzle_orm52.and)(
+          (0, import_drizzle_orm52.eq)(kycDocumentsTable.userId, req.userId),
+          (0, import_drizzle_orm52.eq)(kycDocumentsTable.type, uploaded.type)
         )).limit(1);
         if (existing.length > 0) {
           if (existing[0].status === "REJECTED") replacedRejectedDocument = true;
@@ -77379,7 +77497,7 @@ router8.post("/identity", authMiddleware, async (req, res) => {
             status: "PENDING",
             notes: null,
             updatedAt: /* @__PURE__ */ new Date()
-          }).where((0, import_drizzle_orm51.eq)(kycDocumentsTable.id, existing[0].id));
+          }).where((0, import_drizzle_orm52.eq)(kycDocumentsTable.id, existing[0].id));
         } else {
           await tx.insert(kycDocumentsTable).values({
             userId: req.userId,
@@ -77607,7 +77725,7 @@ router8.post("/kyb", authMiddleware, async (req, res) => {
       [req.userId]
     );
     const isNewKybRequest = previousProfile.rows[0]?.kyb_status !== "PENDING";
-    const uploadedDocs = await db.select({ type: kycDocumentsTable.type }).from(kycDocumentsTable).where((0, import_drizzle_orm51.eq)(kycDocumentsTable.userId, req.userId));
+    const uploadedDocs = await db.select({ type: kycDocumentsTable.type }).from(kycDocumentsTable).where((0, import_drizzle_orm52.eq)(kycDocumentsTable.userId, req.userId));
     const uploadedTypes = new Set(uploadedDocs.map((doc) => doc.type));
     const missingDocs = KYB_DOC_TYPES.filter((docType) => !uploadedTypes.has(docType));
     if (missingDocs.length > 0) {
@@ -77683,7 +77801,7 @@ router8.delete("/:id", authMiddleware, async (req, res) => {
     return;
   }
   try {
-    const [doc] = await db.select().from(kycDocumentsTable).where((0, import_drizzle_orm51.and)((0, import_drizzle_orm51.eq)(kycDocumentsTable.id, id), (0, import_drizzle_orm51.eq)(kycDocumentsTable.userId, req.userId))).limit(1);
+    const [doc] = await db.select().from(kycDocumentsTable).where((0, import_drizzle_orm52.and)((0, import_drizzle_orm52.eq)(kycDocumentsTable.id, id), (0, import_drizzle_orm52.eq)(kycDocumentsTable.userId, req.userId))).limit(1);
     if (!doc) {
       res.status(404).json({ error: "NotFound", message: "Document introuvable" });
       return;
@@ -77692,7 +77810,7 @@ router8.delete("/:id", authMiddleware, async (req, res) => {
       res.status(400).json({ error: "Forbidden", message: "Impossible de supprimer un document v\xE9rifi\xE9" });
       return;
     }
-    await db.delete(kycDocumentsTable).where((0, import_drizzle_orm51.eq)(kycDocumentsTable.id, id));
+    await db.delete(kycDocumentsTable).where((0, import_drizzle_orm52.eq)(kycDocumentsTable.id, id));
     try {
       await deleteKycR2Reference(doc.fileData);
     } catch (error62) {
@@ -77716,10 +77834,10 @@ var kyc_default = router8;
 
 // src/routes/admin.ts
 var import_express10 = __toESM(require_express2(), 1);
-var import_drizzle_orm56 = require("drizzle-orm");
+var import_drizzle_orm57 = require("drizzle-orm");
 
 // src/middlewares/adminMiddleware.ts
-var import_drizzle_orm52 = require("drizzle-orm");
+var import_drizzle_orm53 = require("drizzle-orm");
 async function adminMiddleware(req, res, next) {
   if (!req.userId) {
     res.status(401).json({ error: "Unauthorized", message: "Authentication required" });
@@ -77735,12 +77853,12 @@ async function adminMiddleware(req, res, next) {
     }
   }
   try {
-    const [user] = await db.select({ role: usersTable.role }).from(usersTable).where((0, import_drizzle_orm52.eq)(usersTable.id, req.userId)).limit(1);
+    const [user] = await db.select({ role: usersTable.role }).from(usersTable).where((0, import_drizzle_orm53.eq)(usersTable.id, req.userId)).limit(1);
     if (!user || user.role !== "ADMIN") {
       res.status(403).json({ error: "Forbidden", message: "Acc\xE8s r\xE9serv\xE9 aux administrateurs" });
       return;
     }
-    const [mfa] = await db.select({ enabledAt: adminMfaTable.enabledAt }).from(adminMfaTable).where((0, import_drizzle_orm52.eq)(adminMfaTable.userId, req.userId)).limit(1);
+    const [mfa] = await db.select({ enabledAt: adminMfaTable.enabledAt }).from(adminMfaTable).where((0, import_drizzle_orm53.eq)(adminMfaTable.userId, req.userId)).limit(1);
     if (isAdminMfaSetupRequired(Boolean(mfa?.enabledAt), Boolean(getTotpEncryptionKey()))) {
       res.status(403).json({
         error: "AdminMfaRequired",
@@ -77943,7 +78061,7 @@ function adminActionPinMiddleware(req, res, next) {
 }
 
 // src/lib/adminActionPinLockout.ts
-var import_drizzle_orm53 = require("drizzle-orm");
+var import_drizzle_orm54 = require("drizzle-orm");
 var LOCKOUT_ROW_ID = 1;
 function describeAdminActionPinLockoutFailure(error62) {
   const chain = [];
@@ -77984,13 +78102,13 @@ async function verifyAndRecordAdminActionPinAttempt(pin) {
   try {
     return await db.transaction(async (tx) => {
       phase = "ensure_lockout_row";
-      await tx.execute(import_drizzle_orm53.sql`
+      await tx.execute(import_drizzle_orm54.sql`
         INSERT INTO admin_action_pin_lockout (id, failed_attempts)
         VALUES (${LOCKOUT_ROW_ID}, 0)
         ON DUPLICATE KEY UPDATE id = VALUES(id)
       `);
       phase = "read_lockout_state";
-      const result = await tx.execute(import_drizzle_orm53.sql`
+      const result = await tx.execute(import_drizzle_orm54.sql`
         SELECT
           CASE
             WHEN locked_until IS NOT NULL AND locked_until > CURRENT_TIMESTAMP(6)
@@ -78022,7 +78140,7 @@ async function verifyAndRecordAdminActionPinAttempt(pin) {
       }
       if (isCorrectPin) {
         phase = "reset_failed_attempts";
-        await tx.execute(import_drizzle_orm53.sql`
+        await tx.execute(import_drizzle_orm54.sql`
           UPDATE admin_action_pin_lockout
           SET failed_attempts = 0,
               window_started_at = NULL,
@@ -78036,7 +78154,7 @@ async function verifyAndRecordAdminActionPinAttempt(pin) {
       const failedAttempts = activeFailures + 1;
       const shouldLock = failedAttempts >= ADMIN_ACTION_PIN_MAX_FAILED_ATTEMPTS;
       phase = "record_failed_attempt";
-      await tx.execute(import_drizzle_orm53.sql`
+      await tx.execute(import_drizzle_orm54.sql`
         UPDATE admin_action_pin_lockout
         SET failed_attempts = ${failedAttempts},
             window_started_at = CASE
@@ -78071,7 +78189,7 @@ async function verifyAndRecordAdminActionPinAttempt(pin) {
 
 // src/routes/admin-user-deletion.ts
 var import_express9 = __toESM(require_express2(), 1);
-var import_drizzle_orm54 = require("drizzle-orm");
+var import_drizzle_orm55 = require("drizzle-orm");
 var router9 = (0, import_express9.Router)();
 var DeletionError = class extends Error {
   constructor(status, message) {
@@ -78096,51 +78214,51 @@ router9.delete("/users/:id", async (req, res) => {
       const [user] = await tx.select({
         id: usersTable.id,
         role: usersTable.role
-      }).from(usersTable).where((0, import_drizzle_orm54.eq)(usersTable.id, id.data)).for("update");
+      }).from(usersTable).where((0, import_drizzle_orm55.eq)(usersTable.id, id.data)).for("update");
       if (!user) throw new DeletionError(404, "Utilisateur introuvable.");
       if (user.role !== "USER") {
         throw new DeletionError(403, "Les comptes administrateur ne peuvent pas \xEAtre supprim\xE9s ici.");
       }
-      const [pending] = await tx.select({ id: transactionsTable.id }).from(transactionsTable).where((0, import_drizzle_orm54.and)(
-        (0, import_drizzle_orm54.eq)(transactionsTable.userId, user.id),
-        (0, import_drizzle_orm54.eq)(transactionsTable.status, "PENDING")
+      const [pending] = await tx.select({ id: transactionsTable.id }).from(transactionsTable).where((0, import_drizzle_orm55.and)(
+        (0, import_drizzle_orm55.eq)(transactionsTable.userId, user.id),
+        (0, import_drizzle_orm55.eq)(transactionsTable.status, "PENDING")
       )).limit(1).for("update");
       if (pending) {
         throw new DeletionError(409, "Ce compte a une transaction en cours. Attendez sa r\xE9solution avant de le supprimer.");
       }
-      const documents = await tx.select({ fileData: kycDocumentsTable.fileData }).from(kycDocumentsTable).where((0, import_drizzle_orm54.eq)(kycDocumentsTable.userId, user.id));
+      const documents = await tx.select({ fileData: kycDocumentsTable.fileData }).from(kycDocumentsTable).where((0, import_drizzle_orm55.eq)(kycDocumentsTable.userId, user.id));
       for (const document2 of documents) {
         if (fromKycR2StorageReference(document2.fileData)) {
           r2References.push(document2.fileData);
         }
       }
-      const profiles = await tx.select({ signatureData: kycProfilesTable.signatureData }).from(kycProfilesTable).where((0, import_drizzle_orm54.eq)(kycProfilesTable.userId, user.id));
+      const profiles = await tx.select({ signatureData: kycProfilesTable.signatureData }).from(kycProfilesTable).where((0, import_drizzle_orm55.eq)(kycProfilesTable.userId, user.id));
       for (const profile of profiles) {
         if (fromKycR2StorageReference(profile.signatureData)) {
           r2References.push(profile.signatureData);
         }
       }
-      await tx.delete(apiKeysTable).where((0, import_drizzle_orm54.eq)(apiKeysTable.userId, user.id));
-      await tx.delete(notificationsTable).where((0, import_drizzle_orm54.eq)(notificationsTable.userId, user.id));
-      await tx.delete(kycDocumentsTable).where((0, import_drizzle_orm54.eq)(kycDocumentsTable.userId, user.id));
-      await tx.delete(kycProfilesTable).where((0, import_drizzle_orm54.eq)(kycProfilesTable.userId, user.id));
-      await tx.delete(userFeesTable).where((0, import_drizzle_orm54.eq)(userFeesTable.userId, user.id));
-      await tx.delete(userOperatorFeesTable).where((0, import_drizzle_orm54.eq)(userOperatorFeesTable.userId, user.id));
-      await tx.delete(userOperatorProviderOverridesTable).where((0, import_drizzle_orm54.eq)(userOperatorProviderOverridesTable.userId, user.id));
-      await tx.execute(import_drizzle_orm54.sql`
+      await tx.delete(apiKeysTable).where((0, import_drizzle_orm55.eq)(apiKeysTable.userId, user.id));
+      await tx.delete(notificationsTable).where((0, import_drizzle_orm55.eq)(notificationsTable.userId, user.id));
+      await tx.delete(kycDocumentsTable).where((0, import_drizzle_orm55.eq)(kycDocumentsTable.userId, user.id));
+      await tx.delete(kycProfilesTable).where((0, import_drizzle_orm55.eq)(kycProfilesTable.userId, user.id));
+      await tx.delete(userFeesTable).where((0, import_drizzle_orm55.eq)(userFeesTable.userId, user.id));
+      await tx.delete(userOperatorFeesTable).where((0, import_drizzle_orm55.eq)(userOperatorFeesTable.userId, user.id));
+      await tx.delete(userOperatorProviderOverridesTable).where((0, import_drizzle_orm55.eq)(userOperatorProviderOverridesTable.userId, user.id));
+      await tx.execute(import_drizzle_orm55.sql`
         DELETE FROM wallet_ledger
         WHERE wallet_id IN (SELECT id FROM wallets WHERE user_id = ${user.id})
            OR transaction_id IN (SELECT id FROM transactions WHERE user_id = ${user.id})
       `);
-      await tx.delete(cryptoExchangesTable).where((0, import_drizzle_orm54.eq)(cryptoExchangesTable.userId, user.id));
-      await tx.delete(paymentLinksTable).where((0, import_drizzle_orm54.eq)(paymentLinksTable.userId, user.id));
-      await tx.delete(transactionsTable).where((0, import_drizzle_orm54.eq)(transactionsTable.userId, user.id));
-      await tx.delete(walletsTable).where((0, import_drizzle_orm54.eq)(walletsTable.userId, user.id));
-      await tx.delete(usersTable).where((0, import_drizzle_orm54.eq)(usersTable.id, user.id));
+      await tx.delete(cryptoExchangesTable).where((0, import_drizzle_orm55.eq)(cryptoExchangesTable.userId, user.id));
+      await tx.delete(paymentLinksTable).where((0, import_drizzle_orm55.eq)(paymentLinksTable.userId, user.id));
+      await tx.delete(transactionsTable).where((0, import_drizzle_orm55.eq)(transactionsTable.userId, user.id));
+      await tx.delete(walletsTable).where((0, import_drizzle_orm55.eq)(walletsTable.userId, user.id));
+      await tx.delete(usersTable).where((0, import_drizzle_orm55.eq)(usersTable.id, user.id));
     });
     const cleanupResults = await Promise.allSettled(r2References.map(deleteKycR2Reference));
     const failedReferences = cleanupResults.flatMap(
-      (result, index5) => result.status === "rejected" ? [r2References[index5]] : []
+      (result, index6) => result.status === "rejected" ? [r2References[index6]] : []
     );
     if (failedReferences.length > 0) {
       req.log.error(
@@ -78167,11 +78285,11 @@ router9.delete("/users/:id", async (req, res) => {
 var admin_user_deletion_default = router9;
 
 // src/lib/manualPayoutRetry.ts
-var import_drizzle_orm55 = require("drizzle-orm");
+var import_drizzle_orm56 = require("drizzle-orm");
 var import_node_crypto21 = require("node:crypto");
 var PAYOUT_SERVICE_TABLES = {
-  pixpay_services: import_drizzle_orm55.sql.raw("pixpay_services"),
-  maviance_services: import_drizzle_orm55.sql.raw("maviance_services")
+  pixpay_services: import_drizzle_orm56.sql.raw("pixpay_services"),
+  maviance_services: import_drizzle_orm56.sql.raw("maviance_services")
 };
 var MANUAL_PAYOUT_PROVIDERS = [
   "AFRIBAPAY",
@@ -78205,7 +78323,7 @@ async function getDatabaseServiceId(table, tx) {
   const route = requiredRouteParts(tx);
   if (!route) return null;
   try {
-    const result = await db.execute(import_drizzle_orm55.sql`
+    const result = await db.execute(import_drizzle_orm56.sql`
       SELECT service_id FROM ${PAYOUT_SERVICE_TABLES[table]}
       WHERE operator = ${route.operator}
         AND currency = ${route.currency}
@@ -78237,7 +78355,7 @@ async function getPawaPayProviderCode2(tx) {
   const route = requiredRouteParts(tx);
   if (!route) return null;
   try {
-    const result = await db.execute(import_drizzle_orm55.sql`
+    const result = await db.execute(import_drizzle_orm56.sql`
       SELECT provider_code FROM pawapay_services
       WHERE country = ${route.country}
         AND operator = ${route.operator}
@@ -78325,27 +78443,27 @@ async function saveRetryProgress(transactionId, provider, reference, metadata, s
     providerReference,
     metadata: next,
     updatedAt: /* @__PURE__ */ new Date()
-  }).where((0, import_drizzle_orm55.and)(
-    (0, import_drizzle_orm55.eq)(transactionsTable.id, transactionId),
-    (0, import_drizzle_orm55.eq)(transactionsTable.status, "PENDING")
+  }).where((0, import_drizzle_orm56.and)(
+    (0, import_drizzle_orm56.eq)(transactionsTable.id, transactionId),
+    (0, import_drizzle_orm56.eq)(transactionsTable.status, "PENDING")
   ));
   return next;
 }
 async function restoreManualQueueAfterPreflightFailure(transactionId, provider, reference, metadata, error62) {
   const now = (/* @__PURE__ */ new Date()).toISOString();
   const attempts = getAttempts(metadata);
-  const index5 = attempts.findIndex((attempt) => attempt.reference === reference);
+  const index6 = attempts.findIndex((attempt) => attempt.reference === reference);
   const failedAttempt = {
     reference,
     provider,
     status: "FAILED",
-    submittedAt: index5 >= 0 ? attempts[index5].submittedAt : now,
+    submittedAt: index6 >= 0 ? attempts[index6].submittedAt : now,
     completedAt: now,
     providerReference: null,
     errorCode: error62.code,
     errorMessage: error62.message
   };
-  if (index5 >= 0) attempts[index5] = failedAttempt;
+  if (index6 >= 0) attempts[index6] = failedAttempt;
   else attempts.push(failedAttempt);
   const restoredMetadata = {
     ...metadata,
@@ -78363,9 +78481,9 @@ async function restoreManualQueueAfterPreflightFailure(transactionId, provider, 
     providerReference: null,
     metadata: restoredMetadata,
     updatedAt: /* @__PURE__ */ new Date()
-  }).where((0, import_drizzle_orm55.and)(
-    (0, import_drizzle_orm55.eq)(transactionsTable.id, transactionId),
-    (0, import_drizzle_orm55.eq)(transactionsTable.status, "PENDING")
+  }).where((0, import_drizzle_orm56.and)(
+    (0, import_drizzle_orm56.eq)(transactionsTable.id, transactionId),
+    (0, import_drizzle_orm56.eq)(transactionsTable.status, "PENDING")
   ));
 }
 async function settleRetry(tx, provider, reference, status, metadata, providerReference) {
@@ -78376,13 +78494,13 @@ async function settleRetry(tx, provider, reference, status, metadata, providerRe
       providerRetryProviderReference: providerReference
     },
     updatedAt: /* @__PURE__ */ new Date()
-  }).where((0, import_drizzle_orm55.and)(
-    (0, import_drizzle_orm55.eq)(transactionsTable.id, tx.id),
-    (0, import_drizzle_orm55.eq)(transactionsTable.status, "PENDING")
+  }).where((0, import_drizzle_orm56.and)(
+    (0, import_drizzle_orm56.eq)(transactionsTable.id, tx.id),
+    (0, import_drizzle_orm56.eq)(transactionsTable.status, "PENDING")
   ));
   const settled = await settleProviderTransaction(tx.id, status);
   if (!settled) {
-    const [current] = await db.select().from(transactionsTable).where((0, import_drizzle_orm55.eq)(transactionsTable.id, tx.id)).limit(1);
+    const [current] = await db.select().from(transactionsTable).where((0, import_drizzle_orm56.eq)(transactionsTable.id, tx.id)).limit(1);
     if (!current || !["SUCCESS", "FAILED"].includes(current.status)) {
       throw new ManualPayoutRetryError(
         "La transaction a chang\xE9 pendant la relance. Rechargez la page.",
@@ -78398,7 +78516,7 @@ async function settleRetry(tx, provider, reference, status, metadata, providerRe
       manualPending: false
     };
   }
-  const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm55.eq)(transactionsTable.id, tx.id)).limit(1);
+  const [updated] = await db.select().from(transactionsTable).where((0, import_drizzle_orm56.eq)(transactionsTable.id, tx.id)).limit(1);
   const finalTx = updated ?? { ...tx, status, updatedAt: /* @__PURE__ */ new Date() };
   const finalMetadata = metadataOf(finalTx);
   dispatchWebhook(
@@ -78431,7 +78549,7 @@ function pendingResult(tx, provider, reference) {
   };
 }
 async function retryManualWithdrawal(transactionId, provider) {
-  const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm55.eq)(transactionsTable.id, transactionId)).limit(1);
+  const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm56.eq)(transactionsTable.id, transactionId)).limit(1);
   if (!tx || tx.type !== "WITHDRAWAL") {
     throw new ManualPayoutRetryError("Retrait introuvable.", 404, "WITHDRAWAL_NOT_FOUND");
   }
@@ -78713,7 +78831,7 @@ async function retryManualWithdrawal(transactionId, provider) {
         providerReference: token,
         metadata: tokenMetadata,
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm55.and)((0, import_drizzle_orm55.eq)(transactionsTable.id, transactionId), (0, import_drizzle_orm55.eq)(transactionsTable.status, "PENDING")));
+      }).where((0, import_drizzle_orm56.and)((0, import_drizzle_orm56.eq)(transactionsTable.id, transactionId), (0, import_drizzle_orm56.eq)(transactionsTable.status, "PENDING")));
       try {
         providerSubmissionStarted = true;
         await submitPaydunyaDisbursement({ disburseToken: token, reference: attemptReference });
@@ -78730,7 +78848,7 @@ async function retryManualWithdrawal(transactionId, provider) {
           return { ...pendingResult(tx, provider, attemptReference), manualPending: true };
         }
       }
-      const [saved] = await db.select().from(transactionsTable).where((0, import_drizzle_orm55.eq)(transactionsTable.id, transactionId)).limit(1);
+      const [saved] = await db.select().from(transactionsTable).where((0, import_drizzle_orm56.eq)(transactionsTable.id, transactionId)).limit(1);
       const reconciliation = await reconcilePaydunyaTransaction({
         ...saved ?? workingTx,
         providerReference: token,
@@ -78991,9 +79109,9 @@ var ACCOUNT_OPERATOR_PROVIDERS = [
   "AFRIBAPAY"
 ];
 async function getMissingRequiredDocuments(userId, requiredTypes) {
-  const documents = await db.select({ type: kycDocumentsTable.type }).from(kycDocumentsTable).where((0, import_drizzle_orm56.and)(
-    (0, import_drizzle_orm56.eq)(kycDocumentsTable.userId, userId),
-    (0, import_drizzle_orm56.inArray)(kycDocumentsTable.type, [...requiredTypes])
+  const documents = await db.select({ type: kycDocumentsTable.type }).from(kycDocumentsTable).where((0, import_drizzle_orm57.and)(
+    (0, import_drizzle_orm57.eq)(kycDocumentsTable.userId, userId),
+    (0, import_drizzle_orm57.inArray)(kycDocumentsTable.type, [...requiredTypes])
   ));
   return missingRequiredDocumentTypes(documents, requiredTypes);
 }
@@ -79291,7 +79409,7 @@ router10.post("/database/hostinger/refresh", async (req, res) => {
 });
 router10.get("/maintenance", async (_req, res) => {
   try {
-    const [setting] = await db.select({ value: platformConfigTable.value }).from(platformConfigTable).where((0, import_drizzle_orm56.eq)(platformConfigTable.key, "maintenance_mode")).limit(1);
+    const [setting] = await db.select({ value: platformConfigTable.value }).from(platformConfigTable).where((0, import_drizzle_orm57.eq)(platformConfigTable.key, "maintenance_mode")).limit(1);
     res.json({ enabled: setting?.value === "true" });
   } catch {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger le mode maintenance." });
@@ -79304,7 +79422,7 @@ router10.put("/maintenance", async (req, res) => {
     return;
   }
   try {
-    await db.execute(import_drizzle_orm56.sql`
+    await db.execute(import_drizzle_orm57.sql`
       INSERT INTO platform_config ("key", value, updated_at)
       VALUES ('maintenance_mode', ${String(parse3.data.enabled)}, NOW())
       ON CONFLICT ("key") DO UPDATE
@@ -79366,20 +79484,20 @@ router10.get("/stats", async (req, res) => {
       walletBalances,
       pendingByCurrency
     ] = await Promise.all([
-      db.select({ totalUsers: import_drizzle_orm56.sql`count(*)` }).from(usersTable),
-      db.select({ pendingKyc: import_drizzle_orm56.sql`count(*)` }).from(kycDocumentsTable).where((0, import_drizzle_orm56.eq)(kycDocumentsTable.status, "PENDING")),
-      db.select({ totalTx: import_drizzle_orm56.sql`count(*)` }).from(transactionsTable),
-      db.select({ customFees: import_drizzle_orm56.sql`count(distinct user_id)` }).from(userFeesTable),
+      db.select({ totalUsers: import_drizzle_orm57.sql`count(*)` }).from(usersTable),
+      db.select({ pendingKyc: import_drizzle_orm57.sql`count(*)` }).from(kycDocumentsTable).where((0, import_drizzle_orm57.eq)(kycDocumentsTable.status, "PENDING")),
+      db.select({ totalTx: import_drizzle_orm57.sql`count(*)` }).from(transactionsTable),
+      db.select({ customFees: import_drizzle_orm57.sql`count(distinct user_id)` }).from(userFeesTable),
       db.select({
-        totalVolume: import_drizzle_orm56.sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
-        totalMargin: import_drizzle_orm56.sql`coalesce(sum(CAST(yookpay_margin AS DECIMAL(30,10))), 0)`,
-        totalFees: import_drizzle_orm56.sql`coalesce(sum(CAST(fee AS DECIMAL(30,10))), 0)`,
-        depositMargin: import_drizzle_orm56.sql`coalesce(sum(CASE WHEN type='DEPOSIT'    THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
-        withdrawalMargin: import_drizzle_orm56.sql`coalesce(sum(CASE WHEN type='WITHDRAWAL' THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
-        successTx: import_drizzle_orm56.sql`count(*)`
-      }).from(transactionsTable).where((0, import_drizzle_orm56.eq)(transactionsTable.status, "SUCCESS")),
-      db.select({ verifiedUsers: import_drizzle_orm56.sql`count(distinct user_id)` }).from(kycDocumentsTable).where((0, import_drizzle_orm56.eq)(kycDocumentsTable.status, "VERIFIED")),
-      db.execute(import_drizzle_orm56.sql`
+        totalVolume: import_drizzle_orm57.sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
+        totalMargin: import_drizzle_orm57.sql`coalesce(sum(CAST(yookpay_margin AS DECIMAL(30,10))), 0)`,
+        totalFees: import_drizzle_orm57.sql`coalesce(sum(CAST(fee AS DECIMAL(30,10))), 0)`,
+        depositMargin: import_drizzle_orm57.sql`coalesce(sum(CASE WHEN type='DEPOSIT'    THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
+        withdrawalMargin: import_drizzle_orm57.sql`coalesce(sum(CASE WHEN type='WITHDRAWAL' THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
+        successTx: import_drizzle_orm57.sql`count(*)`
+      }).from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.status, "SUCCESS")),
+      db.select({ verifiedUsers: import_drizzle_orm57.sql`count(distinct user_id)` }).from(kycDocumentsTable).where((0, import_drizzle_orm57.eq)(kycDocumentsTable.status, "VERIFIED")),
+      db.execute(import_drizzle_orm57.sql`
         SELECT
           SUM(CASE WHEN kyc_status = 'PENDING' THEN 1 ELSE 0 END)                    AS pending_kyc,
           SUM(CASE WHEN kyb_status = 'PENDING' THEN 1 ELSE 0 END)                    AS pending_kyb,
@@ -79389,22 +79507,22 @@ router10.get("/stats", async (req, res) => {
       `),
       db.select({
         currency: transactionsTable.currency,
-        volume: import_drizzle_orm56.sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
-        margin: import_drizzle_orm56.sql`coalesce(sum(CAST(yookpay_margin AS DECIMAL(30,10))), 0)`,
-        fees: import_drizzle_orm56.sql`coalesce(sum(CAST(fee AS DECIMAL(30,10))), 0)`,
-        depositMargin: import_drizzle_orm56.sql`coalesce(sum(CASE WHEN type='DEPOSIT'    THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
-        withdrawalMargin: import_drizzle_orm56.sql`coalesce(sum(CASE WHEN type='WITHDRAWAL' THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
-        count: import_drizzle_orm56.sql`count(*)`
-      }).from(transactionsTable).where((0, import_drizzle_orm56.eq)(transactionsTable.status, "SUCCESS")).groupBy(transactionsTable.currency),
+        volume: import_drizzle_orm57.sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
+        margin: import_drizzle_orm57.sql`coalesce(sum(CAST(yookpay_margin AS DECIMAL(30,10))), 0)`,
+        fees: import_drizzle_orm57.sql`coalesce(sum(CAST(fee AS DECIMAL(30,10))), 0)`,
+        depositMargin: import_drizzle_orm57.sql`coalesce(sum(CASE WHEN type='DEPOSIT'    THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
+        withdrawalMargin: import_drizzle_orm57.sql`coalesce(sum(CASE WHEN type='WITHDRAWAL' THEN CAST(yookpay_margin AS DECIMAL(30,10)) ELSE 0 END), 0)`,
+        count: import_drizzle_orm57.sql`count(*)`
+      }).from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.status, "SUCCESS")).groupBy(transactionsTable.currency),
       db.select({
         currency: walletsTable.currency,
         balance: walletsTable.balance
       }).from(walletsTable),
       db.select({
         currency: transactionsTable.currency,
-        amount: import_drizzle_orm56.sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
-        count: (0, import_drizzle_orm56.count)()
-      }).from(transactionsTable).where((0, import_drizzle_orm56.eq)(transactionsTable.status, "PENDING")).groupBy(transactionsTable.currency)
+        amount: import_drizzle_orm57.sql`coalesce(sum(CAST(amount AS DECIMAL(30,10))), 0)`,
+        count: (0, import_drizzle_orm57.count)()
+      }).from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.status, "PENDING")).groupBy(transactionsTable.currency)
     ]);
     const kp = kycProfileStats.rows[0] ?? { pending_kyc: 0, pending_kyb: 0, verified_kyc: 0, verified_kyb: 0 };
     const xafCurrencies = [
@@ -79469,9 +79587,9 @@ router10.get("/users", async (req, res) => {
       phone: usersTable.phone,
       country: usersTable.country,
       role: usersTable.role,
-      status: import_drizzle_orm56.sql`coalesce(users.status, 'ACTIVE')`,
+      status: import_drizzle_orm57.sql`coalesce(users.status, 'ACTIVE')`,
       createdAt: usersTable.createdAt
-    }).from(usersTable).orderBy((0, import_drizzle_orm56.desc)(usersTable.createdAt));
+    }).from(usersTable).orderBy((0, import_drizzle_orm57.desc)(usersTable.createdAt));
     const wallets = await db.select().from(walletsTable);
     const walletMap = {};
     for (const w of wallets) {
@@ -79480,7 +79598,7 @@ router10.get("/users", async (req, res) => {
     }
     const currenciesWithBalance = [...new Set(wallets.filter((w) => Number(w.balance) !== 0).map((w) => w.currency.toUpperCase()))];
     const conversionRateToXaf = await getXafConversionRates(currenciesWithBalance);
-    const kycCounts = await db.select({ userId: kycDocumentsTable.userId, status: kycDocumentsTable.status, count: import_drizzle_orm56.sql`count(*)` }).from(kycDocumentsTable).groupBy(kycDocumentsTable.userId, kycDocumentsTable.status);
+    const kycCounts = await db.select({ userId: kycDocumentsTable.userId, status: kycDocumentsTable.status, count: import_drizzle_orm57.sql`count(*)` }).from(kycDocumentsTable).groupBy(kycDocumentsTable.userId, kycDocumentsTable.status);
     const kycMap = {};
     for (const k of kycCounts) {
       if (!kycMap[k.userId]) kycMap[k.userId] = {};
@@ -79490,7 +79608,7 @@ router10.get("/users", async (req, res) => {
     const verificationMap = new Map(
       kycProfileResult.rows.map((profile) => [Number(profile.user_id), profile])
     );
-    const globalFees = await db.select().from(userFeesTable).where((0, import_drizzle_orm56.and)((0, import_drizzle_orm56.eq)(userFeesTable.country, GLOBAL_COUNTRY2), (0, import_drizzle_orm56.eq)(userFeesTable.operator, GLOBAL_OPERATOR2)));
+    const globalFees = await db.select().from(userFeesTable).where((0, import_drizzle_orm57.and)((0, import_drizzle_orm57.eq)(userFeesTable.country, GLOBAL_COUNTRY2), (0, import_drizzle_orm57.eq)(userFeesTable.operator, GLOBAL_OPERATOR2)));
     const feeMap = {};
     for (const f of globalFees) {
       if (!feeMap[f.userId]) feeMap[f.userId] = {};
@@ -79550,15 +79668,15 @@ router10.get("/users/:id", async (req, res) => {
     return;
   }
   try {
-    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm56.eq)(usersTable.id, userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm57.eq)(usersTable.id, userId)).limit(1);
     if (!user) {
       res.status(404).json({ error: "NotFound", message: "Utilisateur introuvable" });
       return;
     }
-    const wallets = await db.select().from(walletsTable).where((0, import_drizzle_orm56.eq)(walletsTable.userId, userId));
-    const fees = await db.select().from(userFeesTable).where((0, import_drizzle_orm56.eq)(userFeesTable.userId, userId));
-    const kycDocs = await db.select({ id: kycDocumentsTable.id, type: kycDocumentsTable.type, status: kycDocumentsTable.status, fileName: kycDocumentsTable.fileName, notes: kycDocumentsTable.notes, createdAt: kycDocumentsTable.createdAt, updatedAt: kycDocumentsTable.updatedAt }).from(kycDocumentsTable).where((0, import_drizzle_orm56.eq)(kycDocumentsTable.userId, userId));
-    const recentTx = await db.select().from(transactionsTable).where((0, import_drizzle_orm56.eq)(transactionsTable.userId, userId)).orderBy((0, import_drizzle_orm56.desc)(transactionsTable.createdAt)).limit(10);
+    const wallets = await db.select().from(walletsTable).where((0, import_drizzle_orm57.eq)(walletsTable.userId, userId));
+    const fees = await db.select().from(userFeesTable).where((0, import_drizzle_orm57.eq)(userFeesTable.userId, userId));
+    const kycDocs = await db.select({ id: kycDocumentsTable.id, type: kycDocumentsTable.type, status: kycDocumentsTable.status, fileName: kycDocumentsTable.fileName, notes: kycDocumentsTable.notes, createdAt: kycDocumentsTable.createdAt, updatedAt: kycDocumentsTable.updatedAt }).from(kycDocumentsTable).where((0, import_drizzle_orm57.eq)(kycDocumentsTable.userId, userId));
+    const recentTx = await db.select().from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.userId, userId)).orderBy((0, import_drizzle_orm57.desc)(transactionsTable.createdAt)).limit(10);
     const globalFees = fees.filter((f) => f.country === GLOBAL_COUNTRY2 && f.operator === GLOBAL_OPERATOR2);
     const specificFees = fees.filter((f) => !(f.country === GLOBAL_COUNTRY2 && f.operator === GLOBAL_OPERATOR2));
     const globalRateMap = {};
@@ -79648,14 +79766,14 @@ router10.put("/users/:id/global-fees", async (req, res) => {
   const { transactionType, rate } = parse3.data;
   const rateDecimal = rate / 100;
   try {
-    const existing = await db.select({ id: userFeesTable.id }).from(userFeesTable).where((0, import_drizzle_orm56.and)(
-      (0, import_drizzle_orm56.eq)(userFeesTable.userId, userId),
-      (0, import_drizzle_orm56.eq)(userFeesTable.country, GLOBAL_COUNTRY2),
-      (0, import_drizzle_orm56.eq)(userFeesTable.operator, GLOBAL_OPERATOR2),
-      (0, import_drizzle_orm56.eq)(userFeesTable.transactionType, transactionType)
+    const existing = await db.select({ id: userFeesTable.id }).from(userFeesTable).where((0, import_drizzle_orm57.and)(
+      (0, import_drizzle_orm57.eq)(userFeesTable.userId, userId),
+      (0, import_drizzle_orm57.eq)(userFeesTable.country, GLOBAL_COUNTRY2),
+      (0, import_drizzle_orm57.eq)(userFeesTable.operator, GLOBAL_OPERATOR2),
+      (0, import_drizzle_orm57.eq)(userFeesTable.transactionType, transactionType)
     )).limit(1);
     if (existing.length > 0) {
-      await db.update(userFeesTable).set({ rate: String(rateDecimal), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm56.eq)(userFeesTable.id, existing[0].id));
+      await db.update(userFeesTable).set({ rate: String(rateDecimal), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm57.eq)(userFeesTable.id, existing[0].id));
     } else {
       await db.insert(userFeesTable).values({
         userId,
@@ -79682,11 +79800,11 @@ router10.delete("/users/:id/global-fees/:type", async (req, res) => {
     return;
   }
   try {
-    await db.delete(userFeesTable).where((0, import_drizzle_orm56.and)(
-      (0, import_drizzle_orm56.eq)(userFeesTable.userId, userId),
-      (0, import_drizzle_orm56.eq)(userFeesTable.country, GLOBAL_COUNTRY2),
-      (0, import_drizzle_orm56.eq)(userFeesTable.operator, GLOBAL_OPERATOR2),
-      (0, import_drizzle_orm56.eq)(userFeesTable.transactionType, type)
+    await db.delete(userFeesTable).where((0, import_drizzle_orm57.and)(
+      (0, import_drizzle_orm57.eq)(userFeesTable.userId, userId),
+      (0, import_drizzle_orm57.eq)(userFeesTable.country, GLOBAL_COUNTRY2),
+      (0, import_drizzle_orm57.eq)(userFeesTable.operator, GLOBAL_OPERATOR2),
+      (0, import_drizzle_orm57.eq)(userFeesTable.transactionType, type)
     ));
     req.log.info({ adminId: req.userId, userId, type }, "Global fee reset to default");
     res.json({ success: true, message: "Taux r\xE9initialis\xE9 au d\xE9faut" });
@@ -79716,14 +79834,14 @@ router10.put("/users/:id/fees", async (req, res) => {
   }
   const { country, operator, transactionType, rate, minFee, maxFee } = parse3.data;
   try {
-    const existing = await db.select({ id: userFeesTable.id }).from(userFeesTable).where((0, import_drizzle_orm56.and)(
-      (0, import_drizzle_orm56.eq)(userFeesTable.userId, userId),
-      (0, import_drizzle_orm56.eq)(userFeesTable.country, country),
-      (0, import_drizzle_orm56.eq)(userFeesTable.operator, operator),
-      (0, import_drizzle_orm56.eq)(userFeesTable.transactionType, transactionType)
+    const existing = await db.select({ id: userFeesTable.id }).from(userFeesTable).where((0, import_drizzle_orm57.and)(
+      (0, import_drizzle_orm57.eq)(userFeesTable.userId, userId),
+      (0, import_drizzle_orm57.eq)(userFeesTable.country, country),
+      (0, import_drizzle_orm57.eq)(userFeesTable.operator, operator),
+      (0, import_drizzle_orm57.eq)(userFeesTable.transactionType, transactionType)
     )).limit(1);
     if (existing.length > 0) {
-      await db.update(userFeesTable).set({ rate: String(rate), minFee, maxFee, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm56.eq)(userFeesTable.id, existing[0].id));
+      await db.update(userFeesTable).set({ rate: String(rate), minFee, maxFee, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm57.eq)(userFeesTable.id, existing[0].id));
     } else {
       await db.insert(userFeesTable).values({ userId, country, operator, transactionType, rate: String(rate), minFee, maxFee });
     }
@@ -79742,7 +79860,7 @@ router10.delete("/users/:id/fees/:feeId", async (req, res) => {
     return;
   }
   try {
-    await db.delete(userFeesTable).where((0, import_drizzle_orm56.and)((0, import_drizzle_orm56.eq)(userFeesTable.id, feeId), (0, import_drizzle_orm56.eq)(userFeesTable.userId, userId)));
+    await db.delete(userFeesTable).where((0, import_drizzle_orm57.and)((0, import_drizzle_orm57.eq)(userFeesTable.id, feeId), (0, import_drizzle_orm57.eq)(userFeesTable.userId, userId)));
     req.log.info({ adminId: req.userId, feeId }, "Custom fee removed");
     res.json({ success: true });
   } catch (err) {
@@ -79809,7 +79927,7 @@ async function isAccountProviderRouteAvailable(provider, country, operator, type
     }
     const currency = CURRENCY_MAP[country];
     if (!currency) return false;
-    const table = provider === "PIXPAY" ? import_drizzle_orm56.sql`SELECT 1 FROM pixpay_services WHERE operator = ${operator} AND currency = ${currency} AND type = ${type} AND active = TRUE AND service_id > 0 AND (country = ${country} OR country IS NULL) LIMIT 1` : provider === "MAVIANCE" ? import_drizzle_orm56.sql`SELECT 1 FROM maviance_services WHERE operator = ${operator} AND currency = ${currency} AND type = ${type} AND active = TRUE AND (country = ${country} OR country IS NULL) LIMIT 1` : import_drizzle_orm56.sql`SELECT 1 FROM pawapay_services WHERE operator = ${operator} AND currency = ${currency} AND type = ${type} AND active = TRUE AND country = ${country} LIMIT 1`;
+    const table = provider === "PIXPAY" ? import_drizzle_orm57.sql`SELECT 1 FROM pixpay_services WHERE operator = ${operator} AND currency = ${currency} AND type = ${type} AND active = TRUE AND service_id > 0 AND (country = ${country} OR country IS NULL) LIMIT 1` : provider === "MAVIANCE" ? import_drizzle_orm57.sql`SELECT 1 FROM maviance_services WHERE operator = ${operator} AND currency = ${currency} AND type = ${type} AND active = TRUE AND (country = ${country} OR country IS NULL) LIMIT 1` : import_drizzle_orm57.sql`SELECT 1 FROM pawapay_services WHERE operator = ${operator} AND currency = ${currency} AND type = ${type} AND active = TRUE AND country = ${country} LIMIT 1`;
     return (await db.execute(table)).rows.length > 0;
   } catch {
     return false;
@@ -79837,25 +79955,79 @@ router10.get("/users/:id/operator-fees", async (req, res) => {
         row.provider
       ])
     );
-    const globalRows = await pgQuery(`
+    const [globalRows, globalProviderRows, globalProviderConfigRows] = await Promise.all([
+      pgQuery(`
       SELECT country, operator,
         COALESCE(provider_fee_deposit, provider_fee) AS provider_fee_deposit,
         COALESCE(provider_fee_withdrawal, provider_fee) AS provider_fee_withdrawal,
         COALESCE(yook_margin_deposit, yook_margin) AS yook_margin_deposit,
         COALESCE(yook_margin_withdrawal, yook_margin) AS yook_margin_withdrawal
       FROM global_operator_fees
-    `);
+      `),
+      pgQuery(
+        "SELECT country, operator, provider, transaction_type, provider_fee FROM global_provider_fees"
+      ).catch(() => ({ rows: [] })),
+      pgQuery("SELECT country, operator, type, provider FROM payment_provider_config")
+    ]);
     const globalFees = new Map(globalRows.rows.map((row) => [`${row.country}__${row.operator}`, row]));
+    const providerFees = new Map(
+      globalProviderRows.rows.map((row) => [
+        `${row.country.toUpperCase()}__${row.operator.toUpperCase()}__${row.provider.toUpperCase()}__${row.transaction_type.toUpperCase()}`,
+        Number(row.provider_fee)
+      ])
+    );
+    const globalProviderConfig = new Map(
+      globalProviderConfigRows.rows.map((row) => [
+        `${row.country.toUpperCase()}__${row.operator.toUpperCase()}__${row.type.toUpperCase()}`,
+        row.provider
+      ])
+    );
     const defaultMargin = await getDefaultMargin();
     const result = ALL_OPERATOR_FEES.map((def) => {
       const key = `${def.country}__${def.operator}`;
       const row = saved.get(key);
       const global2 = globalFees.get(key);
+      const depositDefaultProvider = resolvePaymentProvider(
+        globalProviderConfig.get(`${key}__DEPOSIT`),
+        process.env["PAYMENT_PROVIDER"]
+      );
+      const withdrawalDefaultProvider = resolvePaymentProvider(
+        globalProviderConfig.get(`${key}__WITHDRAWAL`),
+        process.env["PAYMENT_PROVIDER"]
+      );
+      const providerFeesDeposit = Object.fromEntries(
+        ACCOUNT_OPERATOR_PROVIDERS.map((provider) => [
+          provider,
+          resolveProviderFeeRate({
+            provider,
+            defaultProvider: depositDefaultProvider,
+            savedProviderFee: providerFees.get(`${key}__${provider}__DEPOSIT`),
+            legacyProviderFee: global2 ? Number(global2.provider_fee_deposit) : void 0,
+            fallbackProviderFee: def.pixpayDeposit
+          })
+        ])
+      );
+      const providerFeesWithdrawal = Object.fromEntries(
+        ACCOUNT_OPERATOR_PROVIDERS.map((provider) => [
+          provider,
+          resolveProviderFeeRate({
+            provider,
+            defaultProvider: withdrawalDefaultProvider,
+            savedProviderFee: providerFees.get(`${key}__${provider}__WITHDRAWAL`),
+            legacyProviderFee: global2 ? Number(global2.provider_fee_withdrawal) : void 0,
+            fallbackProviderFee: def.pixpayWithdrawal
+          })
+        ])
+      );
+      const selectedDepositProvider = providerOverrides.get(`${key}__DEPOSIT`) ?? depositDefaultProvider;
+      const selectedWithdrawalProvider = providerOverrides.get(`${key}__WITHDRAWAL`) ?? withdrawalDefaultProvider;
       return {
         country: def.country,
         operator: def.operator,
-        pixpayDeposit: row ? parseFloat(row.pixpay_deposit) : global2 ? Number(global2.provider_fee_deposit) : def.pixpayDeposit,
-        pixpayWithdrawal: row ? parseFloat(row.pixpay_withdrawal) : global2 ? Number(global2.provider_fee_withdrawal) : def.pixpayWithdrawal,
+        pixpayDeposit: providerFeesDeposit[selectedDepositProvider],
+        pixpayWithdrawal: providerFeesWithdrawal[selectedWithdrawalProvider],
+        providerFeesDeposit,
+        providerFeesWithdrawal,
         marginDeposit: row ? parseFloat(row.margin_deposit) : global2 ? Number(global2.yook_margin_deposit) : defaultMargin,
         marginWithdrawal: row ? parseFloat(row.margin_withdrawal) : global2 ? Number(global2.yook_margin_withdrawal) : defaultMargin,
         providerDeposit: providerOverrides.get(`${def.country}__${def.operator}__DEPOSIT`) ?? null,
@@ -79878,8 +80050,8 @@ router10.put("/users/:id/operator-fees", async (req, res) => {
   const rowSchema = external_exports.object({
     country: external_exports.string().length(2).toUpperCase(),
     operator: external_exports.string().min(2).max(20).toUpperCase(),
-    pixpayDeposit: external_exports.number().min(0).max(1),
-    pixpayWithdrawal: external_exports.number().min(0).max(1),
+    pixpayDeposit: external_exports.number().min(0).max(1).optional(),
+    pixpayWithdrawal: external_exports.number().min(0).max(1).optional(),
     marginDeposit: external_exports.number().min(0).max(1),
     marginWithdrawal: external_exports.number().min(0).max(1),
     providerDeposit: external_exports.enum(ACCOUNT_OPERATOR_PROVIDERS).nullable().optional(),
@@ -79935,16 +80107,36 @@ router10.put("/users/:id/operator-fees", async (req, res) => {
     }
     for (const row of parse3.data) {
       if (row.isCustom !== false) {
+        const [globalDeposit, globalWithdrawal] = await Promise.all([
+          getGlobalOperatorFeeBreakdown(
+            row.country,
+            row.operator,
+            "DEPOSIT",
+            row.providerDeposit ?? void 0
+          ),
+          getGlobalOperatorFeeBreakdown(
+            row.country,
+            row.operator,
+            "WITHDRAWAL",
+            row.providerWithdrawal ?? void 0
+          )
+        ]);
         await pgQuery(
           `INSERT INTO user_operator_fees (user_id, country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal, updated_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
            ON CONFLICT (user_id, country, operator) DO UPDATE SET
-             pixpay_deposit = EXCLUDED.pixpay_deposit,
-             pixpay_withdrawal = EXCLUDED.pixpay_withdrawal,
              margin_deposit = EXCLUDED.margin_deposit,
              margin_withdrawal = EXCLUDED.margin_withdrawal,
              updated_at = NOW()`,
-          [userId, row.country, row.operator, row.pixpayDeposit, row.pixpayWithdrawal, row.marginDeposit, row.marginWithdrawal]
+          [
+            userId,
+            row.country,
+            row.operator,
+            globalDeposit?.providerFee ?? FEE_TABLE[row.country]?.[row.operator]?.DEPOSIT.rate ?? 0,
+            globalWithdrawal?.providerFee ?? FEE_TABLE[row.country]?.[row.operator]?.WITHDRAWAL.rate ?? 0,
+            row.marginDeposit,
+            row.marginWithdrawal
+          ]
         );
       }
       for (const [type, selected] of [
@@ -80001,7 +80193,7 @@ router10.patch("/kyc/:docId", async (req, res) => {
       userId: kycDocumentsTable.userId,
       type: kycDocumentsTable.type,
       status: kycDocumentsTable.status
-    }).from(kycDocumentsTable).where((0, import_drizzle_orm56.eq)(kycDocumentsTable.id, docId)).limit(1);
+    }).from(kycDocumentsTable).where((0, import_drizzle_orm57.eq)(kycDocumentsTable.id, docId)).limit(1);
     if (!doc) {
       res.status(404).json({ error: "NotFound", message: "Document introuvable" });
       return;
@@ -80013,21 +80205,21 @@ router10.patch("/kyc/:docId", async (req, res) => {
         status: parse3.data.status,
         notes: parse3.data.status === "REJECTED" ? parse3.data.notes : null,
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm56.eq)(kycDocumentsTable.id, docId));
+      }).where((0, import_drizzle_orm57.eq)(kycDocumentsTable.id, docId));
       if (parse3.data.status !== "REJECTED") {
         return { allRequiredDocumentsRejected: false };
       }
-      const categoryDocuments = await tx.select({ type: kycDocumentsTable.type, status: kycDocumentsTable.status }).from(kycDocumentsTable).where((0, import_drizzle_orm56.and)(
-        (0, import_drizzle_orm56.eq)(kycDocumentsTable.userId, doc.userId),
-        (0, import_drizzle_orm56.inArray)(kycDocumentsTable.type, [...requiredTypes])
+      const categoryDocuments = await tx.select({ type: kycDocumentsTable.type, status: kycDocumentsTable.status }).from(kycDocumentsTable).where((0, import_drizzle_orm57.and)(
+        (0, import_drizzle_orm57.eq)(kycDocumentsTable.userId, doc.userId),
+        (0, import_drizzle_orm57.inArray)(kycDocumentsTable.type, [...requiredTypes])
       ));
       const allRequiredDocumentsRejected = areAllRequiredDocumentsRejected(categoryDocuments, requiredTypes);
       const nextProfileStatus = allRequiredDocumentsRejected ? "REJECTED" : "PENDING";
-      const [profile] = await tx.select({ kycStatus: kycProfilesTable.kycStatus, kybStatus: kycProfilesTable.kybStatus }).from(kycProfilesTable).where((0, import_drizzle_orm56.eq)(kycProfilesTable.userId, doc.userId)).limit(1);
+      const [profile] = await tx.select({ kycStatus: kycProfilesTable.kycStatus, kybStatus: kycProfilesTable.kybStatus }).from(kycProfilesTable).where((0, import_drizzle_orm57.eq)(kycProfilesTable.userId, doc.userId)).limit(1);
       const preserveApprovedKybStatus = isKybDocument && shouldPreserveApprovedKybStatus(doc.type, profile?.kybStatus);
       if (isKybDocument) {
         if (profile) {
-          await tx.update(kycProfilesTable).set(preserveApprovedKybStatus ? { updatedAt: /* @__PURE__ */ new Date() } : { kybStatus: nextProfileStatus, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm56.eq)(kycProfilesTable.userId, doc.userId));
+          await tx.update(kycProfilesTable).set(preserveApprovedKybStatus ? { updatedAt: /* @__PURE__ */ new Date() } : { kybStatus: nextProfileStatus, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm57.eq)(kycProfilesTable.userId, doc.userId));
         } else {
           await tx.insert(kycProfilesTable).values({
             userId: doc.userId,
@@ -80036,7 +80228,7 @@ router10.patch("/kyc/:docId", async (req, res) => {
           });
         }
       } else if (profile) {
-        await tx.update(kycProfilesTable).set({ kycStatus: nextProfileStatus, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm56.eq)(kycProfilesTable.userId, doc.userId));
+        await tx.update(kycProfilesTable).set({ kycStatus: nextProfileStatus, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm57.eq)(kycProfilesTable.userId, doc.userId));
       } else {
         await tx.insert(kycProfilesTable).values({
           userId: doc.userId,
@@ -80145,7 +80337,7 @@ router10.get("/kyc/doc/:docId/file", async (req, res) => {
     const [document2] = await db.select({
       fileData: kycDocumentsTable.fileData,
       fileName: kycDocumentsTable.fileName
-    }).from(kycDocumentsTable).where((0, import_drizzle_orm56.eq)(kycDocumentsTable.id, docId)).limit(1);
+    }).from(kycDocumentsTable).where((0, import_drizzle_orm57.eq)(kycDocumentsTable.id, docId)).limit(1);
     if (!document2) {
       res.status(404).json({ error: "NotFound", message: "Document introuvable" });
       return;
@@ -80282,7 +80474,7 @@ router10.patch("/kyc/profile/:userId", async (req, res) => {
       });
       return;
     }
-    const currentProfileRows = isKybApproval ? await db.select({ kycStatus: kycProfilesTable.kycStatus }).from(kycProfilesTable).where((0, import_drizzle_orm56.eq)(kycProfilesTable.userId, userId)).limit(1) : [];
+    const currentProfileRows = isKybApproval ? await db.select({ kycStatus: kycProfilesTable.kycStatus }).from(kycProfilesTable).where((0, import_drizzle_orm57.eq)(kycProfilesTable.userId, userId)).limit(1) : [];
     const effectiveKycStatus = kycStatus ?? currentProfileRows[0]?.kycStatus ?? "NOT_STARTED";
     if (isKybApproval && effectiveKycStatus !== "APPROVED" && effectiveKycStatus !== "VERIFIED") {
       res.status(409).json({
@@ -80316,7 +80508,7 @@ router10.patch("/kyc/profile/:userId", async (req, res) => {
         kycStatus: kycProfilesTable.kycStatus,
         kybStatus: kycProfilesTable.kybStatus,
         adminNotes: kycProfilesTable.adminNotes
-      }).from(kycProfilesTable).where((0, import_drizzle_orm56.eq)(kycProfilesTable.userId, userId)).limit(1);
+      }).from(kycProfilesTable).where((0, import_drizzle_orm57.eq)(kycProfilesTable.userId, userId)).limit(1);
       const previousProfile2 = previousRows[0] ?? {
         kycStatus: "NOT_STARTED",
         kybStatus: "NOT_STARTED",
@@ -80328,9 +80520,9 @@ router10.patch("/kyc/profile/:userId", async (req, res) => {
           status: documentStatus,
           notes: documentStatus === "REJECTED" ? adminNotes.trim() : null,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm56.and)(
-          (0, import_drizzle_orm56.eq)(kycDocumentsTable.userId, userId),
-          (0, import_drizzle_orm56.inArray)(kycDocumentsTable.type, [...action.requiredTypes])
+        }).where((0, import_drizzle_orm57.and)(
+          (0, import_drizzle_orm57.eq)(kycDocumentsTable.userId, userId),
+          (0, import_drizzle_orm57.inArray)(kycDocumentsTable.type, [...action.requiredTypes])
         ));
       }
       const profileUpdates = { updatedAt: /* @__PURE__ */ new Date() };
@@ -80340,7 +80532,7 @@ router10.patch("/kyc/profile/:userId", async (req, res) => {
       const savedAdminNotes = overrideNote ? [adminNotes?.trim() || previousProfile2.adminNotes?.trim(), overrideNote].filter((note) => Boolean(note)).join("\n").slice(-1e3) : adminNotes;
       if (savedAdminNotes !== void 0) profileUpdates.adminNotes = savedAdminNotes;
       if (previousRows.length > 0) {
-        await tx.update(kycProfilesTable).set(profileUpdates).where((0, import_drizzle_orm56.eq)(kycProfilesTable.userId, userId));
+        await tx.update(kycProfilesTable).set(profileUpdates).where((0, import_drizzle_orm57.eq)(kycProfilesTable.userId, userId));
       } else {
         await tx.insert(kycProfilesTable).values({
           userId,
@@ -80349,7 +80541,7 @@ router10.patch("/kyc/profile/:userId", async (req, res) => {
           adminNotes: savedAdminNotes ?? null
         });
       }
-      const [saved2] = await tx.select({ kycStatus: kycProfilesTable.kycStatus, kybStatus: kycProfilesTable.kybStatus }).from(kycProfilesTable).where((0, import_drizzle_orm56.eq)(kycProfilesTable.userId, userId)).limit(1);
+      const [saved2] = await tx.select({ kycStatus: kycProfilesTable.kycStatus, kybStatus: kycProfilesTable.kybStatus }).from(kycProfilesTable).where((0, import_drizzle_orm57.eq)(kycProfilesTable.userId, userId)).limit(1);
       if (!saved2 || kycStatus !== void 0 && saved2.kycStatus !== kycStatus || kybStatus !== void 0 && saved2.kybStatus !== kybStatus) {
         throw new Error("KYC profile update could not be verified after saving.");
       }
@@ -80420,8 +80612,8 @@ router10.patch("/users/:id/role", async (req, res) => {
   }
   try {
     await db.transaction(async (tx) => {
-      await tx.update(usersTable).set({ role: parse3.data.role }).where((0, import_drizzle_orm56.eq)(usersTable.id, userId));
-      await tx.delete(authSessionsTable).where((0, import_drizzle_orm56.eq)(authSessionsTable.userId, userId));
+      await tx.update(usersTable).set({ role: parse3.data.role }).where((0, import_drizzle_orm57.eq)(usersTable.id, userId));
+      await tx.delete(authSessionsTable).where((0, import_drizzle_orm57.eq)(authSessionsTable.userId, userId));
     });
     req.log.info({ adminId: req.userId, targetUserId: userId, role: parse3.data.role }, "User role updated");
     res.json({ success: true, message: `R\xF4le mis \xE0 jour : ${parse3.data.role}` });
@@ -80432,7 +80624,7 @@ router10.patch("/users/:id/role", async (req, res) => {
 });
 router10.get("/conversion", async (req, res) => {
   try {
-    const rows = await db.execute(import_drizzle_orm56.sql`SELECT * FROM conversion_fees ORDER BY pair`);
+    const rows = await db.execute(import_drizzle_orm57.sql`SELECT * FROM conversion_fees ORDER BY pair`);
     res.json({ conversions: rows.rows });
   } catch (err) {
     req.log.error({ err }, "Admin get conversion error");
@@ -80457,7 +80649,7 @@ router10.put("/conversion/:pair", async (req, res) => {
   }
   const { rate, minAmount } = parse3.data;
   try {
-    await db.execute(import_drizzle_orm56.sql`
+    await db.execute(import_drizzle_orm57.sql`
       UPDATE conversion_fees
       SET rate = ${(rate / 100).toFixed(4)}, min_amount = ${minAmount}, updated_at = NOW()
       WHERE pair = ${pair}
@@ -80486,14 +80678,14 @@ router10.patch("/users/:id/ban", async (req, res) => {
     return;
   }
   try {
-    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm56.eq)(usersTable.id, userId)).limit(1);
+    const [user] = await db.select().from(usersTable).where((0, import_drizzle_orm57.eq)(usersTable.id, userId)).limit(1);
     if (!user) {
       res.status(404).json({ error: "NotFound", message: "Utilisateur introuvable" });
       return;
     }
     await db.transaction(async (tx) => {
-      await tx.update(usersTable).set({ status: parse3.data.status }).where((0, import_drizzle_orm56.eq)(usersTable.id, userId));
-      await tx.delete(authSessionsTable).where((0, import_drizzle_orm56.eq)(authSessionsTable.userId, userId));
+      await tx.update(usersTable).set({ status: parse3.data.status }).where((0, import_drizzle_orm57.eq)(usersTable.id, userId));
+      await tx.delete(authSessionsTable).where((0, import_drizzle_orm57.eq)(authSessionsTable.userId, userId));
     });
     req.log.info({ adminId: req.userId, targetUserId: userId, status: parse3.data.status }, "User ban status updated");
     res.json({
@@ -80513,12 +80705,12 @@ router10.post("/transactions/:id/refund-crypto", async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm56.and)((0, import_drizzle_orm56.eq)(transactionsTable.id, txId), (0, import_drizzle_orm56.eq)(transactionsTable.status, "PENDING"), (0, import_drizzle_orm56.eq)(transactionsTable.currency, "USDT"))).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm57.and)((0, import_drizzle_orm57.eq)(transactionsTable.id, txId), (0, import_drizzle_orm57.eq)(transactionsTable.status, "PENDING"), (0, import_drizzle_orm57.eq)(transactionsTable.currency, "USDT"))).limit(1);
     if (!tx) {
       res.status(404).json({ error: "NotFound", message: "Transaction PENDING USDT introuvable" });
       return;
     }
-    const [wallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm56.and)((0, import_drizzle_orm56.eq)(walletsTable.userId, tx.userId), (0, import_drizzle_orm56.eq)(walletsTable.currency, "USDT"))).limit(1);
+    const [wallet] = await db.select().from(walletsTable).where((0, import_drizzle_orm57.and)((0, import_drizzle_orm57.eq)(walletsTable.userId, tx.userId), (0, import_drizzle_orm57.eq)(walletsTable.currency, "USDT"))).limit(1);
     if (!wallet) {
       res.status(404).json({ error: "NotFound", message: "Portefeuille USDT introuvable" });
       return;
@@ -80527,12 +80719,12 @@ router10.post("/transactions/:id/refund-crypto", async (req, res) => {
     await db.update(walletsTable).set({
       balance: (parseFloat(wallet.balance) + refundAmount).toFixed(8),
       updatedAt: /* @__PURE__ */ new Date()
-    }).where((0, import_drizzle_orm56.eq)(walletsTable.id, wallet.id));
+    }).where((0, import_drizzle_orm57.eq)(walletsTable.id, wallet.id));
     await db.update(transactionsTable).set({
       status: "FAILED",
       metadata: { ...tx.metadata ?? {}, refundedAt: (/* @__PURE__ */ new Date()).toISOString(), refundedBy: "admin", reason: "Retrait rembours\xE9 manuellement" },
       updatedAt: /* @__PURE__ */ new Date()
-    }).where((0, import_drizzle_orm56.eq)(transactionsTable.id, txId));
+    }).where((0, import_drizzle_orm57.eq)(transactionsTable.id, txId));
     req.log.info({ adminId: req.userId, txId, refundAmount }, "Crypto withdrawal refunded by admin");
     res.json({ success: true, refundAmount, message: `${refundAmount} USDT rembours\xE9s sur le portefeuille de l'utilisateur` });
   } catch (err) {
@@ -80569,10 +80761,10 @@ router10.put("/users/:id/wallets/:currency", async (req, res) => {
   const maxBalanceCents = 999999999999999999n;
   try {
     const { oldBalance, newBalance, updatedWalletId } = await db.transaction(async (tx) => {
-      const matchingWallets = await tx.select().from(walletsTable).where((0, import_drizzle_orm56.and)(
-        (0, import_drizzle_orm56.eq)(walletsTable.userId, userId),
-        (0, import_drizzle_orm56.eq)(walletsTable.currency, currency),
-        parse3.data.walletId ? (0, import_drizzle_orm56.eq)(walletsTable.id, parse3.data.walletId) : void 0
+      const matchingWallets = await tx.select().from(walletsTable).where((0, import_drizzle_orm57.and)(
+        (0, import_drizzle_orm57.eq)(walletsTable.userId, userId),
+        (0, import_drizzle_orm57.eq)(walletsTable.currency, currency),
+        parse3.data.walletId ? (0, import_drizzle_orm57.eq)(walletsTable.id, parse3.data.walletId) : void 0
       )).limit(2).for("update");
       if (matchingWallets.length > 1) {
         throw Object.assign(new Error("Pr\xE9cisez le portefeuille \xE0 modifier."), { status: 409 });
@@ -80591,7 +80783,7 @@ router10.put("/users/:id/wallets/:currency", async (req, res) => {
         throw Object.assign(new Error("Le solde final d\xE9passe le montant maximal autoris\xE9."), { status: 400 });
       }
       const newBalance2 = formatCents(nextCents);
-      await tx.update(walletsTable).set({ balance: newBalance2, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm56.eq)(walletsTable.id, wallet.id));
+      await tx.update(walletsTable).set({ balance: newBalance2, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm57.eq)(walletsTable.id, wallet.id));
       return { oldBalance: wallet.balance, newBalance: newBalance2, updatedWalletId: wallet.id };
     });
     req.log.info(
@@ -80622,7 +80814,7 @@ router10.put("/users/:id/wallets/:currency", async (req, res) => {
 });
 router10.get("/maviance/services", async (_req, res) => {
   try {
-    const result = await db.execute(import_drizzle_orm56.sql`
+    const result = await db.execute(import_drizzle_orm57.sql`
       SELECT id, operator, country, currency, type, service_id, active, notes, updated_at
       FROM maviance_services
       ORDER BY currency, country, operator, type
@@ -80649,7 +80841,7 @@ router10.put("/maviance/services", async (req, res) => {
   }
   const { operator, country, currency, type, serviceId, active, notes } = parse3.data;
   try {
-    await db.execute(import_drizzle_orm56.sql`
+    await db.execute(import_drizzle_orm57.sql`
       INSERT INTO maviance_services (operator, country, currency, type, service_id, active, notes, updated_at)
       VALUES (${operator}, ${country ?? null}, ${currency}, ${type}, ${serviceId}, ${active}, ${notes ?? null}, NOW())
       ON CONFLICT (operator, country, currency, type) DO UPDATE SET
@@ -80765,7 +80957,7 @@ router10.post("/maviance/sync-services", async (req, res) => {
           continue;
         }
         const notes = `payItemId=${item.payItemId} amountType=${item.amountType}`;
-        await db.execute(import_drizzle_orm56.sql`
+        await db.execute(import_drizzle_orm57.sql`
           INSERT INTO maviance_services (operator, country, currency, type, service_id, active, notes, updated_at)
           VALUES (${info.operator}, ${info.country}, ${info.currency}, ${ourType}, ${serviceIdNum}, true, ${notes}, NOW())
           ON CONFLICT (operator, country, currency, type) DO UPDATE SET
@@ -80856,7 +81048,7 @@ function pawaPayOperationEntries(value) {
 }
 router10.get("/pawapay/status", async (_req, res) => {
   try {
-    const result = await db.execute(import_drizzle_orm56.sql`
+    const result = await db.execute(import_drizzle_orm57.sql`
       SELECT
         COUNT(CASE WHEN active = true THEN 1 END) AS active_services,
         COUNT(DISTINCT CASE WHEN active = true THEN country END) AS active_countries,
@@ -80888,7 +81080,7 @@ router10.get("/pawapay/status", async (_req, res) => {
 });
 router10.get("/pawapay/services", async (_req, res) => {
   try {
-    const result = await db.execute(import_drizzle_orm56.sql`SELECT id, operator, country, currency, type, provider_code, active, notes, updated_at FROM pawapay_services ORDER BY country, operator, type`);
+    const result = await db.execute(import_drizzle_orm57.sql`SELECT id, operator, country, currency, type, provider_code, active, notes, updated_at FROM pawapay_services ORDER BY country, operator, type`);
     res.json({ services: result.rows });
   } catch {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger les services pawaPay" });
@@ -80937,9 +81129,9 @@ router10.post("/pawapay/sync-services", async (req, res) => {
     if (discovered.length === 0) {
       throw new Error("La configuration pawaPay ne contient aucun service op\xE9rationnel compatible");
     }
-    await db.execute(import_drizzle_orm56.sql`UPDATE pawapay_services SET active=false, updated_at=NOW()`);
+    await db.execute(import_drizzle_orm57.sql`UPDATE pawapay_services SET active=false, updated_at=NOW()`);
     for (const service of discovered) {
-      await db.execute(import_drizzle_orm56.sql`
+      await db.execute(import_drizzle_orm57.sql`
         INSERT INTO pawapay_services (operator,country,currency,type,provider_code,active,notes)
         VALUES (${service.operator},${service.country},${service.currency},${service.type},${service.providerCode},true,${service.notes})
         ON CONFLICT (operator, country, currency, type) DO UPDATE SET
@@ -80956,7 +81148,7 @@ router10.get("/pawapay/wallet-balance", async (_req, res) => {
   try {
     const raw = await getWalletBalances();
     const rows = Array.isArray(raw) ? raw : raw.walletBalances ?? raw.balances ?? [];
-    const services = await db.execute(import_drizzle_orm56.sql`SELECT DISTINCT country, provider_code FROM pawapay_services WHERE active=true`);
+    const services = await db.execute(import_drizzle_orm57.sql`SELECT DISTINCT country, provider_code FROM pawapay_services WHERE active=true`);
     const balances = rows.map((row) => {
       const country = PAWAPAY_ALPHA2[String(row.country ?? row.countryCode ?? "").toUpperCase()] ?? row.country;
       return {
@@ -81004,14 +81196,14 @@ router10.post("/accountpe/sync-catalog", async (req, res) => {
     await db.transaction(async (tx) => {
       for (const route of supportedRoutes) {
         for (const type of ["DEPOSIT", "WITHDRAWAL"]) {
-          await tx.execute(import_drizzle_orm56.sql`
+          await tx.execute(import_drizzle_orm57.sql`
             INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
             VALUES (${route.country}, ${route.operator}, ${type}, 'ACCOUNTPE', NOW())
             ON CONFLICT (country, operator, type)
             DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
           `);
         }
-        await tx.execute(import_drizzle_orm56.sql`
+        await tx.execute(import_drizzle_orm57.sql`
           INSERT INTO global_operator_status (country, operator, active)
           VALUES (${route.country}, ${route.operator}, TRUE)
           ON CONFLICT (country, operator)
@@ -81071,14 +81263,14 @@ router10.post("/accountpe/activate-verified-catalog", async (req, res) => {
     await db.transaction(async (tx) => {
       for (const { country, operator } of verifiedRoutes) {
         for (const type of ["DEPOSIT", "WITHDRAWAL"]) {
-          await tx.execute(import_drizzle_orm56.sql`
+          await tx.execute(import_drizzle_orm57.sql`
             INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
             VALUES (${country}, ${operator}, ${type}, 'ACCOUNTPE', NOW())
             ON CONFLICT (country, operator, type)
             DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
           `);
         }
-        await tx.execute(import_drizzle_orm56.sql`
+        await tx.execute(import_drizzle_orm57.sql`
           INSERT INTO global_operator_status (country, operator, active, updated_at)
           VALUES (${country}, ${operator}, TRUE, NOW())
           ON CONFLICT (country, operator)
@@ -81113,7 +81305,7 @@ router10.post("/accountpe/activate-verified-catalog", async (req, res) => {
 });
 router10.get("/operator-fees", async (req, res) => {
   try {
-    const [feeResult, providerResult, serviceResult, statusResult] = await Promise.all([
+    const [feeResult, providerResult, serviceResult, statusResult, providerFeeResult] = await Promise.all([
       pgQuery("SELECT country, operator, provider_fee, yook_margin, provider_fee_deposit, provider_fee_withdrawal, yook_margin_deposit, yook_margin_withdrawal FROM global_operator_fees"),
       pgQuery("SELECT country, operator, type, provider FROM payment_provider_config"),
       pgQuery(`
@@ -81125,7 +81317,8 @@ router10.get("/operator-fees", async (req, res) => {
       `),
       pgQuery(
         "SELECT country, operator, active FROM global_operator_status"
-      )
+      ),
+      pgQuery("SELECT country, operator, provider, transaction_type, provider_fee FROM global_provider_fees").catch(() => ({ rows: [] }))
     ]);
     const providerServices = [
       ...serviceResult.rows.filter(
@@ -81149,6 +81342,12 @@ router10.get("/operator-fees", async (req, res) => {
       providerResult.rows.map((row) => [
         `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
         row.provider.toUpperCase()
+      ])
+    );
+    const providerFeeRates = new Map(
+      providerFeeResult.rows.map((row) => [
+        `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.provider.toUpperCase()}:${row.transaction_type.toUpperCase()}`,
+        Number(row.provider_fee)
       ])
     );
     const statusByOperator = new Map(
@@ -81181,8 +81380,14 @@ router10.get("/operator-fees", async (req, res) => {
         if (!config2?.DEPOSIT || !config2?.WITHDRAWAL) return [];
         const key = `${country.toUpperCase()}:${operator.toUpperCase()}`;
         const saved = savedFees.get(key);
-        const depositProvider = routeProviders.get(`${key}:DEPOSIT`);
-        const withdrawalProvider = routeProviders.get(`${key}:WITHDRAWAL`);
+        const depositProvider = resolvePaymentProvider(
+          routeProviders.get(`${key}:DEPOSIT`),
+          process.env["PAYMENT_PROVIDER"]
+        );
+        const withdrawalProvider = resolvePaymentProvider(
+          routeProviders.get(`${key}:WITHDRAWAL`),
+          process.env["PAYMENT_PROVIDER"]
+        );
         const availableProvidersFor = (type) => {
           const available = ["PIXPAY", "MAVIANCE", "PAWAPAY"].filter(
             (provider) => (provider !== "PIXPAY" || isPixPayDocumentedRouteImplemented(country, operator, type)) && providerServices.some(
@@ -81208,18 +81413,44 @@ router10.get("/operator-fees", async (req, res) => {
         };
         const availableProvidersDeposit = availableProvidersFor("DEPOSIT");
         const availableProvidersWithdrawal = availableProvidersFor("WITHDRAWAL");
+        const providerFeesDeposit = Object.fromEntries(
+          ACCOUNT_OPERATOR_PROVIDERS.map((provider) => [
+            provider,
+            resolveProviderFeeRate({
+              provider,
+              defaultProvider: depositProvider,
+              savedProviderFee: providerFeeRates.get(`${key}:${provider}:DEPOSIT`),
+              legacyProviderFee: saved ? Number(saved.provider_fee_deposit ?? saved.provider_fee) : void 0,
+              fallbackProviderFee: config2.DEPOSIT.rate
+            })
+          ])
+        );
+        const providerFeesWithdrawal = Object.fromEntries(
+          ACCOUNT_OPERATOR_PROVIDERS.map((provider) => [
+            provider,
+            resolveProviderFeeRate({
+              provider,
+              defaultProvider: withdrawalProvider,
+              savedProviderFee: providerFeeRates.get(`${key}:${provider}:WITHDRAWAL`),
+              legacyProviderFee: saved ? Number(saved.provider_fee_withdrawal ?? saved.provider_fee) : void 0,
+              fallbackProviderFee: config2.WITHDRAWAL.rate
+            })
+          ])
+        );
         return [{
           country: country.toUpperCase(),
           operator: operator.toUpperCase(),
-          provider: depositProvider ?? withdrawalProvider ?? "PIXPAY",
-          providerDeposit: depositProvider ?? "PIXPAY",
-          providerWithdrawal: withdrawalProvider ?? "PIXPAY",
-          providerMatchesBothRoutes: !depositProvider || !withdrawalProvider || depositProvider === withdrawalProvider,
+          provider: depositProvider ?? withdrawalProvider,
+          providerDeposit: depositProvider,
+          providerWithdrawal: withdrawalProvider,
+          providerMatchesBothRoutes: depositProvider === withdrawalProvider,
           providerIsPayinOnly: (depositProvider === "ACCOUNTPE" || depositProvider === "PAYDUNYA" || depositProvider === "AFRIBAPAY") && withdrawalProvider !== depositProvider,
           availableProvidersDeposit,
           availableProvidersWithdrawal,
-          providerFeeDeposit: saved ? Number(saved.provider_fee_deposit ?? saved.provider_fee) : config2.DEPOSIT.rate,
-          providerFeeWithdrawal: saved ? Number(saved.provider_fee_withdrawal ?? saved.provider_fee) : config2.WITHDRAWAL.rate,
+          providerFeeDeposit: providerFeesDeposit[depositProvider],
+          providerFeeWithdrawal: providerFeesWithdrawal[withdrawalProvider],
+          providerFeesDeposit,
+          providerFeesWithdrawal,
           yookMarginDeposit: saved ? Number(saved.yook_margin_deposit ?? saved.yook_margin) : defaultMargin,
           yookMarginWithdrawal: saved ? Number(saved.yook_margin_withdrawal ?? saved.yook_margin) : defaultMargin,
           enabled: statusByOperator.get(key) ?? true,
@@ -81347,7 +81578,7 @@ router10.put("/operator-fees", async (req, res) => {
         try {
           const currency = CURRENCY_MAP[normalizedCountry];
           if (currency) {
-            const result = await db.execute(import_drizzle_orm56.sql`
+            const result = await db.execute(import_drizzle_orm57.sql`
               SELECT service_id FROM pixpay_services
               WHERE country = ${normalizedCountry}
                 AND operator = ${normalizedOperator}
@@ -81374,47 +81605,52 @@ router10.put("/operator-fees", async (req, res) => {
     const providerFee = String(providerFeePercent / 100);
     const yookMargin = String(yookMarginPercent / 100);
     const defaultMargin = await getDefaultMargin();
-    const initialDepositFee = transactionType === "DEPOSIT" ? providerFee : String(feeConfig.DEPOSIT.rate);
-    const initialWithdrawalFee = transactionType === "WITHDRAWAL" ? providerFee : String(feeConfig.WITHDRAWAL.rate);
-    const initialDepositMargin = transactionType === "DEPOSIT" ? yookMargin : String(defaultMargin);
-    const initialWithdrawalMargin = transactionType === "WITHDRAWAL" ? yookMargin : String(defaultMargin);
     await db.transaction(async (tx) => {
+      await tx.execute(import_drizzle_orm57.sql`
+        INSERT INTO global_provider_fees (
+          country, operator, provider, transaction_type, provider_fee
+        )
+        VALUES (
+          ${normalizedCountry}, ${normalizedOperator}, ${provider}, ${transactionType}, ${providerFee}
+        )
+        ON CONFLICT (country, operator, provider, transaction_type) DO UPDATE SET
+          provider_fee = EXCLUDED.provider_fee,
+          updated_at = NOW()
+      `);
       if (transactionType === "DEPOSIT") {
-        await tx.execute(import_drizzle_orm56.sql`
+        await tx.execute(import_drizzle_orm57.sql`
           INSERT INTO global_operator_fees (
             country, operator, provider_fee, yook_margin,
             provider_fee_deposit, provider_fee_withdrawal,
             yook_margin_deposit, yook_margin_withdrawal
           )
           VALUES (
-            ${normalizedCountry}, ${normalizedOperator}, ${providerFee}, ${yookMargin},
-            ${initialDepositFee}, ${initialWithdrawalFee},
-            ${initialDepositMargin}, ${initialWithdrawalMargin}
+            ${normalizedCountry}, ${normalizedOperator}, ${String(feeConfig.DEPOSIT.rate)}, ${String(defaultMargin)},
+            ${String(feeConfig.DEPOSIT.rate)}, ${String(feeConfig.WITHDRAWAL.rate)},
+            ${yookMargin}, ${String(defaultMargin)}
           )
           ON CONFLICT (country, operator) DO UPDATE SET
-            provider_fee_deposit = EXCLUDED.provider_fee_deposit,
             yook_margin_deposit = EXCLUDED.yook_margin_deposit,
             updated_at = NOW()
         `);
       } else {
-        await tx.execute(import_drizzle_orm56.sql`
+        await tx.execute(import_drizzle_orm57.sql`
           INSERT INTO global_operator_fees (
             country, operator, provider_fee, yook_margin,
             provider_fee_deposit, provider_fee_withdrawal,
             yook_margin_deposit, yook_margin_withdrawal
           )
           VALUES (
-            ${normalizedCountry}, ${normalizedOperator}, ${providerFee}, ${yookMargin},
-            ${initialDepositFee}, ${initialWithdrawalFee},
-            ${initialDepositMargin}, ${initialWithdrawalMargin}
+            ${normalizedCountry}, ${normalizedOperator}, ${String(feeConfig.DEPOSIT.rate)}, ${String(defaultMargin)},
+            ${String(feeConfig.DEPOSIT.rate)}, ${String(feeConfig.WITHDRAWAL.rate)},
+            ${String(defaultMargin)}, ${yookMargin}
           )
           ON CONFLICT (country, operator) DO UPDATE SET
-            provider_fee_withdrawal = EXCLUDED.provider_fee_withdrawal,
             yook_margin_withdrawal = EXCLUDED.yook_margin_withdrawal,
             updated_at = NOW()
         `);
       }
-      await tx.execute(import_drizzle_orm56.sql`
+      await tx.execute(import_drizzle_orm57.sql`
         INSERT INTO payment_provider_config (country, operator, type, provider)
         VALUES (${normalizedCountry}, ${normalizedOperator}, ${transactionType}, ${provider})
         ON CONFLICT (country, operator, type) DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
@@ -81470,7 +81706,7 @@ router10.put("/operator-status", async (req, res) => {
 });
 router10.get("/provider-config", async (_req, res) => {
   try {
-    const result = await db.execute(import_drizzle_orm56.sql`
+    const result = await db.execute(import_drizzle_orm57.sql`
       SELECT id, country, operator, type, provider, updated_at
       FROM payment_provider_config
       ORDER BY country, operator, type
@@ -81586,7 +81822,7 @@ router10.put("/provider-config", async (req, res) => {
       if (!pixPayReady) {
         const currency = CURRENCY_MAP[country];
         if (currency) {
-          const result = await db.execute(import_drizzle_orm56.sql`
+          const result = await db.execute(import_drizzle_orm57.sql`
             SELECT service_id FROM pixpay_services
             WHERE operator = ${operator}
               AND currency = ${currency}
@@ -81608,7 +81844,7 @@ router10.put("/provider-config", async (req, res) => {
         return;
       }
     }
-    await db.execute(import_drizzle_orm56.sql`
+    await db.execute(import_drizzle_orm57.sql`
       INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
       VALUES (${country}, ${operator}, ${type}, ${provider}, NOW())
       ON CONFLICT (country, operator, type) DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
@@ -81633,7 +81869,7 @@ router10.delete("/provider-config", async (req, res) => {
   }
   const { country, operator, type } = parse3.data;
   try {
-    await db.execute(import_drizzle_orm56.sql`
+    await db.execute(import_drizzle_orm57.sql`
       DELETE FROM payment_provider_config
       WHERE country = ${country} AND operator = ${operator} AND type = ${type}
     `);
@@ -81652,8 +81888,8 @@ router10.get("/provider-debug", async (_req, res) => {
     }
   };
   const [configResult, mavianceResult] = await Promise.all([
-    safe(() => db.execute(import_drizzle_orm56.sql`SELECT * FROM payment_provider_config ORDER BY country, operator, type`).then((r) => r.rows)),
-    safe(() => db.execute(import_drizzle_orm56.sql`SELECT * FROM maviance_services ORDER BY country, operator, type`).then((r) => r.rows))
+    safe(() => db.execute(import_drizzle_orm57.sql`SELECT * FROM payment_provider_config ORDER BY country, operator, type`).then((r) => r.rows)),
+    safe(() => db.execute(import_drizzle_orm57.sql`SELECT * FROM maviance_services ORDER BY country, operator, type`).then((r) => r.rows))
   ]);
   res.json({
     env: {
@@ -81669,7 +81905,7 @@ router10.get("/provider-debug", async (_req, res) => {
 });
 router10.get("/pixpay/services", async (_req, res) => {
   try {
-    const result = await db.execute(import_drizzle_orm56.sql`
+    const result = await db.execute(import_drizzle_orm57.sql`
       SELECT id, operator, country, currency, type, service_id, active, notes, updated_at
       FROM pixpay_services
       ORDER BY currency, country, operator, type
@@ -81714,7 +81950,7 @@ router10.put("/pixpay/services", async (req, res) => {
     return;
   }
   try {
-    await db.execute(import_drizzle_orm56.sql`
+    await db.execute(import_drizzle_orm57.sql`
       INSERT INTO pixpay_services (operator, country, currency, type, service_id, active, notes, updated_at)
       VALUES (${operator}, ${country ?? null}, ${currency}, ${type}, ${serviceId}, ${active}, ${notes ?? null}, NOW())
       ON CONFLICT (operator, country, currency, type) DO UPDATE SET
@@ -81729,7 +81965,7 @@ router10.put("/pixpay/services", async (req, res) => {
 });
 router10.get("/pixpay/config", async (_req, res) => {
   try {
-    const result = await db.execute(import_drizzle_orm56.sql`SELECT "key", value, updated_at FROM platform_config ORDER BY "key"`);
+    const result = await db.execute(import_drizzle_orm57.sql`SELECT "key", value, updated_at FROM platform_config ORDER BY "key"`);
     res.json({ config: result.rows });
   } catch (err) {
     res.status(500).json({ error: "InternalError", message: "Impossible de charger la configuration" });
@@ -81747,7 +81983,7 @@ router10.put("/pixpay/config", async (req, res) => {
   }
   const { key, value } = parse3.data;
   try {
-    await db.execute(import_drizzle_orm56.sql`
+    await db.execute(import_drizzle_orm57.sql`
       INSERT INTO platform_config ("key", value, updated_at)
       VALUES (${key}, ${value}, NOW())
       ON CONFLICT ("key") DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
@@ -81762,7 +81998,7 @@ router10.put("/pixpay/config", async (req, res) => {
 router10.get("/margin", async (_req, res) => {
   try {
     const result = await db.execute(
-      import_drizzle_orm56.sql`SELECT value FROM platform_config WHERE "key" = 'default_margin' LIMIT 1`
+      import_drizzle_orm57.sql`SELECT value FROM platform_config WHERE "key" = 'default_margin' LIMIT 1`
     );
     const value = result.rows.length ? parseFloat(result.rows[0].value) : 0.025;
     res.json({ margin: isNaN(value) ? 0.025 : value });
@@ -81779,7 +82015,7 @@ router10.put("/margin", async (req, res) => {
   }
   const { margin } = parse3.data;
   try {
-    await db.execute(import_drizzle_orm56.sql`
+    await db.execute(import_drizzle_orm57.sql`
       INSERT INTO platform_config ("key", value, updated_at)
       VALUES ('default_margin', ${margin.toString()}, NOW())
       ON CONFLICT ("key") DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
@@ -81796,8 +82032,8 @@ router10.get("/navigation-counts", async (req, res) => {
   try {
     const newUserCutoff = new Date(Date.now() - 24 * 60 * 60 * 1e3);
     const [newUsers, pendingTransactions, manualWithdrawals] = await Promise.all([
-      db.select({ total: (0, import_drizzle_orm56.count)() }).from(usersTable).where((0, import_drizzle_orm56.and)((0, import_drizzle_orm56.eq)(usersTable.role, "USER"), (0, import_drizzle_orm56.gte)(usersTable.createdAt, newUserCutoff))),
-      db.select({ total: (0, import_drizzle_orm56.count)() }).from(transactionsTable).where((0, import_drizzle_orm56.eq)(transactionsTable.status, "PENDING")),
+      db.select({ total: (0, import_drizzle_orm57.count)() }).from(usersTable).where((0, import_drizzle_orm57.and)((0, import_drizzle_orm57.eq)(usersTable.role, "USER"), (0, import_drizzle_orm57.gte)(usersTable.createdAt, newUserCutoff))),
+      db.select({ total: (0, import_drizzle_orm57.count)() }).from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.status, "PENDING")),
       pgQuery(
         `SELECT COUNT(*) AS total
          FROM transactions
@@ -82177,7 +82413,7 @@ router10.patch("/transactions/:id/status", async (req, res) => {
     if (!result) {
       failureStage = "database-transaction";
       result = await db.transaction(async (transactionDb) => {
-        const [tx2] = await transactionDb.select().from(transactionsTable).where((0, import_drizzle_orm56.eq)(transactionsTable.id, id)).limit(1).for("update");
+        const [tx2] = await transactionDb.select().from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.id, id)).limit(1).for("update");
         if (!tx2) return { kind: "not-found" };
         if (tx2.type !== "DEPOSIT" && tx2.type !== "WITHDRAWAL") {
           return { kind: "unsupported" };
@@ -82215,10 +82451,10 @@ router10.patch("/transactions/:id/status", async (req, res) => {
             { userId: tx2.userId, currency, country, balance: "0", lockedBalance: "0" },
             [walletsTable.userId, walletsTable.currency, walletsTable.country]
           );
-          [wallet] = await transactionDb.select().from(walletsTable).where((0, import_drizzle_orm56.and)(
-            (0, import_drizzle_orm56.eq)(walletsTable.userId, tx2.userId),
-            (0, import_drizzle_orm56.eq)(walletsTable.currency, currency),
-            (0, import_drizzle_orm56.eq)(walletsTable.country, country)
+          [wallet] = await transactionDb.select().from(walletsTable).where((0, import_drizzle_orm57.and)(
+            (0, import_drizzle_orm57.eq)(walletsTable.userId, tx2.userId),
+            (0, import_drizzle_orm57.eq)(walletsTable.currency, currency),
+            (0, import_drizzle_orm57.eq)(walletsTable.country, country)
           )).limit(1).for("update");
           if (!wallet) throw new Error("Unable to load the transaction wallet");
         }
@@ -82226,7 +82462,7 @@ router10.patch("/transactions/:id/status", async (req, res) => {
           status: newStatus,
           metadata: { ...meta3, ...adminNotes },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm56.and)((0, import_drizzle_orm56.eq)(transactionsTable.id, tx2.id), (0, import_drizzle_orm56.eq)(transactionsTable.status, oldStatus2)));
+        }).where((0, import_drizzle_orm57.and)((0, import_drizzle_orm57.eq)(transactionsTable.id, tx2.id), (0, import_drizzle_orm57.eq)(transactionsTable.status, oldStatus2)));
         if (affectedRows(updateResult) === 0) {
           throw Object.assign(new Error("Transaction status changed before it could be updated"), {
             code: "ADMIN_TRANSACTION_STATUS_CONFLICT"
@@ -82234,7 +82470,7 @@ router10.patch("/transactions/:id/status", async (req, res) => {
         }
         if (delta !== 0 && wallet) {
           const newBalance = Math.max(0, parseFloat(wallet.balance) + delta);
-          await transactionDb.update(walletsTable).set({ balance: newBalance.toString(), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm56.eq)(walletsTable.id, wallet.id));
+          await transactionDb.update(walletsTable).set({ balance: newBalance.toString(), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm57.eq)(walletsTable.id, wallet.id));
         }
         return { kind: "updated", tx: tx2, oldStatus: oldStatus2, isRectification: isRectification2 };
       });
@@ -82287,7 +82523,7 @@ router10.patch("/transactions/:id/status", async (req, res) => {
 });
 router10.get("/exchanges", async (req, res) => {
   try {
-    const result = await db.execute(import_drizzle_orm56.sql`
+    const result = await db.execute(import_drizzle_orm57.sql`
       SELECT ce.*, u.email AS user_email, u.name AS user_name, t.country AS target_country
       FROM crypto_exchanges ce
       JOIN users u ON u.id = ce.user_id
@@ -82330,7 +82566,7 @@ router10.patch("/exchanges/:id/approve", async (req, res) => {
   const id = parsedId.data;
   const { notes, finalAmount } = body.data;
   try {
-    const result = await db.execute(import_drizzle_orm56.sql`
+    const result = await db.execute(import_drizzle_orm57.sql`
       SELECT ce.*, t.net_amount, t.currency, t.phone, t.user_id, t.metadata, t.country AS target_country
       FROM crypto_exchanges ce
       LEFT JOIN transactions t ON t.id = ce.tx_step2_id
@@ -82347,10 +82583,10 @@ router10.patch("/exchanges/:id/approve", async (req, res) => {
     const confirmedAmount = finalAmount ?? parseFloat((netUsdt * currentRate).toFixed(2));
     const legacyCountryByCurrency = { XAF: "CM", XOF: "SN", CDF: "CD" };
     const targetCountry = ex.target_country ?? legacyCountryByCurrency[ex.to_currency] ?? null;
-    const [fiatWallet] = targetCountry ? await db.select().from(walletsTable).where((0, import_drizzle_orm56.and)(
-      (0, import_drizzle_orm56.eq)(walletsTable.userId, ex.user_id),
-      (0, import_drizzle_orm56.eq)(walletsTable.currency, ex.to_currency),
-      (0, import_drizzle_orm56.eq)(walletsTable.country, targetCountry)
+    const [fiatWallet] = targetCountry ? await db.select().from(walletsTable).where((0, import_drizzle_orm57.and)(
+      (0, import_drizzle_orm57.eq)(walletsTable.userId, ex.user_id),
+      (0, import_drizzle_orm57.eq)(walletsTable.currency, ex.to_currency),
+      (0, import_drizzle_orm57.eq)(walletsTable.country, targetCountry)
     )).limit(1) : [];
     if (!fiatWallet) {
       res.status(409).json({ error: "WalletNotFound", message: `Portefeuille de destination ${targetCountry ?? ex.to_currency} introuvable; les fonds USDT restent verrouill\xE9s.` });
@@ -82359,15 +82595,15 @@ router10.patch("/exchanges/:id/approve", async (req, res) => {
     await db.update(walletsTable).set({
       balance: (parseFloat(fiatWallet.balance) + confirmedAmount).toFixed(2),
       updatedAt: /* @__PURE__ */ new Date()
-    }).where((0, import_drizzle_orm56.eq)(walletsTable.id, fiatWallet.id));
-    await db.execute(import_drizzle_orm56.sql`
+    }).where((0, import_drizzle_orm57.eq)(walletsTable.id, fiatWallet.id));
+    await db.execute(import_drizzle_orm57.sql`
       UPDATE wallets SET
         balance = balance - ${ex.usdt_amount},
         locked_balance = GREATEST(0, locked_balance - ${ex.usdt_amount}),
         updated_at = NOW()
       WHERE user_id = ${ex.user_id} AND currency = 'USDT'
     `);
-    await db.execute(import_drizzle_orm56.sql`
+    await db.execute(import_drizzle_orm57.sql`
       UPDATE crypto_exchanges
       SET status = 'COMPLETED', to_amount = ${confirmedAmount}, admin_notes = ${notes ?? null}, updated_at = NOW()
       WHERE id = ${id}
@@ -82383,7 +82619,7 @@ router10.patch("/exchanges/:id/approve", async (req, res) => {
           finalAmount: confirmedAmount
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm56.eq)(transactionsTable.id, ex.tx_step2_id));
+      }).where((0, import_drizzle_orm57.eq)(transactionsTable.id, ex.tx_step2_id));
     }
     await createNotification(
       Number(ex.user_id),
@@ -82414,7 +82650,7 @@ router10.patch("/exchanges/:id/reject", async (req, res) => {
   const id = parsedId.data;
   const { notes } = body.data;
   try {
-    const result = await db.execute(import_drizzle_orm56.sql`
+    const result = await db.execute(import_drizzle_orm57.sql`
       SELECT ce.*, t.user_id
       FROM crypto_exchanges ce
       LEFT JOIN transactions t ON t.id = ce.tx_step2_id
@@ -82426,13 +82662,13 @@ router10.patch("/exchanges/:id/reject", async (req, res) => {
       return;
     }
     const ex = result.rows[0];
-    await db.execute(import_drizzle_orm56.sql`
+    await db.execute(import_drizzle_orm57.sql`
       UPDATE wallets SET
         locked_balance = GREATEST(0, locked_balance - ${ex.usdt_amount}),
         updated_at = NOW()
       WHERE user_id = ${ex.user_id} AND currency = 'USDT'
     `);
-    await db.execute(import_drizzle_orm56.sql`
+    await db.execute(import_drizzle_orm57.sql`
       UPDATE crypto_exchanges
       SET status = 'REJECTED', admin_notes = ${notes ?? null}, updated_at = NOW()
       WHERE id = ${id}
@@ -82445,7 +82681,7 @@ router10.patch("/exchanges/:id/reject", async (req, res) => {
           adminNotes: notes
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm56.eq)(transactionsTable.id, ex.tx_step2_id));
+      }).where((0, import_drizzle_orm57.eq)(transactionsTable.id, ex.tx_step2_id));
     }
     await createNotification(
       Number(ex.user_id),
@@ -82541,7 +82777,7 @@ router10.get("/users/:id/usdt-fees", async (req, res) => {
   }
   try {
     const rows = await db.select().from(userFeesTable).where(
-      (0, import_drizzle_orm56.and)((0, import_drizzle_orm56.eq)(userFeesTable.userId, userId), (0, import_drizzle_orm56.eq)(userFeesTable.country, USDT_COUNTRY))
+      (0, import_drizzle_orm57.and)((0, import_drizzle_orm57.eq)(userFeesTable.userId, userId), (0, import_drizzle_orm57.eq)(userFeesTable.country, USDT_COUNTRY))
     );
     const deposit = rows.find((r) => r.operator === USDT_OP_DEPOSIT && r.transactionType === "DEPOSIT");
     const withdraw = rows.find((r) => r.operator === USDT_OP_WITHDRAW && r.transactionType === "WITHDRAWAL");
@@ -82574,22 +82810,22 @@ router10.put("/users/:id/usdt-fees", async (req, res) => {
   async function upsertUsdtFee(operator, txType, rate) {
     if (rate === void 0) return;
     if (rate === null) {
-      await db.delete(userFeesTable).where((0, import_drizzle_orm56.and)(
-        (0, import_drizzle_orm56.eq)(userFeesTable.userId, userId),
-        (0, import_drizzle_orm56.eq)(userFeesTable.country, USDT_COUNTRY),
-        (0, import_drizzle_orm56.eq)(userFeesTable.operator, operator),
-        (0, import_drizzle_orm56.eq)(userFeesTable.transactionType, txType)
+      await db.delete(userFeesTable).where((0, import_drizzle_orm57.and)(
+        (0, import_drizzle_orm57.eq)(userFeesTable.userId, userId),
+        (0, import_drizzle_orm57.eq)(userFeesTable.country, USDT_COUNTRY),
+        (0, import_drizzle_orm57.eq)(userFeesTable.operator, operator),
+        (0, import_drizzle_orm57.eq)(userFeesTable.transactionType, txType)
       ));
       return;
     }
-    const existing = await db.select({ id: userFeesTable.id }).from(userFeesTable).where((0, import_drizzle_orm56.and)(
-      (0, import_drizzle_orm56.eq)(userFeesTable.userId, userId),
-      (0, import_drizzle_orm56.eq)(userFeesTable.country, USDT_COUNTRY),
-      (0, import_drizzle_orm56.eq)(userFeesTable.operator, operator),
-      (0, import_drizzle_orm56.eq)(userFeesTable.transactionType, txType)
+    const existing = await db.select({ id: userFeesTable.id }).from(userFeesTable).where((0, import_drizzle_orm57.and)(
+      (0, import_drizzle_orm57.eq)(userFeesTable.userId, userId),
+      (0, import_drizzle_orm57.eq)(userFeesTable.country, USDT_COUNTRY),
+      (0, import_drizzle_orm57.eq)(userFeesTable.operator, operator),
+      (0, import_drizzle_orm57.eq)(userFeesTable.transactionType, txType)
     )).limit(1);
     if (existing.length > 0) {
-      await db.update(userFeesTable).set({ rate: String(rate), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm56.eq)(userFeesTable.id, existing[0].id));
+      await db.update(userFeesTable).set({ rate: String(rate), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm57.eq)(userFeesTable.id, existing[0].id));
     } else {
       await db.insert(userFeesTable).values({ userId, country: USDT_COUNTRY, operator, transactionType: txType, rate: String(rate), minFee: 0, maxFee: null });
     }
@@ -82686,11 +82922,11 @@ var admin_default = router10;
 
 // src/routes/ipn.ts
 var import_express11 = __toESM(require_express2(), 1);
-var import_drizzle_orm57 = require("drizzle-orm");
+var import_drizzle_orm58 = require("drizzle-orm");
 var router11 = (0, import_express11.Router)();
 router11.use(providerWebhookRateLimit);
 async function findTransactionByRequestReference(reference) {
-  const [original] = await db.select().from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.reference, reference)).limit(1);
+  const [original] = await db.select().from(transactionsTable).where((0, import_drizzle_orm58.eq)(transactionsTable.reference, reference)).limit(1);
   if (original) return original;
   const retryMatch = await pgQuery(
     `SELECT id FROM transactions
@@ -82705,7 +82941,7 @@ async function findTransactionByRequestReference(reference) {
   );
   const id = Number(retryMatch.rows[0]?.id);
   if (!Number.isInteger(id) || id <= 0) return void 0;
-  const [retry] = await db.select().from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.id, id)).limit(1);
+  const [retry] = await db.select().from(transactionsTable).where((0, import_drizzle_orm58.eq)(transactionsTable.id, id)).limit(1);
   return retry;
 }
 router11.post("/afribapay", async (req, res) => {
@@ -82883,10 +83119,10 @@ router11.get("/paydunya/return", async (req, res) => {
   if (token || reference) {
     try {
       if (token) {
-        [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.providerReference, token)).limit(1);
+        [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm58.eq)(transactionsTable.providerReference, token)).limit(1);
       }
       if (!tx && reference) {
-        [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.reference, reference)).limit(1);
+        [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm58.eq)(transactionsTable.reference, reference)).limit(1);
       }
       if (tx && String(tx.metadata?.provider ?? "").toUpperCase() === "PAYDUNYA") {
         await reconcilePaydunyaTransaction(tx);
@@ -82931,7 +83167,7 @@ router11.post("/paydunya", async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.providerReference, token)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm58.eq)(transactionsTable.providerReference, token)).limit(1);
     if (!tx) {
       res.status(200).json({ ok: false, reason: "transaction_not_found" });
       return;
@@ -82956,7 +83192,7 @@ router11.post("/pawapay", async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.providerReference, providerReference)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm58.eq)(transactionsTable.providerReference, providerReference)).limit(1);
     if (!tx) {
       res.status(200).json({ ok: false, reason: "not_found" });
       return;
@@ -83060,7 +83296,7 @@ router11.post("/accountpe", async (req, res) => {
         providerReference: attributes2.id == null ? tx.providerReference : String(attributes2.id),
         metadata: updatedMetadata,
         updatedAt
-      }).where((0, import_drizzle_orm57.eq)(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm58.eq)(transactionsTable.id, tx.id));
       dispatchWebhook(
         tx.userId,
         buildTxPayload({ ...tx, status: finalStatus2, updatedAt }),
@@ -83141,7 +83377,7 @@ router11.post("/accountpe", async (req, res) => {
       providerReference: attributes.id == null ? tx.providerReference : String(attributes.id),
       metadata: { ...metadata, accountPeStatus: statusCode, accountPeWebhookReceivedAt: updatedAt.toISOString() },
       updatedAt
-    }).where((0, import_drizzle_orm57.eq)(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm58.eq)(transactionsTable.id, tx.id));
     dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: finalStatus, updatedAt }), getNotificationUrl(tx.metadata));
     const isPaymentLink = Boolean(metadata.paymentLinkId);
     const linkTitle = typeof metadata.paymentLinkTitle === "string" ? metadata.paymentLinkTitle : "";
@@ -83209,7 +83445,7 @@ router11.post("/pixpay", async (req, res) => {
       return;
     }
     const updatedAt = /* @__PURE__ */ new Date();
-    const [settledTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.id, tx.id)).limit(1);
+    const [settledTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm58.eq)(transactionsTable.id, tx.id)).limit(1);
     const latestMetadata = settledTx?.metadata ?? metadata;
     const settledMetadata = {
       ...latestMetadata,
@@ -83217,7 +83453,7 @@ router11.post("/pixpay", async (req, res) => {
       ipnClaimedState: body.state,
       ipnReceivedAt: updatedAt.toISOString()
     };
-    await db.update(transactionsTable).set({ metadata: settledMetadata, updatedAt }).where((0, import_drizzle_orm57.and)((0, import_drizzle_orm57.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm57.eq)(transactionsTable.status, newStatus)));
+    await db.update(transactionsTable).set({ metadata: settledMetadata, updatedAt }).where((0, import_drizzle_orm58.and)((0, import_drizzle_orm58.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm58.eq)(transactionsTable.status, newStatus)));
     dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: newStatus, updatedAt }), getNotificationUrl(settledMetadata));
     await handleWalletAndNotify(tx, newStatus, false, false, req.log);
     res.status(200).json({ ok: true, processed: newStatus });
@@ -83273,7 +83509,7 @@ router11.post("/maviance", async (req, res) => {
       return;
     }
     const updatedAt = /* @__PURE__ */ new Date();
-    const [settledTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.id, tx.id)).limit(1);
+    const [settledTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm58.eq)(transactionsTable.id, tx.id)).limit(1);
     const latestMetadata = settledTx?.metadata ?? metadata;
     const settledMetadata = {
       ...latestMetadata,
@@ -83282,7 +83518,7 @@ router11.post("/maviance", async (req, res) => {
       mavianceMessage: verified.message ?? body.message,
       ipnReceivedAt: updatedAt.toISOString()
     };
-    await db.update(transactionsTable).set({ metadata: settledMetadata, updatedAt }).where((0, import_drizzle_orm57.and)((0, import_drizzle_orm57.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm57.eq)(transactionsTable.status, newStatus)));
+    await db.update(transactionsTable).set({ metadata: settledMetadata, updatedAt }).where((0, import_drizzle_orm58.and)((0, import_drizzle_orm58.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm58.eq)(transactionsTable.status, newStatus)));
     dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: newStatus, updatedAt }), getNotificationUrl(settledMetadata));
     await handleWalletAndNotify(tx, newStatus, false, false, req.log);
     res.status(200).json({ ok: true, processed: newStatus });
@@ -83321,7 +83557,7 @@ async function handleEnkapNotification(req, res, reference, rawStatusIn, payToke
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm57.eq)(transactionsTable.reference, reference)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm58.eq)(transactionsTable.reference, reference)).limit(1);
     if (!tx) {
       req.log?.warn({ reference }, "E-nkap IPN: transaction not found");
       res.status(200).json({ ok: false, reason: "not_found" });
@@ -83342,7 +83578,7 @@ async function handleEnkapNotification(req, res, reference, rawStatusIn, payToke
         ipnReceivedAt: (/* @__PURE__ */ new Date()).toISOString()
       },
       updatedAt
-    }).where((0, import_drizzle_orm57.and)((0, import_drizzle_orm57.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm57.eq)(transactionsTable.status, "PENDING")));
+    }).where((0, import_drizzle_orm58.and)((0, import_drizzle_orm58.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm58.eq)(transactionsTable.status, "PENDING")));
     const claimed = Number(updRes.affectedRows ?? updRes.rowCount ?? 0) > 0;
     if (!claimed) {
       res.status(200).json({ ok: true, note: "already_processed" });
@@ -83376,7 +83612,7 @@ async function handleWalletAndNotify(tx, newStatus, isSuccess, isFailed, log) {
       if (wallet) {
         const creditAmount = parseFloat(tx.netAmount);
         const newBalance = parseFloat(wallet.balance) + creditAmount;
-        await db.update(walletsTable).set({ balance: newBalance.toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm57.eq)(walletsTable.id, wallet.id));
+        await db.update(walletsTable).set({ balance: newBalance.toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm58.eq)(walletsTable.id, wallet.id));
         log?.info({ txId: tx.id, creditAmount, currency: tx.currency }, "IPN DEPOSIT SUCCESS - wallet credited");
       }
       const isYookLink = !!meta3?.paymentLinkId;
@@ -83416,7 +83652,7 @@ async function handleWalletAndNotify(tx, newStatus, isSuccess, isFailed, log) {
       if (wallet) {
         const refundAmount = parseFloat(tx.netAmount) + parseFloat(tx.fee);
         const newBalance = parseFloat(wallet.balance) + refundAmount;
-        await db.update(walletsTable).set({ balance: newBalance.toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm57.eq)(walletsTable.id, wallet.id));
+        await db.update(walletsTable).set({ balance: newBalance.toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm58.eq)(walletsTable.id, wallet.id));
         log?.info({ txId: tx.id, refundAmount, currency: tx.currency }, "IPN WITHDRAWAL FAILED - wallet refunded");
       }
       await createNotification(
@@ -83453,7 +83689,7 @@ var ipn_default = router11;
 
 // src/routes/izipay-webhook.ts
 var import_express12 = __toESM(require_express2(), 1);
-var import_drizzle_orm58 = require("drizzle-orm");
+var import_drizzle_orm59 = require("drizzle-orm");
 var router12 = (0, import_express12.Router)();
 router12.use(providerWebhookRateLimit);
 router12.post("/webhook", async (req, res) => {
@@ -83486,8 +83722,8 @@ router12.post("/webhook", async (req, res) => {
     data.merchantReference
   ].find((value) => typeof value === "string" && value.length > 0);
   const lookups = [
-    ...providerId ? [(0, import_drizzle_orm58.eq)(transactionsTable.providerReference, providerId)] : [],
-    ...merchantReference ? [(0, import_drizzle_orm58.eq)(transactionsTable.reference, merchantReference)] : []
+    ...providerId ? [(0, import_drizzle_orm59.eq)(transactionsTable.providerReference, providerId)] : [],
+    ...merchantReference ? [(0, import_drizzle_orm59.eq)(transactionsTable.reference, merchantReference)] : []
   ];
   if (!lookups.length) {
     req.log?.warn({ event: event.event }, "IziChangePay webhook has no transaction reference");
@@ -83495,7 +83731,7 @@ router12.post("/webhook", async (req, res) => {
     return;
   }
   try {
-    const [tx] = await db.select().from(transactionsTable).where(lookups.length === 1 ? lookups[0] : (0, import_drizzle_orm58.or)(...lookups)).limit(1);
+    const [tx] = await db.select().from(transactionsTable).where(lookups.length === 1 ? lookups[0] : (0, import_drizzle_orm59.or)(...lookups)).limit(1);
     if (!tx) {
       req.log?.warn({ event: event.event, providerId, merchantReference }, "IziChangePay transaction not found yet");
       res.status(503).json({ error: "TransactionNotReady" });
@@ -83531,7 +83767,7 @@ var izipay_webhook_default = router12;
 
 // src/routes/payment-links.ts
 var import_express13 = __toESM(require_express2(), 1);
-var import_drizzle_orm59 = require("drizzle-orm");
+var import_drizzle_orm60 = require("drizzle-orm");
 var import_crypto7 = __toESM(require("crypto"), 1);
 var router13 = (0, import_express13.Router)();
 async function getPixPayServiceId3(operator, currency, type, country) {
@@ -83574,18 +83810,19 @@ async function getProviderForRoute(country, operator, type, userId) {
 }
 async function getUserOperatorFeeRate2(userId, country, operator, type) {
   try {
-    const r = await pgQuery(
-      "SELECT pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3",
-      [userId, country, operator]
-    );
-    if (r.rows.length) {
-      const row = r.rows[0];
-      const pixpay = type === "DEPOSIT" ? parseFloat(row.pixpay_deposit) : parseFloat(row.pixpay_withdrawal);
-      const margin = type === "DEPOSIT" ? parseFloat(row.margin_deposit) : parseFloat(row.margin_withdrawal);
-      return { total: pixpay + margin, pixpay, margin };
-    }
-    const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type);
-    return globalFee ? { total: globalFee.total, pixpay: globalFee.providerFee, margin: globalFee.margin } : void 0;
+    const [r, provider] = await Promise.all([
+      pgQuery(
+        "SELECT pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3",
+        [userId, country, operator]
+      ),
+      getConfiguredProviderForRoute(country, operator, type, userId)
+    ]);
+    const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type, provider);
+    if (!globalFee) return void 0;
+    const row = r.rows[0];
+    const customMargin = row ? Number(type === "DEPOSIT" ? row.margin_deposit : row.margin_withdrawal) : Number.NaN;
+    const margin = Number.isFinite(customMargin) ? customMargin : globalFee.margin;
+    return { total: globalFee.providerFee + margin, pixpay: globalFee.providerFee, margin };
   } catch {
     return void 0;
   }
@@ -84054,7 +84291,7 @@ router13.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => 
     );
     const tx = txSel.rows[0];
     if (provider === "AFRIBAPAY" && afribaRoute) {
-      const [fullTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm59.eq)(transactionsTable.id, tx.id)).limit(1);
+      const [fullTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id)).limit(1);
       if (!fullTx) throw new Error("YookPay payment-link transaction was not found.");
       const afribapayMetadata = {
         ...fullTx.metadata ?? {},
@@ -84063,7 +84300,7 @@ router13.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => 
         afribapayOperatorCode: afribaRoute.providerCode,
         afribapayInitiatedAt: (/* @__PURE__ */ new Date()).toISOString()
       };
-      await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm59.eq)(transactionsTable.id, fullTx.id));
+      await db.update(transactionsTable).set({ metadata: afribapayMetadata, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, fullTx.id));
       const configuredPaymentPageBaseUrl = process.env["YOOKLINK_BASE_URL"]?.trim();
       const paymentPageBaseUrl = configuredPaymentPageBaseUrl || (process.env.NODE_ENV === "production" ? "https://pay.yookpay.com" : process.env["APP_URL"] ?? `https://${process.env["REPLIT_DOMAINS"]?.split(",")[0] ?? "localhost:5000"}`);
       const paymentReturnUrl = `${paymentPageBaseUrl.replace(/\/+$/, "")}/pay/${encodeURIComponent(String(token))}?tx=${tx.id}`;
@@ -84103,7 +84340,7 @@ router13.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => 
           result = null;
         }
       }
-      const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm59.eq)(transactionsTable.id, tx.id)).limit(1);
+      const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id)).limit(1);
       const status = currentTx?.status ?? "PENDING";
       const paymentLink = result?.provider_link ?? result?.payment_link ?? void 0;
       res.status(status === "PENDING" ? 202 : 201).json({
@@ -84140,7 +84377,7 @@ router13.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => 
            WHERE id=$3 AND status='PENDING'`,
           [providerTransaction?.pk ?? null, JSON.stringify(metadata), tx.id]
         );
-        const [fullTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm59.eq)(transactionsTable.id, tx.id)).limit(1);
+        const [fullTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id)).limit(1);
         let settlement = null;
         if (providerTransaction && fullTx) {
           try {
@@ -84159,7 +84396,7 @@ router13.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => 
           });
           return;
         }
-        const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm59.eq)(transactionsTable.id, tx.id)).limit(1);
+        const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id)).limit(1);
         if (settlement?.state === "SETTLED" && settlement.status === "FAILED") {
           res.status(422).json({
             error: "ProviderFailed",
@@ -84270,13 +84507,13 @@ router13.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => 
     }
     if (provider === "PAYDUNYA") {
       try {
-        const [fullTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm59.eq)(transactionsTable.id, tx.id)).limit(1);
+        const [fullTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id)).limit(1);
         if (!fullTx) throw new Error("La transaction YookLink n\u2019a pas \xE9t\xE9 retrouv\xE9e.");
         const result = await startPaydunyaDeposit(fullTx, {
           otp: omOtp,
           customer: { name: customerName, email: email3 }
         });
-        const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm59.eq)(transactionsTable.id, tx.id)).limit(1);
+        const [updatedTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id)).limit(1);
         res.status(result.state === "SETTLED" ? 201 : 202).json({
           transaction: {
             id: tx.id,
@@ -84639,7 +84876,7 @@ router13.get("/public/tx/:txId", publicReadRateLimit, async (req, res) => {
     let failureReason = typeof meta3.pixMessage === "string" ? meta3.pixMessage : typeof meta3.providerError === "string" ? meta3.providerError : typeof meta3.mavMessage === "string" ? meta3.mavMessage : typeof meta3.mavErrorCode === "string" ? meta3.mavErrorCode : typeof meta3.expireReason === "string" ? meta3.expireReason : null;
     if (status === "PENDING" && meta3.provider === "IZICHANGE") {
       try {
-        const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm59.eq)(transactionsTable.id, row.id)).limit(1);
+        const [tx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, row.id)).limit(1);
         if (tx) {
           const reconciliation = await reconcileIziPayTransaction(tx);
           if (reconciliation.finalStatus) {
@@ -84652,7 +84889,7 @@ router13.get("/public/tx/:txId", publicReadRateLimit, async (req, res) => {
           } else {
             await updatePendingIziPayMetadata(tx.id, reconciliation.metadataPatch);
           }
-          const [fresh] = await db.select().from(transactionsTable).where((0, import_drizzle_orm59.eq)(transactionsTable.id, row.id)).limit(1);
+          const [fresh] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, row.id)).limit(1);
           if (fresh) {
             status = fresh.status;
             const freshMeta = fresh.metadata ?? {};
@@ -84753,13 +84990,13 @@ router13.get("/public/tx/:txId", publicReadRateLimit, async (req, res) => {
       const lastVerifiedAt = Date.parse(String(meta3.afribapayLastVerifiedAt ?? ""));
       if (!Number.isFinite(lastVerifiedAt) || Date.now() - lastVerifiedAt >= 3e4) {
         try {
-          const [fullTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm59.eq)(transactionsTable.id, row.id)).limit(1);
+          const [fullTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, row.id)).limit(1);
           if (fullTx) {
             const result = await getAfribapayTransactionStatus({
               orderId: String(meta3.afribapayOrderId ?? row.reference)
             });
             await settleAfribapayResult(fullTx, result);
-            const [fresh] = await db.select().from(transactionsTable).where((0, import_drizzle_orm59.eq)(transactionsTable.id, row.id)).limit(1);
+            const [fresh] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, row.id)).limit(1);
             if (fresh) {
               status = fresh.status;
               const freshMeta = fresh.metadata ?? {};
@@ -85085,7 +85322,7 @@ var support_default = router15;
 
 // src/routes/merchant.ts
 var import_express16 = __toESM(require_express2(), 1);
-var import_drizzle_orm60 = require("drizzle-orm");
+var import_drizzle_orm61 = require("drizzle-orm");
 var import_crypto8 = require("crypto");
 var router16 = (0, import_express16.Router)();
 async function rejectUnverifiedMerchant(res, userId) {
@@ -85146,41 +85383,47 @@ async function getProviderService(provider, country, operator, currency, type) {
   const serviceId = Number(result.rows[0]?.service_id);
   return Number.isFinite(serviceId) && serviceId > 0 ? serviceId : null;
 }
-async function getMerchantFeeBreakdown(userId, country, operator, type) {
-  let customFee = null;
+async function getMerchantFeeBreakdown(userId, country, operator, type, selectedProvider) {
+  const provider = selectedProvider ?? await getConfiguredProvider(country, operator, type, userId);
+  const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type, provider);
+  let customMargin = null;
   try {
     const custom2 = await pgQuery(
-      "SELECT pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3 LIMIT 1",
+      "SELECT margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3 LIMIT 1",
       [userId, country.toUpperCase(), operator.toUpperCase()]
     );
     if (custom2.rows.length) {
       const row = custom2.rows[0];
-      const providerFee = Number(type === "DEPOSIT" ? row.pixpay_deposit : row.pixpay_withdrawal);
       const margin = Number(type === "DEPOSIT" ? row.margin_deposit : row.margin_withdrawal);
-      customFee = { total: providerFee + margin, providerFee, margin };
+      if (Number.isFinite(margin)) customMargin = margin;
     }
   } catch {
   }
-  if (customFee) return resolveMerchantFeeBreakdown(customFee, null, void 0);
-  const [legacyFee] = await db.select().from(userFeesTable).where((0, import_drizzle_orm60.and)(
-    (0, import_drizzle_orm60.eq)(userFeesTable.userId, userId),
-    (0, import_drizzle_orm60.eq)(userFeesTable.country, country.toUpperCase()),
-    (0, import_drizzle_orm60.eq)(userFeesTable.operator, operator.toUpperCase()),
-    (0, import_drizzle_orm60.eq)(userFeesTable.transactionType, type)
+  if (customMargin !== null && globalFee) {
+    return {
+      total: globalFee.providerFee + customMargin,
+      providerFee: globalFee.providerFee,
+      margin: customMargin
+    };
+  }
+  const [legacyFee] = await db.select().from(userFeesTable).where((0, import_drizzle_orm61.and)(
+    (0, import_drizzle_orm61.eq)(userFeesTable.userId, userId),
+    (0, import_drizzle_orm61.eq)(userFeesTable.country, country.toUpperCase()),
+    (0, import_drizzle_orm61.eq)(userFeesTable.operator, operator.toUpperCase()),
+    (0, import_drizzle_orm61.eq)(userFeesTable.transactionType, type)
   )).limit(1);
   const legacyRate = legacyFee?.rate != null ? Number(legacyFee.rate) : null;
-  const globalFee = legacyRate === null ? await getGlobalOperatorFeeBreakdown(country, operator, type) : void 0;
   return resolveMerchantFeeBreakdown(null, legacyRate, globalFee);
 }
 async function buildMerchantOperatorCatalog(userId, available) {
-  const [customFeeResult, legacyFeeRows, globalFeeResult, defaultMargin] = await Promise.all([
+  const [customFeeResult, legacyFeeRows, globalFeeResult, providerFeeResult, defaultMargin] = await Promise.all([
     pgQuery(
-      `SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal
+      `SELECT country, operator, margin_deposit, margin_withdrawal
        FROM user_operator_fees
        WHERE user_id = $1`,
       [userId]
     ),
-    db.select().from(userFeesTable).where((0, import_drizzle_orm60.eq)(userFeesTable.userId, userId)),
+    db.select().from(userFeesTable).where((0, import_drizzle_orm61.eq)(userFeesTable.userId, userId)),
     pgQuery(
       `SELECT country, operator,
          COALESCE(provider_fee_deposit, provider_fee) AS provider_fee_deposit,
@@ -85189,25 +85432,18 @@ async function buildMerchantOperatorCatalog(userId, available) {
          COALESCE(yook_margin_withdrawal, yook_margin) AS yook_margin_withdrawal
        FROM global_operator_fees`
     ),
+    pgQuery(
+      "SELECT country, operator, provider, transaction_type, provider_fee FROM global_provider_fees"
+    ).catch(() => ({ rows: [] })),
     getDefaultMargin()
   ]);
   const customFees = /* @__PURE__ */ new Map();
   for (const row of customFeeResult.rows) {
-    const providerDeposit = Number(row.pixpay_deposit);
-    const providerWithdrawal = Number(row.pixpay_withdrawal);
     const marginDeposit = Number(row.margin_deposit);
     const marginWithdrawal = Number(row.margin_withdrawal);
     customFees.set(`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`, {
-      deposit: {
-        total: providerDeposit + marginDeposit,
-        providerFee: providerDeposit,
-        margin: marginDeposit
-      },
-      withdrawal: {
-        total: providerWithdrawal + marginWithdrawal,
-        providerFee: providerWithdrawal,
-        margin: marginWithdrawal
-      }
+      deposit: marginDeposit,
+      withdrawal: marginWithdrawal
     });
   }
   const legacyFees = new Map(
@@ -85231,6 +85467,12 @@ async function buildMerchantOperatorCatalog(userId, available) {
       }
     ])
   );
+  const providerFeeMap = new Map(
+    providerFeeResult.rows.map((row) => [
+      `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.provider.toUpperCase()}:${row.transaction_type.toUpperCase()}`,
+      Number(row.provider_fee)
+    ])
+  );
   const catalog = {};
   for (const [rawCountry, routes] of Object.entries(available)) {
     const country = rawCountry.toUpperCase();
@@ -85248,7 +85490,10 @@ async function buildMerchantOperatorCatalog(userId, available) {
         const enabled = isPayin ? routes.deposit.some((value) => value.toUpperCase() === operator) : routes.withdrawal.some((value) => value.toUpperCase() === operator);
         const config2 = FEE_TABLE[country]?.[operator]?.[transactionType];
         if (!enabled || !config2) continue;
-        const selectedProvider = await getConfiguredProvider(country, operator, transactionType, userId);
+        const [selectedProvider, defaultProvider] = await Promise.all([
+          getConfiguredProvider(country, operator, transactionType, userId),
+          getConfiguredProvider(country, operator, transactionType)
+        ]);
         let taxRatePercent = 0;
         if (selectedProvider === "AFRIBAPAY") {
           const route = await getAfribapayRoute(
@@ -85262,18 +85507,25 @@ async function buildMerchantOperatorCatalog(userId, available) {
           }
           taxRatePercent = route.taxRatePercent;
         }
-        const customFee = custom2?.[isPayin ? "deposit" : "withdrawal"] ?? null;
         const legacyRate = legacyFees.get(`${key}:${transactionType}`) ?? null;
         const globalPart = global2?.[isPayin ? "deposit" : "withdrawal"];
-        const globalFee = globalPart ? {
-          providerFee: globalPart.providerFee,
-          margin: globalPart.margin,
-          total: globalPart.providerFee + globalPart.margin
-        } : {
-          providerFee: config2.rate,
-          margin: defaultMargin,
-          total: config2.rate + defaultMargin
+        const providerFee = resolveProviderFeeRate({
+          provider: selectedProvider,
+          defaultProvider,
+          savedProviderFee: providerFeeMap.get(
+            `${country}:${operator}:${selectedProvider}:${transactionType}`
+          ),
+          legacyProviderFee: globalPart?.providerFee,
+          fallbackProviderFee: config2.rate
+        });
+        const customMargin = custom2?.[isPayin ? "deposit" : "withdrawal"];
+        const margin = customMargin ?? globalPart?.margin ?? defaultMargin;
+        const globalFee = {
+          providerFee,
+          margin,
+          total: providerFee + margin
         };
+        const customFee = customMargin === void 0 ? null : { total: providerFee + customMargin, providerFee, margin: customMargin };
         const resolved = resolveMerchantFeeBreakdown(customFee, legacyRate, globalFee);
         const fee = {
           feeRate: (resolved?.total ?? config2.rate) * (1 + taxRatePercent / 100),
@@ -85315,16 +85567,16 @@ async function resolveMerchantFromKey(rawKey) {
     webhookUrl: usersTable.webhookUrl,
     keyType: apiKeysTable.keyType,
     active: apiKeysTable.active
-  }).from(apiKeysTable).innerJoin(usersTable, (0, import_drizzle_orm60.eq)(apiKeysTable.userId, usersTable.id)).where((0, import_drizzle_orm60.and)((0, import_drizzle_orm60.eq)(apiKeysTable.keyHash, hash3), (0, import_drizzle_orm60.eq)(apiKeysTable.active, true))).limit(1);
+  }).from(apiKeysTable).innerJoin(usersTable, (0, import_drizzle_orm61.eq)(apiKeysTable.userId, usersTable.id)).where((0, import_drizzle_orm61.and)((0, import_drizzle_orm61.eq)(apiKeysTable.keyHash, hash3), (0, import_drizzle_orm61.eq)(apiKeysTable.active, true))).limit(1);
   if (!key || !merchantKeyMatchesEndpoint(key.keyType, "payin")) return null;
-  await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm60.eq)(apiKeysTable.id, key.id));
+  await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm61.eq)(apiKeysTable.id, key.id));
   return { userId: key.userId, accountNumber: key.accountNumber, webhookUrl: key.webhookUrl ?? null, keyId: key.id };
 }
 async function resolveMerchantFromAnyKey(rawKey) {
   const hash3 = (0, import_crypto8.createHash)("sha256").update(rawKey).digest("hex");
-  const [key] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where((0, import_drizzle_orm60.and)((0, import_drizzle_orm60.eq)(apiKeysTable.keyHash, hash3), (0, import_drizzle_orm60.eq)(apiKeysTable.active, true))).limit(1);
+  const [key] = await db.select({ id: apiKeysTable.id, userId: apiKeysTable.userId, keyType: apiKeysTable.keyType, active: apiKeysTable.active }).from(apiKeysTable).where((0, import_drizzle_orm61.and)((0, import_drizzle_orm61.eq)(apiKeysTable.keyHash, hash3), (0, import_drizzle_orm61.eq)(apiKeysTable.active, true))).limit(1);
   if (!key) return null;
-  await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm60.eq)(apiKeysTable.id, key.id));
+  await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm61.eq)(apiKeysTable.id, key.id));
   return { userId: key.userId, keyId: key.id, keyType: key.keyType };
 }
 async function handleMerchantOtpRequest(req, res) {
@@ -85474,8 +85726,8 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
       res.status(503).json({ error: "OperatorDisabled", message: "Cet op\xE9rateur est temporairement indisponible." });
       return;
     }
-    const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT", merchant.userId);
+    const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT", provider);
     const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
     const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country === "NG";
     if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
@@ -85608,9 +85860,9 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
         await db.update(transactionsTable).set({
           metadata: afribapayMetadata,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.and)(
-          (0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id),
-          (0, import_drizzle_orm60.eq)(transactionsTable.status, "PENDING")
+        }).where((0, import_drizzle_orm61.and)(
+          (0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id),
+          (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")
         ));
         logger.warn(
           {
@@ -85627,9 +85879,9 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
           await db.update(transactionsTable).set({
             metadata: afribapayMetadata,
             updatedAt: /* @__PURE__ */ new Date()
-          }).where((0, import_drizzle_orm60.and)(
-            (0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id),
-            (0, import_drizzle_orm60.eq)(transactionsTable.status, "PENDING")
+          }).where((0, import_drizzle_orm61.and)(
+            (0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id),
+            (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")
           ));
         }
       }
@@ -85641,7 +85893,7 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
           result = null;
         }
       }
-      const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id)).limit(1);
+      const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id)).limit(1);
       const status = currentTx?.status ?? "PENDING";
       res.status(status === "PENDING" ? 202 : 201).json({
         ...resp,
@@ -85680,7 +85932,7 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
             accountPeCheckoutUrl: result.payment_link ?? null
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
         res.status(201).json({
           ...resp,
           providerReference: providerReference == null ? void 0 : String(providerReference),
@@ -85695,7 +85947,7 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
           status: "FAILED",
           metadata: { ...transactionMetadata, accountPeError: message },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
         logger.error({ error: error62, reference, transactionId: tx.id }, "AccountPe merchant payin failed");
         res.status(error62 instanceof AccountPeError && error62.status === 503 ? 503 : 502).json({
           error: "ProviderError",
@@ -85725,9 +85977,9 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
           providerReference: providerTransaction?.pk ?? null,
           metadata: metadataWithStatus,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
         if (!providerTransaction && result.success === false) {
-          await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+          await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
           res.status(422).json({
             ...resp,
             success: false,
@@ -85759,7 +86011,7 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
             );
           }
         }
-        const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id)).limit(1);
+        const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id)).limit(1);
         const finalStatus = settlement?.state === "SETTLED" ? settlement.status : "PENDING";
         res.status(settlement?.state === "SETTLED" ? settlement.status === "SUCCESS" ? 200 : 422 : 202).json({
           ...resp,
@@ -85787,7 +86039,7 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
             ...providerDiagnostics
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.and)((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm60.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm61.and)((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")));
         logger.warn(
           { reference, transactionId: tx.id, errorCode, ...providerDiagnostics },
           "MeSomb merchant payin did not return a verified result"
@@ -85845,7 +86097,7 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
           status: "FAILED",
           metadata: { ...transactionMetadata, providerError: error62 instanceof Error ? error62.message : String(error62) },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
         throw error62;
       }
       const failed = isMavianceFailed(result.collect.status);
@@ -85863,7 +86115,7 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
           mavQuoteFees: result.quote.fees
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
       if (failed) {
         res.status(422).json({ error: "ProviderFailed", message: result.collect.message ?? "D\xE9p\xF4t refus\xE9 par l\u2019op\xE9rateur." });
         return;
@@ -85877,7 +86129,7 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
         providerReference: depositId,
         metadata: { ...transactionMetadata, pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
       try {
         const result = await initiateDeposit2({
           amount: amount3,
@@ -85892,7 +86144,7 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
           providerReference: state.depositId ?? depositId,
           metadata: { ...transactionMetadata, pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
         if (finalStatus) await settleProviderTransaction(tx.id, finalStatus);
         if (finalStatus === "FAILED") {
           res.status(422).json({ error: "ProviderFailed", message: state.failureReason?.failureMessage ?? "D\xE9p\xF4t refus\xE9." });
@@ -85904,7 +86156,7 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
         await db.update(transactionsTable).set({
           metadata: { ...transactionMetadata, pawaTransportError: error62 instanceof Error ? error62.message : String(error62) },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
         res.status(202).json({ ...resp, pending: true, message: "Demande en cours de r\xE9conciliation." });
         return;
       }
@@ -85921,7 +86173,7 @@ router16.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
       providerReference: String(pixResult.pixTransactionId ?? ""),
       metadata: { ...transactionMetadata, ...pixResult.smsLink ? { smsLink: pixResult.smsLink } : {} },
       updatedAt: /* @__PURE__ */ new Date()
-    }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
     resp["providerReference"] = pixResult.pixTransactionId;
     if (pixResult.smsLink) resp["smsLink"] = pixResult.smsLink;
     res.status(201).json(resp);
@@ -85945,13 +86197,13 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
     webhookUrl: usersTable.webhookUrl,
     keyType: apiKeysTable.keyType,
     active: apiKeysTable.active
-  }).from(apiKeysTable).innerJoin(usersTable, (0, import_drizzle_orm60.eq)(apiKeysTable.userId, usersTable.id)).where((0, import_drizzle_orm60.and)((0, import_drizzle_orm60.eq)(apiKeysTable.keyHash, hash3), (0, import_drizzle_orm60.eq)(apiKeysTable.active, true))).limit(1);
+  }).from(apiKeysTable).innerJoin(usersTable, (0, import_drizzle_orm61.eq)(apiKeysTable.userId, usersTable.id)).where((0, import_drizzle_orm61.and)((0, import_drizzle_orm61.eq)(apiKeysTable.keyHash, hash3), (0, import_drizzle_orm61.eq)(apiKeysTable.active, true))).limit(1);
   if (!keyRow || !merchantKeyMatchesEndpoint(keyRow.keyType, "payout")) {
     res.status(401).json({ error: "Unauthorized", message: "Cl\xE9 API invalide, r\xE9voqu\xE9e ou de type incorrect (payout requis)." });
     return;
   }
   if (await rejectUnverifiedMerchant(res, keyRow.userId)) return;
-  await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm60.eq)(apiKeysTable.id, keyRow.id));
+  await db.update(apiKeysTable).set({ lastUsedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm61.eq)(apiKeysTable.id, keyRow.id));
   const merchantUserId = keyRow.userId;
   const parse3 = payoutSchema.safeParse(req.body);
   if (!parse3.success) {
@@ -86000,8 +86252,8 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       return;
     }
     const balance = parseFloat(wallet.balance);
-    const feeConfig = await getMerchantFeeBreakdown(merchantUserId, country, operator, "WITHDRAWAL");
     const provider = await getConfiguredProvider(country, operator, "WITHDRAWAL", merchantUserId);
+    const feeConfig = await getMerchantFeeBreakdown(merchantUserId, country, operator, "WITHDRAWAL", provider);
     if (provider === "PAYDUNYA" && !isPaydunyaConfigured("WITHDRAWAL")) {
       res.status(503).json({
         error: "ProviderNotConfigured",
@@ -86120,7 +86372,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       } : {}
     };
     if (provider !== "PAWAPAY" && provider !== "ACCOUNTPE" && provider !== "PAYDUNYA" && provider !== "MESOMB" && provider !== "AFRIBAPAY") {
-      await db.update(walletsTable).set({ balance: Math.max(balance - walletDebit, 0).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm60.eq)(walletsTable.id, wallet.id));
+      await db.update(walletsTable).set({ balance: Math.max(balance - walletDebit, 0).toFixed(2), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm61.eq)(walletsTable.id, wallet.id));
     }
     const tx = await insertAndSelect(db, transactionsTable, {
       userId: merchantUserId,
@@ -86142,7 +86394,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       try {
         await reserveWithdrawal(tx.id, wallet.id, walletDebit);
       } catch {
-        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+        await db.update(transactionsTable).set({ status: "FAILED", updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
         res.status(400).json({ error: "InsufficientFunds", message: "Solde insuffisant ou modifi\xE9 simultan\xE9ment." });
         return;
       }
@@ -86177,9 +86429,9 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
         await db.update(transactionsTable).set({
           metadata: afribapayMetadata,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.and)(
-          (0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id),
-          (0, import_drizzle_orm60.eq)(transactionsTable.status, "PENDING")
+        }).where((0, import_drizzle_orm61.and)(
+          (0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id),
+          (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")
         ));
         logger.warn(
           {
@@ -86200,9 +86452,9 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
           await db.update(transactionsTable).set({
             metadata: lookupMetadata,
             updatedAt: /* @__PURE__ */ new Date()
-          }).where((0, import_drizzle_orm60.and)(
-            (0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id),
-            (0, import_drizzle_orm60.eq)(transactionsTable.status, "PENDING")
+          }).where((0, import_drizzle_orm61.and)(
+            (0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id),
+            (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")
           ));
         }
       }
@@ -86214,7 +86466,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
           result = null;
         }
       }
-      const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id)).limit(1);
+      const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id)).limit(1);
       const status = currentTx?.status ?? "PENDING";
       response["status"] = status;
       response["pending"] = status === "PENDING";
@@ -86231,7 +86483,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       await db.update(transactionsTable).set({
         metadata: initialMetadata,
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
       try {
         const result = await createMeSombPayout({
           amount: phoneAmount,
@@ -86259,7 +86511,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
           providerReference: providerTransaction?.pk ?? null,
           metadata: metadataWithStatus,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.and)((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm60.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm61.and)((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")));
         let settlement = null;
         if (providerTransaction) {
           try {
@@ -86287,7 +86539,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
             ...definitive ? { mesombErrorCode: errorCode } : { mesombTransportErrorCode: errorCode }
           },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.and)((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm60.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm61.and)((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")));
         if (definitive) {
           await settleProviderTransaction(tx.id, "FAILED");
           response["success"] = false;
@@ -86309,7 +86561,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
         providerReference: payoutId,
         metadata: { ...transactionMetadata, pawaInitiatedAt: (/* @__PURE__ */ new Date()).toISOString() },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
       try {
         const result = await initiatePayout({
           amount: phoneAmount,
@@ -86324,7 +86576,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
           providerReference: state.payoutId ?? payoutId,
           metadata: { ...transactionMetadata, pawaStatus: state.status, pawaFailureCode: state.failureReason?.failureCode },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
         if (finalStatus) await settleProviderTransaction(tx.id, finalStatus);
         if (finalStatus === "FAILED") {
           res.status(422).json({ error: "ProviderFailed", message: state.failureReason?.failureMessage ?? "Retrait refus\xE9." });
@@ -86338,7 +86590,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
         await db.update(transactionsTable).set({
           metadata: { ...transactionMetadata, pawaTransportError: error62 instanceof Error ? error62.message : String(error62) },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+        }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
         response["pending"] = true;
         response["message"] = "Retrait en cours de r\xE9conciliation.";
         res.status(202).json(response);
@@ -86354,7 +86606,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
         providerReference: reference,
         metadata: accountPeMetadata,
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm60.and)((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm60.eq)(transactionsTable.status, "PENDING")));
+      }).where((0, import_drizzle_orm61.and)((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")));
       try {
         const result = await createAccountPePayout({
           country_code: country,
@@ -86373,7 +86625,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
           providerReference,
           metadata: { ...accountPeMetadata, accountPePayoutStatus: providerStatus },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.and)((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm60.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm61.and)((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")));
         const finalStatus = accountPePayoutFinalStatus(result);
         if (finalStatus) await settleProviderTransaction(tx.id, finalStatus);
         if (finalStatus === "FAILED") {
@@ -86392,7 +86644,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
           await db.update(transactionsTable).set({
             metadata: { ...accountPeMetadata, accountPePayoutError: errorMessage },
             updatedAt: /* @__PURE__ */ new Date()
-          }).where((0, import_drizzle_orm60.and)((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm60.eq)(transactionsTable.status, "PENDING")));
+          }).where((0, import_drizzle_orm61.and)((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")));
           await settleProviderTransaction(tx.id, "FAILED");
           res.status(422).json({ error: "ProviderFailed", message: errorMessage });
           return;
@@ -86400,7 +86652,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
         await db.update(transactionsTable).set({
           metadata: { ...accountPeMetadata, accountPePayoutTransportError: errorMessage },
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.and)((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm60.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm61.and)((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")));
         response["pending"] = true;
         response["message"] = "Retrait en cours de v\xE9rification; le solde reste r\xE9serv\xE9 jusqu\u2019\xE0 confirmation.";
         res.status(202).json(response);
@@ -86432,7 +86684,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
           providerReference: disburseToken,
           metadata: paydunyaMetadata,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where((0, import_drizzle_orm60.and)((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm60.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm61.and)((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")));
         if (!affectedRows(saveResult)) {
           throw new Error("Could not persist PayDunya payout token");
         }
@@ -86467,7 +86719,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
           });
           return;
         }
-        const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id)).limit(1);
+        const [currentTx] = await db.select().from(transactionsTable).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id)).limit(1);
         res.status(201).json({
           ...response,
           status: currentTx?.status ?? "PENDING",
@@ -86515,7 +86767,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
           mavQuoteFees: result.quote.fees
         },
         updatedAt: /* @__PURE__ */ new Date()
-      }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
       if (failed) {
         await settleProviderTransaction(tx.id, "FAILED");
         res.status(422).json({ error: "ProviderFailed", message: "Le retrait a \xE9t\xE9 refus\xE9; le solde a \xE9t\xE9 rembours\xE9." });
@@ -86535,7 +86787,7 @@ router16.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       });
       await db.update(transactionsTable).set({
         providerReference: String(pixResult.pixTransactionId ?? "")
-      }).where((0, import_drizzle_orm60.eq)(transactionsTable.id, tx.id));
+      }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
       response["providerReference"] = pixResult.pixTransactionId;
       res.status(201).json(response);
     } catch (error62) {
@@ -86585,9 +86837,9 @@ router16.get("/v1/transaction/:reference", merchantApiRateLimit, async (req, res
       createdAt: transactionsTable.createdAt,
       updatedAt: transactionsTable.updatedAt
     }).from(transactionsTable).where(
-      (0, import_drizzle_orm60.and)(
-        (0, import_drizzle_orm60.eq)(transactionsTable.reference, reference),
-        (0, import_drizzle_orm60.eq)(transactionsTable.userId, merchant.userId)
+      (0, import_drizzle_orm61.and)(
+        (0, import_drizzle_orm61.eq)(transactionsTable.reference, reference),
+        (0, import_drizzle_orm61.eq)(transactionsTable.userId, merchant.userId)
       )
     ).limit(1);
     if (!tx) {
@@ -86654,9 +86906,9 @@ router16.get("/v1/transaction/id/:transactionId", merchantApiRateLimit, async (r
       metadata: transactionsTable.metadata,
       createdAt: transactionsTable.createdAt,
       updatedAt: transactionsTable.updatedAt
-    }).from(transactionsTable).where((0, import_drizzle_orm60.and)(
-      (0, import_drizzle_orm60.eq)(transactionsTable.id, transactionId),
-      (0, import_drizzle_orm60.eq)(transactionsTable.userId, merchant.userId)
+    }).from(transactionsTable).where((0, import_drizzle_orm61.and)(
+      (0, import_drizzle_orm61.eq)(transactionsTable.id, transactionId),
+      (0, import_drizzle_orm61.eq)(transactionsTable.userId, merchant.userId)
     )).limit(1);
     if (!tx) {
       res.status(404).json({ error: "NotFound", message: "Transaction introuvable ou n'appartient pas \xE0 ce compte." });
@@ -87014,7 +87266,7 @@ app.get(/^(?!\/api).*/, (_req, res) => {
 var app_default = app;
 
 // src/lib/expiryWorker.ts
-var import_drizzle_orm61 = require("drizzle-orm");
+var import_drizzle_orm62 = require("drizzle-orm");
 var EXPIRY_MINUTES = 8;
 var WORKER_INTERVAL_MS = 3e4;
 async function reconcileAccountPePayout(tx) {
@@ -87035,9 +87287,9 @@ async function reconcileAccountPePayout(tx) {
       await db.update(transactionsTable).set({
         metadata: syncedMetadata,
         updatedAt: syncedAt
-      }).where((0, import_drizzle_orm61.and)(
-        (0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id),
-        (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")
+      }).where((0, import_drizzle_orm62.and)(
+        (0, import_drizzle_orm62.eq)(transactionsTable.id, tx.id),
+        (0, import_drizzle_orm62.eq)(transactionsTable.status, "PENDING")
       ));
       logger.info({ txId: tx.id, providerStatus }, "Expiry worker: AccountPe payout is still non-final");
       return;
@@ -87048,7 +87300,7 @@ async function reconcileAccountPePayout(tx) {
     await db.update(transactionsTable).set({
       metadata: syncedMetadata,
       updatedAt: settledAt
-    }).where((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id));
+    }).where((0, import_drizzle_orm62.eq)(transactionsTable.id, tx.id));
     dispatchWebhook(
       tx.userId,
       buildTxPayload({ ...tx, status: verifiedStatus, updatedAt: settledAt }),
@@ -87094,9 +87346,9 @@ async function reconcileAfribapayTransaction(tx) {
   await db.update(transactionsTable).set({
     metadata: attemptedMetadata,
     updatedAt: attemptedAt
-  }).where((0, import_drizzle_orm61.and)(
-    (0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id),
-    (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")
+  }).where((0, import_drizzle_orm62.and)(
+    (0, import_drizzle_orm62.eq)(transactionsTable.id, tx.id),
+    (0, import_drizzle_orm62.eq)(transactionsTable.status, "PENDING")
   ));
   try {
     const orderId = String(metadata.afribapayOrderId ?? tx.reference);
@@ -87115,9 +87367,9 @@ async function reconcileAfribapayTransaction(tx) {
     await db.update(transactionsTable).set({
       metadata: lookupMetadata,
       updatedAt: checkedAt
-    }).where((0, import_drizzle_orm61.and)(
-      (0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id),
-      (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")
+    }).where((0, import_drizzle_orm62.and)(
+      (0, import_drizzle_orm62.eq)(transactionsTable.id, tx.id),
+      (0, import_drizzle_orm62.eq)(transactionsTable.status, "PENDING")
     ));
     const diagnostic = providerErr instanceof AfribapayApiError ? { statusCode: providerErr.statusCode, requestId: providerErr.requestId } : {};
     logger.warn(
@@ -87129,10 +87381,10 @@ async function reconcileAfribapayTransaction(tx) {
 async function expireStaleTransactions() {
   try {
     const abandonedExchangeCutoff = new Date(Date.now() - 2 * 60 * 1e3);
-    const pendingExchanges = await db.select().from(transactionsTable).where((0, import_drizzle_orm61.and)(
-      (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING"),
-      (0, import_drizzle_orm61.eq)(transactionsTable.operator, "EXCHANGE"),
-      (0, import_drizzle_orm61.lt)(transactionsTable.createdAt, abandonedExchangeCutoff)
+    const pendingExchanges = await db.select().from(transactionsTable).where((0, import_drizzle_orm62.and)(
+      (0, import_drizzle_orm62.eq)(transactionsTable.status, "PENDING"),
+      (0, import_drizzle_orm62.eq)(transactionsTable.operator, "EXCHANGE"),
+      (0, import_drizzle_orm62.lt)(transactionsTable.createdAt, abandonedExchangeCutoff)
     ));
     for (const tx of pendingExchanges) {
       const metadata = tx.metadata ?? {};
@@ -87146,17 +87398,17 @@ async function expireStaleTransactions() {
           failureReason: "Demande interrompue avant la conversion."
         },
         updatedAt: failedAt
-      }).where((0, import_drizzle_orm61.and)(
-        (0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id),
-        (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")
+      }).where((0, import_drizzle_orm62.and)(
+        (0, import_drizzle_orm62.eq)(transactionsTable.id, tx.id),
+        (0, import_drizzle_orm62.eq)(transactionsTable.status, "PENDING")
       ));
       logger.warn({ txId: tx.id }, "Expiry worker: abandoned fiat-to-USDT exchange failed safely");
     }
     const accountPePayoutCutoff = new Date(Date.now() - 6e4);
-    const pendingWithdrawals = await db.select().from(transactionsTable).where((0, import_drizzle_orm61.and)(
-      (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING"),
-      (0, import_drizzle_orm61.eq)(transactionsTable.type, "WITHDRAWAL"),
-      (0, import_drizzle_orm61.lt)(transactionsTable.createdAt, accountPePayoutCutoff)
+    const pendingWithdrawals = await db.select().from(transactionsTable).where((0, import_drizzle_orm62.and)(
+      (0, import_drizzle_orm62.eq)(transactionsTable.status, "PENDING"),
+      (0, import_drizzle_orm62.eq)(transactionsTable.type, "WITHDRAWAL"),
+      (0, import_drizzle_orm62.lt)(transactionsTable.createdAt, accountPePayoutCutoff)
     ));
     for (const tx of pendingWithdrawals) {
       const metadata = tx.metadata ?? {};
@@ -87164,12 +87416,12 @@ async function expireStaleTransactions() {
       await reconcileAccountPePayout(tx);
     }
     const paydunyaCutoff = new Date(Date.now() - 6e4);
-    const pendingPaydunyaTransactions = await db.select().from(transactionsTable).where((0, import_drizzle_orm61.and)(
-      (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING"),
-      (0, import_drizzle_orm61.lt)(transactionsTable.createdAt, paydunyaCutoff),
-      (0, import_drizzle_orm61.or)(
-        (0, import_drizzle_orm61.eq)(transactionsTable.type, "DEPOSIT"),
-        (0, import_drizzle_orm61.eq)(transactionsTable.type, "WITHDRAWAL")
+    const pendingPaydunyaTransactions = await db.select().from(transactionsTable).where((0, import_drizzle_orm62.and)(
+      (0, import_drizzle_orm62.eq)(transactionsTable.status, "PENDING"),
+      (0, import_drizzle_orm62.lt)(transactionsTable.createdAt, paydunyaCutoff),
+      (0, import_drizzle_orm62.or)(
+        (0, import_drizzle_orm62.eq)(transactionsTable.type, "DEPOSIT"),
+        (0, import_drizzle_orm62.eq)(transactionsTable.type, "WITHDRAWAL")
       )
     ));
     for (const tx of pendingPaydunyaTransactions) {
@@ -87187,12 +87439,12 @@ async function expireStaleTransactions() {
       }
     }
     const meSombCutoff = new Date(Date.now() - 6e4);
-    const pendingMeSombTransactions = await db.select().from(transactionsTable).where((0, import_drizzle_orm61.and)(
-      (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING"),
-      (0, import_drizzle_orm61.lt)(transactionsTable.createdAt, meSombCutoff),
-      (0, import_drizzle_orm61.or)(
-        (0, import_drizzle_orm61.eq)(transactionsTable.type, "DEPOSIT"),
-        (0, import_drizzle_orm61.eq)(transactionsTable.type, "WITHDRAWAL")
+    const pendingMeSombTransactions = await db.select().from(transactionsTable).where((0, import_drizzle_orm62.and)(
+      (0, import_drizzle_orm62.eq)(transactionsTable.status, "PENDING"),
+      (0, import_drizzle_orm62.lt)(transactionsTable.createdAt, meSombCutoff),
+      (0, import_drizzle_orm62.or)(
+        (0, import_drizzle_orm62.eq)(transactionsTable.type, "DEPOSIT"),
+        (0, import_drizzle_orm62.eq)(transactionsTable.type, "WITHDRAWAL")
       )
     ));
     for (const tx of pendingMeSombTransactions) {
@@ -87211,12 +87463,12 @@ async function expireStaleTransactions() {
     }
     const cutoff = new Date(Date.now() - EXPIRY_MINUTES * 60 * 1e3);
     const stale = await db.select().from(transactionsTable).where(
-      (0, import_drizzle_orm61.and)(
-        (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING"),
-        (0, import_drizzle_orm61.lt)(transactionsTable.createdAt, cutoff),
-        (0, import_drizzle_orm61.or)(
-          (0, import_drizzle_orm61.isNull)(transactionsTable.operator),
-          (0, import_drizzle_orm61.ne)(transactionsTable.operator, "EXCHANGE")
+      (0, import_drizzle_orm62.and)(
+        (0, import_drizzle_orm62.eq)(transactionsTable.status, "PENDING"),
+        (0, import_drizzle_orm62.lt)(transactionsTable.createdAt, cutoff),
+        (0, import_drizzle_orm62.or)(
+          (0, import_drizzle_orm62.isNull)(transactionsTable.operator),
+          (0, import_drizzle_orm62.ne)(transactionsTable.operator, "EXCHANGE")
         )
       )
     );
@@ -87281,7 +87533,7 @@ async function expireStaleTransactions() {
             expireReason: `Aucune confirmation apr\xE8s ${EXPIRY_MINUTES} minutes`
           },
           updatedAt: expiredAt
-        }).where((0, import_drizzle_orm61.and)((0, import_drizzle_orm61.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm61.eq)(transactionsTable.status, "PENDING")));
+        }).where((0, import_drizzle_orm62.and)((0, import_drizzle_orm62.eq)(transactionsTable.id, tx.id), (0, import_drizzle_orm62.eq)(transactionsTable.status, "PENDING")));
         const settled = await settleProviderTransaction(tx.id, "FAILED");
         if (settled) {
           dispatchWebhook(tx.userId, buildTxPayload({ ...tx, status: "FAILED", updatedAt: expiredAt }), getNotificationUrl(tx.metadata));
