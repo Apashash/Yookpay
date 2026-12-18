@@ -11,10 +11,15 @@ export type AdminActionPinVerifier = (pin: string) => Promise<string>;
 export type AdminActionPinPromptHandler = (
   verify: AdminActionPinVerifier,
 ) => Promise<string | null>;
+export type AdminPanelAccessPinVerifier = (pin: string) => Promise<string>;
+export type AdminPanelAccessPinPromptHandler = (
+  verify: AdminPanelAccessPinVerifier,
+) => Promise<string | null>;
 
 const NO_BODY_STATUS = new Set([204, 205, 304]);
 const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 export const ADMIN_ACTION_PIN_TOKEN_HEADER = "x-admin-action-token";
+export const ADMIN_PANEL_ACCESS_TOKEN_HEADER = "x-admin-panel-token";
 
 // ---------------------------------------------------------------------------
 // Module-level configuration
@@ -25,6 +30,9 @@ let _authTokenGetter: AuthTokenGetter | null = null;
 let _csrfToken: string | null = null;
 let _csrfTokenPromise: Promise<string> | null = null;
 let _adminActionPinPromptHandler: AdminActionPinPromptHandler | null = null;
+let _adminPanelAccessPinPromptHandler: AdminPanelAccessPinPromptHandler | null = null;
+let _adminPanelAccessToken: string | null = null;
+let _adminPanelAccessPromptPromise: Promise<string | null> | null = null;
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const ADMIN_MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -99,6 +107,20 @@ export function setAdminActionPinPromptHandler(
   handler: AdminActionPinPromptHandler | null,
 ): void {
   _adminActionPinPromptHandler = handler;
+}
+
+export function setAdminPanelAccessPinPromptHandler(
+  handler: AdminPanelAccessPinPromptHandler | null,
+): void {
+  _adminPanelAccessPinPromptHandler = handler;
+}
+
+export function setAdminPanelAccessToken(token: string | null): void {
+  _adminPanelAccessToken = token;
+}
+
+export function getAdminPanelAccessToken(): string | null {
+  return _adminPanelAccessToken;
 }
 
 function isRequest(input: RequestInfo | URL): input is Request {
@@ -381,6 +403,61 @@ async function verifyAdminActionPin(
   return token;
 }
 
+async function verifyAdminPanelAccessPin(
+  pin: string,
+  headers: Headers,
+  credentials: RequestCredentials,
+): Promise<string> {
+  const verifyHeaders = new Headers(headers);
+  verifyHeaders.delete(ADMIN_ACTION_PIN_TOKEN_HEADER);
+  verifyHeaders.delete(ADMIN_PANEL_ACCESS_TOKEN_HEADER);
+  verifyHeaders.set("content-type", "application/json");
+  verifyHeaders.set("accept", DEFAULT_JSON_ACCEPT);
+  const verifyUrl = applyBaseUrl("/api/admin/access-pin/verify");
+  verifyHeaders.set("x-csrf-token", await ensureCsrfToken(verifyUrl));
+  const response = await fetch(verifyUrl, {
+    method: "POST",
+    headers: verifyHeaders,
+    credentials,
+    body: JSON.stringify({ pin }),
+  });
+  if (!response.ok) {
+    const errorData = await parseErrorBody(response, "POST");
+    throw new Error(
+      getStringField(errorData, "message") ?? buildErrorMessage(response, errorData),
+    );
+  }
+
+  const payload = await parseJsonBody(response, {
+    method: "POST",
+    url: resolveUrl(verifyUrl),
+  });
+  const token = getStringField(payload, "accessToken");
+  if (!token) throw new Error("Le serveur n’a pas confirmé l’accès au panneau.");
+  return token;
+}
+
+async function requestAdminPanelAccess(
+  headers: Headers,
+  credentials: RequestCredentials,
+): Promise<string | null> {
+  if (!_adminPanelAccessPinPromptHandler) return null;
+  if (!_adminPanelAccessPromptPromise) {
+    _adminPanelAccessPromptPromise = (async () => {
+      try {
+        const token = await _adminPanelAccessPinPromptHandler!(
+          (pin) => verifyAdminPanelAccessPin(pin, headers, credentials),
+        );
+        if (token) setAdminPanelAccessToken(token);
+        return token;
+      } finally {
+        _adminPanelAccessPromptPromise = null;
+      }
+    })();
+  }
+  return _adminPanelAccessPromptPromise;
+}
+
 function inferResponseType(response: Response): "json" | "text" | "blob" {
   const mediaType = getMediaType(response.headers);
 
@@ -448,6 +525,13 @@ export async function customFetch<T = unknown>(
     headers.set("accept", DEFAULT_JSON_ACCEPT);
   }
   headers.delete(ADMIN_ACTION_PIN_TOKEN_HEADER);
+  if (
+    getAdminActionPath(resolveUrl(input)).startsWith("/api/admin/") &&
+    _adminPanelAccessToken &&
+    !headers.has(ADMIN_PANEL_ACCESS_TOKEN_HEADER)
+  ) {
+    headers.set(ADMIN_PANEL_ACCESS_TOKEN_HEADER, _adminPanelAccessToken);
+  }
 
   if (!SAFE_METHODS.has(method)) {
     headers.set("x-csrf-token", await ensureCsrfToken(input));
@@ -471,6 +555,37 @@ export async function customFetch<T = unknown>(
     headers,
     credentials: init.credentials ?? "include",
   });
+
+  if (
+    !response.ok &&
+    response.status === 428 &&
+    _adminPanelAccessPinPromptHandler
+  ) {
+    const challenge = await parseErrorBody(response.clone(), method);
+    const actionPath = getAdminActionPath(requestInfo.url);
+    if (
+      getStringField(challenge, "code") === "ADMIN_PANEL_PIN_REQUIRED" &&
+      actionPath.startsWith("/api/admin/")
+    ) {
+      const accessToken = await requestAdminPanelAccess(
+        headers,
+        init.credentials ?? "include",
+      );
+      if (!accessToken) {
+        const cancelled = new Error("Accès administrateur annulé.");
+        cancelled.name = "AbortError";
+        throw cancelled;
+      }
+
+      headers.set(ADMIN_PANEL_ACCESS_TOKEN_HEADER, accessToken);
+      response = await fetch(retryInput, {
+        ...init,
+        method,
+        headers,
+        credentials: init.credentials ?? "include",
+      });
+    }
+  }
 
   if (
     !response.ok &&

@@ -138,6 +138,7 @@ app.use(
       "X-Requested-With",
       "X-CSRF-Token",
       "X-Admin-Action-Token",
+      "X-Admin-Panel-Token",
     ],
     maxAge: 600,
     optionsSuccessStatus: 204,

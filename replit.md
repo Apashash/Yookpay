@@ -95,7 +95,7 @@ The production frontend sends API requests to `https://api.yookpay.com`; local R
 - `DATABASE_URL` — Managed by Replit for PostgreSQL; do not set manually.
 - `SESSION_SECRET` — Clé JWT (déjà configurée)
 - `TELEGRAM_BOT_TOKEN` — jeton serveur du bot admin créé avec @BotFather; configurez-le séparément dans l’application API Hostinger pour la production
-- `ADMIN_ACTION_PIN` — code administrateur partagé de 4 chiffres, requis pour chaque écriture `/api/admin`; 3 erreurs déclenchent un blocage global de 30 minutes, conservé en base
+- `ADMIN_ACTION_PIN` — code administrateur partagé de 4 chiffres, requis à chaque entrée dans le panneau admin et pour chaque écriture `/api/admin`; 3 erreurs déclenchent un blocage global de 30 minutes, conservé en base
 - `PIXPAY_API_KEY_CDF` — PixPay API key for CDF
 - `PIXPAY_API_KEY_XAF` — PixPay API key for XAF
 - `PIXPAY_API_KEY_XOF` — PixPay API key for XOF

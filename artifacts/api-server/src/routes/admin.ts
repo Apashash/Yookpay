@@ -7,6 +7,13 @@ import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware"
 import { adminMiddleware } from "../middlewares/adminMiddleware";
 import { adminAuditMiddleware } from "../middlewares/adminAuditMiddleware";
 import {
+  ADMIN_PANEL_ACCESS_IDLE_TTL_SECONDS,
+  ADMIN_PANEL_ACCESS_TOKEN_HEADER,
+  adminPanelAccessMiddleware,
+  issueAdminPanelAccessToken,
+  revokeAdminPanelAccessToken,
+} from "../middlewares/adminPanelAccess";
+import {
   ADMIN_ACTION_PIN_LOCKOUT_MS,
   adminActionPinMiddleware,
   adminActionPinVerifyRateLimit,
@@ -197,6 +204,86 @@ router.post("/action-pin/verify", adminActionPinVerifyRateLimit, async (req: Aut
     }),
     expiresInSeconds: 90,
   });
+});
+
+router.post("/access-pin/verify", adminActionPinVerifyRateLimit, async (req: AuthRequest, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const body = z.object({
+    pin: z.string().regex(/^\d{4}$/),
+  }).safeParse(req.body);
+
+  if (!body.success) {
+    res.status(400).json({
+      error: "InvalidAdminPanelPinRequest",
+      message: "Le code PIN doit contenir 4 chiffres.",
+    });
+    return;
+  }
+  if (!isAdminActionPinConfigured()) {
+    res.status(503).json({
+      error: "AdminActionPinNotConfigured",
+      code: "ADMIN_ACTION_PIN_NOT_CONFIGURED",
+      message: "Le code administrateur n’est pas configuré sur le serveur.",
+    });
+    return;
+  }
+
+  let pinAttempt: Awaited<ReturnType<typeof verifyAndRecordAdminActionPinAttempt>>;
+  try {
+    pinAttempt = await verifyAndRecordAdminActionPinAttempt(body.data.pin);
+  } catch (err) {
+    req.log?.error(
+      { adminId: req.userId },
+      `Administrator panel PIN lockout check failed; ${describeAdminActionPinLockoutFailure(err)}`,
+    );
+    res.status(503).json({
+      error: "AdminActionPinLockoutUnavailable",
+      code: "ADMIN_ACTION_PIN_LOCKOUT_UNAVAILABLE",
+      message: "La protection anti-tentatives est indisponible. Aucun accès n’a été autorisé.",
+    });
+    return;
+  }
+
+  if (pinAttempt.status === "locked") {
+    res.setHeader("Retry-After", String(pinAttempt.retryAfterSeconds));
+    const minutes = Math.max(1, Math.ceil(pinAttempt.retryAfterSeconds / 60));
+    res.status(429).json({
+      error: "TooManyRequests",
+      code: "ADMIN_ACTION_PIN_RATE_LIMITED",
+      retryAfterSeconds: pinAttempt.retryAfterSeconds,
+      message: `Trois codes incorrects ont bloqué les validations. Réessayez dans ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+    });
+    return;
+  }
+
+  if (pinAttempt.status === "invalid") {
+    res.status(401).json({
+      error: "InvalidAdminActionPin",
+      code: "ADMIN_ACTION_PIN_INVALID",
+      attemptsRemaining: pinAttempt.attemptsRemaining,
+      message: `Code administrateur incorrect. Il reste ${pinAttempt.attemptsRemaining} tentative${pinAttempt.attemptsRemaining === 1 ? "" : "s"} avant le blocage de ${Math.ceil(ADMIN_ACTION_PIN_LOCKOUT_MS / 60_000)} minutes.`,
+    });
+    return;
+  }
+
+  res.json({
+    accessToken: issueAdminPanelAccessToken(req.userId!),
+    expiresInSeconds: ADMIN_PANEL_ACCESS_IDLE_TTL_SECONDS,
+  });
+});
+
+router.post("/access-pin/revoke", (req: AuthRequest, res) => {
+  revokeAdminPanelAccessToken(
+    req.get(ADMIN_PANEL_ACCESS_TOKEN_HEADER) ?? "",
+    req.userId!,
+  );
+  res.status(204).end();
+});
+
+router.use(adminPanelAccessMiddleware);
+router.get("/panel-access/check", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ access: true });
 });
 
 router.use(adminActionPinMiddleware);

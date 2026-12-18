@@ -1,12 +1,27 @@
-import { Component, lazy, Suspense, useEffect, type ErrorInfo, type ReactNode } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ErrorInfo,
+  type ReactNode,
+} from "react";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { customFetch } from "@workspace/api-client-react";
+import {
+  ADMIN_PANEL_ACCESS_TOKEN_HEADER,
+  customFetch,
+  getAdminPanelAccessToken,
+  setAdminPanelAccessToken,
+} from "@workspace/api-client-react";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { AdminActionPinPrompt } from "@/components/admin/admin-action-pin-prompt";
+import { AdminPanelPinPrompt } from "@/components/admin/admin-panel-pin-prompt";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LanguageProvider } from "@/components/language-provider";
 import { DocumentTranslator } from "@/components/document-translator";
@@ -156,13 +171,69 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
 
 function AdminRoute({ component: Component }: { component: React.ComponentType }) {
   const { user, isLoading } = useAuth();
-  
+  const role = (user as typeof user & { role?: string } | null)?.role;
+  const [checkAttempt, setCheckAttempt] = useState(0);
+  const [accessState, setAccessState] = useState<"checking" | "ready" | "failed">("checking");
+  const [accessError, setAccessError] = useState("");
+
+  useEffect(() => {
+    if (isLoading || !user || role !== "ADMIN") return;
+
+    let cancelled = false;
+    setAccessState("checking");
+    setAccessError("");
+    customFetch<{ access: boolean }>("/api/admin/panel-access/check")
+      .then(() => {
+        if (!cancelled) setAccessState("ready");
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setAccessError(
+          error instanceof Error
+            ? error.message
+            : "Impossible de vérifier l’accès au panneau administrateur.",
+        );
+        setAccessState("failed");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [checkAttempt, isLoading, role, user?.id]);
+
   if (isLoading) {
     return <div className="min-h-screen bg-background flex items-center justify-center">Loading...</div>;
   }
   
   if (!user) return <Redirect to="/login" />;
-  if ((user as typeof user & { role?: string }).role !== "ADMIN") return <Redirect to="/dashboard" />;
+  if (role !== "ADMIN") return <Redirect to="/dashboard" />;
+
+  if (accessState !== "ready") {
+    return (
+      <main
+        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center"
+        role="status"
+        aria-live="polite"
+        data-testid="admin-panel-access-gate"
+      >
+        <p className="text-sm text-muted-foreground">
+          {accessState === "checking"
+            ? "Vérification de l’accès administrateur…"
+            : accessError || "Accès annulé."}
+        </p>
+        {accessState === "failed" ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setCheckAttempt((attempt) => attempt + 1)}
+            data-testid="button-retry-admin-panel-access"
+          >
+            Réessayer
+          </Button>
+        ) : null}
+      </main>
+    );
+  }
   
   return (
     <DashboardLayout>
@@ -171,6 +242,30 @@ function AdminRoute({ component: Component }: { component: React.ComponentType }
       </Suspense>
     </DashboardLayout>
   );
+}
+
+function AdminPanelAccessScope({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  const wasInAdminPanel = useRef(location.startsWith("/admin"));
+
+  useEffect(() => {
+    const isInAdminPanel = location.startsWith("/admin");
+    const shouldRevoke = wasInAdminPanel.current && !isInAdminPanel;
+    wasInAdminPanel.current = isInAdminPanel;
+    if (!shouldRevoke) return;
+
+    const accessToken = getAdminPanelAccessToken();
+    if (!accessToken) return;
+
+    setAdminPanelAccessToken(null);
+    void customFetch("/api/admin/access-pin/revoke", {
+      method: "POST",
+      headers: { [ADMIN_PANEL_ACCESS_TOKEN_HEADER]: accessToken },
+      body: "{}",
+    }).catch(() => undefined);
+  }, [location]);
+
+  return <>{children}</>;
 }
 
 function UserNotificationsPage() {
@@ -430,15 +525,18 @@ function App() {
             <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
               <AuthProvider>
                 <AdminActionPinPrompt />
-                <MaintenanceGate>
-                  <HostDomainPolicy>
-                    <RouteErrorBoundary>
-                      <Suspense fallback={<RouteLoading />}>
-                        <Router />
-                      </Suspense>
-                    </RouteErrorBoundary>
-                  </HostDomainPolicy>
-                </MaintenanceGate>
+                <AdminPanelPinPrompt />
+                <AdminPanelAccessScope>
+                  <MaintenanceGate>
+                    <HostDomainPolicy>
+                      <RouteErrorBoundary>
+                        <Suspense fallback={<RouteLoading />}>
+                          <Router />
+                        </Suspense>
+                      </RouteErrorBoundary>
+                    </HostDomainPolicy>
+                  </MaintenanceGate>
+                </AdminPanelAccessScope>
               </AuthProvider>
             </WouterRouter>
             <Toaster />
