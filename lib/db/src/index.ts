@@ -432,6 +432,7 @@ const hostingerMigrationOrder = [
   "conversion_fees",
   "crypto_exchanges",
   "global_operator_fees",
+  "global_provider_fees",
   "global_operator_status",
   "kyc_documents",
   "kyc_profiles",
@@ -532,6 +533,10 @@ async function copyPostgresToHostinger(mode: HostingerCopyMode): Promise<{
     source = await getPostgresPool().connect();
     await source.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     sourceTransactionOpen = true;
+    const optionalFeeTableResult = await source.query<{ table_name: string | null }>(
+      "SELECT to_regclass('public.global_provider_fees')::text AS table_name",
+    );
+    const sourceHasGlobalProviderFees = Boolean(optionalFeeTableResult.rows[0]?.table_name);
 
     if (mode === "replace") {
       const maintenanceResult = await source.query<{ value: string }>(
@@ -574,11 +579,14 @@ async function copyPostgresToHostinger(mode: HostingerCopyMode): Promise<{
     const tableCounts: Record<string, number> = {};
 
     for (const table of hostingerMigrationOrder) {
-      const sourceResult = await source.query({
-        text: `SELECT * FROM public."${table}"`,
-        types: exactSourceTypes,
-      });
-      const rows = sourceResult.rows as Array<Record<string, unknown>>;
+      let rows: Array<Record<string, unknown>> = [];
+      if (table !== "global_provider_fees" || sourceHasGlobalProviderFees) {
+        const sourceResult = await source.query({
+          text: `SELECT * FROM public."${table}"`,
+          types: exactSourceTypes,
+        });
+        rows = sourceResult.rows as Array<Record<string, unknown>>;
+      }
       tableCounts[table] = rows.length;
 
       for (const row of rows) {

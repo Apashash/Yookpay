@@ -103,6 +103,11 @@ import {
   rejectExchangeBodySchema,
 } from "../lib/adminInputSchemas";
 import { safeHttpsLinkForDisplay } from "../lib/safeExternalUrl";
+import {
+  getGlobalOperatorFeeBreakdown,
+  resolveProviderFeeRate,
+} from "../lib/globalOperatorFees";
+import { resolvePaymentProvider } from "../lib/merchantApiContract";
 
 const router = Router();
 const REQUIRED_KYC_DOCUMENTS = ["ID_FRONT", "ID_BACK", "SELFIE"] as const;
@@ -1158,33 +1163,106 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
         row.provider as AccountOperatorProvider,
       ]),
     );
-    const globalRows = await pgQuery<{
+    const [globalRows, globalProviderRows, globalProviderConfigRows] = await Promise.all([
+      pgQuery<{
       country: string;
       operator: string;
       provider_fee_deposit: string;
       provider_fee_withdrawal: string;
       yook_margin_deposit: string;
       yook_margin_withdrawal: string;
-    }>(`
+      }>(`
       SELECT country, operator,
         COALESCE(provider_fee_deposit, provider_fee) AS provider_fee_deposit,
         COALESCE(provider_fee_withdrawal, provider_fee) AS provider_fee_withdrawal,
         COALESCE(yook_margin_deposit, yook_margin) AS yook_margin_deposit,
         COALESCE(yook_margin_withdrawal, yook_margin) AS yook_margin_withdrawal
       FROM global_operator_fees
-    `);
+      `),
+      pgQuery<{
+        country: string;
+        operator: string;
+        provider: string;
+        transaction_type: string;
+        provider_fee: string;
+      }>(
+        "SELECT country, operator, provider, transaction_type, provider_fee FROM global_provider_fees",
+      ).catch(() => ({ rows: [] as {
+        country: string;
+        operator: string;
+        provider: string;
+        transaction_type: string;
+        provider_fee: string;
+      }[] })),
+      pgQuery<{
+        country: string;
+        operator: string;
+        type: string;
+        provider: string;
+      }>("SELECT country, operator, type, provider FROM payment_provider_config"),
+    ]);
     const globalFees = new Map(globalRows.rows.map((row) => [`${row.country}__${row.operator}`, row]));
+    const providerFees = new Map(
+      globalProviderRows.rows.map((row) => [
+        `${row.country.toUpperCase()}__${row.operator.toUpperCase()}__${row.provider.toUpperCase()}__${row.transaction_type.toUpperCase()}`,
+        Number(row.provider_fee),
+      ]),
+    );
+    const globalProviderConfig = new Map(
+      globalProviderConfigRows.rows.map((row) => [
+        `${row.country.toUpperCase()}__${row.operator.toUpperCase()}__${row.type.toUpperCase()}`,
+        row.provider,
+      ]),
+    );
     const defaultMargin = await getDefaultMargin();
 
     const result = ALL_OPERATOR_FEES.map((def) => {
       const key = `${def.country}__${def.operator}`;
       const row = saved.get(key);
       const global = globalFees.get(key);
+      const depositDefaultProvider = resolvePaymentProvider(
+        globalProviderConfig.get(`${key}__DEPOSIT`),
+        process.env["PAYMENT_PROVIDER"],
+      );
+      const withdrawalDefaultProvider = resolvePaymentProvider(
+        globalProviderConfig.get(`${key}__WITHDRAWAL`),
+        process.env["PAYMENT_PROVIDER"],
+      );
+      const providerFeesDeposit = Object.fromEntries(
+        ACCOUNT_OPERATOR_PROVIDERS.map((provider) => [
+          provider,
+          resolveProviderFeeRate({
+            provider,
+            defaultProvider: depositDefaultProvider,
+            savedProviderFee: providerFees.get(`${key}__${provider}__DEPOSIT`),
+            legacyProviderFee: global ? Number(global.provider_fee_deposit) : undefined,
+            fallbackProviderFee: def.pixpayDeposit,
+          }),
+        ]),
+      ) as Record<AccountOperatorProvider, number>;
+      const providerFeesWithdrawal = Object.fromEntries(
+        ACCOUNT_OPERATOR_PROVIDERS.map((provider) => [
+          provider,
+          resolveProviderFeeRate({
+            provider,
+            defaultProvider: withdrawalDefaultProvider,
+            savedProviderFee: providerFees.get(`${key}__${provider}__WITHDRAWAL`),
+            legacyProviderFee: global ? Number(global.provider_fee_withdrawal) : undefined,
+            fallbackProviderFee: def.pixpayWithdrawal,
+          }),
+        ]),
+      ) as Record<AccountOperatorProvider, number>;
+      const selectedDepositProvider =
+        providerOverrides.get(`${key}__DEPOSIT`) ?? depositDefaultProvider;
+      const selectedWithdrawalProvider =
+        providerOverrides.get(`${key}__WITHDRAWAL`) ?? withdrawalDefaultProvider;
       return {
         country: def.country,
         operator: def.operator,
-        pixpayDeposit:    row ? parseFloat(row.pixpay_deposit)    : global ? Number(global.provider_fee_deposit) : def.pixpayDeposit,
-        pixpayWithdrawal: row ? parseFloat(row.pixpay_withdrawal) : global ? Number(global.provider_fee_withdrawal) : def.pixpayWithdrawal,
+        pixpayDeposit: providerFeesDeposit[selectedDepositProvider],
+        pixpayWithdrawal: providerFeesWithdrawal[selectedWithdrawalProvider],
+        providerFeesDeposit,
+        providerFeesWithdrawal,
         marginDeposit:    row ? parseFloat(row.margin_deposit)    : global ? Number(global.yook_margin_deposit) : defaultMargin,
         marginWithdrawal: row ? parseFloat(row.margin_withdrawal) : global ? Number(global.yook_margin_withdrawal) : defaultMargin,
         providerDeposit: providerOverrides.get(`${def.country}__${def.operator}__DEPOSIT`) ?? null,
@@ -1211,8 +1289,8 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
   const rowSchema = z.object({
     country: z.string().length(2).toUpperCase(),
     operator: z.string().min(2).max(20).toUpperCase(),
-    pixpayDeposit: z.number().min(0).max(1),
-    pixpayWithdrawal: z.number().min(0).max(1),
+    pixpayDeposit: z.number().min(0).max(1).optional(),
+    pixpayWithdrawal: z.number().min(0).max(1).optional(),
     marginDeposit: z.number().min(0).max(1),
     marginWithdrawal: z.number().min(0).max(1),
     providerDeposit: z.enum(ACCOUNT_OPERATOR_PROVIDERS).nullable().optional(),
@@ -1277,16 +1355,40 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
 
     for (const row of parse.data) {
       if (row.isCustom !== false) {
+        const [globalDeposit, globalWithdrawal] = await Promise.all([
+          getGlobalOperatorFeeBreakdown(
+            row.country,
+            row.operator,
+            "DEPOSIT",
+            row.providerDeposit ?? undefined,
+          ),
+          getGlobalOperatorFeeBreakdown(
+            row.country,
+            row.operator,
+            "WITHDRAWAL",
+            row.providerWithdrawal ?? undefined,
+          ),
+        ]);
         await pgQuery(
           `INSERT INTO user_operator_fees (user_id, country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal, updated_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
            ON CONFLICT (user_id, country, operator) DO UPDATE SET
-             pixpay_deposit = EXCLUDED.pixpay_deposit,
-             pixpay_withdrawal = EXCLUDED.pixpay_withdrawal,
              margin_deposit = EXCLUDED.margin_deposit,
              margin_withdrawal = EXCLUDED.margin_withdrawal,
              updated_at = NOW()`,
-          [userId, row.country, row.operator, row.pixpayDeposit, row.pixpayWithdrawal, row.marginDeposit, row.marginWithdrawal]
+          [
+            userId,
+            row.country,
+            row.operator,
+            globalDeposit?.providerFee ??
+              FEE_TABLE[row.country as Country]?.[row.operator as Operator]?.DEPOSIT.rate ??
+              0,
+            globalWithdrawal?.providerFee ??
+              FEE_TABLE[row.country as Country]?.[row.operator as Operator]?.WITHDRAWAL.rate ??
+              0,
+            row.marginDeposit,
+            row.marginWithdrawal,
+          ]
         );
       }
 
@@ -2636,7 +2738,7 @@ router.post("/accountpe/activate-verified-catalog", async (req: AuthRequest, res
 // GET /admin/operator-fees — global provider and fee settings by operator
 router.get("/operator-fees", async (req: AuthRequest, res) => {
   try {
-    const [feeResult, providerResult, serviceResult, statusResult] = await Promise.all([
+    const [feeResult, providerResult, serviceResult, statusResult, providerFeeResult] = await Promise.all([
       pgQuery<{
         country: string;
         operator: string;
@@ -2668,6 +2770,20 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
       pgQuery<{ country: string; operator: string; active: number | string }>(
         "SELECT country, operator, active FROM global_operator_status",
       ),
+      pgQuery<{
+        country: string;
+        operator: string;
+        provider: string;
+        transaction_type: string;
+        provider_fee: string;
+      }>("SELECT country, operator, provider, transaction_type, provider_fee FROM global_provider_fees")
+        .catch(() => ({ rows: [] as {
+          country: string;
+          operator: string;
+          provider: string;
+          transaction_type: string;
+          provider_fee: string;
+        }[] })),
     ]);
     const providerServices = [
       ...serviceResult.rows.filter((service) =>
@@ -2702,6 +2818,12 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
       providerResult.rows.map((row) => [
         `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
         row.provider.toUpperCase(),
+      ]),
+    );
+    const providerFeeRates = new Map(
+      providerFeeResult.rows.map((row) => [
+        `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.provider.toUpperCase()}:${row.transaction_type.toUpperCase()}`,
+        Number(row.provider_fee),
       ]),
     );
     const statusByOperator = new Map(
@@ -2739,8 +2861,14 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
         if (!config?.DEPOSIT || !config?.WITHDRAWAL) return [];
         const key = `${country.toUpperCase()}:${operator.toUpperCase()}`;
         const saved = savedFees.get(key);
-        const depositProvider = routeProviders.get(`${key}:DEPOSIT`);
-        const withdrawalProvider = routeProviders.get(`${key}:WITHDRAWAL`);
+        const depositProvider = resolvePaymentProvider(
+          routeProviders.get(`${key}:DEPOSIT`),
+          process.env["PAYMENT_PROVIDER"],
+        );
+        const withdrawalProvider = resolvePaymentProvider(
+          routeProviders.get(`${key}:WITHDRAWAL`),
+          process.env["PAYMENT_PROVIDER"],
+        );
         const availableProvidersFor = (type: "DEPOSIT" | "WITHDRAWAL") => {
           const available = ["PIXPAY", "MAVIANCE", "PAWAPAY"].filter((provider) =>
             (provider !== "PIXPAY" || isPixPayDocumentedRouteImplemented(country, operator, type)) &&
@@ -2789,24 +2917,46 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
         };
         const availableProvidersDeposit = availableProvidersFor("DEPOSIT");
         const availableProvidersWithdrawal = availableProvidersFor("WITHDRAWAL");
+        const providerFeesDeposit = Object.fromEntries(
+          ACCOUNT_OPERATOR_PROVIDERS.map((provider) => [
+            provider,
+            resolveProviderFeeRate({
+              provider,
+              defaultProvider: depositProvider,
+              savedProviderFee: providerFeeRates.get(`${key}:${provider}:DEPOSIT`),
+              legacyProviderFee: saved ? Number(saved.provider_fee_deposit ?? saved.provider_fee) : undefined,
+              fallbackProviderFee: config.DEPOSIT.rate,
+            }),
+          ]),
+        ) as Record<AccountOperatorProvider, number>;
+        const providerFeesWithdrawal = Object.fromEntries(
+          ACCOUNT_OPERATOR_PROVIDERS.map((provider) => [
+            provider,
+            resolveProviderFeeRate({
+              provider,
+              defaultProvider: withdrawalProvider,
+              savedProviderFee: providerFeeRates.get(`${key}:${provider}:WITHDRAWAL`),
+              legacyProviderFee: saved ? Number(saved.provider_fee_withdrawal ?? saved.provider_fee) : undefined,
+              fallbackProviderFee: config.WITHDRAWAL.rate,
+            }),
+          ]),
+        ) as Record<AccountOperatorProvider, number>;
         return [{
           country: country.toUpperCase(),
           operator: operator.toUpperCase(),
-          provider: depositProvider ?? withdrawalProvider ?? "PIXPAY",
-          providerDeposit: depositProvider ?? "PIXPAY",
-          providerWithdrawal: withdrawalProvider ?? "PIXPAY",
-          providerMatchesBothRoutes: !depositProvider || !withdrawalProvider || depositProvider === withdrawalProvider,
+          provider: depositProvider ?? withdrawalProvider,
+          providerDeposit: depositProvider,
+          providerWithdrawal: withdrawalProvider,
+          providerMatchesBothRoutes: depositProvider === withdrawalProvider,
           providerIsPayinOnly:
             (depositProvider === "ACCOUNTPE" || depositProvider === "PAYDUNYA" || depositProvider === "AFRIBAPAY") &&
             withdrawalProvider !== depositProvider,
           availableProvidersDeposit,
           availableProvidersWithdrawal,
-          providerFeeDeposit: saved
-            ? Number(saved.provider_fee_deposit ?? saved.provider_fee)
-            : config.DEPOSIT.rate,
-          providerFeeWithdrawal: saved
-            ? Number(saved.provider_fee_withdrawal ?? saved.provider_fee)
-            : config.WITHDRAWAL.rate,
+          providerFeeDeposit: providerFeesDeposit[depositProvider],
+          providerFeeWithdrawal: providerFeesWithdrawal[withdrawalProvider],
+          providerFeesDeposit,
+          providerFeesWithdrawal,
           yookMarginDeposit: saved
             ? Number(saved.yook_margin_deposit ?? saved.yook_margin)
             : defaultMargin,
@@ -2981,12 +3131,20 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
     const providerFee = String(providerFeePercent / 100);
     const yookMargin = String(yookMarginPercent / 100);
     const defaultMargin = await getDefaultMargin();
-    const initialDepositFee = transactionType === "DEPOSIT" ? providerFee : String(feeConfig.DEPOSIT.rate);
-    const initialWithdrawalFee = transactionType === "WITHDRAWAL" ? providerFee : String(feeConfig.WITHDRAWAL.rate);
-    const initialDepositMargin = transactionType === "DEPOSIT" ? yookMargin : String(defaultMargin);
-    const initialWithdrawalMargin = transactionType === "WITHDRAWAL" ? yookMargin : String(defaultMargin);
 
     await db.transaction(async (tx) => {
+      await tx.execute(sql`
+        INSERT INTO global_provider_fees (
+          country, operator, provider, transaction_type, provider_fee
+        )
+        VALUES (
+          ${normalizedCountry}, ${normalizedOperator}, ${provider}, ${transactionType}, ${providerFee}
+        )
+        ON CONFLICT (country, operator, provider, transaction_type) DO UPDATE SET
+          provider_fee = EXCLUDED.provider_fee,
+          updated_at = NOW()
+      `);
+
       if (transactionType === "DEPOSIT") {
         await tx.execute(sql`
           INSERT INTO global_operator_fees (
@@ -2995,12 +3153,11 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
             yook_margin_deposit, yook_margin_withdrawal
           )
           VALUES (
-            ${normalizedCountry}, ${normalizedOperator}, ${providerFee}, ${yookMargin},
-            ${initialDepositFee}, ${initialWithdrawalFee},
-            ${initialDepositMargin}, ${initialWithdrawalMargin}
+            ${normalizedCountry}, ${normalizedOperator}, ${String(feeConfig.DEPOSIT.rate)}, ${String(defaultMargin)},
+            ${String(feeConfig.DEPOSIT.rate)}, ${String(feeConfig.WITHDRAWAL.rate)},
+            ${yookMargin}, ${String(defaultMargin)}
           )
           ON CONFLICT (country, operator) DO UPDATE SET
-            provider_fee_deposit = EXCLUDED.provider_fee_deposit,
             yook_margin_deposit = EXCLUDED.yook_margin_deposit,
             updated_at = NOW()
         `);
@@ -3012,12 +3169,11 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
             yook_margin_deposit, yook_margin_withdrawal
           )
           VALUES (
-            ${normalizedCountry}, ${normalizedOperator}, ${providerFee}, ${yookMargin},
-            ${initialDepositFee}, ${initialWithdrawalFee},
-            ${initialDepositMargin}, ${initialWithdrawalMargin}
+            ${normalizedCountry}, ${normalizedOperator}, ${String(feeConfig.DEPOSIT.rate)}, ${String(defaultMargin)},
+            ${String(feeConfig.DEPOSIT.rate)}, ${String(feeConfig.WITHDRAWAL.rate)},
+            ${String(defaultMargin)}, ${yookMargin}
           )
           ON CONFLICT (country, operator) DO UPDATE SET
-            provider_fee_withdrawal = EXCLUDED.provider_fee_withdrawal,
             yook_margin_withdrawal = EXCLUDED.yook_margin_withdrawal,
             updated_at = NOW()
         `);

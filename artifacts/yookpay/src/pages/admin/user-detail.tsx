@@ -285,6 +285,8 @@ interface GlobalOperatorFeeRoute {
   operator: string;
   providerDeposit: PaymentProvider;
   providerWithdrawal: PaymentProvider;
+  providerFeesDeposit: Record<PaymentProvider, number>;
+  providerFeesWithdrawal: Record<PaymentProvider, number>;
   availableProvidersDeposit: PaymentProvider[];
   availableProvidersWithdrawal: PaymentProvider[];
 }
@@ -378,9 +380,7 @@ function OperatorFeesSection({ userId }: { userId: number }) {
     value: number | PaymentProvider | null,
   ) => {
     const key = `${country}__${operator}`;
-    const isFeeField = field === "pixpayDeposit" ||
-      field === "pixpayWithdrawal" ||
-      field === "marginDeposit" ||
+    const isFeeField = field === "marginDeposit" ||
       field === "marginWithdrawal";
     setLocal((prev) => ({
       ...prev,
@@ -426,7 +426,7 @@ function OperatorFeesSection({ userId }: { userId: number }) {
           <div className="min-w-0">
             <CardTitle className="text-base">Frais et fournisseur par opérateur</CardTitle>
             <p className="text-xs text-muted-foreground mt-1">
-              Choisissez séparément le fournisseur du dépôt et du retrait pour ce compte. Le choix global reste utilisé si vous sélectionnez « Global ».
+              Choisissez séparément le fournisseur du dépôt et du retrait pour ce compte. « Global » reprend la grille générale. Les frais fournisseur restent en lecture seule; seule la marge peut être personnalisée.
             </p>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
@@ -490,6 +490,26 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                       };
                       const globalProviderFor = (type: "DEPOSIT" | "WITHDRAWAL") =>
                         type === "DEPOSIT" ? globalRoute?.providerDeposit : globalRoute?.providerWithdrawal;
+                      const changeProvider = (type: "DEPOSIT" | "WITHDRAWAL", value: string) => {
+                        const selectedProvider = value === "GLOBAL"
+                          ? globalProviderFor(type)
+                          : value as PaymentProvider;
+                        const providerField = type === "DEPOSIT" ? "providerDeposit" : "providerWithdrawal";
+                        const feeField = type === "DEPOSIT" ? "pixpayDeposit" : "pixpayWithdrawal";
+                        const rates = type === "DEPOSIT"
+                          ? globalRoute?.providerFeesDeposit
+                          : globalRoute?.providerFeesWithdrawal;
+                        update(
+                          country.code,
+                          op,
+                          providerField,
+                          value === "GLOBAL" ? null : value as PaymentProvider,
+                        );
+                        const selectedFee = selectedProvider ? rates?.[selectedProvider] : undefined;
+                        if (selectedFee !== undefined && Number.isFinite(selectedFee)) {
+                          update(country.code, op, feeField, selectedFee);
+                        }
+                      };
                       return (
                         <div
                           key={op}
@@ -512,12 +532,7 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                               <p className="text-[9px] text-muted-foreground font-medium mb-0.5 text-center">Fournisseur</p>
                               <Select
                                 value={row.providerDeposit ?? "GLOBAL"}
-                                onValueChange={(value) => update(
-                                  country.code,
-                                  op,
-                                  "providerDeposit",
-                                  value === "GLOBAL" ? null : value as PaymentProvider,
-                                )}
+                                onValueChange={(value) => changeProvider("DEPOSIT", value)}
                                 disabled={!globalRoute || globalFeesQuery.isLoading}
                               >
                                 <SelectTrigger
@@ -548,7 +563,15 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                             </div>
                             <div>
                               <p className="text-[9px] text-muted-foreground font-medium mb-0.5 text-center">Frais</p>
-                              <PctInput value={row.pixpayDeposit} onChange={(v) => update(country.code, op, "pixpayDeposit", v)} />
+                              <div
+                                className="w-16 rounded border border-border bg-muted/30 px-1.5 py-1 pr-4 text-right text-xs tabular-nums relative"
+                                aria-label="Frais fournisseur global, non modifiable par compte"
+                                title="Frais fournisseur global, non modifiable par compte"
+                                data-testid={`text-user-global-provider-fee-${userId}-${country.code}-${op.toLowerCase()}-deposit`}
+                              >
+                                {(row.pixpayDeposit * 100).toFixed(2)}
+                                <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">%</span>
+                              </div>
                             </div>
                             <div>
                               <p className="text-[9px] text-primary-ink font-medium mb-0.5 text-center">Marge</p>
@@ -566,12 +589,7 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                               <p className="text-[9px] text-muted-foreground font-medium mb-0.5 text-center">Fournisseur</p>
                               <Select
                                 value={row.providerWithdrawal ?? "GLOBAL"}
-                                onValueChange={(value) => update(
-                                  country.code,
-                                  op,
-                                  "providerWithdrawal",
-                                  value === "GLOBAL" ? null : value as PaymentProvider,
-                                )}
+                                onValueChange={(value) => changeProvider("WITHDRAWAL", value)}
                                 disabled={!globalRoute || globalFeesQuery.isLoading}
                               >
                                 <SelectTrigger
@@ -601,7 +619,15 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                               </Select>
                             </div>
                             <div>
-                              <PctInput value={row.pixpayWithdrawal} onChange={(v) => update(country.code, op, "pixpayWithdrawal", v)} />
+                              <div
+                                className="w-16 rounded border border-border bg-muted/30 px-1.5 py-1 pr-4 text-right text-xs tabular-nums relative"
+                                aria-label="Frais fournisseur global, non modifiable par compte"
+                                title="Frais fournisseur global, non modifiable par compte"
+                                data-testid={`text-user-global-provider-fee-${userId}-${country.code}-${op.toLowerCase()}-withdrawal`}
+                              >
+                                {(row.pixpayWithdrawal * 100).toFixed(2)}
+                                <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">%</span>
+                              </div>
                             </div>
                             <div>
                               <PctInput value={row.marginWithdrawal} onChange={(v) => update(country.code, op, "marginWithdrawal", v)} />

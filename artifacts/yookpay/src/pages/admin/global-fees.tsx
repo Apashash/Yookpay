@@ -48,6 +48,8 @@ interface OperatorFee {
   availableProvidersWithdrawal: Provider[];
   providerFeeDeposit: number;
   providerFeeWithdrawal: number;
+  providerFeesDeposit: Record<Provider, number>;
+  providerFeesWithdrawal: Record<Provider, number>;
   yookMarginDeposit: number;
   yookMarginWithdrawal: number;
   enabled: boolean;
@@ -205,7 +207,7 @@ export default function AdminFees() {
       await queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] });
       toast({
         title: "Fournisseur par défaut mis à jour",
-        description: `Le réglage de ${variables.transactionType === "DEPOSIT" ? "dépôt" : "retrait"} est enregistré. Les frais personnels restent prioritaires.`,
+        description: `Le réglage de ${variables.transactionType === "DEPOSIT" ? "dépôt" : "retrait"} est enregistré. Les marges personnalisées des comptes ne changent pas.`,
       });
     },
     onError: (error: unknown) => {
@@ -296,12 +298,15 @@ export default function AdminFees() {
     }
 
     const isDeposit = transactionType === "DEPOSIT";
+    const providerFee = isDeposit
+      ? row.providerFeesDeposit[provider]
+      : row.providerFeesWithdrawal[provider];
     saveGridProviderMutation.mutate({
       country: row.country,
       operator: row.operator,
       provider,
       transactionType,
-      providerFeePercent: (isDeposit ? row.providerFeeDeposit : row.providerFeeWithdrawal) * 100,
+      providerFeePercent: providerFee * 100,
       yookMarginPercent: (isDeposit ? row.yookMarginDeposit : row.yookMarginWithdrawal) * 100,
     });
   }
@@ -351,7 +356,7 @@ export default function AdminFees() {
       </header>
 
       <div className="rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
-        Ces réglages s’appliquent à tous les comptes. Les frais personnalisés d’un compte restent prioritaires et ne sont pas modifiés.
+        Le tarif de chaque fournisseur est partagé par tous les comptes qui l’utilisent sur cette route. Les marges personnalisées des comptes restent séparées et ne changent pas.
       </div>
 
       {feesQuery.isLoading ? (
@@ -835,6 +840,27 @@ export function AdminFeeOperatorEditor() {
       : current);
   }
 
+  function selectOperationProvider(value: string) {
+    if (!row) return;
+    const selectedProvider = value as Provider;
+    const rates = editingOperation === "DEPOSIT"
+      ? row.providerFeesDeposit
+      : row.providerFeesWithdrawal;
+    const rate = rates[selectedProvider];
+    setOperationDrafts((current) => current
+      ? {
+          ...current,
+          [editingOperation]: {
+            ...current[editingOperation],
+            provider: selectedProvider,
+            providerFee: Number.isFinite(rate)
+              ? (rate * 100).toFixed(4)
+              : current[editingOperation].providerFee,
+          },
+        }
+      : current);
+  }
+
   function saveOperatorFees() {
     if (!row || !activeDraft) return;
     const feeValue = numberFromPercent(activeDraft.providerFee);
@@ -956,7 +982,7 @@ export function AdminFeeOperatorEditor() {
 
               <label className="block space-y-2">
                 <span className="text-sm font-medium">Fournisseur de paiement</span>
-                <Select value={provider} onValueChange={(value) => updateOperationDraft({ provider: value as Provider })}>
+                <Select value={provider} onValueChange={selectOperationProvider}>
                   <SelectTrigger className="h-11" data-testid="select-payment-provider">
                     <SelectValue />
                   </SelectTrigger>
@@ -1087,7 +1113,7 @@ export function AdminFeeOperatorEditor() {
                   onChange={(event) => updateOperationDraft({ providerFee: event.target.value })}
                 />
                 <span className="block text-xs text-muted-foreground">
-                  Frais prélevés par le fournisseur sur la transaction.
+                  Tarif global appliqué à tous les comptes qui utilisent ce fournisseur pour cette route.
                 </span>
               </label>
 

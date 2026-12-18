@@ -36,5 +36,34 @@ mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
   < "$ROOT/lib/db/migrations/20261218_auth_sessions.sql"
 mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
   < "$ROOT/lib/db/migrations/20261218_user_operator_provider_overrides.sql"
+for column in provider_fee_deposit provider_fee_withdrawal yook_margin_deposit yook_margin_withdrawal; do
+  present="$(mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev -N -e \
+    "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'global_operator_fees' AND column_name = '$column'")"
+  if [[ "$present" != "1" ]]; then
+    mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
+      -e "ALTER TABLE global_operator_fees ADD COLUMN $column DECIMAL(6,4) NULL"
+  fi
+done
+if ! mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
+  -e "SHOW TABLES LIKE 'global_provider_fees'" | grep -q global_provider_fees; then
+  mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
+    < "$ROOT/lib/db/migrations/20261218_global_provider_fees.sql"
+fi
+provider_fee_rows="$(mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev -N -e \
+  "SELECT COUNT(*) FROM global_provider_fees")"
+if [[ "$provider_fee_rows" == "0" ]]; then
+  mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev -e "
+    INSERT IGNORE INTO global_provider_fees (country, operator, provider, transaction_type, provider_fee)
+    SELECT g.country, g.operator, COALESCE(p.provider, 'PIXPAY'), 'DEPOSIT', COALESCE(g.provider_fee_deposit, g.provider_fee)
+    FROM global_operator_fees g
+    LEFT JOIN payment_provider_config p
+      ON p.country = g.country AND p.operator = g.operator AND p.type = 'DEPOSIT'
+    UNION ALL
+    SELECT g.country, g.operator, COALESCE(p.provider, 'PIXPAY'), 'WITHDRAWAL', COALESCE(g.provider_fee_withdrawal, g.provider_fee)
+    FROM global_operator_fees g
+    LEFT JOIN payment_provider_config p
+      ON p.country = g.country AND p.operator = g.operator AND p.type = 'WITHDRAWAL'
+  "
+fi
 echo "Local development MariaDB ready (Unix socket only)."
 wait "$PID"

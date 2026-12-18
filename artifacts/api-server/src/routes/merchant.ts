@@ -38,7 +38,11 @@ import {
   pawaFinalStatus,
   pawaResultStatus,
 } from "../lib/pawapay";
-import { getGlobalOperatorFeeBreakdown, isGlobalOperatorEnabled } from "../lib/globalOperatorFees";
+import {
+  getGlobalOperatorFeeBreakdown,
+  isGlobalOperatorEnabled,
+  resolveProviderFeeRate,
+} from "../lib/globalOperatorFees";
 import { getDefaultMargin } from "../lib/marginCache";
 import { reserveWithdrawal, settleProviderTransaction } from "../lib/walletSettlement";
 import {
@@ -193,28 +197,35 @@ async function getMerchantFeeBreakdown(
   country: string,
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
+  selectedProvider?: PaymentProvider,
 ): Promise<{ total: number; providerFee: number; margin: number } | undefined> {
-  let customFee: { total: number; providerFee: number; margin: number } | null = null;
+  const provider = selectedProvider ??
+    await getConfiguredProvider(country, operator, type, userId);
+  const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type, provider);
+  let customMargin: number | null = null;
   try {
     const custom = await pgQuery<{
-      pixpay_deposit: string;
-      pixpay_withdrawal: string;
       margin_deposit: string;
       margin_withdrawal: string;
     }>(
-      "SELECT pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3 LIMIT 1",
+      "SELECT margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3 LIMIT 1",
       [userId, country.toUpperCase(), operator.toUpperCase()],
     );
     if (custom.rows.length) {
       const row = custom.rows[0];
-      const providerFee = Number(type === "DEPOSIT" ? row.pixpay_deposit : row.pixpay_withdrawal);
       const margin = Number(type === "DEPOSIT" ? row.margin_deposit : row.margin_withdrawal);
-      customFee = { total: providerFee + margin, providerFee, margin };
+      if (Number.isFinite(margin)) customMargin = margin;
     }
   } catch {
     // Fall through to legacy user fee and global defaults.
   }
-  if (customFee) return resolveMerchantFeeBreakdown(customFee, null, undefined);
+  if (customMargin !== null && globalFee) {
+    return {
+      total: globalFee.providerFee + customMargin,
+      providerFee: globalFee.providerFee,
+      margin: customMargin,
+    };
+  }
 
   const [legacyFee] = await db
     .select()
@@ -227,9 +238,6 @@ async function getMerchantFeeBreakdown(
     ))
     .limit(1);
   const legacyRate = legacyFee?.rate != null ? Number(legacyFee.rate) : null;
-  const globalFee = legacyRate === null
-    ? await getGlobalOperatorFeeBreakdown(country, operator, type)
-    : undefined;
   return resolveMerchantFeeBreakdown(null, legacyRate, globalFee);
 }
 
@@ -250,16 +258,14 @@ async function buildMerchantOperatorCatalog(
   userId: number,
   available: Record<string, AvailableMerchantRoute>,
 ) {
-  const [customFeeResult, legacyFeeRows, globalFeeResult, defaultMargin] = await Promise.all([
+  const [customFeeResult, legacyFeeRows, globalFeeResult, providerFeeResult, defaultMargin] = await Promise.all([
     pgQuery<{
       country: string;
       operator: string;
-      pixpay_deposit: string;
-      pixpay_withdrawal: string;
       margin_deposit: string;
       margin_withdrawal: string;
     }>(
-      `SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal
+      `SELECT country, operator, margin_deposit, margin_withdrawal
        FROM user_operator_fees
        WHERE user_id = $1`,
       [userId],
@@ -280,26 +286,31 @@ async function buildMerchantOperatorCatalog(
          COALESCE(yook_margin_withdrawal, yook_margin) AS yook_margin_withdrawal
        FROM global_operator_fees`,
     ),
+    pgQuery<{
+      country: string;
+      operator: string;
+      provider: string;
+      transaction_type: string;
+      provider_fee: string;
+    }>(
+      "SELECT country, operator, provider, transaction_type, provider_fee FROM global_provider_fees",
+    ).catch(() => ({ rows: [] as {
+      country: string;
+      operator: string;
+      provider: string;
+      transaction_type: string;
+      provider_fee: string;
+    }[] })),
     getDefaultMargin(),
   ]);
 
-  const customFees = new Map<string, { deposit: { total: number; providerFee: number; margin: number }; withdrawal: { total: number; providerFee: number; margin: number } }>();
+  const customFees = new Map<string, { deposit: number; withdrawal: number }>();
   for (const row of customFeeResult.rows) {
-    const providerDeposit = Number(row.pixpay_deposit);
-    const providerWithdrawal = Number(row.pixpay_withdrawal);
     const marginDeposit = Number(row.margin_deposit);
     const marginWithdrawal = Number(row.margin_withdrawal);
     customFees.set(`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`, {
-      deposit: {
-        total: providerDeposit + marginDeposit,
-        providerFee: providerDeposit,
-        margin: marginDeposit,
-      },
-      withdrawal: {
-        total: providerWithdrawal + marginWithdrawal,
-        providerFee: providerWithdrawal,
-        margin: marginWithdrawal,
-      },
+      deposit: marginDeposit,
+      withdrawal: marginWithdrawal,
     });
   }
 
@@ -322,6 +333,12 @@ async function buildMerchantOperatorCatalog(
           margin: Number(row.yook_margin_withdrawal),
         },
       },
+    ]),
+  );
+  const providerFeeMap = new Map(
+    providerFeeResult.rows.map((row) => [
+      `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.provider.toUpperCase()}:${row.transaction_type.toUpperCase()}`,
+      Number(row.provider_fee),
     ]),
   );
 
@@ -350,7 +367,10 @@ async function buildMerchantOperatorCatalog(
           : routes.withdrawal.some((value) => value.toUpperCase() === operator);
         const config = FEE_TABLE[country]?.[operator]?.[transactionType];
         if (!enabled || !config) continue;
-        const selectedProvider = await getConfiguredProvider(country, operator, transactionType, userId);
+        const [selectedProvider, defaultProvider] = await Promise.all([
+          getConfiguredProvider(country, operator, transactionType, userId),
+          getConfiguredProvider(country, operator, transactionType),
+        ]);
         let taxRatePercent = 0;
         if (selectedProvider === "AFRIBAPAY") {
           const route = await getAfribapayRoute(
@@ -365,20 +385,27 @@ async function buildMerchantOperatorCatalog(
           taxRatePercent = route.taxRatePercent;
         }
 
-        const customFee = custom?.[isPayin ? "deposit" : "withdrawal"] ?? null;
         const legacyRate = legacyFees.get(`${key}:${transactionType}`) ?? null;
         const globalPart = global?.[isPayin ? "deposit" : "withdrawal"];
-        const globalFee = globalPart
-          ? {
-              providerFee: globalPart.providerFee,
-              margin: globalPart.margin,
-              total: globalPart.providerFee + globalPart.margin,
-            }
-          : {
-              providerFee: config.rate,
-              margin: defaultMargin,
-              total: config.rate + defaultMargin,
-            };
+        const providerFee = resolveProviderFeeRate({
+          provider: selectedProvider,
+          defaultProvider,
+          savedProviderFee: providerFeeMap.get(
+            `${country}:${operator}:${selectedProvider}:${transactionType}`,
+          ),
+          legacyProviderFee: globalPart?.providerFee,
+          fallbackProviderFee: config.rate,
+        });
+        const customMargin = custom?.[isPayin ? "deposit" : "withdrawal"];
+        const margin = customMargin ?? globalPart?.margin ?? defaultMargin;
+        const globalFee = {
+          providerFee,
+          margin,
+          total: providerFee + margin,
+        };
+        const customFee = customMargin === undefined
+          ? null
+          : { total: providerFee + customMargin, providerFee, margin: customMargin };
         const resolved = resolveMerchantFeeBreakdown(customFee, legacyRate, globalFee);
         const fee = {
           feeRate: (resolved?.total ?? config.rate) * (1 + taxRatePercent / 100),
@@ -617,8 +644,8 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
       res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
       return;
     }
-    const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT", merchant.userId);
+    const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT", provider);
     const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
     const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country === "NG";
     if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
@@ -1201,8 +1228,8 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
     }
 
     const balance = parseFloat(wallet.balance);
-    const feeConfig = await getMerchantFeeBreakdown(merchantUserId, country, operator, "WITHDRAWAL");
     const provider = await getConfiguredProvider(country, operator, "WITHDRAWAL", merchantUserId);
+    const feeConfig = await getMerchantFeeBreakdown(merchantUserId, country, operator, "WITHDRAWAL", provider);
     if (provider === "PAYDUNYA" && !isPaydunyaConfigured("WITHDRAWAL")) {
       res.status(503).json({
         error: "ProviderNotConfigured",

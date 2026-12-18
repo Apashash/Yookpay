@@ -371,6 +371,10 @@ CREATE TABLE IF NOT EXISTS `global_operator_fees` (
   `operator` VARCHAR(30) NOT NULL,
   `provider_fee` DECIMAL(6,4) NOT NULL,
   `yook_margin` DECIMAL(6,4) NOT NULL,
+  `provider_fee_deposit` DECIMAL(6,4) DEFAULT NULL,
+  `provider_fee_withdrawal` DECIMAL(6,4) DEFAULT NULL,
+  `yook_margin_deposit` DECIMAL(6,4) DEFAULT NULL,
+  `yook_margin_withdrawal` DECIMAL(6,4) DEFAULT NULL,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `global_operator_fees_uq` (`country`, `operator`)

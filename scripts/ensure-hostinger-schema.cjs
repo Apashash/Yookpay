@@ -102,6 +102,85 @@ if (databaseDriver !== "mysql") {
       await connection.query(readFileSync(migrationPath, "utf8"));
       console.log("Applied the additive per-user provider settings migration.");
     }
+    const [globalOperatorFeeColumns] = await connection.query(
+      "SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'global_operator_fees'",
+    );
+    if (globalOperatorFeeColumns.length === 0) {
+      throw new Error("REQUIRED_GLOBAL_OPERATOR_FEES_TABLE_MISSING");
+    }
+    const requiredOperatorFeeColumns = [
+      "provider_fee_deposit",
+      "provider_fee_withdrawal",
+      "yook_margin_deposit",
+      "yook_margin_withdrawal",
+    ];
+    for (const columnName of requiredOperatorFeeColumns) {
+      if (!globalOperatorFeeColumns.some((column) => column.column_name === columnName)) {
+        await connection.query(
+          `ALTER TABLE global_operator_fees ADD COLUMN ${columnName} DECIMAL(6,4) NULL`,
+        );
+      }
+    }
+
+    const [existingGlobalProviderFeeTables] = await connection.query(
+      "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'global_provider_fees'",
+    );
+    if (existingGlobalProviderFeeTables.length === 0) {
+      const migrationPath = resolve(
+        __dirname,
+        "../lib/db/migrations/20261218_global_provider_fees.sql",
+      );
+      await connection.query(readFileSync(migrationPath, "utf8"));
+      console.log("Applied the provider-specific fee table migration.");
+    }
+    const [providerFeeRowCounts] = await connection.query(
+      "SELECT COUNT(*) AS row_count FROM global_provider_fees",
+    );
+    if (Number(providerFeeRowCounts[0]?.row_count) === 0) {
+      await connection.query(`
+        INSERT IGNORE INTO global_provider_fees (country, operator, provider, transaction_type, provider_fee)
+        SELECT g.country, g.operator, COALESCE(p.provider, 'PIXPAY'), 'DEPOSIT', COALESCE(g.provider_fee_deposit, g.provider_fee)
+        FROM global_operator_fees g
+        LEFT JOIN payment_provider_config p
+          ON p.country = g.country AND p.operator = g.operator AND p.type = 'DEPOSIT'
+        UNION ALL
+        SELECT g.country, g.operator, COALESCE(p.provider, 'PIXPAY'), 'WITHDRAWAL', COALESCE(g.provider_fee_withdrawal, g.provider_fee)
+        FROM global_operator_fees g
+        LEFT JOIN payment_provider_config p
+          ON p.country = g.country AND p.operator = g.operator AND p.type = 'WITHDRAWAL'
+      `);
+      console.log("Seeded provider fees from the existing global rates.");
+    }
+    const [globalProviderFeeTables] = await connection.query(
+      "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'global_provider_fees'",
+    );
+    if (!globalProviderFeeTables[0] || String(globalProviderFeeTables[0].ENGINE).toLowerCase() !== "innodb") {
+      throw new Error("GLOBAL_PROVIDER_FEES_TABLE_NOT_TRANSACTIONAL");
+    }
+    const [globalProviderFeeColumns] = await connection.query(
+      "SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'global_provider_fees'",
+    );
+    const expectedGlobalProviderFeeColumns = [
+      "id", "country", "operator", "provider", "transaction_type", "provider_fee", "created_at", "updated_at",
+    ];
+    if (
+      globalProviderFeeColumns.length !== expectedGlobalProviderFeeColumns.length ||
+      expectedGlobalProviderFeeColumns.some((name) =>
+        !globalProviderFeeColumns.some((column) => column.column_name === name),
+      )
+    ) {
+      throw new Error("GLOBAL_PROVIDER_FEES_COLUMNS_MISMATCH");
+    }
+    const [globalProviderFeeUniqueRows] = await connection.query(
+      "SELECT column_name, non_unique FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'global_provider_fees' AND index_name = 'global_provider_fees_route_uq' ORDER BY seq_in_index",
+    );
+    if (
+      globalProviderFeeUniqueRows.length !== 4 ||
+      globalProviderFeeUniqueRows.some((index) => Number(index.non_unique) !== 0) ||
+      globalProviderFeeUniqueRows.map((index) => index.column_name).join(",") !== "country,operator,provider,transaction_type"
+    ) {
+      throw new Error("GLOBAL_PROVIDER_FEES_UNIQUE_INDEX_MISMATCH");
+    }
     const [providerOverrideTables] = await connection.query(
       "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'user_operator_provider_overrides'",
     );

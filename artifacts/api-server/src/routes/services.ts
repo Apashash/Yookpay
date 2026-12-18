@@ -35,6 +35,7 @@ import {
   type AfribapayRoute,
 } from "../lib/afribapay";
 import { resolvePaymentProvider } from "../lib/merchantApiContract";
+import { resolveProviderFeeRate } from "../lib/globalOperatorFees";
 
 const router = Router();
 
@@ -222,6 +223,21 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
         COALESCE(yook_margin_withdrawal, yook_margin) AS yook_margin_withdrawal
       FROM global_operator_fees
     `);
+    const globalProviderFeeRows = await pgQuery<{
+      country: string;
+      operator: string;
+      provider: string;
+      transaction_type: string;
+      provider_fee: string;
+    }>(
+      "SELECT country, operator, provider, transaction_type, provider_fee FROM global_provider_fees",
+    ).catch(() => ({ rows: [] as {
+      country: string;
+      operator: string;
+      provider: string;
+      transaction_type: string;
+      provider_fee: string;
+    }[] }));
     const providerConfigRows = await pgQuery<{
       country: string;
       operator: string;
@@ -247,6 +263,12 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
       providerConfigRows.rows.map((row) => [
         `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
         row.provider,
+      ]),
+    );
+    const globalProviderFeeMap = new Map(
+      globalProviderFeeRows.rows.map((row) => [
+        `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.provider.toUpperCase()}:${row.transaction_type.toUpperCase()}`,
+        Number(row.provider_fee),
       ]),
     );
     const globalFeeMap: Record<string, {
@@ -285,19 +307,46 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
         const globalFee = globalFeeMap[`${country.toUpperCase()}:${operator.toUpperCase()}`];
         const isCustom = !!override;
 
-        const pixpayD  = override ? override.pixpayD  : globalFee?.providerFeeDeposit ?? config.DEPOSIT.rate;
-        const pixpayW  = override ? override.pixpayW  : globalFee?.providerFeeWithdrawal ?? config.WITHDRAWAL.rate;
+        const providerFor = (type: "DEPOSIT" | "WITHDRAWAL") =>
+          resolvePaymentProvider(
+            userProviderConfig.get(`${country}:${operator}:${type}`) ??
+              providerConfig.get(`${country}:${operator}:${type}`),
+            process.env["PAYMENT_PROVIDER"],
+          );
+        const defaultProviderFor = (type: "DEPOSIT" | "WITHDRAWAL") =>
+          resolvePaymentProvider(
+            providerConfig.get(`${country}:${operator}:${type}`),
+            process.env["PAYMENT_PROVIDER"],
+          );
+        const depositProvider = providerFor("DEPOSIT");
+        const withdrawalProvider = providerFor("WITHDRAWAL");
+        const legacyDepositFee = globalFee?.providerFeeDeposit;
+        const legacyWithdrawalFee = globalFee?.providerFeeWithdrawal;
+        const pixpayD = resolveProviderFeeRate({
+          provider: depositProvider,
+          defaultProvider: defaultProviderFor("DEPOSIT"),
+          savedProviderFee: globalProviderFeeMap.get(
+            `${country.toUpperCase()}:${operator.toUpperCase()}:${depositProvider}:DEPOSIT`,
+          ),
+          legacyProviderFee: legacyDepositFee,
+          fallbackProviderFee: config.DEPOSIT.rate,
+        });
+        const pixpayW = resolveProviderFeeRate({
+          provider: withdrawalProvider,
+          defaultProvider: defaultProviderFor("WITHDRAWAL"),
+          savedProviderFee: globalProviderFeeMap.get(
+            `${country.toUpperCase()}:${operator.toUpperCase()}:${withdrawalProvider}:WITHDRAWAL`,
+          ),
+          legacyProviderFee: legacyWithdrawalFee,
+          fallbackProviderFee: config.WITHDRAWAL.rate,
+        });
         const pixpayT  = config.TRANSFER.rate;
         const marginD  = override ? override.marginD  : globalFee?.marginDeposit ?? defMargin;
         const marginW  = override ? override.marginW  : globalFee?.marginWithdrawal ?? defMargin;
         const marginT  = override ? override.marginD  : defMargin;
         const currency = CURRENCY_MAP[country as Country];
         const getTaxRate = async (type: "DEPOSIT" | "WITHDRAWAL") => {
-          const provider = resolvePaymentProvider(
-            userProviderConfig.get(`${country}:${operator}:${type}`) ??
-              providerConfig.get(`${country}:${operator}:${type}`),
-            process.env["PAYMENT_PROVIDER"],
-          );
+          const provider = providerFor(type);
           if (provider !== "AFRIBAPAY") return 0;
           const route = await getAfribapayRoute(
             country,

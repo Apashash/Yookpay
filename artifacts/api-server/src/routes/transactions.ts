@@ -147,7 +147,7 @@ const OPERATOR_LABELS: Record<string, string> = {
 const GLOBAL_COUNTRY = "ZZ";
 const GLOBAL_OPERATOR = "GLOBAL";
 
-// A per-account fee override takes precedence over the platform-wide setting.
+// Provider fees stay global; the account can customize only its margin.
 async function getUserOperatorFeeRate(
   userId: number,
   country: string,
@@ -155,23 +155,24 @@ async function getUserOperatorFeeRate(
   type: "DEPOSIT" | "WITHDRAWAL",
 ): Promise<{ total: number; pixpay: number; margin: number } | undefined> {
   try {
-    const result = await pgQuery<{
+    const [result, provider] = await Promise.all([
+      pgQuery<{
       pixpay_deposit: string; pixpay_withdrawal: string;
       margin_deposit: string; margin_withdrawal: string;
     }>(
       "SELECT pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3",
       [userId, country, operator]
-    );
-    if (result.rows.length) {
-      const r = result.rows[0];
-      const pixpay = parseFloat(type === "DEPOSIT" ? r.pixpay_deposit : r.pixpay_withdrawal);
-      const margin = parseFloat(type === "DEPOSIT" ? r.margin_deposit : r.margin_withdrawal);
-      return { total: pixpay + margin, pixpay, margin };
-    }
-    const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type);
-    return globalFee
-      ? { total: globalFee.total, pixpay: globalFee.providerFee, margin: globalFee.margin }
-      : undefined;
+      ),
+      getConfiguredProviderForRoute(country, operator, type, userId),
+    ]);
+    const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type, provider);
+    if (!globalFee) return undefined;
+    const saved = result.rows[0];
+    const customMargin = saved
+      ? Number(type === "DEPOSIT" ? saved.margin_deposit : saved.margin_withdrawal)
+      : Number.NaN;
+    const margin = Number.isFinite(customMargin) ? customMargin : globalFee.margin;
+    return { total: globalFee.providerFee + margin, pixpay: globalFee.providerFee, margin };
   } catch {
     return undefined;
   }

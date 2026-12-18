@@ -19,6 +19,7 @@ export * from "./pawapay-services";
 export * from "./maviance-services";
 export * from "./payment-provider-config";
 export * from "./global-operator-fees";
+export * from "./global-provider-fees";
 export * from "./global-operator-status";
 export * from "./wallet-ledger";
 export * from "./auth-tokens";

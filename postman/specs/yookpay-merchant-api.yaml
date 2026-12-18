@@ -36,8 +36,9 @@ info:
     ## 🌐 Disponibilité
 
     Consultez `GET /api/merchant/v1/catalog` pour les pays, opérateurs, types
-    d’opération, devises, frais totaux et instructions OTP disponibles pour
-    votre compte.
+    d’opération, devises, frais totaux appliqués à votre compte et instructions
+    OTP disponibles. Les frais reflètent la configuration active de chaque route
+    et les éventuels réglages personnalisés du compte.
   contact:
     name: Support YookPay
     url: https://yookpay.com
@@ -52,7 +53,8 @@ tags:
   - name: "🌍 Catalogue marchand"
     description: |-
       Pays, opérateurs, devises et frais actuellement disponibles pour le compte
-      propriétaire de la clé API.
+      propriétaire de la clé API, selon la configuration active et ses éventuels
+      réglages personnalisés.
   - name: "💳 Dépôts (PayIn)"
     description: |-
       Encaissez depuis un compte Mobile Money. Le client confirme l’opération sur
