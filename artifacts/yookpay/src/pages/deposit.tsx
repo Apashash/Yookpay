@@ -17,8 +17,8 @@ import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
-import { apiUrl } from "@/lib/api-url";
 import { getOperatorFlow } from "@/lib/operator-flow";
+import { useAuth } from "@/lib/auth";
 import { TransactionSummaryRow } from "@/components/transaction-summary-row";
 import { CountryPicker } from "@/components/country-picker";
 import { YookPayLogo } from "@/components/yookpay-logo";
@@ -95,6 +95,7 @@ type PollStatus = "PENDING" | "SUCCESS" | "FAILED";
 const COUNTDOWN_SECONDS = 8 * 60; // 8 minutes
 
 export default function Deposit() {
+  const { user } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const qc = useQueryClient();
@@ -388,15 +389,29 @@ export default function Deposit() {
   const [activeOps, setActiveOps] = useState<Record<string, {
     deposit: string[];
     withdrawal: string[];
-    providers?: Record<string, string[]>;
     otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
+    bankTransfer?: string[];
   }> | null>(null);
   useEffect(() => {
-    fetch(apiUrl("/api/services/available-operators"))
-      .then((r) => r.json())
-      .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[]; providers?: Record<string, string[]>; otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }> }> }) => setActiveOps(d.available))
-      .catch(() => {});
-  }, []);
+    let active = true;
+    setActiveOps(null);
+    if (!user?.id) return () => { active = false; };
+    customFetch<{
+      available: Record<string, {
+        deposit: string[];
+        withdrawal: string[];
+        otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
+        bankTransfer?: string[];
+      }>;
+    }>("/api/services/my-available-operators")
+      .then((data) => {
+        if (active) setActiveOps(data.available);
+      })
+      .catch(() => {
+        if (active) setActiveOps({});
+      });
+    return () => { active = false; };
+  }, [user?.id]);
 
   const selectedCountry = COUNTRIES.find((c) => c.code === country);
   const allOperators = selectedCountry?.operators ?? [];
@@ -405,17 +420,11 @@ export default function Deposit() {
     : allOperators;
   const isAccountPeHostedNigeria = country === "NG" &&
     operator === "BANK_TRANSFER" &&
-    Boolean(activeOps?.[country]?.providers?.["BANK_TRANSFER:DEPOSIT"]?.includes("ACCOUNTPE"));
+    Boolean(activeOps?.[country]?.bankTransfer?.includes("BANK_TRANSFER:DEPOSIT"));
   const flow = operator ? getOperatorFlow(operator, country) : null;
-  const isPaydunyaRoute = Boolean(activeOps?.[country]?.providers?.[`${operator}:DEPOSIT`]?.includes("PAYDUNYA"));
-  const isAfribapayRoute = Boolean(activeOps?.[country]?.providers?.[`${operator}:DEPOSIT`]?.includes("AFRIBAPAY"));
-  const afribaOtp = activeOps?.[country]?.otp?.[`${operator}:DEPOSIT`];
-  const requiresOtp = isAfribapayRoute
-    ? Boolean(afribaOtp?.required)
-    : isPaydunyaRoute
-    ? operator === "ORANGE" && ["CI", "BF"].includes(country)
-    : flow === "OTP" && country !== "CM";
-  const usesAfribapayApiOtp = isAfribapayRoute && afribaOtp?.mode === "API";
+  const routeOtp = activeOps?.[country]?.otp?.[`${operator}:DEPOSIT`];
+  const requiresOtp = routeOtp ? routeOtp.required : flow === "OTP" && country !== "CM";
+  const usesApiOtp = routeOtp?.mode === "API";
 
   useEffect(() => {
     form.setValue("operator", "");
@@ -515,7 +524,7 @@ export default function Deposit() {
       body.phone = data.phone ?? "";
     }
     // In Cameroon, OTP "0000" is sent automatically and needs no user input.
-    const isCmOtp = !isPaydunyaRoute && !isAfribapayRoute && flow === "OTP" && data.country === "CM";
+    const isCmOtp = !routeOtp && flow === "OTP" && data.country === "CM";
     const otpToSend = requiresOtp ? data.omOtp : isCmOtp ? "0000" : undefined;
     if (otpToSend) body["omOtp"] = otpToSend;
 
@@ -1022,15 +1031,11 @@ export default function Deposit() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        {usesAfribapayApiOtp
+                        {usesApiOtp
                           ? "Code de vérification"
-                          : isAfribapayRoute
-                          ? "Code OTP Mobile Money"
-                          : isPaydunyaRoute && operator !== "ORANGE"
-                          ? "Code de paiement Mobile Money"
-                          : "Code de paiement Orange Money"}
+                          : "Code de paiement"}
                       </FormLabel>
-                      {usesAfribapayApiOtp && (
+                      {usesApiOtp && (
                         <Button
                           type="button"
                           variant="outline"
@@ -1052,17 +1057,11 @@ export default function Deposit() {
                         />
                       </FormControl>
                       <FormDescription>
-                        {usesAfribapayApiOtp
+                        {usesApiOtp
                           ? "Demandez un code de vérification, puis saisissez-le ici."
-                          : isAfribapayRoute
-                          ? afribaOtp?.ussdCode
-                            ? <>Obtenez le code avec <strong>{afribaOtp.ussdCode}</strong>, puis saisissez-le ici.</>
-                            : "Suivez la procédure de vérification indiquée par votre opérateur."
-                          : isPaydunyaRoute
-                          ? country === "CI"
-                            ? <>Générez le code dans Orange Money avec <strong>#144*82#</strong>, puis saisissez-le ici.</>
-                            : "Saisissez le code de paiement demandé par l’opérateur."
-                          : <>Code obtenu en composant <strong>#144*82#</strong>.</>}
+                          : routeOtp?.ussdCode
+                          ? <>Obtenez le code en composant <strong>{routeOtp.ussdCode}</strong>, puis saisissez-le ici.</>
+                          : <>Suivez la procédure de vérification indiquée par votre opérateur.</>}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>

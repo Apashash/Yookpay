@@ -80,6 +80,8 @@ import {
   type AfribapayTransaction,
 } from "../lib/afribapay";
 import { settleAfribapayResult } from "../lib/afribapaySettlement";
+import { getConfiguredProviderForRoute } from "../lib/providerRouting";
+import { getAvailableOperatorMap, toCustomerOperatorAvailability } from "./services";
 
 const router = Router();
 
@@ -139,25 +141,9 @@ async function getProviderForRoute(
   country: string,
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
+  userId?: number | null,
 ): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB" | "AFRIBAPAY"> {
-  try {
-    const r = await pgQuery<{ provider: string }>(
-      `SELECT provider FROM payment_provider_config
-       WHERE country = $1 AND operator = $2 AND type = $3 LIMIT 1`,
-      [country.toUpperCase(), operator.toUpperCase(), type],
-    );
-    const provider = r.rows[0]?.provider?.toUpperCase();
-    if (provider === "ACCOUNTPE" && type === "DEPOSIT") return "ACCOUNTPE";
-    if (provider === "PAYDUNYA") return "PAYDUNYA";
-    if (provider === "MESOMB") return "MESOMB";
-    if (provider === "AFRIBAPAY") return "AFRIBAPAY";
-    if (provider === "MAVIANCE" || provider === "PAWAPAY" || provider === "PIXPAY") return provider;
-  } catch {
-    // Use the environment fallback when the route table is unavailable.
-  }
-  const envOverride = (process.env["PAYMENT_PROVIDER"] ?? "").toUpperCase();
-  if (envOverride === "MAVIANCE" || envOverride === "PAWAPAY") return envOverride;
-  return "PIXPAY";
+  return getConfiguredProviderForRoute(country, operator, type, userId);
 }
 
 async function getUserOperatorFeeRate(
@@ -401,6 +387,35 @@ router.get("/public/:token", publicReadRateLimit, async (req, res) => {
   }
 });
 
+router.get("/public/:token/operators", publicReadRateLimit, async (req, res) => {
+  try {
+    const linkResult = await pgQuery<{
+      user_id: number;
+      countries: string;
+      is_active: boolean | number;
+    }>(
+      "SELECT user_id, countries, is_active FROM payment_links WHERE token = $1",
+      [req.params.token],
+    );
+    const link = linkResult.rows[0];
+    if (!link || !link.is_active) {
+      res.status(404).json({ error: "NotFound", message: "Lien de paiement introuvable ou expiré." });
+      return;
+    }
+    const allowedCountries = parseCountries(link.countries);
+    const accountAvailability = toCustomerOperatorAvailability(
+      await getAvailableOperatorMap(link.user_id),
+    );
+    const available = allowedCountries.length
+      ? Object.fromEntries(Object.entries(accountAvailability).filter(([country]) => allowedCountries.includes(country)))
+      : accountAvailability;
+    res.json({ available });
+  } catch (err) {
+    req.log.error({ err }, "Payment link operator availability error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de charger les moyens de paiement." });
+  }
+});
+
 // Provider-neutral OTP alias for public payment links; retain the old path for existing clients.
 const handlePublicPaymentLinkOtp = async (req: import("express").Request, res: import("express").Response) => {
   const parsed = z.object({
@@ -416,12 +431,13 @@ const handlePublicPaymentLinkOtp = async (req: import("express").Request, res: i
 
   const linkResult = await pgQuery<{
     id: number;
+    user_id: number;
     price_type: string;
     price_amount: string | null;
     countries: string;
     is_active: boolean | number;
   }>(
-    "SELECT id, price_type, price_amount, countries, is_active FROM payment_links WHERE token = $1",
+    "SELECT id, user_id, price_type, price_amount, countries, is_active FROM payment_links WHERE token = $1",
     [req.params.token],
   );
   const link = linkResult.rows[0];
@@ -438,7 +454,7 @@ const handlePublicPaymentLinkOtp = async (req: import("express").Request, res: i
     res.status(400).json({ error: "InvalidAmount", message: "Le montant ne correspond pas à ce lien." });
     return;
   }
-  if (await getProviderForRoute(parsed.data.country, parsed.data.operator, "DEPOSIT") !== "AFRIBAPAY") {
+  if (await getProviderForRoute(parsed.data.country, parsed.data.operator, "DEPOSIT", link.user_id) !== "AFRIBAPAY") {
     res.status(409).json({ error: "OtpNotAvailable", message: "L’envoi d’un code par API n’est pas disponible pour cette route." });
     return;
   }
@@ -551,7 +567,7 @@ router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
     return;
   }
 
-  const provider = await getProviderForRoute(country, operator, "DEPOSIT");
+  const provider = await getProviderForRoute(country, operator, "DEPOSIT", merchantId);
   const documentedFlow = getOperatorFlow(operator, country);
   const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
   if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Accordion,
   AccordionContent,
@@ -272,8 +273,37 @@ interface OpFeeRow {
   pixpayWithdrawal: number;
   marginDeposit: number;
   marginWithdrawal: number;
+  providerDeposit: PaymentProvider | null;
+  providerWithdrawal: PaymentProvider | null;
   isCustom: boolean;
 }
+
+type PaymentProvider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB" | "AFRIBAPAY";
+
+interface GlobalOperatorFeeRoute {
+  country: string;
+  operator: string;
+  providerDeposit: PaymentProvider;
+  providerWithdrawal: PaymentProvider;
+  availableProvidersDeposit: PaymentProvider[];
+  availableProvidersWithdrawal: PaymentProvider[];
+}
+
+interface GlobalOperatorFeesResponse {
+  operators: GlobalOperatorFeeRoute[];
+}
+
+const PAYMENT_PROVIDER_LABELS: Record<PaymentProvider, string> = {
+  PIXPAY: "PixPay",
+  MAVIANCE: "Maviance",
+  PAWAPAY: "pawaPay",
+  ACCOUNTPE: "AccountPe",
+  PAYDUNYA: "PayDunya",
+  MESOMB: "MeSomb",
+  AFRIBAPAY: "Afribapay",
+};
+
+const PAYMENT_PROVIDERS = Object.entries(PAYMENT_PROVIDER_LABELS) as [PaymentProvider, string][];
 
 function PctInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const [local, setLocal] = useState((value * 100).toFixed(2));
@@ -307,6 +337,11 @@ function OperatorFeesSection({ userId }: { userId: number }) {
     queryFn: () => customFetch<OpFeeRow[]>(`/api/admin/users/${userId}/operator-fees`),
     enabled: userId > 0,
   });
+  const globalFeesQuery = useQuery<GlobalOperatorFeesResponse>({
+    queryKey: ["/api/admin/operator-fees"],
+    queryFn: () => customFetch<GlobalOperatorFeesResponse>("/api/admin/operator-fees"),
+    retry: 1,
+  });
 
   // Local editable state: key = "CM__MTN"
   const [local, setLocal] = useState<Record<string, OpFeeRow>>({});
@@ -336,18 +371,33 @@ function OperatorFeesSection({ userId }: { userId: number }) {
     onError: () => toast({ title: "Erreur de sauvegarde", variant: "destructive" }),
   });
 
-  const update = (country: string, operator: string, field: keyof OpFeeRow, value: number) => {
+  const update = (
+    country: string,
+    operator: string,
+    field: keyof OpFeeRow,
+    value: number | PaymentProvider | null,
+  ) => {
     const key = `${country}__${operator}`;
     setLocal((prev) => ({
       ...prev,
-      [key]: { ...prev[key], country, operator, [field]: value, isCustom: true },
+      [key]: { ...prev[key], country, operator, [field]: value, isCustom: true } as OpFeeRow,
     }));
     setDirty(true);
   };
 
   const getRow = (country: string, operator: string): OpFeeRow => {
     const key = `${country}__${operator}`;
-    return local[key] ?? { country, operator, pixpayDeposit: 0, pixpayWithdrawal: 0, marginDeposit: 0.015, marginWithdrawal: 0.015, isCustom: false };
+    return local[key] ?? {
+      country,
+      operator,
+      pixpayDeposit: 0,
+      pixpayWithdrawal: 0,
+      marginDeposit: 0.015,
+      marginWithdrawal: 0.015,
+      providerDeposit: null,
+      providerWithdrawal: null,
+      isCustom: false,
+    };
   };
 
   if (isLoading) {
@@ -366,7 +416,7 @@ function OperatorFeesSection({ userId }: { userId: number }) {
           <div className="min-w-0">
             <CardTitle className="text-base">Configuration des frais par opérateur</CardTitle>
             <p className="text-xs text-muted-foreground mt-1">
-              Frais PixPay (coût réel) + Marge YookPay (votre profit). Total = frais facturés à l'utilisateur.
+              Choisissez séparément le fournisseur du dépôt et du retrait pour ce compte. Le choix global reste utilisé si vous sélectionnez « Global ».
             </p>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
@@ -414,8 +464,20 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                     </div>
                     {country.operators.map((op) => {
                       const row = getRow(country.code, op);
+                      const globalRoute = globalFeesQuery.data?.operators.find(
+                        (item) => item.country === country.code && item.operator === op,
+                      );
                       const totalDeposit = row.pixpayDeposit + row.marginDeposit;
                       const totalWithdrawal = row.pixpayWithdrawal + row.marginWithdrawal;
+                      const providersFor = (type: "DEPOSIT" | "WITHDRAWAL") => {
+                        const available = type === "DEPOSIT"
+                          ? globalRoute?.availableProvidersDeposit ?? []
+                          : globalRoute?.availableProvidersWithdrawal ?? [];
+                        const current = type === "DEPOSIT" ? row.providerDeposit : row.providerWithdrawal;
+                        return PAYMENT_PROVIDERS.filter(([provider]) => available.includes(provider) || provider === current);
+                      };
+                      const globalProviderFor = (type: "DEPOSIT" | "WITHDRAWAL") =>
+                        type === "DEPOSIT" ? globalRoute?.providerDeposit : globalRoute?.providerWithdrawal;
                       return (
                         <div
                           key={op}
@@ -432,10 +494,48 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                             )}
                           </div>
                           {/* Dépôt row */}
-                          <div className="grid grid-cols-[60px_1fr_1fr_60px] gap-2 items-center mb-1.5">
+                          <div className="grid grid-cols-[48px_minmax(110px,1.3fr)_minmax(54px,.7fr)_minmax(54px,.7fr)_48px] gap-1.5 items-center mb-1.5">
                             <span className="text-[10px] font-semibold text-muted-foreground uppercase">Dépôt</span>
+                            <div className="min-w-0">
+                              <p className="text-[9px] text-muted-foreground font-medium mb-0.5 text-center">Fournisseur</p>
+                              <Select
+                                value={row.providerDeposit ?? "GLOBAL"}
+                                onValueChange={(value) => update(
+                                  country.code,
+                                  op,
+                                  "providerDeposit",
+                                  value === "GLOBAL" ? null : value as PaymentProvider,
+                                )}
+                                disabled={!globalRoute || globalFeesQuery.isLoading}
+                              >
+                                <SelectTrigger
+                                  className="h-8 px-1.5 text-[10px]"
+                                  aria-label={`Fournisseur de dépôt pour ${OPERATOR_LABELS[op] ?? op}, ${country.name}`}
+                                  data-testid={`select-user-deposit-provider-${userId}-${country.code}-${op.toLowerCase()}`}
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="GLOBAL">
+                                    Global · {globalProviderFor("DEPOSIT") ? PAYMENT_PROVIDER_LABELS[globalProviderFor("DEPOSIT")!] : "indisponible"}
+                                  </SelectItem>
+                                  {providersFor("DEPOSIT").map(([provider, label]) => (
+                                    <SelectItem
+                                      key={provider}
+                                      value={provider}
+                                      disabled={!globalRoute?.availableProvidersDeposit.includes(provider)}
+                                    >
+                                      {label}
+                                      {provider === row.providerDeposit && !globalRoute?.availableProvidersDeposit.includes(provider)
+                                        ? " · route inactive"
+                                        : ""}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
                             <div>
-                              <p className="text-[9px] text-muted-foreground font-medium mb-0.5 text-center">PixPay</p>
+                              <p className="text-[9px] text-muted-foreground font-medium mb-0.5 text-center">Frais</p>
                               <PctInput value={row.pixpayDeposit} onChange={(v) => update(country.code, op, "pixpayDeposit", v)} />
                             </div>
                             <div>
@@ -448,8 +548,46 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                             </div>
                           </div>
                           {/* Retrait row */}
-                          <div className="grid grid-cols-[60px_1fr_1fr_60px] gap-2 items-center">
+                          <div className="grid grid-cols-[48px_minmax(110px,1.3fr)_minmax(54px,.7fr)_minmax(54px,.7fr)_48px] gap-1.5 items-center">
                             <span className="text-[10px] font-semibold text-muted-foreground uppercase">Retrait</span>
+                            <div className="min-w-0">
+                              <p className="text-[9px] text-muted-foreground font-medium mb-0.5 text-center">Fournisseur</p>
+                              <Select
+                                value={row.providerWithdrawal ?? "GLOBAL"}
+                                onValueChange={(value) => update(
+                                  country.code,
+                                  op,
+                                  "providerWithdrawal",
+                                  value === "GLOBAL" ? null : value as PaymentProvider,
+                                )}
+                                disabled={!globalRoute || globalFeesQuery.isLoading}
+                              >
+                                <SelectTrigger
+                                  className="h-8 px-1.5 text-[10px]"
+                                  aria-label={`Fournisseur de retrait pour ${OPERATOR_LABELS[op] ?? op}, ${country.name}`}
+                                  data-testid={`select-user-withdrawal-provider-${userId}-${country.code}-${op.toLowerCase()}`}
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="GLOBAL">
+                                    Global · {globalProviderFor("WITHDRAWAL") ? PAYMENT_PROVIDER_LABELS[globalProviderFor("WITHDRAWAL")!] : "indisponible"}
+                                  </SelectItem>
+                                  {providersFor("WITHDRAWAL").map(([provider, label]) => (
+                                    <SelectItem
+                                      key={provider}
+                                      value={provider}
+                                      disabled={!globalRoute?.availableProvidersWithdrawal.includes(provider)}
+                                    >
+                                      {label}
+                                      {provider === row.providerWithdrawal && !globalRoute?.availableProvidersWithdrawal.includes(provider)
+                                        ? " · route inactive"
+                                        : ""}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
                             <div>
                               <PctInput value={row.pixpayWithdrawal} onChange={(v) => update(country.code, op, "pixpayWithdrawal", v)} />
                             </div>

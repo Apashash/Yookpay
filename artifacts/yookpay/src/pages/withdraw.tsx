@@ -20,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
+import { useAuth } from "@/lib/auth";
 import { OperatorPicker } from "@/components/operator-picker";
 import { NetworkPicker } from "@/components/network-picker";
 import { PaymentModeSelector } from "@/components/payment-mode-selector";
@@ -101,6 +102,7 @@ function getSafeOperatorUrl(value?: string | null): string | undefined {
 type PollStatus = "PENDING" | "SUCCESS" | "FAILED";
 
 export default function Withdraw() {
+  const { user } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const qc = useQueryClient();
@@ -113,11 +115,17 @@ export default function Withdraw() {
   const [pollStatus, setPollStatus] = useState<PollStatus>("PENDING");
   const { data: walletsData } = useGetWallets();
   const { data: operatorAvailability } = useQuery<{
-    available: Record<string, { deposit: string[]; withdrawal: string[]; providers: Record<string, string[]> }>;
+    available: Record<string, {
+      deposit: string[];
+      withdrawal: string[];
+      bankTransfer: string[];
+      beneficiaryName: string[];
+    }>;
   }>({
-    queryKey: ["available-operators"],
-    queryFn: () => customFetch("/api/services/available-operators"),
+    queryKey: ["available-operators", user?.id],
+    queryFn: () => customFetch("/api/services/my-available-operators"),
     staleTime: 30_000,
+    enabled: Boolean(user?.id),
   });
 
   // ─── USDT fee rates (user-specific) ───────────────────────────────────────
@@ -224,15 +232,16 @@ export default function Withdraw() {
 
   const selectedCountry = COUNTRIES.find((c) => c.code === country);
   const countryWithdrawalOperators = operatorAvailability?.available[country]?.withdrawal;
-  const usesAccountPePayout = Boolean(
-    operatorAvailability?.available[country]?.providers[`${operator}:WITHDRAWAL`]?.includes("ACCOUNTPE"),
+  const routeKey = `${operator}:WITHDRAWAL`;
+  const requiresBeneficiaryName = Boolean(
+    operatorAvailability?.available[country]?.beneficiaryName.includes(routeKey),
   );
   const operators = selectedCountry?.operators.filter((item) =>
     countryWithdrawalOperators ? countryWithdrawalOperators.includes(item) : !operatorAvailability,
   ) ?? [];
   const isNigeriaAccountPeBankTransfer = country === "NG" &&
     operator === "BANK_TRANSFER" &&
-    Boolean(operatorAvailability?.available[country]?.providers["BANK_TRANSFER:WITHDRAWAL"]?.includes("ACCOUNTPE"));
+    Boolean(operatorAvailability?.available[country]?.bankTransfer.includes("BANK_TRANSFER:WITHDRAWAL"));
   const [bankSearch, setBankSearch] = useState("");
   const nigeriaBanksQuery = useQuery<{ banks: Array<{ name: string; code: string }> }>({
     queryKey: ["accountpe-nigeria-banks"],
@@ -325,7 +334,7 @@ export default function Withdraw() {
   }, [amount, country, operator]);
 
   const onSubmit = (data: WithdrawFormValues) => {
-    if (usesAccountPePayout && !data.beneficiaryName?.trim()) {
+    if (requiresBeneficiaryName && !data.beneficiaryName?.trim()) {
       form.setError("beneficiaryName", { message: "Le nom complet du bénéficiaire est requis." });
       return;
     }
@@ -826,7 +835,7 @@ export default function Withdraw() {
                 </>
               )}
 
-              {usesAccountPePayout && (
+              {requiresBeneficiaryName && (
                 <FormField
                   control={form.control}
                   name="beneficiaryName"
@@ -935,7 +944,7 @@ export default function Withdraw() {
                 />
               </>
             )}
-            {usesAccountPePayout && confirmation?.data.beneficiaryName && (
+            {requiresBeneficiaryName && confirmation?.data.beneficiaryName && (
               <TransactionSummaryRow
                 label="Bénéficiaire"
                 value={confirmation.data.beneficiaryName}

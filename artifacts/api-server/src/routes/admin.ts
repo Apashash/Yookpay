@@ -115,6 +115,16 @@ const REQUIRED_KYB_DOCUMENTS = [
   "KYB_DECLARATION",
   "KYB_CREATION_CERTIFICATE",
 ] as const;
+const ACCOUNT_OPERATOR_PROVIDERS = [
+  "PIXPAY",
+  "MAVIANCE",
+  "PAWAPAY",
+  "ACCOUNTPE",
+  "PAYDUNYA",
+  "MESOMB",
+  "AFRIBAPAY",
+] as const;
+type AccountOperatorProvider = typeof ACCOUNT_OPERATOR_PROVIDERS[number];
 
 async function getMissingRequiredDocuments(userId: number, requiredTypes: readonly string[]) {
   const documents = await db
@@ -1076,6 +1086,46 @@ const ALL_OPERATOR_FEES: Array<{ country: string; operator: string; pixpayDeposi
   { country: "CD", operator: "AFRICELL", pixpayDeposit: 0.030, pixpayWithdrawal: 0.035 },
 ];
 
+async function isAccountProviderRouteAvailable(
+  provider: AccountOperatorProvider,
+  country: string,
+  operator: string,
+  type: "DEPOSIT" | "WITHDRAWAL",
+): Promise<boolean> {
+  try {
+    if (provider === "ACCOUNTPE") {
+      const configured = type === "DEPOSIT" ? isAccountPePayinConfigured() : isAccountPePayoutConfigured();
+      return configured && !!await getAccountPeMethod(country, operator);
+    }
+    if (provider === "PAYDUNYA") {
+      const configured = type === "DEPOSIT" ? isPaydunyaSoftPayConfigured() : isPaydunyaConfigured("WITHDRAWAL");
+      return configured && !!getPaydunyaChannel(country, operator, type);
+    }
+    if (provider === "MESOMB") {
+      return isMeSombConfigured() && !!await getMeSombServiceForRoute(country, operator);
+    }
+    if (provider === "AFRIBAPAY") {
+      const currency = CURRENCY_MAP[country as Country];
+      if (!currency || !isAfribapayConfigured(type)) return false;
+      const route = await getAfribapayRoute(country, operator, currency, type);
+      return !!route && (type === "DEPOSIT" ? route.supportsPayin : route.supportsPayout);
+    }
+    if (provider === "PIXPAY" && !isPixPayDocumentedRouteImplemented(country, operator, type)) {
+      return false;
+    }
+    const currency = CURRENCY_MAP[country as Country];
+    if (!currency) return false;
+    const table = provider === "PIXPAY"
+      ? sql`SELECT 1 FROM pixpay_services WHERE operator = ${operator} AND currency = ${currency} AND type = ${type} AND active = TRUE AND service_id > 0 AND (country = ${country} OR country IS NULL) LIMIT 1`
+      : provider === "MAVIANCE"
+        ? sql`SELECT 1 FROM maviance_services WHERE operator = ${operator} AND currency = ${currency} AND type = ${type} AND active = TRUE AND (country = ${country} OR country IS NULL) LIMIT 1`
+        : sql`SELECT 1 FROM pawapay_services WHERE operator = ${operator} AND currency = ${currency} AND type = ${type} AND active = TRUE AND country = ${country} LIMIT 1`;
+    return (await db.execute(table)).rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 // GET /admin/users/:id/operator-fees — get all operator fees for a user (merged defaults + overrides)
 router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
   const userId = parseInt(String(req.params.id), 10);
@@ -1088,8 +1138,9 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
       country: string; operator: string;
       pixpay_deposit: string; pixpay_withdrawal: string;
       margin_deposit: string; margin_withdrawal: string;
+      provider_deposit: string | null; provider_withdrawal: string | null;
     }>(
-      "SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1",
+      "SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal, provider_deposit, provider_withdrawal FROM user_operator_fees WHERE user_id = $1",
       [userId]
     );
     const saved = new Map(rows.rows.map((r) => [`${r.country}__${r.operator}`, r]));
@@ -1122,6 +1173,8 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
         pixpayWithdrawal: row ? parseFloat(row.pixpay_withdrawal) : global ? Number(global.provider_fee_withdrawal) : def.pixpayWithdrawal,
         marginDeposit:    row ? parseFloat(row.margin_deposit)    : global ? Number(global.yook_margin_deposit) : defaultMargin,
         marginWithdrawal: row ? parseFloat(row.margin_withdrawal) : global ? Number(global.yook_margin_withdrawal) : defaultMargin,
+        providerDeposit: row?.provider_deposit ?? null,
+        providerWithdrawal: row?.provider_withdrawal ?? null,
         isCustom: !!row,
       };
     });
@@ -1148,6 +1201,8 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
     pixpayWithdrawal: z.number().min(0).max(1),
     marginDeposit: z.number().min(0).max(1),
     marginWithdrawal: z.number().min(0).max(1),
+    providerDeposit: z.enum(ACCOUNT_OPERATOR_PROVIDERS).nullable().optional(),
+    providerWithdrawal: z.enum(ACCOUNT_OPERATOR_PROVIDERS).nullable().optional(),
   });
   const schema = z.array(rowSchema).min(1);
   const parse = schema.safeParse(req.body);
@@ -1157,17 +1212,70 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
   }
 
   try {
+    const existingResult = await pgQuery<{
+      country: string;
+      operator: string;
+      provider_deposit: string | null;
+      provider_withdrawal: string | null;
+    }>(
+      "SELECT country, operator, provider_deposit, provider_withdrawal FROM user_operator_fees WHERE user_id = $1",
+      [userId],
+    );
+    const existingByRoute = new Map(
+      existingResult.rows.map((row) => [`${row.country.toUpperCase()}__${row.operator.toUpperCase()}`, row]),
+    );
+
     for (const row of parse.data) {
+      const current = existingByRoute.get(`${row.country.toUpperCase()}__${row.operator.toUpperCase()}`);
+      const providerChanges = [
+        {
+          type: "DEPOSIT" as const,
+          selected: row.providerDeposit,
+          previous: current?.provider_deposit ?? null,
+        },
+        {
+          type: "WITHDRAWAL" as const,
+          selected: row.providerWithdrawal,
+          previous: current?.provider_withdrawal ?? null,
+        },
+      ];
+      for (const route of providerChanges) {
+        if (route.selected && route.selected !== route.previous &&
+            !await isAccountProviderRouteAvailable(
+              route.selected,
+              row.country.toUpperCase(),
+              row.operator.toUpperCase(),
+              route.type,
+            )) {
+          res.status(400).json({
+            error: "ServiceNotAvailable",
+            message: `Le fournisseur sélectionné n’est pas actif pour ${route.type === "DEPOSIT" ? "le dépôt" : "le retrait"} de cet opérateur et de ce pays.`,
+          });
+          return;
+        }
+      }
+    }
+
+    for (const row of parse.data) {
+      const existing = existingByRoute.get(`${row.country.toUpperCase()}__${row.operator.toUpperCase()}`);
+      const providerDeposit = row.providerDeposit === undefined
+        ? existing?.provider_deposit ?? null
+        : row.providerDeposit;
+      const providerWithdrawal = row.providerWithdrawal === undefined
+        ? existing?.provider_withdrawal ?? null
+        : row.providerWithdrawal;
       await pgQuery(
-        `INSERT INTO user_operator_fees (user_id, country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+        `INSERT INTO user_operator_fees (user_id, country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal, provider_deposit, provider_withdrawal, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
          ON CONFLICT (user_id, country, operator) DO UPDATE SET
            pixpay_deposit = EXCLUDED.pixpay_deposit,
            pixpay_withdrawal = EXCLUDED.pixpay_withdrawal,
            margin_deposit = EXCLUDED.margin_deposit,
            margin_withdrawal = EXCLUDED.margin_withdrawal,
+           provider_deposit = EXCLUDED.provider_deposit,
+           provider_withdrawal = EXCLUDED.provider_withdrawal,
            updated_at = NOW()`,
-        [userId, row.country, row.operator, row.pixpayDeposit, row.pixpayWithdrawal, row.marginDeposit, row.marginWithdrawal]
+        [userId, row.country, row.operator, row.pixpayDeposit, row.pixpayWithdrawal, row.marginDeposit, row.marginWithdrawal, providerDeposit, providerWithdrawal]
       );
     }
     req.log.info({ adminId: req.userId, userId, count: parse.data.length }, "Operator fees updated");

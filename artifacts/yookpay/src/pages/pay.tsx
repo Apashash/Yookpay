@@ -131,15 +131,33 @@ export default function Pay() {
   const [activeOps, setActiveOps] = useState<Record<string, {
     deposit: string[];
     withdrawal: string[];
-    providers?: Record<string, string[]>;
     otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
+    bankTransfer?: string[];
+    beneficiaryName?: string[];
   }> | null>(null);
   useEffect(() => {
-    fetch(apiUrl("/api/services/available-operators"))
-      .then((r) => r.json())
-      .then((d: { available: Record<string, { deposit: string[]; withdrawal: string[]; providers?: Record<string, string[]>; otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }> }> }) => setActiveOps(d.available))
-      .catch(() => {});
-  }, []);
+    let active = true;
+    setActiveOps(null);
+    if (!token) return () => { active = false; };
+    fetch(apiUrl(`/api/payment-links/public/${encodeURIComponent(token)}/operators`))
+      .then((r) => {
+        if (!r.ok) throw new Error("Unable to load payment options");
+        return r.json();
+      })
+      .then((d: { available: Record<string, {
+        deposit: string[];
+        withdrawal: string[];
+        otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
+        bankTransfer: string[];
+        beneficiaryName: string[];
+      }> }) => {
+        if (active) setActiveOps(d.available);
+      })
+      .catch(() => {
+        if (active) setActiveOps({});
+      });
+    return () => { active = false; };
+  }, [token]);
 
   useEffect(() => {
     let active = true;
@@ -178,20 +196,11 @@ export default function Pay() {
     ? allOperators.filter((op) => activeOps[country].deposit.includes(op))
     : allOperators;
   const flow = operator ? getOperatorFlow(operator, country) : null;
-  const selectedDepositProviders = country && operator
-    ? activeOps?.[country]?.providers?.[`${operator}:DEPOSIT`] ?? []
-    : [];
-  const isPaydunyaSoftPay = selectedDepositProviders.includes("PAYDUNYA");
-  const isAfribapay = selectedDepositProviders.includes("AFRIBAPAY");
-  const afribaOtp = country && operator
+  const routeOtp = country && operator
     ? activeOps?.[country]?.otp?.[`${operator}:DEPOSIT`]
     : undefined;
-  const requiresOtp = isAfribapay
-    ? Boolean(afribaOtp?.required)
-    : isPaydunyaSoftPay
-    ? operator === "ORANGE" && ["CI", "BF"].includes(country)
-    : flow === "OTP" && country !== "CM";
-  const usesAfribapayApiOtp = isAfribapay && afribaOtp?.mode === "API";
+  const requiresOtp = routeOtp ? routeOtp.required : flow === "OTP" && country !== "CM";
+  const usesApiOtp = routeOtp?.mode === "API";
   const cardSelectedCountry = selectedCountry;
 
   const handleCardSubmit = async (e: React.FormEvent) => {
@@ -385,7 +394,7 @@ export default function Pay() {
       toast({
         variant: "destructive",
         title: "Code OTP requis",
-        description: usesAfribapayApiOtp
+        description: usesApiOtp
           ? "Demandez un code de vérification puis saisissez-le."
           : "Saisissez le code de paiement demandé par votre opérateur.",
       });
@@ -907,15 +916,11 @@ export default function Pay() {
               {requiresOtp && (
                 <div className="space-y-1.5">
                   <Label>
-                    {usesAfribapayApiOtp
+                    {usesApiOtp
                       ? "Code de vérification"
-                      : isAfribapay
-                      ? "Code OTP Mobile Money"
-                      : isPaydunyaSoftPay && operator !== "ORANGE"
-                      ? "Code de paiement Mobile Money"
-                      : "Code de paiement Orange Money"}
+                      : "Code de paiement"}
                   </Label>
-                  {usesAfribapayApiOtp && (
+                  {usesApiOtp && (
                     <Button
                       type="button"
                       variant="outline"
@@ -929,17 +934,11 @@ export default function Pay() {
                   <Input type="text" inputMode="numeric" maxLength={8} placeholder="Code reçu"
                     value={omOtp} onChange={(e) => setOmOtp(e.target.value)} />
                   <p className="text-xs text-muted-foreground">
-                    {usesAfribapayApiOtp
+                    {usesApiOtp
                       ? "Demandez un code de vérification, puis saisissez-le ici."
-                      : isAfribapay
-                      ? afribaOtp?.ussdCode
-                        ? <>Obtenez le code avec <strong>{afribaOtp.ussdCode}</strong>, puis saisissez-le ici.</>
-                        : "Suivez la procédure de vérification indiquée par votre opérateur."
-                      : isPaydunyaSoftPay && country === "CI"
-                      ? <>Générez le code avec <strong>#144*82#</strong>, puis saisissez-le ici.</>
-                      : isPaydunyaSoftPay
-                      ? "Saisissez le code de paiement demandé par l’opérateur."
-                      : <>Code obtenu en composant <strong>#144*82#</strong>.</>}
+                      : routeOtp?.ussdCode
+                      ? <>Obtenez le code en composant <strong>{routeOtp.ussdCode}</strong>, puis saisissez-le ici.</>
+                      : "Suivez la procédure de vérification indiquée par votre opérateur."}
                   </p>
                 </div>
               )}

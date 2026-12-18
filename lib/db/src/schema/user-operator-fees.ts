@@ -13,6 +13,8 @@ export const userOperatorFeesTable = mysqlTable("user_operator_fees", {
   pixpayWithdrawal: decimal("pixpay_withdrawal", { precision: 6, scale: 4 }).notNull(),
   marginDeposit: decimal("margin_deposit", { precision: 6, scale: 4 }).notNull().default("0.015"),
   marginWithdrawal: decimal("margin_withdrawal", { precision: 6, scale: 4 }).notNull().default("0.015"),
+  providerDeposit: varchar("provider_deposit", { length: 20 }),
+  providerWithdrawal: varchar("provider_withdrawal", { length: 20 }),
   createdAt: datetime("created_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
   updatedAt: datetime("updated_at", { fsp: 6 }).default(sql`CURRENT_TIMESTAMP(6)`).notNull(),
 }, (t) => [

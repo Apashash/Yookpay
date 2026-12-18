@@ -125,6 +125,7 @@ import {
   getProviderPayoutRequestReference,
   markProviderPayoutManualPending,
 } from "../lib/payoutRetryState";
+import { getConfiguredProviderForRoute } from "../lib/providerRouting";
 
 const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
 
@@ -785,43 +786,6 @@ async function getPawaPayProviderCode(operator: string, currency: string, type: 
   } catch { return null; }
 }
 
-// Helper: get admin-configured provider preference for a route
-// Returns the admin-configured provider for this route, or "PIXPAY" by default.
-// Priority: 1) PAYMENT_PROVIDER env var (global production override)
-//           2) payment_provider_config DB table (per-route admin config)
-//           3) "PIXPAY" fallback
-async function getProviderForRoute(
-  country: string,
-  operator: string,
-  type: "DEPOSIT" | "WITHDRAWAL",
-): Promise<"PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB" | "AFRIBAPAY"> {
-  // Saved operator routing applies platform-wide; the environment setting is a fallback.
-  try {
-    const result = await pgQuery<{ provider: string }>(
-      `SELECT provider FROM payment_provider_config
-       WHERE country = $1 AND operator = $2 AND type = $3
-       LIMIT 1`,
-      [country.toUpperCase(), operator.toUpperCase(), type],
-    );
-    if (result.rows.length > 0) {
-      const p = String(result.rows[0].provider).toUpperCase();
-      if (p === "MAVIANCE") return "MAVIANCE";
-      if (p === "PAWAPAY") return "PAWAPAY";
-      if (p === "ACCOUNTPE") return "ACCOUNTPE";
-      if (p === "PAYDUNYA") return "PAYDUNYA";
-      if (p === "MESOMB") return "MESOMB";
-      if (p === "AFRIBAPAY") return "AFRIBAPAY";
-      if (p === "PIXPAY") return "PIXPAY";
-    }
-  } catch {
-    // Use the environment fallback if the routing table is unavailable.
-  }
-  const envOverride = (process.env["PAYMENT_PROVIDER"] ?? "").toUpperCase();
-  if (envOverride === "MAVIANCE") return "MAVIANCE";
-  if (envOverride === "PAWAPAY") return "PAWAPAY";
-  return "PIXPAY";
-}
-
 // Minimum amounts per country from PixPay documentation
 // https://docs.pixpay.sn/fr — "Gammes de montants par pays"
 const COUNTRY_MIN_AMOUNTS: Partial<Record<Country, number>> = {
@@ -899,6 +863,15 @@ router.post("/afribapay/otp", authMiddleware, transactionRateLimit, async (req: 
   }).safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "ValidationError", message: "Les informations nécessaires à l’envoi du code sont invalides." });
+    return;
+  }
+  if (await getConfiguredProviderForRoute(
+    parsed.data.country,
+    parsed.data.operator,
+    "DEPOSIT",
+    req.userId,
+  ) !== "AFRIBAPAY") {
+    res.status(409).json({ error: "ServiceNotAvailable", message: "L’envoi d’un code n’est pas disponible pour cette route." });
     return;
   }
   if (!isAfribapayConfigured("DEPOSIT")) {
@@ -984,7 +957,7 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
     const yookpayMarginAmount = Math.round(amount * (opBreakdown?.margin ?? await getDefaultMargin()));
 
     // ─── Provider selection ──────────────────────────────────────────────────
-    const provider = await getProviderForRoute(country, operator, "DEPOSIT");
+    const provider = await getConfiguredProviderForRoute(country, operator, "DEPOSIT", req.userId);
     const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
     if (provider === "PIXPAY" && !isPixPayDocumentedRouteImplemented(country, operator, "DEPOSIT")) {
       res.status(503).json({
@@ -1677,7 +1650,7 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
     const documentedFlow = getOperatorFlow(operator, country);
 
     // ─── Provider selection ──────────────────────────────────────────────────
-    const provider = await getProviderForRoute(country, operator, "WITHDRAWAL");
+    const provider = await getConfiguredProviderForRoute(country, operator, "WITHDRAWAL", req.userId);
     const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
     if (provider === "PIXPAY" && !isPixPayDocumentedRouteImplemented(country, operator, "WITHDRAWAL")) {
       res.status(503).json({

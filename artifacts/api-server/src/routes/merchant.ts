@@ -103,11 +103,11 @@ import {
   resolveMerchantFeeBreakdown,
   resolveMerchantNotificationUrl,
   resolveMerchantSiteReference,
-  resolvePaymentProvider,
   validateMerchantRequiredFields,
 } from "../lib/merchantApiContract";
 import { getAvailableOperatorMap } from "./services";
 import { isSafeWebhookTarget } from "../lib/secureWebhookTarget";
+import { getConfiguredProviderForRoute } from "../lib/providerRouting";
 
 const router = Router();
 
@@ -133,18 +133,9 @@ async function getConfiguredProvider(
   country: string,
   operator: string,
   type: "DEPOSIT" | "WITHDRAWAL",
+  userId?: number | null,
 ): Promise<PaymentProvider> {
-  let configuredProvider: string | undefined;
-  try {
-    const result = await pgQuery<{ provider: string }>(
-      "SELECT provider FROM payment_provider_config WHERE country = $1 AND operator = $2 AND type = $3 LIMIT 1",
-      [country.toUpperCase(), operator.toUpperCase(), type],
-    );
-    configuredProvider = result.rows[0]?.provider;
-  } catch {
-    // Preserve the environment fallback for deployments with an unavailable route table.
-  }
-  return resolvePaymentProvider(configuredProvider, process.env["PAYMENT_PROVIDER"]);
+  return getConfiguredProviderForRoute(country, operator, type, userId);
 }
 
 async function getProviderService(
@@ -359,7 +350,7 @@ async function buildMerchantOperatorCatalog(
           : routes.withdrawal.some((value) => value.toUpperCase() === operator);
         const config = FEE_TABLE[country]?.[operator]?.[transactionType];
         if (!enabled || !config) continue;
-        const selectedProvider = await getConfiguredProvider(country, operator, transactionType);
+        const selectedProvider = await getConfiguredProvider(country, operator, transactionType, userId);
         let taxRatePercent = 0;
         if (selectedProvider === "AFRIBAPAY") {
           const route = await getAfribapayRoute(
@@ -493,7 +484,7 @@ async function handleMerchantOtpRequest(req: import("express").Request, res: Res
   }
 
   try {
-    const selectedProvider = await getConfiguredProvider(country, operator, "DEPOSIT");
+    const selectedProvider = await getConfiguredProvider(country, operator, "DEPOSIT", merchant.userId);
     if (selectedProvider !== "AFRIBAPAY") {
       res.status(400).json({
         error: "OtpApiUnavailable",
@@ -550,7 +541,7 @@ router.get("/v1/catalog", merchantApiRateLimit, async (req, res) => {
   if (await rejectUnverifiedMerchant(res, merchant.userId)) return;
 
   try {
-    const available = await getAvailableOperatorMap();
+    const available = await getAvailableOperatorMap(merchant.userId);
     const countries = await buildMerchantOperatorCatalog(merchant.userId, available);
     res.json({ success: true, countries });
   } catch (err) {
@@ -627,7 +618,7 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
       return;
     }
     const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT");
-    const provider = await getConfiguredProvider(country, operator, "DEPOSIT");
+    const provider = await getConfiguredProvider(country, operator, "DEPOSIT", merchant.userId);
     const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
     const isAccountPeHostedNigeria = provider === "ACCOUNTPE" && country === "NG";
     if (provider === "PAYDUNYA" && !isPaydunyaSoftPayConfigured()) {
@@ -1211,7 +1202,7 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
 
     const balance = parseFloat(wallet.balance);
     const feeConfig = await getMerchantFeeBreakdown(merchantUserId, country, operator, "WITHDRAWAL");
-    const provider = await getConfiguredProvider(country, operator, "WITHDRAWAL");
+    const provider = await getConfiguredProvider(country, operator, "WITHDRAWAL", merchantUserId);
     if (provider === "PAYDUNYA" && !isPaydunyaConfigured("WITHDRAWAL")) {
       res.status(503).json({
         error: "ProviderNotConfigured",

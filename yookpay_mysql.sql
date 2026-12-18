@@ -270,6 +270,8 @@ CREATE TABLE IF NOT EXISTS `user_operator_fees` (
   `pixpay_withdrawal` DECIMAL(6,4) NOT NULL,
   `margin_deposit` DECIMAL(6,4) NOT NULL DEFAULT '0.0150',
   `margin_withdrawal` DECIMAL(6,4) NOT NULL DEFAULT '0.0150',
+  `provider_deposit` VARCHAR(20) NULL,
+  `provider_withdrawal` VARCHAR(20) NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

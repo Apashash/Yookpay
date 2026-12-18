@@ -183,8 +183,10 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
       pixpay_withdrawal: string;
       margin_deposit: string;
       margin_withdrawal: string;
+      provider_deposit: string | null;
+      provider_withdrawal: string | null;
     }>(sql`
-      SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal
+      SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal, provider_deposit, provider_withdrawal
       FROM user_operator_fees
       WHERE user_id = ${req.userId!}
     `);
@@ -223,6 +225,16 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
       type: string;
       provider: string;
     }>("SELECT country, operator, type, provider FROM payment_provider_config");
+    const userProviderConfig = new Map<string, string>(
+      overrideRows.rows.flatMap((row) => [
+        ...(row.provider_deposit
+          ? [[`${row.country.toUpperCase()}:${row.operator.toUpperCase()}:DEPOSIT`, row.provider_deposit.toUpperCase()] as const]
+          : []),
+        ...(row.provider_withdrawal
+          ? [[`${row.country.toUpperCase()}:${row.operator.toUpperCase()}:WITHDRAWAL`, row.provider_withdrawal.toUpperCase()] as const]
+          : []),
+      ]),
+    );
     const providerConfig = new Map(
       providerConfigRows.rows.map((row) => [
         `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
@@ -274,7 +286,8 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
         const currency = CURRENCY_MAP[country as Country];
         const getTaxRate = async (type: "DEPOSIT" | "WITHDRAWAL") => {
           const provider = resolvePaymentProvider(
-            providerConfig.get(`${country}:${operator}:${type}`),
+            userProviderConfig.get(`${country}:${operator}:${type}`) ??
+              providerConfig.get(`${country}:${operator}:${type}`),
             process.env["PAYMENT_PROVIDER"],
           );
           if (provider !== "AFRIBAPAY") return 0;
@@ -340,9 +353,9 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
 });
 
 // Active merchant routes. Internal source details stay out of the merchant API.
-export async function getAvailableOperatorMap() {
+export async function getAvailableOperatorMap(userId?: number | null) {
     // Merge services from all configured providers; operator appears once.
-    const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes, paydunyaRoutes, meSombRoutes, afribaPayRoutes] = await Promise.all([
+    const [pixResult, mavResult, pawaResult, statusResult, accountPeRoutes, paydunyaRoutes, meSombRoutes, afribaPayRoutes, globalProviderRows, userProviderRows] = await Promise.all([
       db.execute<{ operator: string; country: string; type: string }>(
         sql`SELECT operator, country, type FROM pixpay_services WHERE active = true`
       ),
@@ -367,11 +380,20 @@ export async function getAvailableOperatorMap() {
       pgQuery<{ country: string; operator: string; type: string }>(
         "SELECT country, operator, type FROM payment_provider_config WHERE type IN ('DEPOSIT','WITHDRAWAL') AND provider='AFRIBAPAY'",
       ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; type: string }> })),
+      pgQuery<{ country: string; operator: string; type: string; provider: string }>(
+        "SELECT country, operator, type, provider FROM payment_provider_config WHERE type IN ('DEPOSIT','WITHDRAWAL')",
+      ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; type: string; provider: string }> })),
+      userId == null
+        ? Promise.resolve({ rows: [] as Array<{ country: string; operator: string; provider_deposit: string | null; provider_withdrawal: string | null }> })
+        : pgQuery<{ country: string; operator: string; provider_deposit: string | null; provider_withdrawal: string | null }>(
+            "SELECT country, operator, provider_deposit, provider_withdrawal FROM user_operator_fees WHERE user_id = $1",
+            [userId],
+          ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; provider_deposit: string | null; provider_withdrawal: string | null }> })),
     ]);
     const meSombAvailableCountries: string[] = await getMeSombAvailableCountries().catch((): string[] => []);
     const afribaPayConfiguredForDeposit = isAfribapayConfigured("DEPOSIT");
     const afribaPayConfiguredForWithdrawal = isAfribapayConfigured("WITHDRAWAL");
-    const afribaPayCatalog: AfribapayRoute[] = afribaPayConfiguredForDeposit
+    const afribaPayCatalog: AfribapayRoute[] = afribaPayConfiguredForDeposit || afribaPayConfiguredForWithdrawal
       ? await getAfribapayRouteCatalog((country) => CURRENCY_MAP[country as keyof typeof CURRENCY_MAP]).catch(() => [])
       : [];
 
@@ -398,6 +420,22 @@ export async function getAvailableOperatorMap() {
     const afribaPayRouteKeys = new Set(
       afribaPayRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`),
     );
+    const globalProviderByRoute = new Map<string, string>(
+      globalProviderRows.rows.map((row) => [
+        `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
+        row.provider.toUpperCase(),
+      ]),
+    );
+    const accountProviderByRoute = new Map<string, string>(
+      userProviderRows.rows.flatMap((row) => [
+        ...(row.provider_deposit
+          ? [[`${row.country.toUpperCase()}:${row.operator.toUpperCase()}:DEPOSIT`, row.provider_deposit.toUpperCase()] as const]
+          : []),
+        ...(row.provider_withdrawal
+          ? [[`${row.country.toUpperCase()}:${row.operator.toUpperCase()}:WITHDRAWAL`, row.provider_withdrawal.toUpperCase()] as const]
+          : []),
+      ]),
+    );
 
     const addRow = (row: { operator: string; country: string | null; type: string }, source: string, afribaRoute?: AfribapayRoute) => {
       const country  = row.country?.toUpperCase();
@@ -406,10 +444,19 @@ export async function getAvailableOperatorMap() {
       if (!country || !operator || !type) return;
       if (operator === "CARD" || operator === "SWYCHPE" || operator === "ACCOUNTPE") return;
       if (disabledOperators.has(`${country}:${operator}`)) return;
-      if (accountPeRouteKeys.has(`${country}:${operator}:${type}`) && source !== "ACCOUNTPE") return;
-      if (paydunyaRouteKeys.has(`${country}:${operator}:${type}`) && source !== "PAYDUNYA") return;
-      if (meSombRouteKeys.has(`${country}:${operator}:${type}`) && source !== "MESOMB") return;
-      if (afribaPayRouteKeys.has(`${country}:${operator}:${type}`) && source !== "AFRIBAPAY") return;
+      const routeKey = `${country}:${operator}:${type}`;
+      if (userId != null) {
+        const userProvider = accountProviderByRoute.get(routeKey);
+        const globalProvider = globalProviderByRoute.get(routeKey);
+        const selectedProvider = userProvider ?? globalProvider ??
+          resolvePaymentProvider(undefined, process.env["PAYMENT_PROVIDER"]);
+        if (source !== selectedProvider) return;
+      } else {
+        if (accountPeRouteKeys.has(routeKey) && source !== "ACCOUNTPE") return;
+        if (paydunyaRouteKeys.has(routeKey) && source !== "PAYDUNYA") return;
+        if (meSombRouteKeys.has(routeKey) && source !== "MESOMB") return;
+        if (afribaPayRouteKeys.has(routeKey) && source !== "AFRIBAPAY") return;
+      }
       if (!map[country]) map[country] = { deposit: [], withdrawal: [], providers: {}, otp: {} };
       if (type === "DEPOSIT"    && !map[country].deposit.includes(operator))    map[country].deposit.push(operator);
       if (type === "WITHDRAWAL" && !map[country].withdrawal.includes(operator)) map[country].withdrawal.push(operator);
@@ -488,16 +535,98 @@ export async function getAvailableOperatorMap() {
       if (type === "DEPOSIT" ? !route.supportsPayin : !route.supportsPayout) continue;
       addRow({ ...row, type }, "AFRIBAPAY", route);
     }
+    if (userId != null) {
+      const afribaRoutesByKey = new Map(
+        afribaPayCatalog.map((route) => [`${route.country}:${route.operator}`, route]),
+      );
+      for (const row of userProviderRows.rows) {
+        const country = row.country.toUpperCase();
+        const operator = row.operator.toUpperCase();
+        for (const [type, provider] of [
+          ["DEPOSIT", row.provider_deposit],
+          ["WITHDRAWAL", row.provider_withdrawal],
+        ] as const) {
+          if (!provider) continue;
+          const selectedProvider = provider.toUpperCase();
+          if (selectedProvider === "ACCOUNTPE") {
+            const ready = type === "DEPOSIT" ? isAccountPePayinConfigured() : isAccountPePayoutConfigured();
+            if (ready && await getAccountPeMethod(country, operator).catch(() => null)) {
+              addRow({ country, operator, type }, selectedProvider);
+            }
+          } else if (selectedProvider === "PAYDUNYA") {
+            const ready = type === "DEPOSIT" ? isPaydunyaSoftPayConfigured() : isPaydunyaConfigured("WITHDRAWAL");
+            if (ready && getPaydunyaChannel(country, operator, type)) {
+              addRow({ country, operator, type }, selectedProvider);
+            }
+          } else if (selectedProvider === "MESOMB") {
+            if (meSombAvailableCountries.includes(country) && getMeSombService(country, operator)) {
+              addRow({ country, operator, type }, selectedProvider);
+            }
+          } else if (selectedProvider === "AFRIBAPAY") {
+            const ready = type === "DEPOSIT" ? afribaPayConfiguredForDeposit : afribaPayConfiguredForWithdrawal;
+            const route = afribaRoutesByKey.get(`${country}:${operator}`);
+            if (ready && route && (type === "DEPOSIT" ? route.supportsPayin : route.supportsPayout)) {
+              addRow({ country, operator, type }, selectedProvider, route);
+            }
+          }
+        }
+      }
+    }
 
     return map;
 }
 
-// GET /services/available-operators — legacy public catalogue.
+export type CustomerOperatorAvailability = Record<string, {
+  deposit: string[];
+  withdrawal: string[];
+  otp: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
+  bankTransfer: string[];
+  beneficiaryName: string[];
+}>;
+
+export function toCustomerOperatorAvailability(
+  internal: Awaited<ReturnType<typeof getAvailableOperatorMap>>,
+): CustomerOperatorAvailability {
+  return Object.fromEntries(
+    Object.entries(internal).map(([country, routes]) => {
+      const bankTransfer: string[] = [];
+      const beneficiaryName: string[] = [];
+      const otp = { ...routes.otp };
+      for (const [key, providers] of Object.entries(routes.providers)) {
+        const [operator, type] = key.split(":");
+        if (operator === "BANK_TRANSFER" && providers.includes("ACCOUNTPE")) bankTransfer.push(key);
+        if (type === "WITHDRAWAL" && providers.includes("ACCOUNTPE")) beneficiaryName.push(key);
+        if (providers.includes("PAYDUNYA") && operator === "ORANGE" && ["CI", "BF"].includes(country)) {
+          otp[key] = { required: true, mode: "USSD", ussdCode: "#144*82#" };
+        }
+      }
+      return [country, {
+        deposit: routes.deposit,
+        withdrawal: routes.withdrawal,
+        otp,
+        bankTransfer,
+        beneficiaryName,
+      }];
+    }),
+  );
+}
+
+// Public route catalogue. Keep internal provider identities out of customer responses.
 router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
   try {
-    res.json({ available: await getAvailableOperatorMap() });
+    res.json({ available: toCustomerOperatorAvailability(await getAvailableOperatorMap()) });
   } catch {
     res.json({ available: {} });
+  }
+});
+
+// Authenticated account view returns route features, not internal provider identities.
+router.get("/my-available-operators", authMiddleware, publicReadRateLimit, async (req: AuthRequest, res) => {
+  try {
+    res.json({ available: toCustomerOperatorAvailability(await getAvailableOperatorMap(req.userId)) });
+  } catch (err) {
+    req.log.error({ err }, "Get account-specific operator routes error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de charger les moyens de paiement." });
   }
 });
 
