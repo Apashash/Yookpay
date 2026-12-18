@@ -10,7 +10,7 @@ export const ADMIN_ACTION_PIN_MAX_FAILED_ATTEMPTS = 3;
 export const ADMIN_ACTION_PIN_LOCKOUT_MS = 30 * 60 * 1000;
 const actionTokens = new Map<
   string,
-  { adminId: number; method: string; path: string; expiresAt: number }
+  { adminId: number; sessionHash: string; method: string; path: string; expiresAt: number }
 >();
 
 export const ADMIN_ACTION_TOKEN_HEADER = "x-admin-action-token";
@@ -52,7 +52,7 @@ export function verifyAdminActionPin(candidate: string): boolean {
 }
 
 export function issueAdminActionToken(
-  scope: { adminId: number; method: string; path: string },
+  scope: { adminId: number; sessionId: string; method: string; path: string },
   now = Date.now(),
 ): string {
   for (const [digest, record] of actionTokens) {
@@ -60,13 +60,14 @@ export function issueAdminActionToken(
   }
 
   const path = normalizeAdminActionPath(scope.path);
-  if (!path || !MUTATING_METHODS.has(scope.method.toUpperCase()) || path === VERIFY_PATH) {
+  if (!path || !scope.sessionId || !MUTATING_METHODS.has(scope.method.toUpperCase()) || path === VERIFY_PATH) {
     throw new Error("Invalid administrator action scope.");
   }
 
   const token = randomBytes(32).toString("base64url");
   actionTokens.set(hashActionToken(token), {
     adminId: scope.adminId,
+    sessionHash: hashActionToken(scope.sessionId),
     method: scope.method.toUpperCase(),
     path,
     expiresAt: now + ACTION_TOKEN_TTL_MS,
@@ -76,7 +77,7 @@ export function issueAdminActionToken(
 
 export function consumeAdminActionToken(
   token: string,
-  scope: { adminId: number; method: string; path: string },
+  scope: { adminId: number; sessionId: string; method: string; path: string },
   now = Date.now(),
 ): boolean {
   if (!token || token.length > 100) return false;
@@ -91,6 +92,7 @@ export function consumeAdminActionToken(
     path &&
     record.expiresAt > now &&
     record.adminId === scope.adminId &&
+    record.sessionHash === hashActionToken(scope.sessionId) &&
     record.method === scope.method.toUpperCase() &&
     record.path === path
   );
@@ -121,7 +123,8 @@ export function adminActionPinMiddleware(
   if (
     !path ||
     !req.userId ||
-    !consumeAdminActionToken(token, { adminId: req.userId, method, path })
+    !req.sessionId ||
+    !consumeAdminActionToken(token, { adminId: req.userId, sessionId: req.sessionId, method, path })
   ) {
     res.status(428).json({
       error: "AdminActionPinRequired",

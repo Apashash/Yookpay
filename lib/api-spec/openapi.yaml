@@ -305,18 +305,10 @@ paths:
     post:
       operationId: migrateSession
       tags: [auth]
-      summary: Exchange a legacy bearer session for a secure cookie
-      security:
-        - bearerAuth: []
+      summary: Reject an untracked session and require sign-in
       responses:
-        "200":
-          description: Session migrated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AuthSuccessResponse"
         "401":
-          description: Reauthentication required
+          description: Legacy sessions are not accepted; sign in again
           content:
             application/json:
               schema:
@@ -326,14 +318,20 @@ paths:
     post:
       operationId: logout
       tags: [auth]
-      summary: End the current browser session
+      summary: Revoke the current server-side session and clear its cookie
       responses:
         "200":
-          description: Session ended
+          description: Session revoked
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
+        "503":
+          description: The session could not be revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /auth/me:
     get:

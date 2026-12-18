@@ -5,6 +5,7 @@ import { timingSafeEqual } from "node:crypto";
 import { db, insertAndSelect, insertIfAbsent } from "@workspace/db";
 import {
   adminMfaTable,
+  authSessionsTable,
   authTokensTable,
   kycDocumentsTable,
   kycProfilesTable,
@@ -21,7 +22,8 @@ import {
   signToken,
   type AuthRequest,
 } from "../middlewares/authMiddleware";
-import { clearAuthCookies, setAuthSessionCookie } from "../lib/authCookies";
+import { clearAuthCookies, getRequestSessionToken, setAuthSessionCookie } from "../lib/authCookies";
+import { createAuthSessionRecord, revokeAuthSessionFromToken } from "../lib/authSessions";
 import {
   accountSecurityRequestRateLimit,
   authRateLimit,
@@ -375,6 +377,7 @@ router.post("/bootstrap-admin", authRateLimit, authMiddleware, async (req: AuthR
         .limit(1);
       if (!promoted) return "not_eligible" as const;
 
+      await tx.delete(authSessionsTable).where(eq(authSessionsTable.userId, currentUser.id));
       const markerInserted = await insertIfAbsent(
         tx,
         platformConfigTable,
@@ -507,7 +510,8 @@ router.post("/login", authRateLimit, requireTurnstile("login"), async (req, res)
       }
     }
 
-    setAuthSessionCookie(req, res, signToken(user.id, user.passwordHash));
+    const sessionId = await createAuthSessionRecord(user.id);
+    setAuthSessionCookie(req, res, signToken(user.id, user.passwordHash, sessionId));
     req.log.info({ userId: user.id }, "User logged in");
     res.json({ user: publicUser(user) });
   } catch (err) {
@@ -913,6 +917,7 @@ router.post("/password/reset", passwordResetCompleteRateLimit, async (req, res) 
       await tx.update(usersTable)
         .set({ passwordHash })
         .where(eq(usersTable.id, userId));
+      await tx.delete(authSessionsTable).where(eq(authSessionsTable.userId, userId));
       await tx.update(authTokensTable)
         .set({ purpose: "PASSWORD_RESET_USED" })
         .where(and(
@@ -1009,22 +1014,29 @@ router.post("/admin-mfa/enable", authRateLimit, async (req, res) => {
     }
 
     const recovery = createRecoveryCodes();
-    await db.update(adminMfaTable).set({
-      enabledAt: new Date(),
-      recoveryCodes: JSON.stringify(recovery.hashes),
-      updatedAt: new Date(),
-    }).where(and(eq(adminMfaTable.userId, user.id), isNull(adminMfaTable.enabledAt)));
+    const enrollmentSaved = await db.transaction(async (tx) => {
+      await tx.update(adminMfaTable).set({
+        enabledAt: new Date(),
+        recoveryCodes: JSON.stringify(recovery.hashes),
+        updatedAt: new Date(),
+      }).where(and(eq(adminMfaTable.userId, user.id), isNull(adminMfaTable.enabledAt)));
 
-    const [updatedMfa] = await db.select({ enabledAt: adminMfaTable.enabledAt })
-      .from(adminMfaTable)
-      .where(eq(adminMfaTable.userId, user.id))
-      .limit(1);
-    if (!updatedMfa?.enabledAt) {
+      const [updatedMfa] = await tx.select({ enabledAt: adminMfaTable.enabledAt })
+        .from(adminMfaTable)
+        .where(eq(adminMfaTable.userId, user.id))
+        .limit(1);
+      if (!updatedMfa?.enabledAt) return false;
+
+      await tx.delete(authSessionsTable).where(eq(authSessionsTable.userId, user.id));
+      return true;
+    });
+    if (!enrollmentSaved) {
       res.status(409).json({ error: "Conflict", message: "La 2FA n’a pas pu être activée." });
       return;
     }
 
-    setAuthSessionCookie(req, res, signToken(user.id, user.passwordHash));
+    const sessionId = await createAuthSessionRecord(user.id);
+    setAuthSessionCookie(req, res, signToken(user.id, user.passwordHash, sessionId));
     req.log.warn({ userId: user.id }, "Administrator enabled MFA");
     res.json({ user: publicUser(user), recoveryCodes: recovery.codes });
   } catch (err) {
@@ -1033,53 +1045,25 @@ router.post("/admin-mfa/enable", authRateLimit, async (req, res) => {
   }
 });
 
-router.post("/session/migrate", authRateLimit, async (req, res) => {
-  const authorization = req.get("authorization");
-  const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : "";
-  const secret = getJwtSecret();
-  if (!token || !secret) {
-    res.status(401).json({ error: "Unauthorized", message: "Session invalide." });
-    return;
-  }
-
-  try {
-    const payload = jwt.verify(token, secret, { algorithms: ["HS256"] }) as {
-      userId?: number;
-      session?: string;
-      purpose?: string;
-    };
-    if (
-      !Number.isSafeInteger(payload.userId) ||
-      !payload.session ||
-      payload.purpose ||
-      token.length > 4096
-    ) {
-      res.status(401).json({ error: "Unauthorized", message: "Session invalide." });
-      return;
-    }
-    const [user] = await db.select().from(usersTable)
-      .where(eq(usersTable.id, payload.userId!))
-      .limit(1);
-    if (
-      !user ||
-      user.status !== "ACTIVE" ||
-      !isSessionBoundToPassword(payload.session, user.passwordHash, secret) ||
-      user.role === "ADMIN"
-    ) {
-      res.status(401).json({
-        error: "ReauthenticationRequired",
-        message: "Reconnectez-vous pour activer les nouvelles protections de session.",
-      });
-      return;
-    }
-    setAuthSessionCookie(req, res, token);
-    res.json({ user: publicUser(user) });
-  } catch {
-    res.status(401).json({ error: "Unauthorized", message: "Session invalide ou expirée." });
-  }
+router.post("/session/migrate", authRateLimit, (_req, res) => {
+  clearAuthCookies(_req, res);
+  res.status(401).json({
+    error: "ReauthenticationRequired",
+    message: "Reconnectez-vous pour activer la session sécurisée.",
+  });
 });
 
-router.post("/logout", (_req, res) => {
+router.post("/logout", async (_req, res) => {
+  try {
+    await revokeAuthSessionFromToken(getRequestSessionToken(_req));
+  } catch (err) {
+    _req.log?.error({ err }, "Server-side session revocation failed");
+    res.status(503).json({
+      error: "SessionRevocationUnavailable",
+      message: "La révocation de session n’a pas pu être confirmée. Réessayez lorsque le service sera disponible.",
+    });
+    return;
+  }
   clearAuthCookies(_req, res);
   res.json({ success: true });
 });
@@ -1330,6 +1314,7 @@ router.put("/password", authRateLimit, authMiddleware, async (req: AuthRequest, 
       await tx.update(usersTable)
         .set({ passwordHash: newHash, updatedAt: now })
         .where(eq(usersTable.id, user.id));
+      await tx.delete(authSessionsTable).where(eq(authSessionsTable.userId, user.id));
       await tx.update(authTokensTable)
         .set({ purpose: purposes.used })
         .where(eq(authTokensTable.id, challenge.id));

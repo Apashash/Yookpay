@@ -1,0 +1,23 @@
+$kind: http-request
+url: '{{baseUrl}}/api/auth/logout'
+method: POST
+auth:
+  type: noauth
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: X-CSRF-Token
+    value: '{{csrfToken}}'
+body:
+  type: json
+  content: '{}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('La déconnexion sans session valide reste sûre', () => {
+        pm.response.to.have.status(200);
+      });
+      pm.test('La réponse confirme la fin de la session', () => {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+order: 13000

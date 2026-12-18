@@ -36,42 +36,62 @@ test("administrator action PIN accepts only the configured four digits", () => {
   }
 });
 
-test("action tokens are bound to one admin, method and path, then consumed", () => {
+test("action tokens are bound to one admin, session, method and path, then consumed", () => {
   const now = 1_800_000_000_000;
   const token = issueAdminActionToken({
     adminId: 17,
+    sessionId: "admin-session-a",
     method: "patch",
     path: "/api/admin/transactions/123/status",
   }, now);
 
   assert.equal(consumeAdminActionToken(token, {
     adminId: 18,
+    sessionId: "admin-session-a",
     method: "PATCH",
     path: "/api/admin/transactions/123/status",
   }, now + 1), false);
   assert.equal(consumeAdminActionToken(token, {
     adminId: 17,
+    sessionId: "admin-session-a",
     method: "PATCH",
     path: "/api/admin/transactions/124/status",
   }, now + 1), false);
   assert.equal(consumeAdminActionToken(token, {
     adminId: 17,
+    sessionId: "admin-session-a",
+    method: "PATCH",
+    path: "/api/admin/transactions/123/status",
+  }, now + 1), false);
+
+  const otherSessionToken = issueAdminActionToken({
+    adminId: 17,
+    sessionId: "admin-session-a",
+    method: "PATCH",
+    path: "/api/admin/transactions/123/status",
+  }, now);
+  assert.equal(consumeAdminActionToken(otherSessionToken, {
+    adminId: 17,
+    sessionId: "admin-session-b",
     method: "PATCH",
     path: "/api/admin/transactions/123/status",
   }, now + 1), false);
 
   const nextToken = issueAdminActionToken({
     adminId: 17,
+    sessionId: "admin-session-a",
     method: "PATCH",
     path: "/api/admin/transactions/123/status",
   }, now);
   assert.equal(consumeAdminActionToken(nextToken, {
     adminId: 17,
+    sessionId: "admin-session-a",
     method: "PATCH",
     path: "/api/admin/transactions/123/status?ignored=true",
   }, now + 1), true);
   assert.equal(consumeAdminActionToken(nextToken, {
     adminId: 17,
+    sessionId: "admin-session-a",
     method: "PATCH",
     path: "/api/admin/transactions/123/status",
   }, now + 2), false);
@@ -81,11 +101,13 @@ test("action tokens expire", () => {
   const now = 1_800_000_000_000;
   const token = issueAdminActionToken({
     adminId: 17,
+    sessionId: "admin-session-a",
     method: "DELETE",
     path: "/api/admin/users/9",
   }, now);
   assert.equal(consumeAdminActionToken(token, {
     adminId: 17,
+    sessionId: "admin-session-a",
     method: "DELETE",
     path: "/api/admin/users/9",
   }, now + 90_001), false);
@@ -131,13 +153,19 @@ test("admin writes pass only with a fresh token for the matching action", () => 
   const previousPin = process.env.ADMIN_ACTION_PIN;
   process.env.ADMIN_ACTION_PIN = "0042";
   const path = "/api/admin/transactions/123/status";
-  const token = issueAdminActionToken({ adminId: 17, method: "PATCH", path });
+  const token = issueAdminActionToken({
+    adminId: 17,
+    sessionId: "admin-session-a",
+    method: "PATCH",
+    path,
+  });
   let nextCalled = false;
   let statusCode = 0;
   const req = {
     method: "PATCH",
     originalUrl: path,
     userId: 17,
+    sessionId: "admin-session-a",
     get: (header: string) => header === "x-admin-action-token" ? token : undefined,
   } as unknown as AuthRequest;
   const res = {

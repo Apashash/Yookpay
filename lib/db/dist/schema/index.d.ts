@@ -24,4 +24,5 @@ export * from "./auth-tokens";
 export * from "./admin-audit-logs";
 export * from "./admin-mfa";
 export * from "./admin-action-pin-lockout";
+export * from "./auth-sessions";
 //# sourceMappingURL=index.d.ts.map

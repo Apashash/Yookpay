@@ -6,6 +6,8 @@ import { usersTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { getRequestSessionToken } from "../lib/authCookies";
 import { getJwtSecret } from "../lib/authSecrets";
+import { hasActiveAuthSession } from "../lib/authSessions";
+import { isValidAuthSessionId } from "../lib/authSessionUtils";
 
 export { getJwtSecret } from "../lib/authSecrets";
 
@@ -29,6 +31,7 @@ export function isSessionBoundToPassword(
 
 export interface AuthRequest extends Request {
   userId?: number;
+  sessionId?: string;
 }
 
 export async function authMiddleware(req: AuthRequest, res: Response, next: NextFunction) {
@@ -44,10 +47,15 @@ export async function authMiddleware(req: AuthRequest, res: Response, next: Next
     return;
   }
 
-  let payload: { userId?: number; session?: string; purpose?: string };
+  let payload: { userId?: number; session?: string; sessionId?: string; purpose?: string };
   try {
     payload = jwt.verify(token, secret, { algorithms: ["HS256"] }) as typeof payload;
-    if (!Number.isSafeInteger(payload.userId) || !payload.session || payload.purpose) {
+    if (
+      !Number.isSafeInteger(payload.userId) ||
+      !payload.session ||
+      !isValidAuthSessionId(payload.sessionId) ||
+      payload.purpose
+    ) {
       throw new Error("Invalid session claims");
     }
   } catch {
@@ -55,6 +63,10 @@ export async function authMiddleware(req: AuthRequest, res: Response, next: Next
     return;
   }
   try {
+    if (!(await hasActiveAuthSession(payload.userId!, payload.sessionId!))) {
+      res.status(401).json({ error: "Unauthorized", message: "Session révoquée ou expirée. Veuillez vous reconnecter." });
+      return;
+    }
     const [user] = await db.select({
       id: usersTable.id,
       status: usersTable.status,
@@ -74,16 +86,18 @@ export async function authMiddleware(req: AuthRequest, res: Response, next: Next
       return;
     }
     req.userId = payload.userId;
+    req.sessionId = payload.sessionId;
     next();
   } catch {
     res.status(500).json({ error: "InternalError", message: "Impossible de vérifier le compte." });
   }
 }
 
-export function signToken(userId: number, passwordHash: string): string {
+export function signToken(userId: number, passwordHash: string, sessionId: string): string {
   const secret = getJwtSecret();
   if (!secret) throw new Error("Secure authentication secret is not configured");
-  return jwt.sign({ userId, session: sessionBinding(passwordHash, secret) }, secret, {
+  if (!isValidAuthSessionId(sessionId)) throw new Error("Invalid authentication session identifier");
+  return jwt.sign({ userId, session: sessionBinding(passwordHash, secret), sessionId }, secret, {
     algorithm: "HS256",
     expiresIn: "7d",
   });

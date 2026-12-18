@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { affectedRows } from "../lib/dbResult";
 import { db, insertIfAbsent, pool, pgQuery, migratePostgresToHostinger, refreshPostgresToHostinger } from "@workspace/db";
-import { usersTable, walletsTable, transactionsTable, kycDocumentsTable, kycProfilesTable, userFeesTable, platformConfigTable } from "@workspace/db/schema";
+import { authSessionsTable, usersTable, walletsTable, transactionsTable, kycDocumentsTable, kycProfilesTable, userFeesTable, platformConfigTable } from "@workspace/db/schema";
 import { eq, desc, sql, and, count, gte, inArray } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { adminMiddleware } from "../middlewares/adminMiddleware";
@@ -199,6 +199,7 @@ router.post("/action-pin/verify", adminActionPinVerifyRateLimit, async (req: Aut
   res.json({
     actionToken: issueAdminActionToken({
       adminId: req.userId!,
+      sessionId: req.sessionId!,
       method: body.data.method,
       path: body.data.path,
     }),
@@ -267,7 +268,7 @@ router.post("/access-pin/verify", adminActionPinVerifyRateLimit, async (req: Aut
   }
 
   res.json({
-    accessToken: issueAdminPanelAccessToken(req.userId!),
+    accessToken: issueAdminPanelAccessToken(req.userId!, req.sessionId!),
     expiresInSeconds: ADMIN_PANEL_ACCESS_IDLE_TTL_SECONDS,
   });
 });
@@ -276,6 +277,7 @@ router.post("/access-pin/revoke", (req: AuthRequest, res) => {
   revokeAdminPanelAccessToken(
     req.get(ADMIN_PANEL_ACCESS_TOKEN_HEADER) ?? "",
     req.userId!,
+    req.sessionId!,
   );
   res.status(204).end();
 });
@@ -1702,7 +1704,10 @@ router.patch("/users/:id/role", async (req: AuthRequest, res) => {
   }
 
   try {
-    await db.update(usersTable).set({ role: parse.data.role }).where(eq(usersTable.id, userId));
+    await db.transaction(async (tx) => {
+      await tx.update(usersTable).set({ role: parse.data.role }).where(eq(usersTable.id, userId));
+      await tx.delete(authSessionsTable).where(eq(authSessionsTable.userId, userId));
+    });
     req.log.info({ adminId: req.userId, targetUserId: userId, role: parse.data.role }, "User role updated");
     res.json({ success: true, message: `Rôle mis à jour : ${parse.data.role}` });
   } catch (err) {
@@ -1783,10 +1788,13 @@ router.patch("/users/:id/ban", async (req: AuthRequest, res) => {
       return;
     }
 
-    await db
-      .update(usersTable)
-      .set({ status: parse.data.status } as any)
-      .where(eq(usersTable.id, userId));
+    await db.transaction(async (tx) => {
+      await tx
+        .update(usersTable)
+        .set({ status: parse.data.status } as any)
+        .where(eq(usersTable.id, userId));
+      await tx.delete(authSessionsTable).where(eq(authSessionsTable.userId, userId));
+    });
 
     req.log.info({ adminId: req.userId, targetUserId: userId, status: parse.data.status }, "User ban status updated");
     res.json({

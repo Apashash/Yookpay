@@ -216,7 +216,7 @@ export default function Settings() {
         setSecurityCode("");
         toast({ title: "Mot de passe mis à jour", description: "Votre mot de passe a été modifié avec succès." });
         form.reset();
-        logout();
+        await logout({ serverAlreadyRevoked: true });
       } else {
         await customFetch("/api/auth/account", {
           method: "DELETE",
@@ -225,7 +225,7 @@ export default function Settings() {
         setSecurityCodeAction(null);
         setSecurityCode("");
         toast({ title: "Compte supprimé", description: "Votre compte a été supprimé définitivement." });
-        logout();
+        await logout({ serverAlreadyRevoked: true });
         setLocation("/login");
       }
     } catch (err: unknown) {

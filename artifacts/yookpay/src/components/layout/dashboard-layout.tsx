@@ -273,7 +273,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <Button
             variant="ghost"
             className="w-full justify-start text-muted-foreground hover:text-foreground"
-            onClick={logout}
+            onClick={() => void logout()}
             data-testid="button-logout"
           >
             <LogOut className="h-4 w-4 mr-2" />

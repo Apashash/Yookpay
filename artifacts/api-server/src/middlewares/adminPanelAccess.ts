@@ -8,6 +8,7 @@ const ACCESS_TOKEN_HEADER = "x-admin-panel-token";
 
 type AccessGrant = {
   adminId: number;
+  sessionHash: string;
   expiresAt: number;
   maxExpiresAt: number;
 };
@@ -26,8 +27,12 @@ function removeExpiredGrants(now: number): void {
   }
 }
 
-export function issueAdminPanelAccessToken(adminId: number, now = Date.now()): string {
-  if (!Number.isSafeInteger(adminId) || adminId <= 0) {
+export function issueAdminPanelAccessToken(
+  adminId: number,
+  sessionId: string,
+  now = Date.now(),
+): string {
+  if (!Number.isSafeInteger(adminId) || adminId <= 0 || !sessionId) {
     throw new Error("Invalid administrator identity.");
   }
 
@@ -35,6 +40,7 @@ export function issueAdminPanelAccessToken(adminId: number, now = Date.now()): s
   const token = randomBytes(32).toString("base64url");
   accessGrants.set(hashToken(token), {
     adminId,
+    sessionHash: hashToken(sessionId),
     expiresAt: now + IDLE_TTL_MS,
     maxExpiresAt: now + MAX_TTL_MS,
   });
@@ -44,14 +50,15 @@ export function issueAdminPanelAccessToken(adminId: number, now = Date.now()): s
 export function hasAdminPanelAccess(
   token: string,
   adminId: number,
+  sessionId: string,
   now = Date.now(),
 ): boolean {
-  if (!token || token.length > 100 || !Number.isSafeInteger(adminId)) return false;
+  if (!token || token.length > 100 || !Number.isSafeInteger(adminId) || !sessionId) return false;
 
   const digest = hashToken(token);
   const grant = accessGrants.get(digest);
   if (!grant) return false;
-  if (grant.adminId !== adminId) return false;
+  if (grant.adminId !== adminId || grant.sessionHash !== hashToken(sessionId)) return false;
   if (grant.expiresAt <= now || grant.maxExpiresAt <= now) {
     accessGrants.delete(digest);
     return false;
@@ -61,10 +68,11 @@ export function hasAdminPanelAccess(
   return true;
 }
 
-export function revokeAdminPanelAccessToken(token: string, adminId: number): void {
-  if (!token || token.length > 100) return;
+export function revokeAdminPanelAccessToken(token: string, adminId: number, sessionId: string): void {
+  if (!token || token.length > 100 || !sessionId) return;
   const digest = hashToken(token);
-  if (accessGrants.get(digest)?.adminId === adminId) {
+  const grant = accessGrants.get(digest);
+  if (grant?.adminId === adminId && grant.sessionHash === hashToken(sessionId)) {
     accessGrants.delete(digest);
   }
 }
@@ -80,7 +88,7 @@ export function adminPanelAccessMiddleware(
   }
 
   const token = req.get(ACCESS_TOKEN_HEADER) ?? "";
-  if (!req.userId || !hasAdminPanelAccess(token, req.userId)) {
+  if (!req.userId || !req.sessionId || !hasAdminPanelAccess(token, req.userId, req.sessionId)) {
     res.status(428).json({
       error: "AdminPanelPinRequired",
       code: "ADMIN_PANEL_PIN_REQUIRED",

@@ -35,7 +35,7 @@ export default function AdminRecovery() {
         method: "POST",
         body: JSON.stringify({ secret: values.secret }),
       });
-      logout();
+      await logout({ serverAlreadyRevoked: true });
       toast({
         title: "Accès administrateur activé",
         description: "Reconnectez-vous pour configurer la validation en deux étapes.",

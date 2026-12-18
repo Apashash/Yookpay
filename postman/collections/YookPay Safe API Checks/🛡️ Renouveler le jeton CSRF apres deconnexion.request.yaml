@@ -1,0 +1,15 @@
+$kind: http-request
+url: '{{baseUrl}}/api/auth/csrf'
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Un nouveau jeton CSRF est disponible après déconnexion', () => {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.csrfToken).to.be.a('string').and.not.empty;
+        pm.collectionVariables.set('csrfToken', body.csrfToken);
+      });
+order: 13500

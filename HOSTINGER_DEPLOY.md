@@ -163,6 +163,17 @@ Ne déployez pas le nouveau code avant ces migrations SQL : les routes
 d’authentification et la vérification du PIN utilisent les tables créées par
 celles-ci. La migration du blocage PIN peut être relancée sans créer de doublon.
 
+### Révocation des sessions — avant de publier cette amélioration
+
+1. Sauvegardez la base MySQL Hostinger.
+2. Exécutez une seule fois `lib/db/migrations/20261218_auth_sessions.sql`.
+3. Déployez ensuite le code qui vérifie les sessions côté serveur.
+
+Les sessions émises avant cette mise à jour ne possèdent pas d’enregistrement
+serveur et ne seront plus acceptées. Chaque utilisateur devra se reconnecter une
+fois après la mise à jour. La déconnexion révoque ensuite la session de ce
+navigateur sans fermer les autres sessions actives.
+
 Cloudflare Turnstile doit autoriser les domaines `yookpay.com`,
 `www.yookpay.com`, `backoffice-ashtech.yookpay.com` et
 `ashtech-backadmin.yookpay.com`. Ajoutez la clé secrète à

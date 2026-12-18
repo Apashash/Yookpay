@@ -3,13 +3,18 @@ import { useLocation } from "wouter";
 import { User, customFetch, getMe, resetCsrfToken } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { shouldRedirectToMaintenance } from "@/lib/maintenance-navigation";
+import { toast } from "@/hooks/use-toast";
+
+type LogoutOptions = {
+  serverAlreadyRevoked?: boolean;
+};
 
 interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
   login: (user: User, redirectTo?: string) => void;
-  logout: () => void;
+  logout: (options?: LogoutOptions) => Promise<boolean>;
   refreshUser: () => Promise<User>;
 }
 
@@ -88,15 +93,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   };
 
-  const logout = () => {
+  const logout = async (options: LogoutOptions = {}): Promise<boolean> => {
+    if (!options.serverAlreadyRevoked) {
+      try {
+        await customFetch("/api/auth/logout", { method: "POST", body: "{}" });
+      } catch {
+        toast({
+          variant: "destructive",
+          title: "Déconnexion non confirmée",
+          description: "La session n’a pas pu être révoquée. Vous restez connecté ; réessayez.",
+        });
+        return false;
+      }
+    }
+
     localStorage.removeItem("yookpay_token");
-    void customFetch("/api/auth/logout", { method: "POST", body: "{}" })
-      .catch(() => undefined)
-      .finally(resetCsrfToken);
+    resetCsrfToken();
     setToken(null);
     setUser(null);
     queryClient.clear();
     setLocation("/login");
+    return true;
   };
 
   const refreshUser = async () => {
