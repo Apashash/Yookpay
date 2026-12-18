@@ -35,6 +35,6 @@ mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
 mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
   < "$ROOT/lib/db/migrations/20261218_auth_sessions.sql"
 mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
-  < "$ROOT/lib/db/migrations/20261218_user_operator_providers.sql"
+  < "$ROOT/lib/db/migrations/20261218_user_operator_provider_overrides.sql"
 echo "Local development MariaDB ready (Unix socket only)."
 wait "$PID"

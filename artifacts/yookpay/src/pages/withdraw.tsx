@@ -237,7 +237,7 @@ export default function Withdraw() {
     operatorAvailability?.available[country]?.beneficiaryName.includes(routeKey),
   );
   const operators = selectedCountry?.operators.filter((item) =>
-    countryWithdrawalOperators ? countryWithdrawalOperators.includes(item) : !operatorAvailability,
+    countryWithdrawalOperators?.includes(item),
   ) ?? [];
   const isNigeriaAccountPeBankTransfer = country === "NG" &&
     operator === "BANK_TRANSFER" &&

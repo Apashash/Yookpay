@@ -415,8 +415,10 @@ export default function Deposit() {
 
   const selectedCountry = COUNTRIES.find((c) => c.code === country);
   const allOperators = selectedCountry?.operators ?? [];
-  const operators = activeOps && country && activeOps[country]
-    ? allOperators.filter((op) => activeOps[country].deposit.includes(op))
+  const operators = activeOps === null
+    ? []
+    : country
+    ? allOperators.filter((op) => activeOps[country]?.deposit.includes(op))
     : allOperators;
   const isAccountPeHostedNigeria = country === "NG" &&
     operator === "BANK_TRANSFER" &&

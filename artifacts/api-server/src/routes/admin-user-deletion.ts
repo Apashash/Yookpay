@@ -5,6 +5,7 @@ import { db } from "@workspace/db";
 import {
   usersTable, apiKeysTable, notificationsTable, kycProfilesTable,
   kycDocumentsTable, userFeesTable, userOperatorFeesTable,
+  userOperatorProviderOverridesTable,
   cryptoExchangesTable, paymentLinksTable, transactionsTable, walletsTable,
 } from "@workspace/db/schema";
 import type { AuthRequest } from "../middlewares/authMiddleware";
@@ -76,6 +77,7 @@ router.delete("/users/:id", async (req: AuthRequest, res) => {
       await tx.delete(kycProfilesTable).where(eq(kycProfilesTable.userId, user.id));
       await tx.delete(userFeesTable).where(eq(userFeesTable.userId, user.id));
       await tx.delete(userOperatorFeesTable).where(eq(userOperatorFeesTable.userId, user.id));
+      await tx.delete(userOperatorProviderOverridesTable).where(eq(userOperatorProviderOverridesTable.userId, user.id));
       await tx.execute(sql`
         DELETE FROM wallet_ledger
         WHERE wallet_id IN (SELECT id FROM wallets WHERE user_id = ${user.id})

@@ -1138,12 +1138,26 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
       country: string; operator: string;
       pixpay_deposit: string; pixpay_withdrawal: string;
       margin_deposit: string; margin_withdrawal: string;
-      provider_deposit: string | null; provider_withdrawal: string | null;
     }>(
-      "SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal, provider_deposit, provider_withdrawal FROM user_operator_fees WHERE user_id = $1",
+      "SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1",
       [userId]
     );
     const saved = new Map(rows.rows.map((r) => [`${r.country}__${r.operator}`, r]));
+    const providerRows = await pgQuery<{
+      country: string;
+      operator: string;
+      type: string;
+      provider: string;
+    }>(
+      "SELECT country, operator, type, provider FROM user_operator_provider_overrides WHERE user_id = $1",
+      [userId],
+    );
+    const providerOverrides = new Map(
+      providerRows.rows.map((row) => [
+        `${row.country.toUpperCase()}__${row.operator.toUpperCase()}__${row.type.toUpperCase()}`,
+        row.provider as AccountOperatorProvider,
+      ]),
+    );
     const globalRows = await pgQuery<{
       country: string;
       operator: string;
@@ -1173,8 +1187,8 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
         pixpayWithdrawal: row ? parseFloat(row.pixpay_withdrawal) : global ? Number(global.provider_fee_withdrawal) : def.pixpayWithdrawal,
         marginDeposit:    row ? parseFloat(row.margin_deposit)    : global ? Number(global.yook_margin_deposit) : defaultMargin,
         marginWithdrawal: row ? parseFloat(row.margin_withdrawal) : global ? Number(global.yook_margin_withdrawal) : defaultMargin,
-        providerDeposit: row?.provider_deposit ?? null,
-        providerWithdrawal: row?.provider_withdrawal ?? null,
+        providerDeposit: providerOverrides.get(`${def.country}__${def.operator}__DEPOSIT`) ?? null,
+        providerWithdrawal: providerOverrides.get(`${def.country}__${def.operator}__WITHDRAWAL`) ?? null,
         isCustom: !!row,
       };
     });
@@ -1195,14 +1209,15 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
   }
 
   const rowSchema = z.object({
-    country: z.string().length(2),
-    operator: z.string().min(2).max(20),
+    country: z.string().length(2).toUpperCase(),
+    operator: z.string().min(2).max(20).toUpperCase(),
     pixpayDeposit: z.number().min(0).max(1),
     pixpayWithdrawal: z.number().min(0).max(1),
     marginDeposit: z.number().min(0).max(1),
     marginWithdrawal: z.number().min(0).max(1),
     providerDeposit: z.enum(ACCOUNT_OPERATOR_PROVIDERS).nullable().optional(),
     providerWithdrawal: z.enum(ACCOUNT_OPERATOR_PROVIDERS).nullable().optional(),
+    isCustom: z.boolean().optional(),
   });
   const schema = z.array(rowSchema).min(1);
   const parse = schema.safeParse(req.body);
@@ -1215,28 +1230,32 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
     const existingResult = await pgQuery<{
       country: string;
       operator: string;
-      provider_deposit: string | null;
-      provider_withdrawal: string | null;
+      type: string;
+      provider: string;
     }>(
-      "SELECT country, operator, provider_deposit, provider_withdrawal FROM user_operator_fees WHERE user_id = $1",
+      "SELECT country, operator, type, provider FROM user_operator_provider_overrides WHERE user_id = $1",
       [userId],
     );
     const existingByRoute = new Map(
-      existingResult.rows.map((row) => [`${row.country.toUpperCase()}__${row.operator.toUpperCase()}`, row]),
+      existingResult.rows.map((row) => [
+        `${row.country.toUpperCase()}__${row.operator.toUpperCase()}__${row.type.toUpperCase()}`,
+        row.provider,
+      ]),
     );
 
     for (const row of parse.data) {
-      const current = existingByRoute.get(`${row.country.toUpperCase()}__${row.operator.toUpperCase()}`);
+      const depositKey = `${row.country.toUpperCase()}__${row.operator.toUpperCase()}__DEPOSIT`;
+      const withdrawalKey = `${row.country.toUpperCase()}__${row.operator.toUpperCase()}__WITHDRAWAL`;
       const providerChanges = [
         {
           type: "DEPOSIT" as const,
           selected: row.providerDeposit,
-          previous: current?.provider_deposit ?? null,
+          previous: existingByRoute.get(depositKey) ?? null,
         },
         {
           type: "WITHDRAWAL" as const,
           selected: row.providerWithdrawal,
-          previous: current?.provider_withdrawal ?? null,
+          previous: existingByRoute.get(withdrawalKey) ?? null,
         },
       ];
       for (const route of providerChanges) {
@@ -1257,29 +1276,47 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
     }
 
     for (const row of parse.data) {
-      const existing = existingByRoute.get(`${row.country.toUpperCase()}__${row.operator.toUpperCase()}`);
-      const providerDeposit = row.providerDeposit === undefined
-        ? existing?.provider_deposit ?? null
-        : row.providerDeposit;
-      const providerWithdrawal = row.providerWithdrawal === undefined
-        ? existing?.provider_withdrawal ?? null
-        : row.providerWithdrawal;
-      await pgQuery(
-        `INSERT INTO user_operator_fees (user_id, country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal, provider_deposit, provider_withdrawal, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
-         ON CONFLICT (user_id, country, operator) DO UPDATE SET
-           pixpay_deposit = EXCLUDED.pixpay_deposit,
-           pixpay_withdrawal = EXCLUDED.pixpay_withdrawal,
-           margin_deposit = EXCLUDED.margin_deposit,
-           margin_withdrawal = EXCLUDED.margin_withdrawal,
-           provider_deposit = EXCLUDED.provider_deposit,
-           provider_withdrawal = EXCLUDED.provider_withdrawal,
-           updated_at = NOW()`,
-        [userId, row.country, row.operator, row.pixpayDeposit, row.pixpayWithdrawal, row.marginDeposit, row.marginWithdrawal, providerDeposit, providerWithdrawal]
-      );
+      if (row.isCustom !== false) {
+        await pgQuery(
+          `INSERT INTO user_operator_fees (user_id, country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+           ON CONFLICT (user_id, country, operator) DO UPDATE SET
+             pixpay_deposit = EXCLUDED.pixpay_deposit,
+             pixpay_withdrawal = EXCLUDED.pixpay_withdrawal,
+             margin_deposit = EXCLUDED.margin_deposit,
+             margin_withdrawal = EXCLUDED.margin_withdrawal,
+             updated_at = NOW()`,
+          [userId, row.country, row.operator, row.pixpayDeposit, row.pixpayWithdrawal, row.marginDeposit, row.marginWithdrawal]
+        );
+      }
+
+      for (const [type, selected] of [
+        ["DEPOSIT", row.providerDeposit],
+        ["WITHDRAWAL", row.providerWithdrawal],
+      ] as const) {
+        if (selected === undefined) continue;
+        const routeKey = `${row.country.toUpperCase()}__${row.operator.toUpperCase()}__${type}`;
+        const previous = existingByRoute.get(routeKey) ?? null;
+        if (selected === previous) continue;
+        if (selected === null) {
+          await pgQuery(
+            "DELETE FROM user_operator_provider_overrides WHERE user_id = $1 AND country = $2 AND operator = $3 AND type = $4",
+            [userId, row.country, row.operator, type],
+          );
+        } else {
+          await pgQuery(
+            `INSERT INTO user_operator_provider_overrides (user_id, country, operator, type, provider, updated_at)
+             VALUES ($1, $2, $3, $4, $5, NOW())
+             ON CONFLICT (user_id, country, operator, type) DO UPDATE SET
+               provider = EXCLUDED.provider,
+               updated_at = NOW()`,
+            [userId, row.country, row.operator, type, selected],
+          );
+        }
+      }
     }
     req.log.info({ adminId: req.userId, userId, count: parse.data.length }, "Operator fees updated");
-    res.json({ success: true, message: `${parse.data.length} frais mis à jour` });
+    res.json({ success: true, message: "Réglages du compte mis à jour." });
   } catch (err) {
     req.log.error({ err }, "Put operator fees error");
     res.status(500).json({ error: "InternalError", message: "Failed to update operator fees" });

@@ -13,7 +13,12 @@ import {
   isAccountPePayinConfigured,
   isAccountPePayoutConfigured,
 } from "../lib/accountpe";
-import { getPaydunyaChannel, isPaydunyaConfigured, isPaydunyaSoftPayConfigured } from "../lib/paydunya";
+import {
+  getPaydunyaChannel,
+  isPaydunyaConfigured,
+  isPaydunyaSoftPayConfigured,
+  paydunyaSoftPayRequiresOtp,
+} from "../lib/paydunya";
 import {
   getMeSombAvailableCountries,
   getMeSombService,
@@ -183,10 +188,8 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
       pixpay_withdrawal: string;
       margin_deposit: string;
       margin_withdrawal: string;
-      provider_deposit: string | null;
-      provider_withdrawal: string | null;
     }>(sql`
-      SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal, provider_deposit, provider_withdrawal
+      SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal
       FROM user_operator_fees
       WHERE user_id = ${req.userId!}
     `);
@@ -225,14 +228,19 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
       type: string;
       provider: string;
     }>("SELECT country, operator, type, provider FROM payment_provider_config");
+    const userProviderRows = await pgQuery<{
+      country: string;
+      operator: string;
+      type: string;
+      provider: string;
+    }>(
+      "SELECT country, operator, type, provider FROM user_operator_provider_overrides WHERE user_id = $1",
+      [req.userId!],
+    );
     const userProviderConfig = new Map<string, string>(
-      overrideRows.rows.flatMap((row) => [
-        ...(row.provider_deposit
-          ? [[`${row.country.toUpperCase()}:${row.operator.toUpperCase()}:DEPOSIT`, row.provider_deposit.toUpperCase()] as const]
-          : []),
-        ...(row.provider_withdrawal
-          ? [[`${row.country.toUpperCase()}:${row.operator.toUpperCase()}:WITHDRAWAL`, row.provider_withdrawal.toUpperCase()] as const]
-          : []),
+      userProviderRows.rows.map((row) => [
+        `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
+        row.provider.toUpperCase(),
       ]),
     );
     const providerConfig = new Map(
@@ -384,11 +392,11 @@ export async function getAvailableOperatorMap(userId?: number | null) {
         "SELECT country, operator, type, provider FROM payment_provider_config WHERE type IN ('DEPOSIT','WITHDRAWAL')",
       ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; type: string; provider: string }> })),
       userId == null
-        ? Promise.resolve({ rows: [] as Array<{ country: string; operator: string; provider_deposit: string | null; provider_withdrawal: string | null }> })
-        : pgQuery<{ country: string; operator: string; provider_deposit: string | null; provider_withdrawal: string | null }>(
-            "SELECT country, operator, provider_deposit, provider_withdrawal FROM user_operator_fees WHERE user_id = $1",
+        ? Promise.resolve({ rows: [] as Array<{ country: string; operator: string; type: string; provider: string }> })
+        : pgQuery<{ country: string; operator: string; type: string; provider: string }>(
+            "SELECT country, operator, type, provider FROM user_operator_provider_overrides WHERE user_id = $1",
             [userId],
-          ).catch(() => ({ rows: [] as Array<{ country: string; operator: string; provider_deposit: string | null; provider_withdrawal: string | null }> })),
+          ),
     ]);
     const meSombAvailableCountries: string[] = await getMeSombAvailableCountries().catch((): string[] => []);
     const afribaPayConfiguredForDeposit = isAfribapayConfigured("DEPOSIT");
@@ -427,13 +435,9 @@ export async function getAvailableOperatorMap(userId?: number | null) {
       ]),
     );
     const accountProviderByRoute = new Map<string, string>(
-      userProviderRows.rows.flatMap((row) => [
-        ...(row.provider_deposit
-          ? [[`${row.country.toUpperCase()}:${row.operator.toUpperCase()}:DEPOSIT`, row.provider_deposit.toUpperCase()] as const]
-          : []),
-        ...(row.provider_withdrawal
-          ? [[`${row.country.toUpperCase()}:${row.operator.toUpperCase()}:WITHDRAWAL`, row.provider_withdrawal.toUpperCase()] as const]
-          : []),
+      userProviderRows.rows.map((row) => [
+        `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
+        row.provider.toUpperCase(),
       ]),
     );
 
@@ -542,32 +546,27 @@ export async function getAvailableOperatorMap(userId?: number | null) {
       for (const row of userProviderRows.rows) {
         const country = row.country.toUpperCase();
         const operator = row.operator.toUpperCase();
-        for (const [type, provider] of [
-          ["DEPOSIT", row.provider_deposit],
-          ["WITHDRAWAL", row.provider_withdrawal],
-        ] as const) {
-          if (!provider) continue;
-          const selectedProvider = provider.toUpperCase();
-          if (selectedProvider === "ACCOUNTPE") {
-            const ready = type === "DEPOSIT" ? isAccountPePayinConfigured() : isAccountPePayoutConfigured();
-            if (ready && await getAccountPeMethod(country, operator).catch(() => null)) {
-              addRow({ country, operator, type }, selectedProvider);
-            }
-          } else if (selectedProvider === "PAYDUNYA") {
-            const ready = type === "DEPOSIT" ? isPaydunyaSoftPayConfigured() : isPaydunyaConfigured("WITHDRAWAL");
-            if (ready && getPaydunyaChannel(country, operator, type)) {
-              addRow({ country, operator, type }, selectedProvider);
-            }
-          } else if (selectedProvider === "MESOMB") {
-            if (meSombAvailableCountries.includes(country) && getMeSombService(country, operator)) {
-              addRow({ country, operator, type }, selectedProvider);
-            }
-          } else if (selectedProvider === "AFRIBAPAY") {
-            const ready = type === "DEPOSIT" ? afribaPayConfiguredForDeposit : afribaPayConfiguredForWithdrawal;
-            const route = afribaRoutesByKey.get(`${country}:${operator}`);
-            if (ready && route && (type === "DEPOSIT" ? route.supportsPayin : route.supportsPayout)) {
-              addRow({ country, operator, type }, selectedProvider, route);
-            }
+        const type = row.type.toUpperCase() as "DEPOSIT" | "WITHDRAWAL";
+        const selectedProvider = row.provider.toUpperCase();
+        if (selectedProvider === "ACCOUNTPE") {
+          const ready = type === "DEPOSIT" ? isAccountPePayinConfigured() : isAccountPePayoutConfigured();
+          if (ready && await getAccountPeMethod(country, operator).catch(() => null)) {
+            addRow({ country, operator, type }, selectedProvider);
+          }
+        } else if (selectedProvider === "PAYDUNYA") {
+          const ready = type === "DEPOSIT" ? isPaydunyaSoftPayConfigured() : isPaydunyaConfigured("WITHDRAWAL");
+          if (ready && getPaydunyaChannel(country, operator, type)) {
+            addRow({ country, operator, type }, selectedProvider);
+          }
+        } else if (selectedProvider === "MESOMB") {
+          if (meSombAvailableCountries.includes(country) && getMeSombService(country, operator)) {
+            addRow({ country, operator, type }, selectedProvider);
+          }
+        } else if (selectedProvider === "AFRIBAPAY") {
+          const ready = type === "DEPOSIT" ? afribaPayConfiguredForDeposit : afribaPayConfiguredForWithdrawal;
+          const route = afribaRoutesByKey.get(`${country}:${operator}`);
+          if (ready && route && (type === "DEPOSIT" ? route.supportsPayin : route.supportsPayout)) {
+            addRow({ country, operator, type }, selectedProvider, route);
           }
         }
       }
@@ -596,8 +595,13 @@ export function toCustomerOperatorAvailability(
         const [operator, type] = key.split(":");
         if (operator === "BANK_TRANSFER" && providers.includes("ACCOUNTPE")) bankTransfer.push(key);
         if (type === "WITHDRAWAL" && providers.includes("ACCOUNTPE")) beneficiaryName.push(key);
-        if (providers.includes("PAYDUNYA") && operator === "ORANGE" && ["CI", "BF"].includes(country)) {
-          otp[key] = { required: true, mode: "USSD", ussdCode: "#144*82#" };
+        if (providers.includes("PAYDUNYA")) {
+          const required = paydunyaSoftPayRequiresOtp(country, operator);
+          otp[key] = {
+            required,
+            mode: required ? "USSD" : null,
+            ussdCode: required ? "#144*82#" : null,
+          };
         }
       }
       return [country, {

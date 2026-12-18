@@ -21,6 +21,7 @@
 - [Account email policy](account-email-policy.md) — signup remains unverified; Resend emails a one-use six-digit reset code and auto-fill link.
 - [Sensitive account changes](account-security-codes.md) — require the current password and a one-time six-digit email code before changing a password or deleting an account.
 - [Pending wallet balances](pending-wallet-balances.md) — show pending deposits separately from settled funds and match each deposit to its currency and country wallet.
+- [Provider defaults by user](provider-routing-defaults.md) — the global grid stays the fallback; per-user deposit and withdrawal choices are isolated from fees and other accounts.
 - [Public website disclosures](public-legal-page-disclosures.md) — keep the manager identity and hosting provider out of all public YookPay pages.
 - [pawaPay due diligence disclosures](pawapay-due-diligence.md) — do not call the AML/CFT draft approved or present the two declared merchants as partner-approved.
 - [KYC and KYB review actions](kyc-document-review.md) — preserve one-file review while global actions synchronize required documents and profile statuses.

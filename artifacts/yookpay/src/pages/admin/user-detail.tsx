@@ -364,7 +364,7 @@ function OperatorFeesSection({ userId }: { userId: number }) {
         body: JSON.stringify(Object.values(local)),
       }),
     onSuccess: () => {
-      toast({ title: "Frais enregistrés avec succès" });
+      toast({ title: "Réglages du compte enregistrés" });
       setDirty(false);
       qc.invalidateQueries({ queryKey: ["operator-fees", userId] });
     },
@@ -378,9 +378,19 @@ function OperatorFeesSection({ userId }: { userId: number }) {
     value: number | PaymentProvider | null,
   ) => {
     const key = `${country}__${operator}`;
+    const isFeeField = field === "pixpayDeposit" ||
+      field === "pixpayWithdrawal" ||
+      field === "marginDeposit" ||
+      field === "marginWithdrawal";
     setLocal((prev) => ({
       ...prev,
-      [key]: { ...prev[key], country, operator, [field]: value, isCustom: true } as OpFeeRow,
+      [key]: {
+        ...prev[key],
+        country,
+        operator,
+        [field]: value,
+        isCustom: isFeeField ? true : prev[key]?.isCustom ?? false,
+      } as OpFeeRow,
     }));
     setDirty(true);
   };
@@ -414,7 +424,7 @@ function OperatorFeesSection({ userId }: { userId: number }) {
       <CardHeader>
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <CardTitle className="text-base">Configuration des frais par opérateur</CardTitle>
+            <CardTitle className="text-base">Frais et fournisseur par opérateur</CardTitle>
             <p className="text-xs text-muted-foreground mt-1">
               Choisissez séparément le fournisseur du dépôt et du retrait pour ce compte. Le choix global reste utilisé si vous sélectionnez « Global ».
             </p>
@@ -464,6 +474,8 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                     </div>
                     {country.operators.map((op) => {
                       const row = getRow(country.code, op);
+                      const hasCustomProvider = Boolean(row.providerDeposit || row.providerWithdrawal);
+                      const hasCustomSettings = row.isCustom || hasCustomProvider;
                       const globalRoute = globalFeesQuery.data?.operators.find(
                         (item) => item.country === country.code && item.operator === op,
                       );
@@ -481,13 +493,13 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                       return (
                         <div
                           key={op}
-                          className={`px-4 py-3 border-b last:border-0 ${row.isCustom ? "bg-primary/10" : ""}`}
+                          className={`px-4 py-3 border-b last:border-0 ${hasCustomSettings ? "bg-primary/10" : ""}`}
                         >
                           {/* Operator name */}
                           <div className="flex items-center gap-2 mb-2">
                             <OperatorLogo operator={op} size="sm" decorative />
                             <p className="text-xs font-bold">{OPERATOR_LABELS[op] ?? op}</p>
-                            {row.isCustom && (
+                            {hasCustomSettings && (
                               <span className="text-[9px] bg-primary/15 text-primary-ink font-semibold px-1.5 py-0.5 rounded-full">
                                 Personnalisé
                               </span>

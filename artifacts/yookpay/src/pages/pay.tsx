@@ -192,8 +192,10 @@ export default function Pay() {
   const cardCountries = CARD_PAYMENT_COUNTRIES;
   const selectedCountry   = PAYMENT_LINK_COUNTRIES.find((c) => c.code === country);
   const allOperators = selectedCountry?.operators ?? [];
-  const availableOperators = activeOps && country && activeOps[country]
-    ? allOperators.filter((op) => activeOps[country].deposit.includes(op))
+  const availableOperators = activeOps === null
+    ? []
+    : country
+    ? allOperators.filter((op) => activeOps[country]?.deposit.includes(op))
     : allOperators;
   const flow = operator ? getOperatorFlow(operator, country) : null;
   const routeOtp = country && operator

@@ -91,6 +91,48 @@ if (databaseDriver !== "mysql") {
       console.log("Applied the additive auth sessions migration.");
     }
 
+    const [existingProviderOverrideTables] = await connection.query(
+      "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'user_operator_provider_overrides'",
+    );
+    if (existingProviderOverrideTables.length === 0) {
+      const migrationPath = resolve(
+        __dirname,
+        "../lib/db/migrations/20261218_user_operator_provider_overrides.sql",
+      );
+      await connection.query(readFileSync(migrationPath, "utf8"));
+      console.log("Applied the additive per-user provider settings migration.");
+    }
+    const [providerOverrideTables] = await connection.query(
+      "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'user_operator_provider_overrides'",
+    );
+    if (!providerOverrideTables[0] || String(providerOverrideTables[0].ENGINE).toLowerCase() !== "innodb") {
+      throw new Error("USER_OPERATOR_PROVIDER_OVERRIDES_TABLE_NOT_TRANSACTIONAL");
+    }
+    const [providerOverrideColumns] = await connection.query(
+      "SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'user_operator_provider_overrides'",
+    );
+    const expectedProviderOverrideColumns = [
+      "id", "user_id", "country", "operator", "type", "provider", "created_at", "updated_at",
+    ];
+    if (
+      providerOverrideColumns.length !== expectedProviderOverrideColumns.length ||
+      expectedProviderOverrideColumns.some((name) =>
+        !providerOverrideColumns.some((column) => column.column_name === name),
+      )
+    ) {
+      throw new Error("USER_OPERATOR_PROVIDER_OVERRIDES_COLUMNS_MISMATCH");
+    }
+    const [providerOverrideUniqueRows] = await connection.query(
+      "SELECT column_name, non_unique FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'user_operator_provider_overrides' AND index_name = 'user_operator_provider_override_uq' ORDER BY seq_in_index",
+    );
+    if (
+      providerOverrideUniqueRows.length !== 4 ||
+      providerOverrideUniqueRows.some((index) => Number(index.non_unique) !== 0) ||
+      providerOverrideUniqueRows.map((index) => index.column_name).join(",") !== "user_id,country,operator,type"
+    ) {
+      throw new Error("USER_OPERATOR_PROVIDER_OVERRIDES_UNIQUE_INDEX_MISMATCH");
+    }
+
     const [sessionTables] = await connection.query(
       "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'auth_sessions'",
     );

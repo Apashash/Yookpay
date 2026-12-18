@@ -12,6 +12,7 @@ export * from "./kyc-profiles";
 export * from "./platform-config";
 export * from "./crypto-exchanges";
 export * from "./user-operator-fees";
+export * from "./user-operator-provider-overrides";
 export * from "./payment-links";
 export * from "./notifications";
 export * from "./pawapay-services";

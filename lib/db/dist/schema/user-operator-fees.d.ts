@@ -139,40 +139,6 @@ export declare const userOperatorFeesTable: import("drizzle-orm/mysql-core").MyS
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
-        providerDeposit: import("drizzle-orm/mysql-core").MySqlColumn<{
-            name: "provider_deposit";
-            tableName: "user_operator_fees";
-            dataType: "string";
-            columnType: "MySqlVarChar";
-            data: string;
-            driverParam: string | number;
-            notNull: false;
-            hasDefault: false;
-            isPrimaryKey: false;
-            isAutoincrement: false;
-            hasRuntimeDefault: false;
-            enumValues: [string, ...string[]];
-            baseColumn: never;
-            identity: undefined;
-            generated: undefined;
-        }, {}, {}>;
-        providerWithdrawal: import("drizzle-orm/mysql-core").MySqlColumn<{
-            name: "provider_withdrawal";
-            tableName: "user_operator_fees";
-            dataType: "string";
-            columnType: "MySqlVarChar";
-            data: string;
-            driverParam: string | number;
-            notNull: false;
-            hasDefault: false;
-            isPrimaryKey: false;
-            isAutoincrement: false;
-            hasRuntimeDefault: false;
-            enumValues: [string, ...string[]];
-            baseColumn: never;
-            identity: undefined;
-            generated: undefined;
-        }, {}, {}>;
         createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "created_at";
             tableName: "user_operator_fees";
@@ -218,8 +184,6 @@ export declare const insertUserOperatorFeeSchema: z.ZodObject<{
     pixpayWithdrawal: z.ZodString;
     marginDeposit: z.ZodOptional<z.ZodString>;
     marginWithdrawal: z.ZodOptional<z.ZodString>;
-    providerDeposit: z.ZodOptional<z.ZodNullable<z.ZodString>>;
-    providerWithdrawal: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }, {
     out: {};
     in: {};
