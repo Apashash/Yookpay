@@ -209,6 +209,43 @@ export default function AdminFees() {
     }),
   });
 
+  const saveRouteProviderMutation = useMutation({
+    mutationFn: (payload: {
+      country: string;
+      operator: string;
+      provider: Provider;
+      transactionType: TransactionType;
+      providerFeePercent: number;
+      yookMarginPercent: number;
+    }) =>
+      customFetch("/api/admin/operator-fees", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: async (_result, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] }),
+        queryClient.invalidateQueries({ queryKey: ["available-operators"] }),
+      ]);
+      const operationLabel = variables.transactionType === "DEPOSIT" ? "dépôt" : "retrait";
+      toast({
+        title: `Fournisseur de ${operationLabel} mis à jour`,
+        description: `${PROVIDER_LABELS[variables.provider]} traitera les nouveaux ${operationLabel === "dépôt" ? "dépôts" : "retraits"} pour ${OPERATOR_LABELS[variables.operator] ?? variables.operator} (${variables.country}).`,
+      });
+    },
+    onError: (error: unknown) => {
+      const details =
+        (error as { error?: { message?: string }; message?: string })?.error?.message ??
+        (error as { message?: string })?.message;
+      toast({
+        title: "Fournisseur non modifié",
+        description: details ?? "La route n’a pas pu être enregistrée. Vérifiez que le fournisseur est actif.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const activateAccountPeMutation = useMutation({
     mutationFn: () =>
       customFetch<AccountPeActivationResult>("/api/admin/accountpe/activate-verified-catalog", {
@@ -262,13 +299,36 @@ export default function AdminFees() {
     saveDefaultMarginMutation.mutate(value / 100);
   }
 
+  function saveRouteProvider(row: OperatorFee, transactionType: TransactionType, provider: Provider) {
+    const currentProvider = transactionType === "DEPOSIT" ? row.providerDeposit : row.providerWithdrawal;
+    const availableProviders = transactionType === "DEPOSIT"
+      ? row.availableProvidersDeposit
+      : row.availableProvidersWithdrawal;
+    if (provider === currentProvider || !availableProviders.includes(provider)) return;
+
+    const providerFee = transactionType === "DEPOSIT"
+      ? row.providerFeeDeposit
+      : row.providerFeeWithdrawal;
+    const yookMargin = transactionType === "DEPOSIT"
+      ? row.yookMarginDeposit
+      : row.yookMarginWithdrawal;
+    saveRouteProviderMutation.mutate({
+      country: row.country,
+      operator: row.operator,
+      provider,
+      transactionType,
+      providerFeePercent: providerFee * 100,
+      yookMarginPercent: yookMargin * 100,
+    });
+  }
+
   return (
     <div className="space-y-5 p-1">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Grille des frais</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Choisissez le fournisseur et les frais globaux pour chaque opérateur.
+            Choisissez séparément le fournisseur de dépôt et de retrait, ainsi que les frais globaux de chaque opérateur.
           </p>
         </div>
         <Button
@@ -348,9 +408,6 @@ export default function AdminFees() {
                 {isExpanded && (
                   <div className="divide-y border-t">
                     {country.rows.map((row) => {
-                      const hasDifferentDefaults =
-                        row.providerFeeDeposit !== row.providerFeeWithdrawal ||
-                        row.yookMarginDeposit !== row.yookMarginWithdrawal;
                       return (
                         <div
                           key={`${row.country}:${row.operator}`}
@@ -362,23 +419,6 @@ export default function AdminFees() {
                               <span className="font-medium">
                                 {OPERATOR_LABELS[row.operator] ?? row.operator}
                               </span>
-                              {row.providerMatchesBothRoutes ? (
-                                <Badge className="gap-1 border border-primary/20 bg-primary/10 text-primary-ink">
-                                  <Zap className="h-3 w-3" />
-                                  {PROVIDER_LABELS[row.providerDeposit]}
-                                </Badge>
-                              ) : (
-                                <>
-                                  <Badge variant="outline" className="gap-1 text-[11px]">
-                                    <Zap className="h-3 w-3" />
-                                    Dépôt · {PROVIDER_LABELS[row.providerDeposit]}
-                                  </Badge>
-                                  <Badge variant="outline" className="gap-1 text-[11px]">
-                                    <Zap className="h-3 w-3" />
-                                    Retrait · {PROVIDER_LABELS[row.providerWithdrawal]}
-                                  </Badge>
-                                </>
-                              )}
                               {row.isCustomized && (
                                 <Badge variant="outline" className="text-[10px]">Configuré</Badge>
                               )}
@@ -394,23 +434,81 @@ export default function AdminFees() {
                                   : "Dépôt et retrait ont actuellement des fournisseurs différents."}
                               </p>
                             )}
-                            <div className="mt-2 space-y-1 text-xs text-muted-foreground">
-                              {hasDifferentDefaults ? (
-                                <>
-                                  <p>Dépôt : fournisseur {percent(row.providerFeeDeposit)} + marge {percent(row.yookMarginDeposit)} = <span className="font-semibold text-emerald-700 dark:text-emerald-400">{getRowTotal(row.providerFeeDeposit, row.yookMarginDeposit)}</span></p>
-                                  <p>Retrait : fournisseur {percent(row.providerFeeWithdrawal)} + marge {percent(row.yookMarginWithdrawal)} = <span className="font-semibold text-emerald-700 dark:text-emerald-400">{getRowTotal(row.providerFeeWithdrawal, row.yookMarginWithdrawal)}</span></p>
-                                </>
-                              ) : (
-                                <p>
-                                  Frais fournisseur : {percent(row.providerFeeDeposit)}
-                                  <span className="px-1.5">+</span>
-                                  Marge YookPay : {percent(row.yookMarginDeposit)}
-                                  <span className="px-1.5">=</span>
-                                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                                    {getRowTotal(row.providerFeeDeposit, row.yookMarginDeposit)}
-                                  </span>
-                                </p>
-                              )}
+                            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                              {([
+                                {
+                                  type: "DEPOSIT",
+                                  label: "Dépôt",
+                                  provider: row.providerDeposit,
+                                  availableProviders: row.availableProvidersDeposit,
+                                  providerFee: row.providerFeeDeposit,
+                                  margin: row.yookMarginDeposit,
+                                },
+                                {
+                                  type: "WITHDRAWAL",
+                                  label: "Retrait",
+                                  provider: row.providerWithdrawal,
+                                  availableProviders: row.availableProvidersWithdrawal,
+                                  providerFee: row.providerFeeWithdrawal,
+                                  margin: row.yookMarginWithdrawal,
+                                },
+                              ] as const).map((route) => {
+                                const routeProviders = PROVIDERS.filter((item) =>
+                                  route.availableProviders.includes(item.value) || item.value === route.provider,
+                                );
+                                const providerUnavailable = !route.availableProviders.includes(route.provider);
+                                const operatorLabel = OPERATOR_LABELS[row.operator] ?? row.operator;
+                                return (
+                                  <div key={route.type} className="space-y-2 rounded-lg border bg-background p-2">
+                                    <div className="flex items-center gap-2">
+                                      <span className="w-14 shrink-0 text-xs font-semibold text-muted-foreground">
+                                        {route.label}
+                                      </span>
+                                      <Select
+                                        value={route.provider}
+                                        onValueChange={(value) => saveRouteProvider(row, route.type, value as Provider)}
+                                        disabled={saveRouteProviderMutation.isPending || route.availableProviders.length === 0}
+                                      >
+                                        <SelectTrigger
+                                          className="h-9 min-w-0 flex-1 text-xs"
+                                          aria-label={`Fournisseur de ${route.label.toLowerCase()} pour ${operatorLabel}, ${row.country}`}
+                                          data-testid={`select-route-provider-${route.type.toLowerCase()}-${row.country}-${row.operator.toLowerCase()}`}
+                                        >
+                                          <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {routeProviders.map((item) => (
+                                            <SelectItem
+                                              key={item.value}
+                                              value={item.value}
+                                              disabled={!route.availableProviders.includes(item.value)}
+                                            >
+                                              {item.label}
+                                              {item.value === route.provider && providerUnavailable
+                                                ? " · route inactive"
+                                                : ""}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                      {saveRouteProviderMutation.isPending && (
+                                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
+                                      )}
+                                    </div>
+                                    <p className="text-xs text-muted-foreground">
+                                      Frais {percent(route.providerFee)} + marge {percent(route.margin)} ={" "}
+                                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                                        {getRowTotal(route.providerFee, route.margin)}
+                                      </span>
+                                    </p>
+                                    {route.availableProviders.length === 0 && (
+                                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                                        Aucun fournisseur actif pour cette opération.
+                                      </p>
+                                    )}
+                                  </div>
+                                );
+                              })}
                             </div>
                           </div>
                           <Switch
