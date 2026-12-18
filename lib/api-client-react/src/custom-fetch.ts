@@ -18,6 +18,7 @@ export type AdminPanelAccessPinPromptHandler = (
 
 const NO_BODY_STATUS = new Set([204, 205, 304]);
 const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
+const SAFE_FETCH_RETRY_DELAY_MS = 350;
 export const ADMIN_ACTION_PIN_TOKEN_HEADER = "x-admin-action-token";
 export const ADMIN_PANEL_ACCESS_TOKEN_HEADER = "x-admin-panel-token";
 
@@ -37,6 +38,31 @@ let _adminPanelAccessPromptPromise: Promise<string | null> | null = null;
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const ADMIN_MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+async function fetchWithSafeRetry(
+  input: RequestInfo | URL,
+  init: RequestInit,
+  method: string,
+): Promise<Response> {
+  const retryInput = isRequest(input) ? input.clone() : input;
+  try {
+    return await fetch(input, init);
+  } catch (error) {
+    if (
+      !SAFE_METHODS.has(method) ||
+      !(error instanceof TypeError) ||
+      init.signal?.aborted
+    ) {
+      throw error;
+    }
+
+    await new Promise((resolve) =>
+      setTimeout(resolve, SAFE_FETCH_RETRY_DELAY_MS),
+    );
+    if (init.signal?.aborted) throw error;
+    return fetch(retryInput, init);
+  }
+}
+
 function resolveCsrfUrl(input: RequestInfo | URL): string {
   const requestUrl = resolveUrl(input);
   if (typeof window === "undefined") return "/api/auth/csrf";
@@ -51,11 +77,15 @@ async function ensureCsrfToken(input: RequestInfo | URL): Promise<string> {
   if (_csrfToken) return _csrfToken;
   if (!_csrfTokenPromise) {
     _csrfTokenPromise = (async () => {
-      const response = await fetch(resolveCsrfUrl(input), {
-        method: "GET",
-        credentials: "include",
-        headers: { accept: "application/json" },
-      });
+      const response = await fetchWithSafeRetry(
+        resolveCsrfUrl(input),
+        {
+          method: "GET",
+          credentials: "include",
+          headers: { accept: "application/json" },
+        },
+        "GET",
+      );
       if (!response.ok) throw new Error("Unable to initialize the security token.");
       const payload = (await response.json()) as { csrfToken?: unknown };
       if (typeof payload.csrfToken !== "string" || payload.csrfToken.length < 40) {
@@ -549,12 +579,16 @@ export async function customFetch<T = unknown>(
   const requestInfo = { method, url: resolveUrl(input) };
   const retryInput = isRequest(input) ? input.clone() : input;
 
-  let response = await fetch(input, {
-    ...init,
+  let response = await fetchWithSafeRetry(
+    input,
+    {
+      ...init,
+      method,
+      headers,
+      credentials: init.credentials ?? "include",
+    },
     method,
-    headers,
-    credentials: init.credentials ?? "include",
-  });
+  );
 
   if (
     !response.ok &&

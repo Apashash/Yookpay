@@ -33,6 +33,18 @@ const createLoginSchema = (t: (key: TranslationKey) => string) => z.object({
 
 type LoginFormValues = z.infer<ReturnType<typeof createLoginSchema>>;
 
+function isNetworkFetchFailure(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { name?: unknown; status?: unknown; message?: unknown };
+  if (typeof candidate.status === "number") return false;
+  return (
+    candidate.name === "TypeError" ||
+    /load failed|failed to fetch|network error|network request failed/i.test(
+      String(candidate.message ?? ""),
+    )
+  );
+}
+
 interface MaintenanceStatus {
   enabled: boolean;
   message: string | null;
@@ -140,12 +152,15 @@ export default function Login() {
           const errorCode = apiError.data?.error;
           const errorMessage = apiError.data?.message ?? apiError.message;
           const isBanned = errorCode === "Banned";
+          const isNetworkFailure = isNetworkFetchFailure(err);
           toast({
             variant: "destructive",
             title: isBanned ? t("auth.login.banned") : t("auth.login.failed"),
             description: isBanned
               ? t("auth.login.bannedCopy")
-              : errorMessage || t("auth.login.checkCredentials"),
+              : isNetworkFailure
+                ? "Le serveur est momentanément injoignable. Réessayez; cette erreur ne prouve pas que le mot de passe est incorrect."
+                : errorMessage || t("auth.login.checkCredentials"),
           });
         },
         onSettled: () => {

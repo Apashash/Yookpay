@@ -1,0 +1,32 @@
+name: Monitor YookPay production
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: yookpay-production-monitor
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  production-health:
+    name: Check admin login connectivity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out monitor script
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check production endpoints
+        run: node scripts/monitor-yookpay-production.mjs
