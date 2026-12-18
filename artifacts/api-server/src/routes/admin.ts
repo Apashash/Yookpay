@@ -52,6 +52,7 @@ import { getNotificationUrl } from "../lib/webhookDispatch";
 import {
   areAllRequiredDocumentsRejected,
   missingRequiredDocumentTypes,
+  shouldPreserveApprovedKybStatus,
 } from "../lib/kycReview";
 import {
   ACCOUNTPE_CATALOG_COUNTRY_CODES,
@@ -112,6 +113,7 @@ const REQUIRED_KYB_DOCUMENTS = [
   "KYB_PLAN_LOC",
   "KYB_CONTRACT",
   "KYB_DECLARATION",
+  "KYB_CREATION_CERTIFICATE",
 ] as const;
 
 async function getMissingRequiredDocuments(userId: number, requiredTypes: readonly string[]) {
@@ -1241,11 +1243,15 @@ router.patch("/kyc/:docId", async (req: AuthRequest, res) => {
         .from(kycProfilesTable)
         .where(eq(kycProfilesTable.userId, doc.userId))
         .limit(1);
+      const preserveApprovedKybStatus = isKybDocument &&
+        shouldPreserveApprovedKybStatus(doc.type, profile?.kybStatus);
 
       if (isKybDocument) {
         if (profile) {
           await tx.update(kycProfilesTable)
-            .set({ kybStatus: nextProfileStatus, updatedAt: new Date() })
+            .set(preserveApprovedKybStatus
+              ? { updatedAt: new Date() }
+              : { kybStatus: nextProfileStatus, updatedAt: new Date() })
             .where(eq(kycProfilesTable.userId, doc.userId));
         } else {
           await tx.insert(kycProfilesTable).values({
@@ -1266,7 +1272,7 @@ router.patch("/kyc/:docId", async (req: AuthRequest, res) => {
         });
       }
 
-      return { allRequiredDocumentsRejected };
+      return { allRequiredDocumentsRejected: allRequiredDocumentsRejected && !preserveApprovedKybStatus };
     });
 
     if (parse.data.status === "REJECTED" && doc.status !== "REJECTED") {

@@ -61,7 +61,8 @@ type UploadableDocumentType =
   | "KYB_NIU"
   | "KYB_PLAN_LOC"
   | "KYB_CONTRACT"
-  | "KYB_DECLARATION";
+  | "KYB_DECLARATION"
+  | "KYB_CREATION_CERTIFICATE";
 
 type SelectedDocument = {
   name: string;
@@ -127,6 +128,12 @@ const KYC_DOCUMENT_UPLOADS: Record<string, {
   KYB_DECLARATION: {
     label: "Déclaration signée et cachetée",
     example: "declaration",
+    accept: KYB_DOCUMENT_ACCEPT,
+    maxSizeMB: 50,
+  },
+  KYB_CREATION_CERTIFICATE: {
+    label: "Attestation de création d’entreprise",
+    example: "company-creation",
     accept: KYB_DOCUMENT_ACCEPT,
     maxSizeMB: 50,
   },
@@ -708,6 +715,7 @@ export default function Kyc() {
   const [planLocFile, setPlanLocFile] = useState<SelectedDocument | null>(null);
   const [contractFile, setContractFile] = useState<SelectedDocument | null>(null);
   const [declarationFile, setDeclarationFile] = useState<SelectedDocument | null>(null);
+  const [creationCertificateFile, setCreationCertificateFile] = useState<SelectedDocument | null>(null);
   const [kybUploadError, setKybUploadError] = useState<string | null>(null);
   const [signatureData, setSignatureData] = useState<string | null>(null);
   const [replacementFiles, setReplacementFiles] = useState<Record<string, SelectedDocument | null>>({});
@@ -771,6 +779,7 @@ export default function Kyc() {
     setPlanLocFile((current) => current ?? savedFile("KYB_PLAN_LOC"));
     setContractFile((current) => current ?? savedFile("KYB_CONTRACT"));
     setDeclarationFile((current) => current ?? savedFile("KYB_DECLARATION"));
+    setCreationCertificateFile((current) => current ?? savedFile("KYB_CREATION_CERTIFICATE"));
   }, [data?.documents]);
 
   const kycMutation = useMutation({
@@ -808,6 +817,7 @@ export default function Kyc() {
         ["KYB_PLAN_LOC", planLocFile],
         ["KYB_CONTRACT", contractFile],
         ["KYB_DECLARATION", declarationFile],
+        ["KYB_CREATION_CERTIFICATE", creationCertificateFile],
       ] as const;
 
       for (const [docType, file] of documents) {
@@ -885,6 +895,7 @@ export default function Kyc() {
     const requiredDocuments: Array<[string, SelectedDocument | null]> = [
       ["Statuts de l'entreprise", statutsFile],
       ["RCCM", rccmFile],
+      ["Attestation de création d’entreprise", creationCertificateFile],
       ["Document NIU", niuFile],
       ["Plan de localisation", planLocFile],
       ["Contrat YookPay signé et cacheté", contractFile],
@@ -925,11 +936,17 @@ export default function Kyc() {
   const kybStatus = profile?.kybStatus ?? "NOT_STARTED";
   const kycConf   = statusConfig[kycStatus];
   const kybConf   = statusConfig[kybStatus];
+  const creationCertificateDoc = data?.documents?.find(
+    (document: { type: string }) => document.type === "KYB_CREATION_CERTIFICATE",
+  );
+  const creationCertificateIsRejected = creationCertificateDoc?.status === "REJECTED";
+  const showSupplementalCreationCertificate =
+    (kybStatus === "APPROVED" || kybStatus === "VERIFIED") && !creationCertificateDoc;
   const identityFilesReady = [frontFile, backFile, selfieFile].every((file) =>
     Boolean(file?.uploaded || file?.data),
   );
   const businessFilesReady = [
-    statutsFile, rccmFile, niuFile, planLocFile, contractFile, declarationFile,
+    statutsFile, rccmFile, creationCertificateFile, niuFile, planLocFile, contractFile, declarationFile,
   ].every((file) => Boolean(file?.uploaded || file?.data));
 
   return (
@@ -1022,8 +1039,37 @@ export default function Kyc() {
         </Card>
       )}
 
+      {showSupplementalCreationCertificate && (
+        <Card data-testid="card-supplemental-creation-certificate">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FileText className="h-4 w-4 text-primary" />
+              Pièce complémentaire de l’entreprise
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Votre entreprise reste vérifiée. Ajoutez l’attestation de création pour compléter votre dossier; l’administrateur pourra examiner cette pièce séparément.
+            </p>
+            <FileSlot
+              label="Attestation de création d’entreprise"
+              accept={KYB_DOCUMENT_ACCEPT}
+              example="company-creation"
+              file={creationCertificateFile}
+              onChange={setCreationCertificateFile}
+              uploadDocType="KYB_CREATION_CERTIFICATE"
+              onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })}
+              required
+              maxSizeMB={50}
+            />
+            <p className="text-xs text-muted-foreground">PDF, image ou document bureautique courant · Max 50 Mo</p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* ── Félicitations : KYC + KYB approuvés ── */}
-      {kycStatus === "APPROVED" && kybStatus === "APPROVED" ? (
+      {(kycStatus === "APPROVED" || kycStatus === "VERIFIED") &&
+      (kybStatus === "APPROVED" || kybStatus === "VERIFIED") ? (
         <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/20">
           <CardContent className="pt-6 pb-6 flex flex-col items-center text-center gap-4">
             <div className="flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/40">
@@ -1290,6 +1336,9 @@ export default function Kyc() {
               <CardContent className="space-y-3">
                 <FileSlot label="Statuts de l'entreprise" accept={KYB_DOCUMENT_ACCEPT} example="company-statutes" file={statutsFile} onChange={(file) => { setStatutsFile(file); setKybUploadError(null); }} uploadDocType="KYB_STATUTS" onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })} required maxSizeMB={50} />
                 <FileSlot label="RCCM (Registre du Commerce)" accept={KYB_DOCUMENT_ACCEPT} example="company-registration" file={rccmFile} onChange={(file) => { setRccmFile(file); setKybUploadError(null); }} uploadDocType="KYB_RCCM" onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })} required maxSizeMB={50} />
+                {!creationCertificateIsRejected && (
+                  <FileSlot label="Attestation de création d’entreprise" accept={KYB_DOCUMENT_ACCEPT} example="company-creation" file={creationCertificateFile} onChange={(file) => { setCreationCertificateFile(file); setKybUploadError(null); }} uploadDocType="KYB_CREATION_CERTIFICATE" onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })} required maxSizeMB={50} />
+                )}
                 <FileSlot label="NIU (Numéro d'Identification Unique)" accept={KYB_DOCUMENT_ACCEPT} example="tax-number" file={niuFile} onChange={(file) => { setNiuFile(file); setKybUploadError(null); }} uploadDocType="KYB_NIU" onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })} required maxSizeMB={50} />
                 <FileSlot label="Plan de localisation" accept={KYB_DOCUMENT_ACCEPT} example="location" file={planLocFile} onChange={(file) => { setPlanLocFile(file); setKybUploadError(null); }} uploadDocType="KYB_PLAN_LOC" onUploadComplete={() => qc.invalidateQueries({ queryKey: ["kyc"] })} required maxSizeMB={50} />
                 <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">

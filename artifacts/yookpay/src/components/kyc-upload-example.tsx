@@ -4,6 +4,7 @@ export type KycUploadExample =
   | "selfie"
   | "company-statutes"
   | "company-registration"
+  | "company-creation"
   | "tax-number"
   | "location"
   | "contract"
@@ -37,6 +38,11 @@ export const KYC_UPLOAD_GUIDES: Record<
     title: "Exemple de RCCM",
     description: "Fournissez le document d’immatriculation au registre du commerce.",
     tip: "Le nom de l’entreprise et le numéro RCCM doivent être faciles à lire.",
+  },
+  "company-creation": {
+    title: "Exemple d’attestation de création",
+    description: "Téléversez l’attestation officielle qui confirme la création de l’entreprise.",
+    tip: "Le nom de l’entreprise et la date de création doivent être lisibles.",
   },
   "tax-number": {
     title: "Exemple de document NIU",
@@ -126,6 +132,7 @@ export function KycUploadIllustration({ variant }: { variant: KycUploadExample }
     variant === "declaration" ? "DÉCLARATION SUR L’HONNEUR" :
     variant === "contract" ? "CONTRAT YOOKPAY" :
     variant === "company-statutes" ? "STATUTS" :
+    variant === "company-creation" ? "CRÉATION ENTREPRISE" :
     variant === "company-registration" ? "REGISTRE DU COMMERCE" : "IDENTIFICATION FISCALE";
 
   return (
@@ -133,7 +140,7 @@ export function KycUploadIllustration({ variant }: { variant: KycUploadExample }
       <rect width="320" height="180" rx="18" fill="#f2f6e8" />
       <rect x="89" y="15" width="142" height="150" rx="10" fill="#fff" stroke="#d6ddc8" strokeWidth="3" />
       <rect x="102" y="29" width="116" height="25" rx="6" fill="#d8ed9a" />
-      <text x="160" y="45" textAnchor="middle" fill="#45532f" fontSize={variant === "company-registration" ? "8" : "10"} fontWeight="700" letterSpacing="0.7">{documentTitle}</text>
+       <text x="160" y="45" textAnchor="middle" fill="#45532f" fontSize={variant === "company-registration" || variant === "company-creation" ? "8" : "10"} fontWeight="700" letterSpacing="0.7">{documentTitle}</text>
       <path d="M109 68h102M109 81h102M109 94h82M109 107h102" stroke="#c8cec0" strokeWidth="5" strokeLinecap="round" />
       {variant === "company-registration" || variant === "tax-number" ? (
         <>

@@ -22,6 +22,16 @@ test("R2 object keys name document type without copying the submitted filename",
   );
   assert.match(wordKey, /^kyb\/declaration\/declaration-[0-9a-f-]{36}\.docx$/);
   assert.equal(fromKycR2StorageReference(toKycR2StorageReference(wordKey)), wordKey);
+
+  const creationCertificateKey = buildKycR2ObjectKey("KYB_CREATION_CERTIFICATE", "application/pdf");
+  assert.match(
+    creationCertificateKey,
+    /^kyb\/creation-certificate\/creation-certificate-[0-9a-f-]{36}\.pdf$/,
+  );
+  assert.equal(
+    fromKycR2StorageReference(toKycR2StorageReference(creationCertificateKey)),
+    creationCertificateKey,
+  );
 });
 
 test("R2 references reject arbitrary or traversal-like object keys", () => {

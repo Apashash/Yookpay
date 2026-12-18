@@ -4,6 +4,7 @@ import {
   areAllRequiredDocumentsRejected,
   hasRequiredDocumentTypes,
   missingRequiredDocumentTypes,
+  shouldPreserveApprovedKybStatus,
 } from "./kycReview";
 
 const REQUIRED_KYC_TYPES = ["ID_FRONT", "ID_BACK", "SELFIE"] as const;
@@ -55,4 +56,11 @@ test("a profile is auto-rejected only when every required document is rejected",
     ),
     false,
   );
+});
+
+test("the supplemental company certificate does not revoke an approved KYB profile", () => {
+  assert.equal(shouldPreserveApprovedKybStatus("KYB_CREATION_CERTIFICATE", "APPROVED"), true);
+  assert.equal(shouldPreserveApprovedKybStatus("KYB_CREATION_CERTIFICATE", "VERIFIED"), true);
+  assert.equal(shouldPreserveApprovedKybStatus("KYB_CREATION_CERTIFICATE", "PENDING"), false);
+  assert.equal(shouldPreserveApprovedKybStatus("KYB_RCCM", "APPROVED"), false);
 });

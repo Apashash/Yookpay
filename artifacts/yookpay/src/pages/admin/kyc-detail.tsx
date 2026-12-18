@@ -66,6 +66,7 @@ const DOC_LABELS: Record<string, string> = {
   KYB_PLAN_LOC: "Plan de localisation",
   KYB_CONTRACT: "Contrat YookPay signé et cacheté",
   KYB_DECLARATION: "Déclaration sur l’honneur signée et cachetée",
+  KYB_CREATION_CERTIFICATE: "Attestation de création d’entreprise",
 };
 
 const DOC_TYPE_LABELS: Record<string, string> = {
@@ -83,6 +84,7 @@ const REQUIRED_BUSINESS_DOC_TYPES = [
   "KYB_PLAN_LOC",
   "KYB_CONTRACT",
   "KYB_DECLARATION",
+  "KYB_CREATION_CERTIFICATE",
 ] as const;
 
 const STATUS_CONFIG: Record<string, { label: string; className: string; icon: typeof AlertCircle }> = {
@@ -471,20 +473,20 @@ export default function AdminKycDetail() {
             <div><span className="text-muted-foreground">Forme juridique</span><p className="font-medium">{submission.profile.businessType ?? "—"}</p></div>
             <div><span className="text-muted-foreground">Numéro NIU</span><p className="break-all font-medium font-mono">{submission.profile.niuNumber || "—"}</p></div>
             <div><span className="text-muted-foreground">Numéro RCCM</span><p className="break-all font-medium font-mono">{submission.profile.rccmNumber || "—"}</p></div>
-            {submission.profile.businessWebsite && (
-              <div className="sm:col-span-2">
-                <span className="text-muted-foreground">Site web</span>
+            <div className="sm:col-span-2">
+              <span className="text-muted-foreground">Site web</span>
+              {submission.profile.businessWebsite ? (
                 <a href={submission.profile.businessWebsite} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 break-all font-medium text-primary hover:underline">
                   {submission.profile.businessWebsite}<ExternalLink className="h-3 w-3 shrink-0" />
                 </a>
-              </div>
-            )}
-            {submission.profile.businessDescription && (
-              <div className="sm:col-span-2">
-                <span className="text-muted-foreground">Description</span>
-                <p className="mt-0.5 whitespace-pre-wrap break-words rounded bg-muted/50 p-2 text-xs font-medium leading-relaxed">{submission.profile.businessDescription}</p>
-              </div>
-            )}
+              ) : <p className="font-medium">—</p>}
+            </div>
+            <div className="sm:col-span-2">
+              <span className="text-muted-foreground">Description</span>
+              <p className="mt-0.5 whitespace-pre-wrap break-words rounded bg-muted/50 p-2 text-xs font-medium leading-relaxed">
+                {submission.profile.businessDescription || "—"}
+              </p>
+            </div>
           </div>
           <div className="space-y-2">
             {businessDocuments.length === 0 && <p className="text-sm text-muted-foreground">Aucun document d’entreprise envoyé.</p>}
@@ -500,14 +502,16 @@ export default function AdminKycDetail() {
             ))}
           </div>
           {submission.profile.hasSignature && <SignatureViewer userId={submission.userId} />}
+          {!businessDocumentsComplete && (
+            <p className="text-xs text-amber-700 dark:text-amber-400">
+              Pièces absentes : {missingBusinessDocuments.map((type) => DOC_LABELS[type]).join(", ")}.
+              {isApproved(submission.profile.kybStatus)
+                ? " Le statut vérifié est conservé pendant l’ajout de l’attestation."
+                : " Vous pouvez poursuivre par dérogation avec un motif."}
+            </p>
+          )}
           {!isApproved(submission.profile.kybStatus) && (
             <div className="space-y-2">
-              {!businessDocumentsComplete && (
-                <p className="text-xs text-amber-700 dark:text-amber-400">
-                  Pièces absentes : {missingBusinessDocuments.map((type) => DOC_LABELS[type]).join(", ")}.
-                  Vous pouvez poursuivre par dérogation avec un motif.
-                </p>
-              )}
               {!isApproved(submission.profile.kycStatus) && (
                 <p className="text-xs text-amber-700 dark:text-amber-400">
                   Approuvez le KYC avant d’activer le KYB.

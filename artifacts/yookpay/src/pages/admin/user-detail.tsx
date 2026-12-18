@@ -92,6 +92,7 @@ const BUSINESS_DOCUMENT_TYPES = [
   "KYB_PLAN_LOC",
   "KYB_CONTRACT",
   "KYB_DECLARATION",
+  "KYB_CREATION_CERTIFICATE",
 ] as const;
 
 const BUSINESS_DOCUMENT_LABELS: Record<(typeof BUSINESS_DOCUMENT_TYPES)[number], string> = {
@@ -101,6 +102,7 @@ const BUSINESS_DOCUMENT_LABELS: Record<(typeof BUSINESS_DOCUMENT_TYPES)[number],
   KYB_PLAN_LOC: "Plan de localisation",
   KYB_CONTRACT: "Contrat YookPay",
   KYB_DECLARATION: "Déclaration sur l’honneur",
+  KYB_CREATION_CERTIFICATE: "Attestation de création d’entreprise",
 };
 
 const DOC_LABELS: Record<string, string> = {
@@ -934,10 +936,12 @@ export default function AdminUserDetail() {
                     }}
                   />
                 </div>
-                {!businessDocumentsComplete && !isVerificationApproved(kybStatus) && (
+                {!businessDocumentsComplete && (
                   <p className="px-1 text-[11px] text-muted-foreground">
                     Pièces absentes : {missingBusinessDocuments.map((type) => BUSINESS_DOCUMENT_LABELS[type]).join(", ")}.
-                    L’admin peut activer le KYB par dérogation avec un motif.
+                    {isVerificationApproved(kybStatus)
+                      ? " Le statut vérifié est conservé pendant l’ajout de l’attestation."
+                      : " L’admin peut activer le KYB par dérogation avec un motif."}
                   </p>
                 )}
                 <Button asChild variant="outline" className="h-auto min-h-9 w-full gap-2 py-2">

@@ -18,6 +18,14 @@ export function missingRequiredDocumentTypes(
   return requiredTypes.filter((type) => !uploadedTypes.has(type));
 }
 
+export function shouldPreserveApprovedKybStatus(
+  documentType: string,
+  kybStatus: string | null | undefined,
+): boolean {
+  return documentType === "KYB_CREATION_CERTIFICATE" &&
+    (kybStatus === "APPROVED" || kybStatus === "VERIFIED");
+}
+
 export function areAllRequiredDocumentsRejected(
   documents: readonly ReviewedDocumentStatus[],
   requiredTypes: readonly string[],

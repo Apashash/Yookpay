@@ -9,6 +9,7 @@ import { isSafeWebhookTarget } from "../lib/secureWebhookTarget";
 import { createAdminNotification } from "../lib/notify";
 import { KYC_UPLOAD_MIME_TYPES, validateKycUpload, type ValidatedKycUpload } from "../lib/kycUpload";
 import { projectCustomerKycProfile } from "../lib/customerKycProfile";
+import { shouldPreserveApprovedKybStatus } from "../lib/kycReview";
 import {
   buildKycR2ObjectKey,
   deleteKycR2Reference,
@@ -22,7 +23,15 @@ import {
 const router = Router();
 
 const KYC_DOC_TYPES = ["ID_FRONT", "ID_BACK", "SELFIE"] as const;
-const KYB_DOC_TYPES = ["KYB_STATUTS", "KYB_RCCM", "KYB_NIU", "KYB_PLAN_LOC", "KYB_CONTRACT", "KYB_DECLARATION"] as const;
+const KYB_DOC_TYPES = [
+  "KYB_STATUTS",
+  "KYB_RCCM",
+  "KYB_NIU",
+  "KYB_PLAN_LOC",
+  "KYB_CONTRACT",
+  "KYB_DECLARATION",
+  "KYB_CREATION_CERTIFICATE",
+] as const;
 const ALL_DOC_TYPES = [...KYC_DOC_TYPES, ...KYB_DOC_TYPES] as const;
 type DocType = typeof ALL_DOC_TYPES[number];
 
@@ -417,14 +426,37 @@ router.post("/kyb/document", authMiddleware, async (req: AuthRequest, res) => {
   }
 
   try {
+    const currentProfile = docType === "KYB_CREATION_CERTIFICATE"
+      ? await pgQuery<{ kyb_status: string | null }>(
+          `SELECT kyb_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
+          [req.userId],
+        )
+      : null;
+    const preserveApprovedKybStatus = shouldPreserveApprovedKybStatus(
+      docType,
+      currentProfile?.rows[0]?.kyb_status,
+    );
     const { replacedRejectedDocument } = await persistKycDocument(req, docType, validatedFile);
 
-    await pgQuery(
-      `UPDATE kyc_profiles SET kyb_status = 'PENDING', updated_at = NOW() WHERE user_id = $1`,
-      [req.userId],
-    );
+    if (preserveApprovedKybStatus) {
+      await pgQuery(
+        `UPDATE kyc_profiles SET updated_at = NOW() WHERE user_id = $1`,
+        [req.userId],
+      );
+    } else {
+      await pgQuery(
+        `UPDATE kyc_profiles SET kyb_status = 'PENDING', updated_at = NOW() WHERE user_id = $1`,
+        [req.userId],
+      );
+    }
 
-    if (replacedRejectedDocument) {
+    if (docType === "KYB_CREATION_CERTIFICATE") {
+      await createAdminNotification(
+        "KYC",
+        "Attestation de création d’entreprise reçue",
+        `Le compte #${req.userId} a transmis une attestation de création d’entreprise à examiner.`,
+      );
+    } else if (replacedRejectedDocument) {
       await createAdminNotification(
         "KYC",
         "Document d’entreprise renvoyé",

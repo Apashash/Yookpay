@@ -20,6 +20,7 @@ export type KycStoredDocumentType =
   | "KYB_PLAN_LOC"
   | "KYB_CONTRACT"
   | "KYB_DECLARATION"
+  | "KYB_CREATION_CERTIFICATE"
   | "KYB_SIGNATURE";
 
 const STORAGE_REFERENCE_PREFIX = "r2://";
@@ -49,6 +50,7 @@ const DOCUMENT_KEY_PARTS: Record<KycStoredDocumentType, { folder: "kyc" | "kyb";
   KYB_PLAN_LOC: { folder: "kyb", label: "plan-loc" },
   KYB_CONTRACT: { folder: "kyb", label: "contract" },
   KYB_DECLARATION: { folder: "kyb", label: "declaration" },
+  KYB_CREATION_CERTIFICATE: { folder: "kyb", label: "creation-certificate" },
   KYB_SIGNATURE: { folder: "kyb", label: "signature" },
 };
 
@@ -126,7 +128,7 @@ export function fromKycR2StorageReference(reference: string | null | undefined):
 }
 
 function isValidKycR2ObjectKey(objectKey: string): boolean {
-  return /^(?:kyc\/(?:id-front|id-back|selfie)|kyb\/(?:statuts|rccm|niu|plan-loc|contract|declaration|signature))\/[a-z-]+-[0-9a-f-]{36}\.(?:pdf|jpg|png|webp|docx|xlsx|pptx|odt|ods|odp|rtf|txt|csv)$/.test(objectKey);
+  return /^(?:kyc\/(?:id-front|id-back|selfie)|kyb\/(?:statuts|rccm|niu|plan-loc|contract|declaration|creation-certificate|signature))\/[a-z-]+-[0-9a-f-]{36}\.(?:pdf|jpg|png|webp|docx|xlsx|pptx|odt|ods|odp|rtf|txt|csv)$/.test(objectKey);
 }
 
 export function parseLegacyKycDataUrl(value: string | null | undefined): {
