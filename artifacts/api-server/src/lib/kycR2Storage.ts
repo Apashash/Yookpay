@@ -6,15 +6,10 @@ import {
 } from "@aws-sdk/client-s3";
 import { randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
+import { KYC_UPLOAD_MIME_TYPES, type KycMimeType } from "./kycUpload";
 
-export const KYC_DOCUMENT_MIME_TYPES = [
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-] as const;
-
-export type KycDocumentMimeType = (typeof KYC_DOCUMENT_MIME_TYPES)[number];
+export const KYC_DOCUMENT_MIME_TYPES = Object.values(KYC_UPLOAD_MIME_TYPES) as KycMimeType[];
+export type KycDocumentMimeType = KycMimeType;
 export type KycStoredDocumentType =
   | "ID_FRONT"
   | "ID_BACK"
@@ -33,6 +28,15 @@ const EXTENSION_BY_MIME: Record<KycDocumentMimeType, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
+  "application/vnd.oasis.opendocument.text": "odt",
+  "application/vnd.oasis.opendocument.spreadsheet": "ods",
+  "application/vnd.oasis.opendocument.presentation": "odp",
+  "application/rtf": "rtf",
+  "text/plain": "txt",
+  "text/csv": "csv",
 };
 
 const DOCUMENT_KEY_PARTS: Record<KycStoredDocumentType, { folder: "kyc" | "kyb"; label: string }> = {
@@ -122,7 +126,7 @@ export function fromKycR2StorageReference(reference: string | null | undefined):
 }
 
 function isValidKycR2ObjectKey(objectKey: string): boolean {
-  return /^(?:kyc\/(?:id-front|id-back|selfie)|kyb\/(?:statuts|rccm|niu|plan-loc|contract|declaration|signature))\/[a-z-]+-[0-9a-f-]{36}\.(?:pdf|jpg|png|webp)$/.test(objectKey);
+  return /^(?:kyc\/(?:id-front|id-back|selfie)|kyb\/(?:statuts|rccm|niu|plan-loc|contract|declaration|signature))\/[a-z-]+-[0-9a-f-]{36}\.(?:pdf|jpg|png|webp|docx|xlsx|pptx|odt|ods|odp|rtf|txt|csv)$/.test(objectKey);
 }
 
 export function parseLegacyKycDataUrl(value: string | null | undefined): {

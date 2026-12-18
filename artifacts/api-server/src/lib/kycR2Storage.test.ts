@@ -15,6 +15,13 @@ test("R2 object keys name document type without copying the submitted filename",
 
   const signatureKey = buildKycR2ObjectKey("KYB_SIGNATURE", "image/png");
   assert.match(signatureKey, /^kyb\/signature\/signature-[0-9a-f-]{36}\.png$/);
+
+  const wordKey = buildKycR2ObjectKey(
+    "KYB_DECLARATION",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  );
+  assert.match(wordKey, /^kyb\/declaration\/declaration-[0-9a-f-]{36}\.docx$/);
+  assert.equal(fromKycR2StorageReference(toKycR2StorageReference(wordKey)), wordKey);
 });
 
 test("R2 references reject arbitrary or traversal-like object keys", () => {

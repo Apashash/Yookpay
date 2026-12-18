@@ -257,20 +257,12 @@ router.post("/kyb/document", authMiddleware, async (req: AuthRequest, res) => {
   }
 
   const { docType, name, data } = parse.data;
-  const pdfOnly = docType === "KYB_STATUTS" || docType === "KYB_RCCM";
-  const allowedTypes = pdfOnly
-    ? [KYC_UPLOAD_MIME_TYPES.pdf]
-    : [
-        KYC_UPLOAD_MIME_TYPES.pdf,
-        KYC_UPLOAD_MIME_TYPES.jpeg,
-        KYC_UPLOAD_MIME_TYPES.png,
-        KYC_UPLOAD_MIME_TYPES.webp,
-      ];
+  const allowedTypes = Object.values(KYC_UPLOAD_MIME_TYPES);
   const validatedFile = validateKycUpload(name, data, allowedTypes, 50 * 1024 * 1024);
   if (!validatedFile) {
     res.status(400).json({
       error: "ValidationError",
-      message: "Fichier refusé : type non autorisé, contenu invalide ou taille supérieure à 50 Mo.",
+      message: "Fichier refusé : format documentaire non pris en charge, contenu invalide ou taille supérieure à 50 Mo.",
     });
     return;
   }

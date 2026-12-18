@@ -34,6 +34,22 @@ import {
   ChevronsUpDown, Check,
 } from "lucide-react";
 
+const KYB_DOCUMENT_ACCEPT = [
+  ".pdf", "application/pdf",
+  ".jpg", ".jpeg", "image/jpeg",
+  ".png", "image/png",
+  ".webp", "image/webp",
+  ".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ".odt", "application/vnd.oasis.opendocument.text",
+  ".ods", "application/vnd.oasis.opendocument.spreadsheet",
+  ".odp", "application/vnd.oasis.opendocument.presentation",
+  ".rtf", "application/rtf",
+  ".txt", "text/plain",
+  ".csv", "text/csv",
+].join(",");
+
 const KYC_DOCUMENT_UPLOADS: Record<string, {
   label: string;
   example: KycUploadExample;
@@ -61,37 +77,37 @@ const KYC_DOCUMENT_UPLOADS: Record<string, {
   KYB_STATUTS: {
     label: "Statuts de l’entreprise",
     example: "company-statutes",
-    accept: ".pdf,application/pdf",
+    accept: KYB_DOCUMENT_ACCEPT,
     maxSizeMB: 50,
   },
   KYB_RCCM: {
     label: "RCCM",
     example: "company-registration",
-    accept: ".pdf,application/pdf",
+    accept: KYB_DOCUMENT_ACCEPT,
     maxSizeMB: 50,
   },
   KYB_NIU: {
     label: "Document NIU",
     example: "tax-number",
-    accept: ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp",
+    accept: KYB_DOCUMENT_ACCEPT,
     maxSizeMB: 50,
   },
   KYB_PLAN_LOC: {
     label: "Plan de localisation",
     example: "location",
-    accept: ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp",
+    accept: KYB_DOCUMENT_ACCEPT,
     maxSizeMB: 50,
   },
   KYB_CONTRACT: {
     label: "Contrat YookPay signé et cacheté",
     example: "contract",
-    accept: ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp",
+    accept: KYB_DOCUMENT_ACCEPT,
     maxSizeMB: 50,
   },
   KYB_DECLARATION: {
     label: "Déclaration signée et cachetée",
     example: "declaration",
-    accept: ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp",
+    accept: KYB_DOCUMENT_ACCEPT,
     maxSizeMB: 50,
   },
 };
@@ -1091,10 +1107,10 @@ export default function Kyc() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <FileSlot label="Statuts de l'entreprise" accept=".pdf,application/pdf" example="company-statutes" file={statutsFile} onChange={(file) => { setStatutsFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
-                <FileSlot label="RCCM (Registre du Commerce)" accept=".pdf,application/pdf" example="company-registration" file={rccmFile} onChange={(file) => { setRccmFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
-                <FileSlot label="NIU (Numéro d'Identification Unique)" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" example="tax-number" file={niuFile} onChange={(file) => { setNiuFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
-                <FileSlot label="Plan de localisation" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" example="location" file={planLocFile} onChange={(file) => { setPlanLocFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="Statuts de l'entreprise" accept={KYB_DOCUMENT_ACCEPT} example="company-statutes" file={statutsFile} onChange={(file) => { setStatutsFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="RCCM (Registre du Commerce)" accept={KYB_DOCUMENT_ACCEPT} example="company-registration" file={rccmFile} onChange={(file) => { setRccmFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="NIU (Numéro d'Identification Unique)" accept={KYB_DOCUMENT_ACCEPT} example="tax-number" file={niuFile} onChange={(file) => { setNiuFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="Plan de localisation" accept={KYB_DOCUMENT_ACCEPT} example="location" file={planLocFile} onChange={(file) => { setPlanLocFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
                 <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
                   <p className="text-sm font-semibold">Contrat YookPay <span className="text-destructive">*</span></p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -1115,7 +1131,7 @@ export default function Kyc() {
                     </Button>
                   </div>
                 </div>
-                <FileSlot label="Contrat YookPay rempli, signé et cacheté" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" example="contract" file={contractFile} onChange={(file) => { setContractFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <FileSlot label="Contrat YookPay rempli, signé et cacheté" accept={KYB_DOCUMENT_ACCEPT} example="contract" file={contractFile} onChange={(file) => { setContractFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
                 <div className="rounded-xl border border-border bg-muted/20 p-3">
                   <p className="text-sm font-semibold">Déclaration sur l’honneur <span className="text-destructive">*</span></p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -1136,8 +1152,8 @@ export default function Kyc() {
                     </Button>
                   </div>
                 </div>
-                <FileSlot label="Déclaration sur l’honneur remplie, signée et cachetée" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" example="declaration" file={declarationFile} onChange={(file) => { setDeclarationFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
-                <p className="text-xs text-muted-foreground">PDF ou image · Max 50 Mo par document d’entreprise</p>
+                <FileSlot label="Déclaration sur l’honneur remplie, signée et cachetée" accept={KYB_DOCUMENT_ACCEPT} example="declaration" file={declarationFile} onChange={(file) => { setDeclarationFile(file); setKybUploadError(null); }} required maxSizeMB={50} />
+                <p className="text-xs text-muted-foreground">PDF, image ou document bureautique courant · Max 50 Mo par document d’entreprise</p>
                 {kybUploadError && (
                   <p role="alert" className="text-sm text-destructive">{kybUploadError}</p>
                 )}
@@ -1190,7 +1206,7 @@ export default function Kyc() {
       )}
 
       <p className="text-xs text-muted-foreground text-center">
-        Formats acceptés : PDF, JPG, PNG · Délai de vérification : 24 à 48 heures ouvrables
+        Formats acceptés : PDF, images, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV · Délai de vérification : 24 à 48 heures ouvrables
       </p>
         </>
       )}
