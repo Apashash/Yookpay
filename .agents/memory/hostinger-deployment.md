@@ -23,6 +23,12 @@ Hostinger's Node.js Git build can recreate or re-enable Git auto-deployment on t
 
 **How to apply:** Preserve the verified installation, repository, branch, and directory when setting `is_enabled` to false. Verify it remains false before restarting the applications.
 
+Hostinger can complete both builds and restart the applications while the workflow's three-minute public health window times out; the public hosts may return HTTP 200 shortly afterward.
+
+**Why:** On 2026-12-18 both app builds completed, but the post-restart probes timed out across the hosts; manual checks shortly afterward returned HTTP 200 and the new frontend bundle contained the released KYB certificate flow.
+
+**How to apply:** When a release fails only at its post-restart probes, confirm the completed build from the release log, inspect the live frontend bundle for the expected change, then probe every public host. Do not start another build before establishing whether the published apps have recovered.
+
 Hostinger Node.js runtime log queries may return the Pino message without its separate structured context fields. For webhook diagnosis, include a safe finite failure code in the message itself.
 
 **Why:** A production webhook failure log contained the event context in code, but the Hostinger log response did not expose those fields for correlation.
