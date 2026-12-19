@@ -16,7 +16,6 @@ import {
 import {
   ADMIN_ACTION_PIN_LOCKOUT_MS,
   adminActionPinMiddleware,
-  adminActionPinVerifyRateLimit,
   isAdminActionPinConfigured,
   issueAdminActionToken,
 } from "../middlewares/adminActionPin";
@@ -146,7 +145,7 @@ router.use(authMiddleware);
 router.use(adminMiddleware);
 router.use(adminAuditMiddleware);
 
-router.post("/action-pin/verify", adminActionPinVerifyRateLimit, async (req: AuthRequest, res) => {
+router.post("/action-pin/verify", async (req: AuthRequest, res) => {
   res.setHeader("Cache-Control", "no-store");
   const body = z.object({
     pin: z.string().regex(/^\d{4}$/),
@@ -224,7 +223,7 @@ router.post("/action-pin/verify", adminActionPinVerifyRateLimit, async (req: Aut
   });
 });
 
-router.post("/access-pin/verify", adminActionPinVerifyRateLimit, async (req: AuthRequest, res) => {
+router.post("/access-pin/verify", async (req: AuthRequest, res) => {
   res.setHeader("Cache-Control", "no-store");
   const body = z.object({
     pin: z.string().regex(/^\d{4}$/),

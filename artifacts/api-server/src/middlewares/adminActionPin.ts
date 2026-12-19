@@ -1,5 +1,4 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import rateLimit from "express-rate-limit";
 import type { NextFunction, Response } from "express";
 import type { AuthRequest } from "./authMiddleware";
 
@@ -15,19 +14,8 @@ const actionTokens = new Map<
 
 export const ADMIN_ACTION_TOKEN_HEADER = "x-admin-action-token";
 
-export const adminActionPinVerifyRateLimit = rateLimit({
-  windowMs: ADMIN_ACTION_PIN_LOCKOUT_MS,
-  max: ADMIN_ACTION_PIN_MAX_FAILED_ATTEMPTS,
-  skipSuccessfulRequests: true,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: (req) => req.method === "OPTIONS",
-  message: {
-    error: "TooManyRequests",
-    code: "ADMIN_ACTION_PIN_RATE_LIMITED",
-    message: "Trop de tentatives. Réessayez après le délai indiqué.",
-  },
-});
+// The database-backed global lockout is the sole PIN attempt counter. A
+// separate in-memory per-IP limiter could mask its authoritative retry time.
 
 function hashActionToken(token: string): string {
   return createHash("sha256").update(token, "utf8").digest("hex");
