@@ -737,6 +737,9 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
       provider,
       flow,
       providerAmount: amount,
+      ...(name ? { customerName: name } : {}),
+      ...(email ? { customerEmail: email } : {}),
+      customerPhone: phone,
       ...(afribaRoute ? {
         afribapayOrderId: reference,
         afribapayOperatorCode: afribaRoute.providerCode,
@@ -1350,8 +1353,10 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       apiKeyId: keyRow.id,
       provider,
       providerAmount: phoneAmount,
+      requestedAmount: amount,
       walletDebit,
       feeBearer,
+      ...(beneficiaryName ? { beneficiaryName } : {}),
       ...(afribaRoute ? {
         afribapayOrderId: reference,
         afribapayOperatorCode: afribaRoute.providerCode,

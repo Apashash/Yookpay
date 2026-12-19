@@ -1806,7 +1806,15 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
         reference,
         feeRate: feeBreakdown.feeRate.toString(),
         yookpayMargin: yookpayMarginAmount.toString(),
-        metadata: { initiatedAt: new Date().toISOString(), feeBearer, flow, walletDebit, providerAmount: pixPayAmount, provider },
+        metadata: {
+          initiatedAt: new Date().toISOString(),
+          feeBearer,
+          flow,
+          walletDebit,
+          providerAmount: pixPayAmount,
+          provider,
+          ...(beneficiaryName ? { beneficiaryName } : {}),
+        },
       });
     if (provider === "PAWAPAY" || provider === "ACCOUNTPE" || provider === "PAYDUNYA" || provider === "MESOMB" || provider === "AFRIBAPAY") {
       try {

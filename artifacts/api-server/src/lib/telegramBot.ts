@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { db, pgQuery } from "@workspace/db";
-import { platformConfigTable, usersTable } from "@workspace/db/schema";
+import { platformConfigTable, transactionsTable, usersTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { logger } from "./logger";
@@ -12,6 +12,10 @@ import {
   matchesTelegramWebhookSecret,
   type TelegramInlineKeyboardMarkup,
 } from "./telegramBotApi";
+import {
+  formatTelegramTransactionAlert,
+  type TelegramAdminTransactionDetails,
+} from "./telegramAdminNotification";
 import {
   getTelegramActiveCountriesReport,
   getTelegramActiveLinksReport,
@@ -434,10 +438,45 @@ export function formatTelegramAdminAlert(
   ].join("\n");
 }
 
+async function getTelegramAdminTransactionDetails(
+  transactionId: number,
+): Promise<TelegramAdminTransactionDetails | null> {
+  const [details] = await db
+    .select({
+      type: transactionsTable.type,
+      status: transactionsTable.status,
+      amount: transactionsTable.amount,
+      fee: transactionsTable.fee,
+      netAmount: transactionsTable.netAmount,
+      currency: transactionsTable.currency,
+      country: transactionsTable.country,
+      operator: transactionsTable.operator,
+      phone: transactionsTable.phone,
+      reference: transactionsTable.reference,
+      providerReference: transactionsTable.providerReference,
+      pixTransactionId: transactionsTable.pixTransactionId,
+      metadata: transactionsTable.metadata,
+      createdAt: transactionsTable.createdAt,
+      updatedAt: transactionsTable.updatedAt,
+      accountNumber: usersTable.accountNumber,
+      accountName: usersTable.name,
+      accountEmail: usersTable.email,
+      accountPhone: usersTable.phone,
+      accountCountry: usersTable.country,
+    })
+    .from(transactionsTable)
+    .innerJoin(usersTable, eq(transactionsTable.userId, usersTable.id))
+    .where(eq(transactionsTable.id, transactionId))
+    .limit(1);
+
+  return details ?? null;
+}
+
 export async function dispatchTelegramAdminNotification(
   type: string,
   title: string,
   body: string,
+  transactionId?: number,
 ): Promise<void> {
   const api = getApi();
   if (!api) return;
@@ -445,9 +484,22 @@ export async function dispatchTelegramAdminNotification(
     const { config } = await readConfig();
     if (!config.chatId || !config.linkedAdminId) return;
     if (!(await isActiveAdmin(config.linkedAdminId))) return;
+    let transactionDetails: TelegramAdminTransactionDetails | null = null;
+    if (Number.isSafeInteger(transactionId) && Number(transactionId) > 0) {
+      try {
+        transactionDetails = await getTelegramAdminTransactionDetails(Number(transactionId));
+      } catch (error) {
+        logger.warn(
+          { errorName: error instanceof Error ? error.name : "UnknownError" },
+          "Telegram transaction details unavailable; sending the compact notification.",
+        );
+      }
+    }
     await api.sendMessage(
       config.chatId,
-      formatTelegramAdminAlert(type, title, body),
+      transactionDetails
+        ? formatTelegramTransactionAlert(type, transactionDetails)
+        : formatTelegramAdminAlert(type, title, body),
     );
   } catch (error) {
     logger.warn(
