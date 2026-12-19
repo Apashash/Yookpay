@@ -33,7 +33,7 @@ export async function createAdminNotification(
        WHERE role = 'ADMIN' AND status = 'ACTIVE'`,
       [type, title, body, transactionId ?? null],
     );
-    void dispatchTelegramAdminNotification(type, title, body).catch(() => {});
+    void dispatchTelegramAdminNotification(type, title, body, transactionId ?? undefined).catch(() => {});
   } catch {
     // Admin notifications must never interrupt the user action that created them.
   }
