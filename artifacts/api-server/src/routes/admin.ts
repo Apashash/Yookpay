@@ -2957,14 +2957,19 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
         const key = `${country.toUpperCase()}:${operator.toUpperCase()}`;
         if (!afribaPayRoutesByKey.has(key)) return [];
         const saved = savedFees.get(key);
-        const depositProvider = resolvePaymentProvider(
-          routeProviders.get(`${key}:DEPOSIT`),
-          process.env["PAYMENT_PROVIDER"],
-        );
-        const withdrawalProvider = resolvePaymentProvider(
-          routeProviders.get(`${key}:WITHDRAWAL`),
-          process.env["PAYMENT_PROVIDER"],
-        );
+        const route = afribaPayRoutesByKey.get(key)!;
+        const defaultProviderFor = (type: "DEPOSIT" | "WITHDRAWAL") => {
+          const configuredProvider = routeProviders.get(`${key}:${type}`);
+          if (configuredProvider) {
+            return resolvePaymentProvider(configuredProvider, process.env["PAYMENT_PROVIDER"]);
+          }
+          const supported = type === "DEPOSIT" ? route.supportsPayin : route.supportsPayout;
+          return supported
+            ? "AFRIBAPAY" as const
+            : resolvePaymentProvider(undefined, process.env["PAYMENT_PROVIDER"]);
+        };
+        const depositProvider = defaultProviderFor("DEPOSIT");
+        const withdrawalProvider = defaultProviderFor("WITHDRAWAL");
         const availableProvidersFor = (type: "DEPOSIT" | "WITHDRAWAL") => {
           const available = ["PIXPAY", "MAVIANCE", "PAWAPAY"].filter((provider) =>
             (provider !== "PIXPAY" || isPixPayDocumentedRouteImplemented(country, operator, type)) &&

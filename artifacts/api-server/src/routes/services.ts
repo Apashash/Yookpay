@@ -36,6 +36,7 @@ import {
   type AfribapayRoute,
 } from "../lib/afribapay";
 import { resolvePaymentProvider } from "../lib/merchantApiContract";
+import { shouldUseAfribapayCatalogRoute } from "../lib/providerPreference";
 import { resolveProviderFeeRate } from "../lib/globalOperatorFees";
 
 const router = Router();
@@ -504,18 +505,6 @@ export async function getAvailableOperatorMap(userId?: number | null) {
         .filter((row) => Number(row.active) === 0)
         .map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}`),
     );
-    const accountPeRouteKeys = new Set(
-      accountPeRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`),
-    );
-    const paydunyaRouteKeys = new Set(
-      paydunyaRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`),
-    );
-    const meSombRouteKeys = new Set(
-      meSombRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`),
-    );
-    const afribaPayRouteKeys = new Set(
-      afribaPayRoutes.rows.map((row) => `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`),
-    );
     const globalProviderByRoute = new Map<string, string>(
       globalProviderRows.rows.map((row) => [
         `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
@@ -542,14 +531,18 @@ export async function getAvailableOperatorMap(userId?: number | null) {
       if (userId != null) {
         const userProvider = accountProviderByRoute.get(routeKey);
         const globalProvider = globalProviderByRoute.get(routeKey);
-        const selectedProvider = userProvider ?? globalProvider ??
-          resolvePaymentProvider(undefined, process.env["PAYMENT_PROVIDER"]);
+        const fallbackProvider = shouldUseAfribapayCatalogRoute(
+          globalProvider,
+          userProvider,
+          source === "AFRIBAPAY" && Boolean(catalogRoute),
+        )
+          ? "AFRIBAPAY"
+          : resolvePaymentProvider(undefined, process.env["PAYMENT_PROVIDER"]);
+        const selectedProvider = userProvider ?? globalProvider ?? fallbackProvider;
         if (source !== selectedProvider) return;
       } else {
-        if (accountPeRouteKeys.has(routeKey) && source !== "ACCOUNTPE") return;
-        if (paydunyaRouteKeys.has(routeKey) && source !== "PAYDUNYA") return;
-        if (meSombRouteKeys.has(routeKey) && source !== "MESOMB") return;
-        if (afribaPayRouteKeys.has(routeKey) && source !== "AFRIBAPAY") return;
+        const globalProvider = globalProviderByRoute.get(routeKey);
+        if (globalProvider ? source !== globalProvider : source !== "AFRIBAPAY") return;
       }
       if (!map[country]) {
         map[country] = {
@@ -636,6 +629,33 @@ export async function getAvailableOperatorMap(userId?: number | null) {
       if (!ready || !route) continue;
       if (type === "DEPOSIT" ? !route.supportsPayin : !route.supportsPayout) continue;
       addRow({ ...row, type }, "AFRIBAPAY", route);
+    }
+    for (const route of afribaPayCatalog) {
+      const key = `${route.country}:${route.operator}`;
+      const operations = [
+        {
+          type: "DEPOSIT" as const,
+          configured: afribaPayConfiguredForDeposit,
+          supported: route.supportsPayin,
+        },
+        {
+          type: "WITHDRAWAL" as const,
+          configured: afribaPayConfiguredForWithdrawal,
+          supported: route.supportsPayout,
+        },
+      ];
+      for (const operation of operations) {
+        if (!operation.configured || !operation.supported) continue;
+        const routeKey = `${key}:${operation.type}`;
+        const globalProvider = globalProviderByRoute.get(routeKey);
+        const userProvider = accountProviderByRoute.get(routeKey);
+        if (!shouldUseAfribapayCatalogRoute(globalProvider, userProvider, operation.supported)) continue;
+        addRow(
+          { country: route.country, operator: route.operator, type: operation.type },
+          "AFRIBAPAY",
+          route,
+        );
+      }
     }
     if (userId != null) {
       const afribaRoutesByKey = new Map(

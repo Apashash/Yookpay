@@ -1,6 +1,8 @@
 import { pgQuery } from "@workspace/db";
 import { type PaymentProvider } from "./merchantApiContract";
 import { resolveProviderPreference } from "./providerPreference";
+import { CURRENCY_MAP, type Country } from "../services/feeService";
+import { getAfribapayRouteCatalog, isAfribapayConfigured } from "./afribapay";
 
 export type PaymentOperation = "DEPOSIT" | "WITHDRAWAL";
 
@@ -24,6 +26,7 @@ export async function getConfiguredProviderForRoute(
     if (userProvider) return resolveProviderPreference(userProvider, undefined);
   }
 
+  let configuredProvider: string | undefined;
   try {
     const result = await pgQuery<{ provider: string }>(
       `SELECT provider
@@ -32,8 +35,35 @@ export async function getConfiguredProviderForRoute(
        LIMIT 1`,
       [country.toUpperCase(), operator.toUpperCase(), type],
     );
-    return resolveProviderPreference(undefined, result.rows[0]?.provider, process.env["PAYMENT_PROVIDER"]);
+    configuredProvider = result.rows[0]?.provider;
   } catch {
     return resolveProviderPreference(undefined, undefined, process.env["PAYMENT_PROVIDER"]);
   }
+
+  if (configuredProvider) {
+    return resolveProviderPreference(undefined, configuredProvider, process.env["PAYMENT_PROVIDER"]);
+  }
+
+  if (isAfribapayConfigured()) {
+    const catalog = await getAfribapayRouteCatalog(
+      (routeCountry) => CURRENCY_MAP[routeCountry as Country],
+    );
+    const route = catalog.find(
+      (entry) =>
+        entry.country === country.toUpperCase() &&
+        entry.operator === operator.toUpperCase(),
+    );
+    if (route) {
+      const supported = type === "DEPOSIT" ? route.supportsPayin : route.supportsPayout;
+      if (!supported) {
+        throw new Error(`Afribapay does not support ${type} for ${country}/${operator}.`);
+      }
+      if (!isAfribapayConfigured(type)) {
+        throw new Error(`Afribapay ${type.toLowerCase()} is not configured.`);
+      }
+      return "AFRIBAPAY";
+    }
+  }
+
+  return resolveProviderPreference(undefined, undefined, process.env["PAYMENT_PROVIDER"]);
 }
