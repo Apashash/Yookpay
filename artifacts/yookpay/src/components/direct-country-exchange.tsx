@@ -42,14 +42,12 @@ type DirectQuote = {
   destinationWalletExists: boolean;
 };
 
-type Props = { onSwitchToUsdt: () => void };
-
 const DIRECT_CURRENCIES = new Set(["XAF", "XOF", "CDF"]);
 const countryForCode = (code: string) => COUNTRIES.find((country) => country.code === code);
 const formatPercentage = (rate: number) =>
   `${(rate * 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
 
-export function DirectCountryExchange({ onSwitchToUsdt }: Props) {
+export function DirectCountryExchange() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: wallets } = useGetWallets();
@@ -206,15 +204,7 @@ export function DirectCountryExchange({ onSwitchToUsdt }: Props) {
   return (
     <KycGate level="kyc">
       <div className="mx-auto max-w-2xl space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold">Conversion entre pays</h1>
-            <p className="text-sm text-muted-foreground">Convertissez directement entre vos portefeuilles locaux.</p>
-          </div>
-          <Button type="button" variant="outline" onClick={onSwitchToUsdt}>
-            Convertir avec USDT
-          </Button>
-        </div>
+        <h1 className="text-xl font-bold">Conversion entre pays</h1>
 
         <Card>
           <CardHeader>
@@ -317,81 +307,68 @@ export function DirectCountryExchange({ onSwitchToUsdt }: Props) {
           }}
         >
           <DialogContent
-            className="w-[calc(100%-1rem)] max-h-[90dvh] max-w-md overflow-y-auto rounded-2xl p-5 sm:p-6"
+            className="w-[calc(100%-1rem)] max-h-[90dvh] max-w-sm overflow-y-auto rounded-2xl p-4 sm:p-5"
             data-testid="dialog-direct-exchange-review"
           >
             <DialogHeader className="pr-7 text-left">
-              <DialogTitle>Récapitulatif de la conversion</DialogTitle>
+              <DialogTitle>Vérifier la conversion</DialogTitle>
               <DialogDescription>
-                Vérifiez les montants et les frais avant de confirmer.
+                Vérifiez le montant et les frais.
               </DialogDescription>
             </DialogHeader>
 
             {quote && targetCountry && (
               <>
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border bg-muted/20 p-3">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-xl border bg-muted/20 p-3">
                   <div className="min-w-0">
                     <p className="text-xs text-muted-foreground">Départ</p>
-                    <p className="truncate font-semibold">
-                      {countryForCode(fromCountry)?.flag} {countryForCode(fromCountry)?.name ?? fromCountry}
+                    <p className="flex min-w-0 items-start gap-1 text-sm font-semibold leading-snug">
+                      <span className="shrink-0">{countryForCode(fromCountry)?.flag}</span>
+                      <span className="min-w-0 break-words">{countryForCode(fromCountry)?.name ?? fromCountry}</span>
                     </p>
                     <p className="text-xs text-muted-foreground">{fromCurrency}</p>
                   </div>
                   <ArrowLeftRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   <div className="min-w-0 text-right">
                     <p className="text-xs text-muted-foreground">Destination</p>
-                    <p className="truncate font-semibold">
-                      {targetCountry.flag} {targetCountry.name}
+                    <p className="flex min-w-0 items-start justify-end gap-1 text-sm font-semibold leading-snug">
+                      <span className="min-w-0 break-words">{targetCountry.name}</span>
+                      <span className="shrink-0">{targetCountry.flag}</span>
                     </p>
                     <p className="text-xs text-muted-foreground">{toCurrency}</p>
                   </div>
                 </div>
 
-                <div className="space-y-3 rounded-xl border p-4" data-testid="summary-direct-exchange">
-                  <div className="flex items-start justify-between gap-3 text-sm">
-                    <span className="text-muted-foreground">Montant débité</span>
-                    <span className="text-right font-semibold">
+                <div className="space-y-3 rounded-xl border p-3 sm:p-4" data-testid="summary-direct-exchange">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 text-sm">
+                    <span className="min-w-0 text-muted-foreground">Montant débité</span>
+                    <span className="whitespace-nowrap text-right font-semibold">
                       {formatCurrency(Number(amount), fromCurrency)}
                     </span>
                   </div>
-                  <div className="flex items-start justify-between gap-3 text-sm">
-                    <span className="text-muted-foreground">Taux appliqué</span>
-                    <span className="text-right font-mono text-xs sm:text-sm">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 text-sm">
+                    <span className="min-w-0 text-muted-foreground">Taux appliqué</span>
+                    <span className="whitespace-nowrap text-right font-mono text-xs sm:text-sm">
                       1 {fromCurrency} = {quote.rate.toLocaleString("fr-FR", { maximumFractionDigits: 6 })} {toCurrency}
                     </span>
                   </div>
 
-                  <div className="space-y-2 border-t pt-3">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Détail des frais
-                    </p>
-                    <div className="flex justify-between gap-3 text-sm">
-                      <span className="text-muted-foreground">
-                        Frais fournisseur ({formatPercentage(quote.providerFeeRate)})
-                      </span>
-                      <span className="text-right">{formatCurrency(quote.providerFee, fromCurrency)}</span>
-                    </div>
-                    <div className="flex justify-between gap-3 text-sm">
-                      <span className="text-muted-foreground">
-                        Marge Ashtech ({formatPercentage(quote.marginRate)})
-                      </span>
-                      <span className="text-right">{formatCurrency(quote.margin, fromCurrency)}</span>
-                    </div>
-                    <div className="flex justify-between gap-3 border-t pt-2 text-sm font-semibold">
-                      <span>Total des frais ({formatPercentage(quote.feeRate)})</span>
-                      <span className="text-right">{formatCurrency(quote.feeAmount, fromCurrency)}</span>
-                    </div>
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 border-t pt-3 text-sm font-semibold">
+                    <span className="min-w-0">Frais totaux ({formatPercentage(quote.feeRate)})</span>
+                    <span className="whitespace-nowrap text-right">
+                      {formatCurrency(quote.feeAmount, fromCurrency)}
+                    </span>
                   </div>
 
-                  <div className="flex items-start justify-between gap-3 border-t pt-3 text-sm">
-                    <span className="text-muted-foreground">Montant après frais</span>
-                    <span className="text-right font-medium">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 border-t pt-3 text-sm">
+                    <span className="min-w-0 text-muted-foreground">Montant après frais</span>
+                    <span className="whitespace-nowrap text-right font-medium">
                       {formatCurrency(quote.netSourceAmount, fromCurrency)}
                     </span>
                   </div>
-                  <div className="flex items-start justify-between gap-3 border-t pt-3">
-                    <span className="text-sm text-muted-foreground">Montant reçu</span>
-                    <span className="text-right text-lg font-bold text-emerald-700 dark:text-emerald-400">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 border-t pt-3">
+                    <span className="min-w-0 text-sm text-muted-foreground">Montant reçu</span>
+                    <span className="whitespace-nowrap text-right text-lg font-bold text-emerald-700 dark:text-emerald-400">
                       {formatCurrency(quote.convertedAmount, toCurrency)}
                     </span>
                   </div>
