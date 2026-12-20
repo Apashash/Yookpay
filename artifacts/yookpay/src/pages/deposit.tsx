@@ -124,8 +124,6 @@ export default function Deposit() {
 
   // e-nkap card collection only supports these currencies
   const CARD_CURRENCIES = ["XAF", "NGN", "USD", "EUR", "GBP", "CAD"];
-  const cardCountries = COUNTRIES.filter((c) => CARD_CURRENCIES.includes(c.currency));
-
   const handleCardDeposit = async () => {
     const amt = parseFloat(cardAmount);
     if (!amt || amt < 100) {
@@ -434,7 +432,15 @@ export default function Deposit() {
       name: activeOps?.[item.code]?.countryName ?? item.name,
       flag: activeOps?.[item.code]?.countryFlag ?? item.flag,
     }));
+  const cardCountryOptions = countryOptions.filter((item) => CARD_CURRENCIES.includes(item.currency));
+  const cardCountryOptionCodes = cardCountryOptions.map((item) => item.code).join(",");
   const operators = country ? activeOps?.[country]?.deposit ?? [] : [];
+  useEffect(() => {
+    const firstAvailableCountry = cardCountryOptions[0]?.code;
+    if (firstAvailableCountry && !cardCountryOptionCodes.split(",").includes(cardCountry)) {
+      setCardCountry(firstAvailableCountry);
+    }
+  }, [cardCountry, cardCountryOptionCodes]);
   const isAccountPeHostedNigeria = country === "NG" &&
     operator === "BANK_TRANSFER" &&
     Boolean(activeOps?.[country]?.bankTransfer?.includes("BANK_TRANSFER:DEPOSIT"));
@@ -613,8 +619,20 @@ export default function Deposit() {
   };
 
   const currency = feePreview?.currency ?? selectedCountry?.currency ?? "";
-  const confirmationCountry = COUNTRIES.find((item) => item.code === String(confirmationBody?.country ?? ""));
+  const confirmationCountryCode = String(confirmationBody?.country ?? "");
+  const confirmationCountryBase = COUNTRIES.find((item) => item.code === confirmationCountryCode);
+  const confirmationCountry = confirmationCountryBase && activeOps?.[confirmationCountryCode]
+    ? {
+        ...confirmationCountryBase,
+        name: activeOps[confirmationCountryCode].countryName,
+        flag: activeOps[confirmationCountryCode].countryFlag ?? confirmationCountryBase.flag,
+      }
+    : confirmationCountryBase;
   const confirmationOperator = String(confirmationBody?.operator ?? "");
+  const confirmationOperatorName =
+    activeOps?.[confirmationCountryCode]?.operatorNames[confirmationOperator] ??
+    OPERATOR_LABELS[confirmationOperator] ??
+    confirmationOperator;
   const confirmationAmount = Number(confirmationBody?.amount ?? 0);
   const confirmationFeeBearer: FeeBearer = confirmationBody?.feeBearer === "RECIPIENT" ? "RECIPIENT" : "SENDER";
 
@@ -664,7 +682,7 @@ export default function Deposit() {
             <div>
               <label className="text-sm font-medium block mb-1.5">Pays / Devise</label>
               <CountryPicker
-                options={cardCountries}
+                options={cardCountryOptions}
                 value={cardCountry}
                 onChange={setCardCountry}
                 placeholder="Sélectionner un pays"
@@ -686,7 +704,7 @@ export default function Deposit() {
                 Vous serez redirigé vers une page de paiement sécurisée pour saisir vos informations de carte. Une fois le paiement confirmé, votre portefeuille sera crédité automatiquement.
               </AlertDescription>
             </Alert>
-            <Button className="w-full font-bold" onClick={handleCardDeposit} disabled={cardLoading || !cardAmount}>
+            <Button className="w-full font-bold" onClick={handleCardDeposit} disabled={cardLoading || !cardAmount || !cardCountryOptions.length}>
               {cardLoading ? "Redirection en cours..." : "Payer par carte"}
             </Button>
           </CardContent>
@@ -1116,7 +1134,7 @@ export default function Deposit() {
           <div className="min-w-0 space-y-3 rounded-lg border border-border bg-muted/40 p-4">
             <TransactionSummaryRow
               label="Pays et opérateur"
-              value={`${confirmationCountry?.name ?? "—"} · ${(OPERATOR_LABELS[confirmationOperator] ?? confirmationOperator) || "—"}`}
+              value={`${confirmationCountry?.name ?? "—"} · ${confirmationOperatorName || "—"}`}
               testId="country-operator"
             />
             <TransactionSummaryRow

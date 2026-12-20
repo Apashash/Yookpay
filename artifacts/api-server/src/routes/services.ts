@@ -40,6 +40,20 @@ import { resolveProviderFeeRate } from "../lib/globalOperatorFees";
 
 const router = Router();
 
+function assertAfribapayFeeCoverage(routes: AfribapayRoute[]) {
+  const missing = routes.filter((route) => {
+    const feeConfig = FEE_TABLE[route.country as Country]?.[route.operator as Operator];
+    return !feeConfig?.DEPOSIT || (route.supportsPayout && !feeConfig.WITHDRAWAL);
+  });
+  if (missing.length > 0) {
+    throw new Error(
+      `Afribapay returned routes without YookPay fee definitions: ${missing
+        .map((route) => `${route.country}:${route.operator}`)
+        .join(", ")}`,
+    );
+  }
+}
+
 router.get("/accountpe/nigeria-banks", authMiddleware, async (_req: AuthRequest, res) => {
   if (!isAccountPePayoutConfigured()) {
     res.status(503).json({ error: "ProviderNotConfigured", message: "AccountPe retrait n’est pas configuré." });
@@ -188,6 +202,7 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
     const afribaCatalog = await getAfribapayRouteCatalog(
       (country) => CURRENCY_MAP[country as keyof typeof CURRENCY_MAP],
     );
+    assertAfribapayFeeCoverage(afribaCatalog);
     const afribaRouteKeys = new Set(
       afribaCatalog.map((route) => `${route.country}:${route.operator}`),
     );
@@ -470,6 +485,7 @@ export async function getAvailableOperatorMap(userId?: number | null) {
     const afribaPayCatalog: AfribapayRoute[] = afribaPayConfiguredForDeposit || afribaPayConfiguredForWithdrawal
       ? await getAfribapayRouteCatalog((country) => CURRENCY_MAP[country as keyof typeof CURRENCY_MAP])
       : [];
+    assertAfribapayFeeCoverage(afribaPayCatalog);
     const afribaRoutesByKey = new Map(
       afribaPayCatalog.map((route) => [`${route.country}:${route.operator}`, route]),
     );

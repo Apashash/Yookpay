@@ -192,10 +192,7 @@ export default function Pay() {
   }, []);
 
   // ── Derived ──
-  const availableCountries = COUNTRIES.filter(
-    (c) => !linkData?.countries?.length || linkData.countries.includes(c.code)
-  );
-  const availableMobileCountries = COUNTRIES
+  const availableCountries = COUNTRIES
     .filter((item) =>
       (activeOps?.[item.code]?.deposit.length ?? 0) > 0 &&
       (!linkData?.countries?.length || linkData.countries.includes(item.code)),
@@ -205,7 +202,10 @@ export default function Pay() {
       name: activeOps?.[item.code]?.countryName ?? item.name,
       flag: activeOps?.[item.code]?.countryFlag ?? item.flag,
     }));
-  const cardCountries = CARD_PAYMENT_COUNTRIES;
+  const availableMobileCountries = availableCountries;
+  const cardCountries = availableCountries.filter((country) =>
+    CARD_PAYMENT_COUNTRIES.some((cardCountry) => cardCountry.code === country.code),
+  );
   const selectedCountryBase = PAYMENT_LINK_COUNTRIES.find((c) => c.code === country);
   const selectedCountry = selectedCountryBase && activeOps?.[country]
     ? {
@@ -698,7 +698,7 @@ export default function Pay() {
         <div className="bg-muted rounded-lg p-4 space-y-2 w-full text-left">
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Opérateur</span>
-            <span className="font-medium">{OPERATOR_LABELS[operator] ?? operator}</span>
+            <span className="font-medium">{activeOps?.[country]?.operatorNames?.[operator] ?? OPERATOR_LABELS[operator] ?? operator}</span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Montant</span>

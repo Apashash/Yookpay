@@ -1,0 +1,121 @@
+import { z } from "zod/v4";
+export declare const conversionFeeRulesTable: import("drizzle-orm/mysql-core").MySqlTableWithColumns<{
+    name: "conversion_fee_rules";
+    schema: undefined;
+    columns: {
+        id: import("drizzle-orm/mysql-core").MySqlColumn<{
+            name: "id";
+            tableName: "conversion_fee_rules";
+            dataType: "number";
+            columnType: "MySqlInt";
+            data: number;
+            driverParam: string | number;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: true;
+            isAutoincrement: true;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        pair: import("drizzle-orm/mysql-core").MySqlColumn<{
+            name: "pair";
+            tableName: "conversion_fee_rules";
+            dataType: "string";
+            columnType: "MySqlVarChar";
+            data: string;
+            driverParam: string | number;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        providerFeeRate: import("drizzle-orm/mysql-core").MySqlColumn<{
+            name: "provider_fee_rate";
+            tableName: "conversion_fee_rules";
+            dataType: "string";
+            columnType: "MySqlDecimal";
+            data: string;
+            driverParam: string;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        yookpayMarginRate: import("drizzle-orm/mysql-core").MySqlColumn<{
+            name: "yookpay_margin_rate";
+            tableName: "conversion_fee_rules";
+            dataType: "string";
+            columnType: "MySqlDecimal";
+            data: string;
+            driverParam: string;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+            name: "created_at";
+            tableName: "conversion_fee_rules";
+            dataType: "date";
+            columnType: "MySqlDateTime";
+            data: Date;
+            driverParam: string | number;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        updatedAt: import("drizzle-orm/mysql-core").MySqlColumn<{
+            name: "updated_at";
+            tableName: "conversion_fee_rules";
+            dataType: "date";
+            columnType: "MySqlDateTime";
+            data: Date;
+            driverParam: string | number;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+    };
+    dialect: "mysql";
+}>;
+export declare const insertConversionFeeRuleSchema: z.ZodObject<{
+    pair: z.ZodString;
+    providerFeeRate: z.ZodOptional<z.ZodString>;
+    yookpayMarginRate: z.ZodOptional<z.ZodString>;
+}, {
+    out: {};
+    in: {};
+}>;
+export type InsertConversionFeeRule = z.infer<typeof insertConversionFeeRuleSchema>;
+export type ConversionFeeRule = typeof conversionFeeRulesTable.$inferSelect;
+//# sourceMappingURL=conversion-fee-rules.d.ts.map

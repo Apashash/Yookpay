@@ -1187,6 +1187,31 @@ router.post("/public/:token/pay-card", publicPaymentRateLimit, async (req, res) 
   }
   const link = linkRes.rows[0];
   const merchantId = link.user_id;
+  const permittedCountries = parseCountries(link.countries);
+  if (permittedCountries.length > 0 && !permittedCountries.includes(country.toUpperCase())) {
+    res.status(400).json({
+      error: "CountryNotAllowed",
+      message: "Ce pays ne fait pas partie des pays Afribapay autorisés sur ce lien.",
+    });
+    return;
+  }
+  try {
+    const availability = toCustomerOperatorAvailability(await getAvailableOperatorMap(merchantId));
+    if (!availability[country.toUpperCase()]?.deposit.length) {
+      res.status(400).json({
+        error: "UnsupportedAfribapayCountry",
+        message: "Ce pays ne fait plus partie du catalogue Afribapay actif pour ce compte.",
+      });
+      return;
+    }
+  } catch (error) {
+    req.log.error({ err: error, country }, "Afribapay country validation failed for payment-link card payment");
+    res.status(503).json({
+      error: "CatalogUnavailable",
+      message: "Le catalogue Afribapay est temporairement indisponible.",
+    });
+    return;
+  }
   if (link.price_type === "FIXED" && link.price_amount) {
     const fixedAmount = parseFloat(link.price_amount);
     if (amount !== fixedAmount) {

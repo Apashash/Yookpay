@@ -155,6 +155,18 @@ CREATE TABLE IF NOT EXISTS `conversion_fees` (
   UNIQUE KEY `conversion_fees_pair_key` (`pair`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Conversion fee rules: provider fee and YookPay margin are configurable separately
+CREATE TABLE IF NOT EXISTS `conversion_fee_rules` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `pair` VARCHAR(20) NOT NULL,
+  `provider_fee_rate` DECIMAL(6,4) NOT NULL DEFAULT '0.0000',
+  `yookpay_margin_rate` DECIMAL(6,4) NOT NULL DEFAULT '0.0000',
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `conversion_fee_rules_pair_uq` (`pair`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ------------------------------------------------------------
 -- pixpay_services
 -- ------------------------------------------------------------
@@ -413,6 +425,16 @@ INSERT IGNORE INTO `conversion_fees` (`pair`, `rate`, `min_amount`) VALUES
   ('XAF:XOF', 0.0190, 1000),
   ('XAF:CDF', 0.0190, 1000),
   ('XOF:CDF', 0.0190, 1000);
+
+INSERT IGNORE INTO `conversion_fee_rules` (`pair`, `provider_fee_rate`, `yookpay_margin_rate`) VALUES
+  ('XAF:XAF', 0.0000, 0.0000),
+  ('XOF:XOF', 0.0000, 0.0000),
+  ('XAF:XOF', 0.0100, 0.0100),
+  ('XOF:XAF', 0.0100, 0.0100),
+  ('CDF:CFA', 0.0300, 0.0200),
+  ('CFA:CDF', 0.0300, 0.0200),
+  ('CFA:USDT', 0.0100, 0.0100),
+  ('USDT:CFA', 0.0100, 0.0100);
 
 -- Ligne unique support_links
 INSERT IGNORE INTO `support_links` (`id`) VALUES (1);

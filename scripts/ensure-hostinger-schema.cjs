@@ -91,6 +91,40 @@ if (databaseDriver !== "mysql") {
       console.log("Applied the additive auth sessions migration.");
     }
 
+    const [existingConversionFeeRuleTables] = await connection.query(
+      "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'conversion_fee_rules'",
+    );
+    const conversionFeeRulesMigrationPath = resolve(
+      __dirname,
+      "../lib/db/migrations/20261220_conversion_fee_rules.sql",
+    );
+    await connection.query(readFileSync(conversionFeeRulesMigrationPath, "utf8"));
+    if (existingConversionFeeRuleTables.length === 0) {
+      console.log("Applied the conversion fee rules migration.");
+    } else {
+      console.log("Verified and seeded the conversion fee rules table.");
+    }
+    const [conversionFeeRuleTable] = await connection.query(
+      "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'conversion_fee_rules'",
+    );
+    if (!conversionFeeRuleTable[0] || String(conversionFeeRuleTable[0].ENGINE).toLowerCase() !== "innodb") {
+      throw new Error("CONVERSION_FEE_RULES_TABLE_NOT_TRANSACTIONAL");
+    }
+    const [conversionFeeRuleColumns] = await connection.query(
+      "SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'conversion_fee_rules'",
+    );
+    const expectedConversionFeeRuleColumns = [
+      "id", "pair", "provider_fee_rate", "yookpay_margin_rate", "created_at", "updated_at",
+    ];
+    if (
+      conversionFeeRuleColumns.length !== expectedConversionFeeRuleColumns.length ||
+      expectedConversionFeeRuleColumns.some((name) =>
+        !conversionFeeRuleColumns.some((column) => column.column_name === name),
+      )
+    ) {
+      throw new Error("CONVERSION_FEE_RULES_COLUMNS_MISMATCH");
+    }
+
     const [existingProviderOverrideTables] = await connection.query(
       "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'user_operator_provider_overrides'",
     );

@@ -447,10 +447,23 @@ export default function Withdraw() {
     );
   };
 
-  const confirmationCountry = COUNTRIES.find((item) => item.code === confirmation?.data.country);
+  const confirmationCountryCode = confirmation?.data.country ?? "";
+  const confirmationCountryBase = COUNTRIES.find((item) => item.code === confirmationCountryCode);
+  const confirmationRouteMetadata = operatorAvailability?.available[confirmationCountryCode];
+  const confirmationCountry = confirmationCountryBase && confirmationRouteMetadata
+    ? {
+        ...confirmationCountryBase,
+        name: confirmationRouteMetadata.countryName,
+        flag: confirmationRouteMetadata.countryFlag ?? confirmationCountryBase.flag,
+      }
+    : confirmationCountryBase;
   const confirmationAmount = confirmation?.data.amount ?? 0;
   const confirmationFeeBearer = confirmation?.feeBearer ?? feeBearer;
   const confirmationOperator = confirmation?.data.operator ?? "";
+  const confirmationOperatorName =
+    confirmationRouteMetadata?.operatorNames[confirmationOperator] ??
+    OPERATOR_LABELS[confirmationOperator] ??
+    confirmationOperator;
 
   // Show pending / Wave result screen
   if (pendingResult) {
@@ -544,7 +557,7 @@ export default function Withdraw() {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Opérateur</span>
-                <span className="font-medium">{OPERATOR_LABELS[operator] ?? operator}</span>
+                <span className="font-medium">{routeMetadata?.operatorNames[operator] ?? OPERATOR_LABELS[operator] ?? operator}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Montant</span>
@@ -939,7 +952,7 @@ export default function Withdraw() {
           <div className="min-w-0 space-y-3 rounded-lg border border-border bg-muted/40 p-4">
             <TransactionSummaryRow
               label="Pays et opérateur"
-              value={`${confirmationCountry?.name ?? "—"} · ${(OPERATOR_LABELS[confirmationOperator] ?? confirmationOperator) || "—"}`}
+              value={`${confirmationCountry?.name ?? "—"} · ${confirmationOperatorName || "—"}`}
               testId="country-operator"
             />
             <TransactionSummaryRow

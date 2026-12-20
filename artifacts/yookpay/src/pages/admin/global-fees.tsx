@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { UsdtRateSettings } from "@/components/admin/usdt-rate-settings";
+import { ConversionFeeSettings } from "@/components/admin/conversion-fee-settings";
 import { OperatorLogo } from "@/components/operator-logo";
 import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
@@ -687,6 +688,10 @@ export default function AdminFees() {
           <span className="text-muted-foreground">Frais réseau Tron</span>
         </div>
         <UsdtRateSettings />
+      </Card>
+
+      <Card className="p-4">
+        <ConversionFeeSettings />
       </Card>
 
       <Dialog open={!!pendingDeactivation} onOpenChange={(open) => !open && setPendingDeactivation(null)}>

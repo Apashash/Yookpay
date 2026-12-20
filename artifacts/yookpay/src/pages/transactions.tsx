@@ -316,11 +316,18 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
   const isWithdraw = tx.type === "WITHDRAWAL";
   const exMeta = getExchangeMeta(tx);
   const meta = tx.metadata as Record<string, string> | null;
+  const isDirectExchange = exMeta?.type === "DIRECT_COUNTRY_CONVERSION";
+  const isOutflow = isWithdraw || isDirectExchange;
+  const destinationCountry = isDirectExchange && meta?.toCountry
+    ? COUNTRIES.find((item) => item.code === meta.toCountry)
+    : null;
 
-  const feeCurrency  = exMeta ? (exMeta.type === "FIAT_TO_USDT" ? exMeta.from : "USDT") : tx.currency;
+  const feeCurrency  = exMeta
+    ? (exMeta.type === "FIAT_TO_USDT" || isDirectExchange ? exMeta.from : "USDT")
+    : tx.currency;
   const netCurrency  = exMeta ? exMeta.to : tx.currency;
   const netLabel     = exMeta
-    ? (exMeta.type === "FIAT_TO_USDT" ? "USDT reçus" : "Fiat estimé")
+    ? (isDirectExchange ? "Montant crédité" : exMeta.type === "FIAT_TO_USDT" ? "USDT reçus" : "Fiat estimé")
     : (isWithdraw ? "Total débité" : "Montant reçu");
 
   const isCrypto    = tx.operator === "CRYPTO" || tx.currency === "USDT";
@@ -335,7 +342,7 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
       <SheetContent side="right" className="w-full sm:max-w-[420px] overflow-y-auto p-0">
-        <div className={`px-5 pt-6 pb-5 ${isWithdraw ? "bg-rose-50 dark:bg-rose-900/20" : "bg-emerald-50 dark:bg-emerald-900/20"}`}>
+          <div className={`px-5 pt-6 pb-5 ${isOutflow ? "bg-rose-50 dark:bg-rose-900/20" : "bg-emerald-50 dark:bg-emerald-900/20"}`}>
           <SheetHeader className="mb-0">
             <SheetTitle className="flex items-center gap-2 text-base">
               <TypeIcon type={tx.type} />
@@ -347,8 +354,8 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
               <StatusBadge status={tx.status} pulse={tx.status === "PENDING"} />
               {apiPayment && <ApiPaymentBadge />}
             </div>
-            <div className={`text-4xl font-extrabold tabular-nums ${isWithdraw ? "text-rose-600" : "text-emerald-600"}`}>
-              {isWithdraw ? "−" : "+"}{fmtSmart(tx.amount, tx.currency)}
+            <div className={`text-4xl font-extrabold tabular-nums ${isOutflow ? "text-rose-600" : "text-emerald-600"}`}>
+              {isOutflow ? "−" : "+"}{fmtSmart(tx.amount, tx.currency)}
             </div>
             <div className="text-xs text-muted-foreground mt-1">{formatDate(tx.createdAt)}</div>
           </div>
@@ -472,6 +479,14 @@ function TransactionDetail({ tx, open, onClose }: { tx: Tx | null; open: boolean
                 <span className="flex items-center gap-1.5">
                   <span>{country.flag}</span>
                   <span>{country.name}</span>
+                </span>
+              } />
+            )}
+            {destinationCountry && (
+              <DetailRow label="Pays de destination" value={
+                <span className="flex items-center gap-1.5">
+                  <span>{destinationCountry.flag}</span>
+                  <span>{destinationCountry.name}</span>
                 </span>
               } />
             )}
@@ -708,6 +723,7 @@ export default function Transactions() {
                     {group.transactions.map((tx) => {
                       const exMeta = getExchangeMeta(tx);
                       const isWithdraw = tx.type === "WITHDRAWAL";
+                      const isDirectExchange = exMeta?.type === "DIRECT_COUNTRY_CONVERSION";
                       const netCur = exMeta ? exMeta.to : tx.currency;
                       const sub = tx.operator && tx.operator !== "EXCHANGE" && tx.operator !== "CRYPTO"
                         ? tx.operator
@@ -744,9 +760,20 @@ export default function Transactions() {
 
                           {/* Amount + status + time */}
                           <div className="text-right shrink-0">
-                            <div className={`text-sm font-semibold tabular-nums ${isWithdraw ? "text-rose-600" : "text-emerald-600"}`}>
-                              {isWithdraw ? "−" : "+"}{fmtSmart(tx.amount, tx.currency)}
-                            </div>
+                            {isDirectExchange ? (
+                              <>
+                                <div className="text-sm font-semibold tabular-nums text-rose-600">
+                                  −{fmtSmart(tx.amount, tx.currency)}
+                                </div>
+                                <div className="text-xs font-medium tabular-nums text-emerald-600">
+                                  +{fmtSmart(tx.netAmount, netCur)}
+                                </div>
+                              </>
+                            ) : (
+                              <div className={`text-sm font-semibold tabular-nums ${isWithdraw ? "text-rose-600" : "text-emerald-600"}`}>
+                                {isWithdraw ? "−" : "+"}{fmtSmart(tx.amount, tx.currency)}
+                              </div>
+                            )}
                             <div className="flex items-center justify-end gap-1.5 mt-0.5">
                               <StatusBadge status={tx.status} pulse={tx.status === "PENDING"} />
                               <span className="text-[10px] text-muted-foreground/60">{fmtTime(tx.createdAt)}</span>

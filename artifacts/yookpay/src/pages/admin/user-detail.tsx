@@ -351,22 +351,36 @@ function OperatorFeesSection({ userId }: { userId: number }) {
     retry: 1,
   });
   const routeRows = globalFeesQuery.data?.operators ?? [];
-  const visibleCountryGroups = useMemo(
-    () => COUNTRY_GROUPS.map((group) => ({
-      ...group,
-      countries: group.countries.map((country) => {
-        const countryRoutes = routeRows.filter((row) => row.country === country.code);
-        const metadata = countryRoutes[0];
-        return {
-          ...country,
-          name: metadata?.countryName ?? country.name,
-          flag: metadata?.countryFlag ?? COUNTRIES.find((item) => item.code === country.code)?.flag,
-          operators: countryRoutes.map((row) => row.operator),
-        };
-      }).filter((country) => country.operators.length > 0),
-    })).filter((group) => group.countries.length > 0),
-    [routeRows],
-  );
+  const visibleCountryGroups = useMemo(() => {
+    const byCurrency = new Map<string, {
+      currency: string;
+      label: string;
+      flag: string;
+      countries: Array<{ code: string; name: string; flag?: string; operators: string[] }>;
+    }>();
+    const routeCountries = [...new Set(routeRows.map((row) => row.country))];
+    for (const code of routeCountries) {
+      const countryRoutes = routeRows.filter((row) => row.country === code);
+      const metadata = countryRoutes[0];
+      const countryInfo = COUNTRIES.find((item) => item.code === code);
+      const currency = countryInfo?.currency ?? "AUTRE";
+      const template = COUNTRY_GROUPS.find((group) => group.currency === currency);
+      const group = byCurrency.get(currency) ?? {
+        currency,
+        label: template?.label ?? `Afrique (${currency})`,
+        flag: template?.flag ?? "🌍",
+        countries: [],
+      };
+      group.countries.push({
+        code,
+        name: metadata?.countryName ?? countryInfo?.name ?? code,
+        flag: metadata?.countryFlag ?? countryInfo?.flag,
+        operators: countryRoutes.map((row) => row.operator),
+      });
+      byCurrency.set(currency, group);
+    }
+    return [...byCurrency.values()];
+  }, [routeRows]);
 
   // Local editable state: key = "CM__MTN"
   const [local, setLocal] = useState<Record<string, OpFeeRow>>({});

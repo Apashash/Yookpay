@@ -156,6 +156,7 @@ function typeLabel(t: string) {
 /** Full human-readable type label for a transaction */
 function richTypeLabel(tx: AdminTx): string {
   const meta = getExchangeMeta(tx);
+  if (meta?.type === "DIRECT_COUNTRY_CONVERSION") return `Conversion directe ${meta.from} → ${meta.to}`;
   if (meta) return `Échange ${meta.from} → ${meta.to}`;
   if (tx.currency === "USDT" && tx.type === "DEPOSIT") {
     return "Dépôt Crypto (USDT)";
@@ -202,10 +203,18 @@ function ExpandedDetail({ tx }: { tx: AdminTx }) {
   const country = tx.country ? COUNTRIES.find((c) => c.code === tx.country) : null;
   const exMeta = getExchangeMeta(tx);
   const meta = tx.metadata as Record<string, string> | null;
+  const isDirectExchange = exMeta?.type === "DIRECT_COUNTRY_CONVERSION";
+  const destinationCountry = isDirectExchange && meta?.toCountry
+    ? COUNTRIES.find((item) => item.code === meta.toCountry)
+    : null;
 
-  const feeCurrency = exMeta ? (exMeta.type === "FIAT_TO_USDT" ? exMeta.from : "USDT") : tx.currency;
+  const feeCurrency = exMeta
+    ? (exMeta.type === "FIAT_TO_USDT" || isDirectExchange ? exMeta.from : "USDT")
+    : tx.currency;
   const netCurrency = exMeta ? exMeta.to : tx.currency;
-  const netLabel    = exMeta ? (exMeta.type === "FIAT_TO_USDT" ? "USDT reçus" : "Fiat estimé") : "Net reçu";
+  const netLabel    = exMeta
+    ? (isDirectExchange ? "Montant crédité" : exMeta.type === "FIAT_TO_USDT" ? "USDT reçus" : "Fiat estimé")
+    : "Net reçu";
 
   const isCrypto    = tx.operator === "CRYPTO" || tx.currency === "USDT";
   const cryptoAddr  = meta?.address as string | undefined;
@@ -275,6 +284,11 @@ function ExpandedDetail({ tx }: { tx: AdminTx }) {
           {country && (
             <DetailRow label="Pays">
               <span>{country.flag} {country.name}</span>
+            </DetailRow>
+          )}
+          {destinationCountry && (
+            <DetailRow label="Pays de destination">
+              <span>{destinationCountry.flag} {destinationCountry.name}</span>
             </DetailRow>
           )}
         </div>
@@ -724,7 +738,9 @@ export default function AdminTransactions() {
                     <div className="hidden sm:block text-right">
                       {(() => {
                         const exm = getExchangeMeta(tx);
-                        const fc = exm ? (exm.type === "FIAT_TO_USDT" ? exm.from : "USDT") : tx.currency;
+                        const fc = exm
+                          ? (exm.type === "FIAT_TO_USDT" || exm.type === "DIRECT_COUNTRY_CONVERSION" ? exm.from : "USDT")
+                          : tx.currency;
                         return <p className="text-[10px] text-muted-foreground tabular-nums">{fmt(tx.fee, fc)}</p>;
                       })()}
                     </div>

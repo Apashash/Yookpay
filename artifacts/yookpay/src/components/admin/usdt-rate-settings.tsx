@@ -83,7 +83,7 @@ export function UsdtRateSettings() {
       <div>
         <h3 className="font-semibold">Taux et frais d’échange</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Ces valeurs s’appliquent aux conversions USDT ↔ monnaies locales. Un taux à 0 utilise le taux du marché.
+          Un taux à 0 utilise le marché. La grille des frais de conversion prévaut sur le tarif global pour les routes qu’elle couvre.
         </p>
       </div>
 
@@ -137,7 +137,7 @@ export function UsdtRateSettings() {
               </Button>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              Entrez 2 pour 2 %, 1,5 pour 1,5 %. Ce frais s’applique à toutes les conversions USDT.
+              Entrez 2 pour 2 %, 1,5 pour 1,5 %. Ce tarif sert de repli aux conversions USDT non couvertes par la grille.
             </p>
           </div>
 

@@ -68,7 +68,8 @@ The production frontend sends API requests to `https://api.yookpay.com`; local R
 - **Dynamic fee system**: Per-country, per-operator, per-type fee table
 - **PixPay Innov API**: Real payment processing
 - **IziChangePay API**: USDT direct-charge deposits (TRC-20) and confirmed payouts
-- **USDT Exchange**: Fiat→USDT (instant, 2% fee) and USDT→Fiat (admin approval)
+- **Exchange**: direct conversions between XAF/XOF/CDF country wallets; separate Fiat→USDT and USDT→Fiat paths remain available
+- **Direct conversion fees**: XAF/XOF within the same currency family are 1:1; provider fees and Ashtech margin are configured separately by route
 - **FX Rates**: open.er-api.com (1h cache) with fallback rates
 - **Webhook support**: POST /api/transactions/webhook + POST /api/izipay/webhook
 - **Admin panel**: User management, KYC queue, PixPay config, Conversion rates, Exchanges
@@ -78,7 +79,7 @@ The production frontend sends API requests to `https://api.yookpay.com`; local R
 - **UI style**: Dark fintech theme (navy + electric indigo), Inter font
 - **Dashboard**: Wallet balances (XAF/XOF/CDF/USDT 4-column grid), 7-day volume chart
 - **Deposit/Withdrawal**: Mobile Money + Crypto USDT tabs
-- **Transfer**: Virement Interne + Échange USDT with 2-step stepper
+- **Transfer**: Virement Interne + direct country-to-country conversion, with the separate 2-step USDT exchange still available
 - **JWT auth**: Token in localStorage, `setAuthTokenGetter` wires all API calls
 - **French language interface**
 - French interface copy should be direct and natural. Avoid AI-style filler, dramatic em dashes, decorative emojis in headings, excessive bold, and canned conclusions. Keep technical values and placeholders unchanged.

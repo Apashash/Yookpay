@@ -35,6 +35,8 @@ mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
 mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
   < "$ROOT/lib/db/migrations/20261218_auth_sessions.sql"
 mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
+  < "$ROOT/lib/db/migrations/20261220_conversion_fee_rules.sql"
+mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
   < "$ROOT/lib/db/migrations/20261218_user_operator_provider_overrides.sql"
 for column in provider_fee_deposit provider_fee_withdrawal yook_margin_deposit yook_margin_withdrawal; do
   present="$(mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev -N -e \

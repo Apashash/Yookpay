@@ -14,6 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getGetWalletsQueryKey } from "@workspace/api-client-react";
 import { COUNTRIES } from "@/lib/countries";
 import { CountryPicker } from "@/components/country-picker";
+import { DirectCountryExchange } from "@/components/direct-country-exchange";
 
 import {
   Card,
@@ -96,6 +97,7 @@ export default function Transfer() {
   );
 
   const [exchangeStep, setExchangeStep] = useState<1 | 2>(1);
+  const [exchangeMode, setExchangeMode] = useState<"direct" | "usdt">("direct");
   const [step1Loading, setStep1Loading] = useState(false);
   const [step2Loading, setStep2Loading] = useState(false);
   const [fxInfo, setFxInfo] = useState<FxInfo>(null);
@@ -252,14 +254,23 @@ export default function Transfer() {
 
   const usdtBalance = getBalance("USDT");
 
+  if (exchangeMode === "direct") {
+    return <DirectCountryExchange onSwitchToUsdt={() => setExchangeMode("usdt")} />;
+  }
+
   return (
     <KycGate level="kyc">
     <div className="max-w-2xl mx-auto space-y-4">
 
       {/* Page header */}
-      <div className="flex items-center gap-2">
-        <h1 className="text-xl font-bold">Échange USDT</h1>
-        <Badge className="bg-primary/15 text-primary-ink border-primary/30 text-[10px] px-1.5 py-0">CRYPTO</Badge>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-bold">Échange USDT</h1>
+          <Badge className="bg-primary/15 text-primary-ink border-primary/30 text-[10px] px-1.5 py-0">CRYPTO</Badge>
+        </div>
+        <Button type="button" variant="outline" onClick={() => setExchangeMode("direct")}>
+          Conversion directe entre pays
+        </Button>
       </div>
 
       {/* Progress stepper */}

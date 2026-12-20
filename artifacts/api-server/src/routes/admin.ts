@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { affectedRows } from "../lib/dbResult";
 import { db, insertIfAbsent, pool, pgQuery, migratePostgresToHostinger, refreshPostgresToHostinger } from "@workspace/db";
-import { authSessionsTable, usersTable, walletsTable, transactionsTable, kycDocumentsTable, kycProfilesTable, userFeesTable, platformConfigTable } from "@workspace/db/schema";
+import { authSessionsTable, usersTable, walletsTable, transactionsTable, kycDocumentsTable, kycProfilesTable, userFeesTable, platformConfigTable, conversionFeeRulesTable } from "@workspace/db/schema";
 import { eq, desc, sql, and, count, gte, inArray } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
 import { adminMiddleware } from "../middlewares/adminMiddleware";
@@ -24,6 +24,7 @@ import {
   verifyAndRecordAdminActionPinAttempt,
 } from "../lib/adminActionPinLockout";
 import { z } from "zod";
+import { CONVERSION_FEE_RULES, getAdminConversionFeeRules } from "../lib/conversionFeeRules";
 import { FEE_TABLE, CURRENCY_MAP, type Country, type Operator } from "../services/feeService";
 import { getServiceList, getPayItems } from "../lib/maviance";
 import { getDefaultMargin, invalidateMarginCache } from "../lib/marginCache";
@@ -1058,48 +1059,37 @@ router.delete("/users/:id/fees/:feeId", async (req: AuthRequest, res) => {
   }
 });
 
-// All operators per country from feeService FEE_TABLE
-const ALL_OPERATOR_FEES: Array<{ country: string; operator: string; pixpayDeposit: number; pixpayWithdrawal: number }> = [
-  // XAF — 1.5%
-  { country: "CM", operator: "MTN",      pixpayDeposit: 0.015, pixpayWithdrawal: 0.015 },
-  { country: "CM", operator: "ORANGE",   pixpayDeposit: 0.015, pixpayWithdrawal: 0.015 },
-  { country: "CG", operator: "MTN",      pixpayDeposit: 0.015, pixpayWithdrawal: 0.015 },
-  { country: "CG", operator: "AIRTEL",   pixpayDeposit: 0.015, pixpayWithdrawal: 0.015 },
-  { country: "GA", operator: "AIRTEL",   pixpayDeposit: 0.015, pixpayWithdrawal: 0.015 },
-  { country: "GA", operator: "MTN",      pixpayDeposit: 0.015, pixpayWithdrawal: 0.015 },
-  // XOF — 1.9%
-  { country: "CI", operator: "MTN",      pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "CI", operator: "ORANGE",   pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "CI", operator: "MOOV",     pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "CI", operator: "WAVE",     pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "SN", operator: "ORANGE",   pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "SN", operator: "FREE",     pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "SN", operator: "WAVE",     pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "BF", operator: "ORANGE",   pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "BF", operator: "MOOV",     pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "BJ", operator: "MTN",      pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "BJ", operator: "MOOV",     pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "GM", operator: "AFRICELL", pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "GM", operator: "QMONEY",   pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "GN", operator: "MTN",      pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "GN", operator: "ORANGE",   pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "GN", operator: "CELLCOM",  pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "ML", operator: "ORANGE",   pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "ML", operator: "MOOV",     pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "TG", operator: "TOGOCEL",  pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  { country: "TG", operator: "MOOV",     pixpayDeposit: 0.019, pixpayWithdrawal: 0.019 },
-  // CDF — 3.0% dépôt / 3.5% retrait
-  { country: "CD", operator: "VODACOM",  pixpayDeposit: 0.030, pixpayWithdrawal: 0.035 },
-  { country: "CD", operator: "AIRTEL",   pixpayDeposit: 0.030, pixpayWithdrawal: 0.035 },
-  { country: "CD", operator: "ORANGE",   pixpayDeposit: 0.030, pixpayWithdrawal: 0.035 },
-  { country: "CD", operator: "AFRICELL", pixpayDeposit: 0.030, pixpayWithdrawal: 0.035 },
-];
+// Build user fee rows from the same fee source as transaction processing.
+const ALL_OPERATOR_FEES = Object.entries(FEE_TABLE).flatMap(([country, table]) =>
+  Object.entries(table).flatMap(([operator, config]) =>
+    config?.DEPOSIT && config?.WITHDRAWAL
+      ? [{
+          country: country.toUpperCase(),
+          operator: operator.toUpperCase(),
+          pixpayDeposit: config.DEPOSIT.rate,
+          pixpayWithdrawal: config.WITHDRAWAL.rate,
+        }]
+      : [],
+  ),
+);
 
 async function getCurrentAfribapayRouteCatalog() {
   if (!isAfribapayConfigured()) {
     throw new Error("Afribapay is not configured; its live route catalogue cannot be verified.");
   }
-  return getAfribapayRouteCatalog((country) => CURRENCY_MAP[country as Country]);
+  const routes = await getAfribapayRouteCatalog((country) => CURRENCY_MAP[country as Country]);
+  const missing = routes.filter((route) => {
+    const feeConfig = FEE_TABLE[route.country as Country]?.[route.operator as Operator];
+    return !feeConfig?.DEPOSIT || (route.supportsPayout && !feeConfig.WITHDRAWAL);
+  });
+  if (missing.length > 0) {
+    throw new Error(
+      `Afribapay returned routes without YookPay fee definitions: ${missing
+        .map((route) => `${route.country}:${route.operator}`)
+        .join(", ")}`,
+    );
+  }
+  return routes;
 }
 
 async function isAccountProviderRouteAvailable(
@@ -2043,6 +2033,82 @@ router.put("/conversion/:pair", async (req: AuthRequest, res) => {
   } catch (err) {
     req.log.error({ err }, "Admin update conversion error");
     res.status(500).json({ error: "InternalError", message: "Impossible de mettre à jour les frais de conversion" });
+  }
+});
+
+// GET /admin/conversion-fees — fee breakdowns used by country and USDT conversions
+router.get("/conversion-fees", async (req: AuthRequest, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    res.json({ conversions: await getAdminConversionFeeRules() });
+  } catch (err) {
+    req.log.error({ err }, "Admin get conversion fee rules error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de charger les frais de conversion" });
+  }
+});
+
+// PUT /admin/conversion-fees/:pair — save the two displayed fee components
+router.put("/conversion-fees/:pair", async (req: AuthRequest, res) => {
+  const pair = String(req.params.pair);
+  if (!CONVERSION_FEE_RULES.some((definition) => definition.pair === pair)) {
+    res.status(400).json({ error: "ValidationError", message: "Paire de conversion invalide" });
+    return;
+  }
+
+  const schema = z.object({
+    providerFeePercent: z.number().min(0).max(100),
+    yookpayMarginPercent: z.number().min(0).max(100),
+  }).superRefine((values, context) => {
+    if (values.providerFeePercent + values.yookpayMarginPercent >= 100) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["yookpayMarginPercent"],
+        message: "Le total des frais doit rester inférieur à 100 %",
+      });
+    }
+  });
+  const parse = schema.safeParse(req.body);
+  if (!parse.success) {
+    res.status(400).json({
+      error: "ValidationError",
+      message: parse.error.issues[0]?.message ?? "Frais de conversion invalides",
+    });
+    return;
+  }
+
+  try {
+    const [existing] = await db
+      .select({ id: conversionFeeRulesTable.id })
+      .from(conversionFeeRulesTable)
+      .where(eq(conversionFeeRulesTable.pair, pair))
+      .limit(1);
+    if (!existing) {
+      res.status(404).json({ error: "NotFound", message: "Règle de frais introuvable" });
+      return;
+    }
+
+    await db.update(conversionFeeRulesTable).set({
+      providerFeeRate: (parse.data.providerFeePercent / 100).toFixed(4),
+      yookpayMarginRate: (parse.data.yookpayMarginPercent / 100).toFixed(4),
+      updatedAt: new Date(),
+    }).where(eq(conversionFeeRulesTable.id, existing.id));
+
+    req.log.info({
+      adminId: req.userId,
+      pair,
+      providerFeePercent: parse.data.providerFeePercent,
+      yookpayMarginPercent: parse.data.yookpayMarginPercent,
+    }, "Conversion fee rule updated");
+    res.json({
+      success: true,
+      pair,
+      providerFeeRate: parse.data.providerFeePercent / 100,
+      yookpayMarginRate: parse.data.yookpayMarginPercent / 100,
+      feeRate: (parse.data.providerFeePercent + parse.data.yookpayMarginPercent) / 100,
+    });
+  } catch (err) {
+    req.log.error({ err, pair }, "Admin update conversion fee rule error");
+    res.status(500).json({ error: "InternalError", message: "Impossible d’enregistrer les frais de conversion" });
   }
 });
 

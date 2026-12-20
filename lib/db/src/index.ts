@@ -430,6 +430,7 @@ const hostingerMigrationOrder = [
   "transactions",
   "api_keys",
   "conversion_fees",
+  "conversion_fee_rules",
   "crypto_exchanges",
   "global_operator_fees",
   "global_provider_fees",

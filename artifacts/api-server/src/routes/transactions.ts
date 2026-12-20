@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { affectedRows } from "../lib/dbResult";
 import { db, pgQuery, insertAndSelect } from "@workspace/db";
-import { transactionsTable, walletsTable, userFeesTable } from "@workspace/db/schema";
+import { transactionsTable, walletsTable, userFeesTable, walletLedgerTable } from "@workspace/db/schema";
 import { eq, and, desc, count } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware";
@@ -10,7 +10,7 @@ import { requireVerification } from "../middlewares/verificationMiddleware";
 import { assertIziPayConfigured, createIziDirectCharge, createIziPayout, IziPayApiError, USDT_NETWORKS } from "../lib/izichangepay";
 import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
 import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
-import { convertCurrency, getRateFromUsd, getMinExchangeAmount } from "../lib/fxRates";
+import { convertCurrency, convertCurrencyIfAvailable, getRateFromUsd, getMinExchangeAmount } from "../lib/fxRates";
 import { convertWithAdminRate, getEffectiveRate, getExchangeFeeRate, getMinimumExchangeXaf } from "../lib/adminRates";
 import {
   calculateFee,
@@ -126,8 +126,12 @@ import {
   markProviderPayoutManualPending,
 } from "../lib/payoutRetryState";
 import { getConfiguredProviderForRoute } from "../lib/providerRouting";
+import { calculateConversionAmounts, getConversionFeeRates } from "../lib/conversionFeeRules";
+import { getAvailableOperatorMap, toCustomerOperatorAvailability } from "./services";
 
 const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
+const DIRECT_EXCHANGE_CURRENCIES = new Set(["XAF", "XOF", "CDF"]);
+const CFA_CURRENCIES = new Set(["XAF", "XOF"]);
 
 const OPERATOR_LABELS: Record<string, string> = {
   MTN:      "MTN Mobile Money",
@@ -146,6 +150,48 @@ const OPERATOR_LABELS: Record<string, string> = {
 
 const GLOBAL_COUNTRY = "ZZ";
 const GLOBAL_OPERATOR = "GLOBAL";
+
+async function calculateDirectExchangeQuote(
+  fromCurrency: string,
+  toCurrency: string,
+  amount: number,
+) {
+  const feeRates = await getConversionFeeRates(fromCurrency, toCurrency);
+  if (!feeRates) throw new Error(`Aucun tarif de conversion pour ${fromCurrency}/${toCurrency}`);
+
+  let rate: number;
+  if (
+    fromCurrency === toCurrency ||
+    (CFA_CURRENCIES.has(fromCurrency) && CFA_CURRENCIES.has(toCurrency))
+  ) {
+    // The two CFA zones share the same nominal unit for this internal exchange.
+    rate = 1;
+  } else {
+    const liveRate = await convertCurrencyIfAvailable(1, fromCurrency, toCurrency);
+    if (liveRate === null || !Number.isFinite(liveRate) || liveRate <= 0) {
+      throw new Error(`Taux de marché indisponible pour ${fromCurrency}/${toCurrency}`);
+    }
+    rate = liveRate;
+  }
+
+  const amounts = calculateConversionAmounts(
+    amount,
+    rate,
+    feeRates.providerFeeRate,
+    feeRates.yookpayMarginRate,
+  );
+  return {
+    pair: feeRates.pair,
+    fromCurrency,
+    toCurrency,
+    amount,
+    rate,
+    providerFeeRate: feeRates.providerFeeRate,
+    marginRate: feeRates.yookpayMarginRate,
+    feeRate: feeRates.feeRate,
+    ...amounts,
+  };
+}
 
 // Provider fees stay global; the account can customize only its margin.
 async function getUserOperatorFeeRate(
@@ -355,6 +401,63 @@ router.get("/crypto-min-amount", publicReadRateLimit, async (_req, res) => {
 });
 
 // GET /transactions/fx-rate?from=XAF&to=USDT&amount=1000
+router.get("/conversion-quote", authMiddleware, async (req: AuthRequest, res) => {
+  const parse = z.object({
+    fromCountry: z.string().length(2).transform((value) => value.toUpperCase()),
+    toCountry: z.string().length(2).transform((value) => value.toUpperCase()),
+    amount: z.coerce.number().min(1).multipleOf(0.01).max(1_000_000_000),
+  }).safeParse(req.query);
+  if (!parse.success) {
+    res.status(400).json({ error: "ValidationError", message: "Pays source, pays de destination ou montant invalide." });
+    return;
+  }
+
+  const { fromCountry, toCountry, amount } = parse.data;
+  const fromCurrency = CURRENCY_MAP[fromCountry as Country];
+  const toCurrency = CURRENCY_MAP[toCountry as Country];
+  if (
+    fromCountry === toCountry ||
+    !fromCurrency ||
+    !toCurrency ||
+    !DIRECT_EXCHANGE_CURRENCIES.has(fromCurrency) ||
+    !DIRECT_EXCHANGE_CURRENCIES.has(toCurrency)
+  ) {
+    res.status(400).json({ error: "UnsupportedConversion", message: "Cette conversion entre pays n’est pas disponible." });
+    return;
+  }
+
+  try {
+    const [sourceWallet] = await db.select().from(walletsTable).where(and(
+      eq(walletsTable.userId, req.userId!),
+      eq(walletsTable.currency, fromCurrency),
+      eq(walletsTable.country, fromCountry),
+    )).limit(1);
+    if (!sourceWallet) {
+      res.status(404).json({ error: "WalletNotFound", message: `Portefeuille ${fromCountry}.${fromCurrency} introuvable.` });
+      return;
+    }
+
+    const quote = await calculateDirectExchangeQuote(fromCurrency, toCurrency, amount);
+    const [destinationWallet] = await db.select({ id: walletsTable.id }).from(walletsTable).where(and(
+      eq(walletsTable.userId, req.userId!),
+      eq(walletsTable.currency, toCurrency),
+      eq(walletsTable.country, toCountry),
+    )).limit(1);
+    res.json({
+      ...quote,
+      fromCountry,
+      toCountry,
+      sourceBalance: Number(sourceWallet.balance),
+      sourceLockedBalance: Number(sourceWallet.lockedBalance ?? "0"),
+      sourceAvailableBalance: Math.max(0, Number(sourceWallet.balance) - Number(sourceWallet.lockedBalance ?? "0")),
+      destinationWalletExists: Boolean(destinationWallet),
+    });
+  } catch (err) {
+    req.log.error({ err, fromCountry, toCountry }, "Direct conversion quote error");
+    res.status(503).json({ error: "ConversionUnavailable", message: "Impossible de calculer cette conversion pour le moment." });
+  }
+});
+
 router.get("/fx-rate", authMiddleware, async (req: AuthRequest, res) => {
   const { from, to, amount } = req.query as { from?: string; to?: string; amount?: string };
   if (!from || !to) {
@@ -368,8 +471,20 @@ router.get("/fx-rate", authMiddleware, async (req: AuthRequest, res) => {
     const minimumXafEquivalent = await getMinimumExchangeXaf();
     const minAmount = await getMinExchangeAmount(from, minimumXafEquivalent);
     const effectiveRate = await getEffectiveRate(from, to);
-    const feeRate = await getExchangeFeeRate();
-    res.json({ from, to, amount: amt, converted, rate: effectiveRate, usdRate, minAmount, feeRate });
+    const conversionFees = await getConversionFeeRates(from, to);
+    const feeRate = conversionFees?.feeRate ?? await getExchangeFeeRate();
+    res.json({
+      from,
+      to,
+      amount: amt,
+      converted,
+      rate: effectiveRate,
+      usdRate,
+      minAmount,
+      feeRate,
+      providerFeeRate: conversionFees?.providerFeeRate ?? feeRate,
+      marginRate: conversionFees?.yookpayMarginRate ?? 0,
+    });
   } catch {
     res.status(500).json({ error: "InternalError", message: "FX rate unavailable" });
   }
@@ -2716,6 +2831,24 @@ router.post("/card-deposit", authMiddleware, transactionRateLimit, async (req: A
   const reference = generateReference();
 
   try {
+    let availability: ReturnType<typeof toCustomerOperatorAvailability>;
+    try {
+      availability = toCustomerOperatorAvailability(await getAvailableOperatorMap(req.userId));
+    } catch (error) {
+      req.log.error({ err: error, country }, "Afribapay country validation failed for card deposit");
+      res.status(503).json({
+        error: "CatalogUnavailable",
+        message: "Le catalogue Afribapay est temporairement indisponible.",
+      });
+      return;
+    }
+    if (!availability[country]?.deposit.length) {
+      res.status(400).json({
+        error: "UnsupportedAfribapayCountry",
+        message: "Les dépôts par carte sont limités aux pays Afribapay actifs pour ce compte.",
+      });
+      return;
+    }
     // Fee for card deposits — use default margin as fee (no PixPay operator table for cards)
     const defMargin = await getDefaultMargin();
     const feeAmt    = Math.round(amount * defMargin);
@@ -3306,6 +3439,165 @@ router.post("/crypto-withdraw", authMiddleware, requireVerification("kyc"), tran
   }
 });
 
+// POST /transactions/direct-exchange — atomically converts between country wallets
+router.post("/direct-exchange", authMiddleware, requireVerification("kyc"), transactionRateLimit, async (req: AuthRequest, res) => {
+  const parse = z.object({
+    fromCountry: z.string().length(2).transform((value) => value.toUpperCase()),
+    toCountry: z.string().length(2).transform((value) => value.toUpperCase()),
+    amount: z.number().min(1).multipleOf(0.01).max(1_000_000_000),
+  }).safeParse(req.body);
+  if (!parse.success) {
+    res.status(400).json({ error: "ValidationError", message: "Pays source, pays de destination ou montant invalide." });
+    return;
+  }
+
+  const { fromCountry, toCountry, amount } = parse.data;
+  const fromCurrency = CURRENCY_MAP[fromCountry as Country];
+  const toCurrency = CURRENCY_MAP[toCountry as Country];
+  if (
+    fromCountry === toCountry ||
+    !fromCurrency ||
+    !toCurrency ||
+    !DIRECT_EXCHANGE_CURRENCIES.has(fromCurrency) ||
+    !DIRECT_EXCHANGE_CURRENCIES.has(toCurrency)
+  ) {
+    res.status(400).json({ error: "UnsupportedConversion", message: "Cette conversion entre pays n’est pas disponible." });
+    return;
+  }
+
+  const reference = generateReference();
+  try {
+    const quote = await calculateDirectExchangeQuote(fromCurrency, toCurrency, amount);
+    if (quote.convertedAmount <= 0 || quote.netSourceAmount <= 0) {
+      res.status(400).json({ error: "InvalidAmount", message: "Le montant est trop faible après déduction des frais." });
+      return;
+    }
+
+    const [initialSourceWallet] = await db.select().from(walletsTable).where(and(
+      eq(walletsTable.userId, req.userId!),
+      eq(walletsTable.currency, fromCurrency),
+      eq(walletsTable.country, fromCountry),
+    )).limit(1);
+    if (!initialSourceWallet) {
+      res.status(404).json({ error: "WalletNotFound", message: `Portefeuille ${fromCountry}.${fromCurrency} introuvable.` });
+      return;
+    }
+    const initialAvailableBalance = Number(initialSourceWallet.balance) - Number(initialSourceWallet.lockedBalance ?? "0");
+    if (initialAvailableBalance < amount) {
+      res.status(400).json({ error: "InsufficientFunds", message: `Solde disponible insuffisant dans le portefeuille ${fromCountry}.${fromCurrency}.` });
+      return;
+    }
+
+    // Creating an empty destination wallet is safe; the balance only changes in the transaction below.
+    const initialTargetWallet = await getOrCreateWallet(req.userId!, toCurrency, toCountry);
+    const settledTransaction = await db.transaction(async (txdb) => {
+      const [sourceWallet] = await txdb.select().from(walletsTable).where(and(
+        eq(walletsTable.id, initialSourceWallet.id),
+        eq(walletsTable.userId, req.userId!),
+        eq(walletsTable.currency, fromCurrency),
+        eq(walletsTable.country, fromCountry),
+      )).for("update").limit(1);
+      const [targetWallet] = await txdb.select().from(walletsTable).where(and(
+        eq(walletsTable.id, initialTargetWallet.id),
+        eq(walletsTable.userId, req.userId!),
+        eq(walletsTable.currency, toCurrency),
+        eq(walletsTable.country, toCountry),
+      )).for("update").limit(1);
+
+      if (!sourceWallet || !targetWallet) {
+        throw new Error("CONVERSION_WALLET_NOT_FOUND");
+      }
+      const availableBalance = Number(sourceWallet.balance) - Number(sourceWallet.lockedBalance ?? "0");
+      if (availableBalance < amount) {
+        throw new Error("CONVERSION_INSUFFICIENT_FUNDS");
+      }
+
+      const createdAt = new Date();
+      const transaction = await insertAndSelect<typeof transactionsTable.$inferSelect>(txdb, transactionsTable, {
+        userId: req.userId!,
+        type: "TRANSFER",
+        status: "SUCCESS",
+        amount: amount.toFixed(2),
+        fee: quote.feeAmount.toFixed(2),
+        netAmount: quote.convertedAmount.toFixed(2),
+        currency: fromCurrency,
+        country: fromCountry as Country,
+        operator: "EXCHANGE",
+        reference,
+        feeRate: quote.feeRate.toFixed(4),
+        yookpayMargin: quote.margin.toFixed(2),
+        metadata: {
+          exchangeType: "DIRECT_COUNTRY_CONVERSION",
+          fromCountry,
+          fromCurrency,
+          fromWalletId: sourceWallet.id,
+          toCountry,
+          toCurrency,
+          toWalletId: targetWallet.id,
+          exchangeRate: quote.rate,
+          providerFeeRate: quote.providerFeeRate,
+          providerFeeAmount: quote.providerFee,
+          yookpayMarginRate: quote.marginRate,
+          yookpayMarginAmount: quote.margin,
+          totalFee: quote.feeAmount,
+          convertedAmount: quote.convertedAmount,
+          completedAt: createdAt.toISOString(),
+        },
+      });
+
+      await txdb.update(walletsTable).set({
+        balance: (Number(sourceWallet.balance) - amount).toFixed(2),
+        updatedAt: createdAt,
+      }).where(eq(walletsTable.id, sourceWallet.id));
+      await txdb.update(walletsTable).set({
+        balance: (Number(targetWallet.balance) + quote.convertedAmount).toFixed(2),
+        updatedAt: createdAt,
+      }).where(eq(walletsTable.id, targetWallet.id));
+
+      await txdb.insert(walletLedgerTable).values({
+        transactionId: transaction.id,
+        walletId: sourceWallet.id,
+        movementType: "EXCHANGE_DEBIT",
+        amount: amount.toFixed(2),
+      });
+      await txdb.insert(walletLedgerTable).values({
+        transactionId: transaction.id,
+        walletId: targetWallet.id,
+        movementType: "EXCHANGE_CREDIT",
+        amount: quote.convertedAmount.toFixed(2),
+      });
+      return transaction;
+    });
+
+    try {
+      await createNotification(
+        req.userId!,
+        "EXCHANGE",
+        "Conversion terminée",
+        `${amount.toLocaleString("fr-FR")} ${fromCountry}.${fromCurrency} ont été convertis en ${quote.convertedAmount.toLocaleString("fr-FR")} ${toCountry}.${toCurrency}.`,
+        settledTransaction.id,
+      );
+    } catch (notificationError) {
+      req.log.warn({ notificationError, txId: settledTransaction.id }, "Direct exchange notification failed after settlement");
+    }
+
+    res.status(201).json({
+      transaction: formatTx(settledTransaction),
+      ...quote,
+      fromCountry,
+      toCountry,
+      message: `Conversion terminée : ${quote.convertedAmount.toLocaleString("fr-FR")} ${toCountry}.${toCurrency} crédités directement.`,
+    });
+  } catch (err) {
+    if (err instanceof Error && err.message === "CONVERSION_INSUFFICIENT_FUNDS") {
+      res.status(400).json({ error: "InsufficientFunds", message: `Solde disponible insuffisant dans le portefeuille ${fromCountry}.${fromCurrency}.` });
+      return;
+    }
+    req.log.error({ err, reference, userId: req.userId, fromCountry, toCountry }, "Direct exchange failed");
+    res.status(500).json({ error: "InternalError", message: "La conversion n’a pas pu être effectuée." });
+  }
+});
+
 // POST /transactions/exchange-step1
 // Step 1: country-specific fiat wallet → USDT (credits the global USDT wallet)
 router.post("/exchange-step1", authMiddleware, requireVerification("kyc"), transactionRateLimit, async (req: AuthRequest, res) => {
@@ -3366,9 +3658,13 @@ router.post("/exchange-step1", authMiddleware, requireVerification("kyc"), trans
       return;
     }
 
-    // Exchange fee: admin-configured or 2% default
-    const feeRate = await getExchangeFeeRate();
+    // Prefer the separately configured provider fee and platform margin for this route.
+    const conversionFees = await getConversionFeeRates(fromCurrency, "USDT");
+    const providerFeeRate = conversionFees?.providerFeeRate ?? await getExchangeFeeRate();
+    const marginRate = conversionFees?.yookpayMarginRate ?? 0;
+    const feeRate = providerFeeRate + marginRate;
     const fee = Math.round(amount * feeRate);
+    const marginAmount = Math.round(amount * marginRate);
     const netAmount = amount - fee;
 
     // Convert to USDT via admin rate (or live FX fallback)
@@ -3404,6 +3700,7 @@ router.post("/exchange-step1", authMiddleware, requireVerification("kyc"), trans
         operator: "EXCHANGE",
         reference,
         feeRate: feeRate.toString(),
+        yookpayMargin: marginAmount.toFixed(2),
         metadata: exchangeMetadata,
       });
     const transactionId = txEx1.id;
@@ -3577,9 +3874,13 @@ router.post("/exchange-step2", authMiddleware, requireVerification("kyc"), trans
       return;
     }
 
-    // Fee: admin-configured or 2% default
-    const feeRate = await getExchangeFeeRate();
+    // Prefer the separately configured provider fee and platform margin for this route.
+    const conversionFees = await getConversionFeeRates("USDT", toCurrency);
+    const providerFeeRate = conversionFees?.providerFeeRate ?? await getExchangeFeeRate();
+    const marginRate = conversionFees?.yookpayMarginRate ?? 0;
+    const feeRate = providerFeeRate + marginRate;
     const fee = parseFloat((amountUsdt * feeRate).toFixed(8));
+    const marginAmount = parseFloat((amountUsdt * marginRate).toFixed(8));
     const netUsdt = amountUsdt - fee;
 
     // Estimated fiat amount via admin rate (or live FX fallback)
@@ -3606,6 +3907,7 @@ router.post("/exchange-step2", authMiddleware, requireVerification("kyc"), trans
         operator: "EXCHANGE",
         reference,
         feeRate: feeRate.toString(),
+        yookpayMargin: marginAmount.toFixed(4),
         metadata: {
           exchangeType: "USDT_TO_FIAT",
           fromCurrency: "USDT",

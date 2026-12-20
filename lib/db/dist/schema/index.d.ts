@@ -5,6 +5,7 @@ export * from "./api-keys";
 export * from "./kyc-documents";
 export * from "./user-fees";
 export * from "./conversion-fees";
+export * from "./conversion-fee-rules";
 export * from "./pixpay-services";
 export * from "./usdt-rates";
 export * from "./support-links";
