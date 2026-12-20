@@ -98,7 +98,16 @@ if (databaseDriver !== "mysql") {
       __dirname,
       "../lib/db/migrations/20261220_conversion_fee_rules.sql",
     );
-    await connection.query(readFileSync(conversionFeeRulesMigrationPath, "utf8"));
+    const conversionFeeRuleStatements = readFileSync(
+      conversionFeeRulesMigrationPath,
+      "utf8",
+    ).split(/;\s*(?=INSERT IGNORE INTO conversion_fee_rules\b)/i);
+    if (conversionFeeRuleStatements.length !== 2) {
+      throw new Error("CONVERSION_FEE_RULES_MIGRATION_FORMAT_INVALID");
+    }
+    for (const statement of conversionFeeRuleStatements) {
+      await connection.query(statement);
+    }
     if (existingConversionFeeRuleTables.length === 0) {
       console.log("Applied the conversion fee rules migration.");
     } else {
