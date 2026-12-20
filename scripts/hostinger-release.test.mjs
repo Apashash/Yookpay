@@ -169,7 +169,7 @@ test("builds both sites, restarts both apps, and checks public routes", async ()
   );
   for (const autoDeployUpdate of autoDeployUpdates) {
     assert.deepEqual(JSON.parse(autoDeployUpdate.body), {
-    installation_uuid: "01a19bbf-e43f-72a2-8001-24099c495aa3",
+    installation_uuid: "01a293e1-70b2-71ba-8efe-ea6a426ed7f3",
     owner: "Apashash",
     repository: "Yookpay",
     branch: "main",
@@ -249,7 +249,7 @@ test("disables enabled Hostinger automatic deployments before the build", async 
   assert.deepEqual(
     JSON.parse(calls[siteAutoDeployIndex].body),
     {
-      installation_uuid: "01a19bbf-e43f-72a2-8001-24099c495aa3",
+      installation_uuid: "01a293e1-70b2-71ba-8efe-ea6a426ed7f3",
       owner: "Apashash",
       repository: "Yookpay",
       branch: "main",

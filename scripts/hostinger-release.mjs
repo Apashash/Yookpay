@@ -6,7 +6,7 @@ const GITHUB_API_URL = "https://api.github.com";
 const HOSTINGER_USERNAME = "u589323141";
 const REPOSITORY_OWNER = "Apashash";
 const REPOSITORY_NAME = "Yookpay";
-const INSTALLATION_UUID = "01a19bbf-e43f-72a2-8001-24099c495aa3";
+const INSTALLATION_UUID = "01a293e1-70b2-71ba-8efe-ea6a426ed7f3";
 const APP_DOMAINS = ["yookpay.com", "api.yookpay.com"];
 const PUBLIC_PROBES = [
   { url: "https://yookpay.com/", expectJsonStatus: false },
