@@ -6,6 +6,14 @@ import { KycGate } from "@/components/kyc-gate";
 import { CountryPicker } from "@/components/country-picker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -38,6 +46,8 @@ type Props = { onSwitchToUsdt: () => void };
 
 const DIRECT_CURRENCIES = new Set(["XAF", "XOF", "CDF"]);
 const countryForCode = (code: string) => COUNTRIES.find((country) => country.code === code);
+const formatPercentage = (rate: number) =>
+  `${(rate * 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
 
 export function DirectCountryExchange({ onSwitchToUsdt }: Props) {
   const { toast } = useToast();
@@ -50,6 +60,7 @@ export function DirectCountryExchange({ onSwitchToUsdt }: Props) {
   const [quoteError, setQuoteError] = useState("");
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const walletList = (wallets ?? []) as Wallet[];
   const sourceWallets = useMemo(
@@ -139,7 +150,7 @@ export function DirectCountryExchange({ onSwitchToUsdt }: Props) {
     };
   }, [amount, fromCountry, toCountry]);
 
-  async function submitExchange(event: FormEvent<HTMLFormElement>) {
+  function openExchangeReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const numericAmount = Number(amount);
     if (!sourceWallet || !targetCountry || !quote || numericAmount <= 0) return;
@@ -152,6 +163,13 @@ export function DirectCountryExchange({ onSwitchToUsdt }: Props) {
       return;
     }
 
+    setReviewOpen(true);
+  }
+
+  async function confirmExchange() {
+    const numericAmount = Number(amount);
+    if (!sourceWallet || !targetCountry || !quote || numericAmount <= 0) return;
+
     setSubmitting(true);
     try {
       const result = await customFetch<{ message: string }>("/api/transactions/direct-exchange", {
@@ -159,6 +177,7 @@ export function DirectCountryExchange({ onSwitchToUsdt }: Props) {
         body: JSON.stringify({ fromCountry, toCountry, amount: numericAmount }),
       });
       await queryClient.invalidateQueries();
+      setReviewOpen(false);
       toast({ title: "Conversion terminée", description: result.message });
       setAmount("");
     } catch (error) {
@@ -207,7 +226,7 @@ export function DirectCountryExchange({ onSwitchToUsdt }: Props) {
                 Aucun portefeuille XAF, XOF ou CDF n’est disponible pour le moment.
               </div>
             ) : (
-              <form onSubmit={submitExchange} className="space-y-5">
+              <form onSubmit={openExchangeReview} className="space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="direct-exchange-source">Pays et portefeuille source</Label>
@@ -269,45 +288,16 @@ export function DirectCountryExchange({ onSwitchToUsdt }: Props) {
                   )}
                 </div>
 
-                {(quoteLoading || quoteError || quote) && (
-                  <div className="space-y-2 rounded-xl border bg-muted/20 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Aperçu de la conversion</p>
-                    {quoteLoading ? (
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Loader2 className="h-4 w-4 animate-spin" /> Calcul du montant…
-                      </div>
-                    ) : quoteError ? (
-                      <p className="text-sm text-destructive">{quoteError.replace(/^HTTP\s+\d+[^:]*:\s*/i, "")}</p>
-                    ) : quote ? (
-                      <>
-                        <div className="flex justify-between gap-3 text-sm">
-                          <span className="text-muted-foreground">Taux appliqué</span>
-                          <span className="font-mono">1 {fromCurrency} = {quote.rate.toLocaleString("fr-FR", { maximumFractionDigits: 6 })} {toCurrency}</span>
-                        </div>
-                        <div className="flex justify-between gap-3 text-sm">
-                          <span className="text-muted-foreground">Frais opérateur / fournisseur ({(quote.providerFeeRate * 100).toFixed(2)} %)</span>
-                          <span className="font-mono">{formatCurrency(quote.providerFee, fromCurrency)}</span>
-                        </div>
-                        <div className="flex justify-between gap-3 text-sm">
-                          <span className="text-muted-foreground">Marge Ashtech ({(quote.marginRate * 100).toFixed(2)} %)</span>
-                          <span className="font-mono">{formatCurrency(quote.margin, fromCurrency)}</span>
-                        </div>
-                        <div className="flex justify-between gap-3 text-sm">
-                          <span className="text-muted-foreground">Total des frais ({(quote.feeRate * 100).toFixed(2)} %)</span>
-                          <span className="font-mono">{formatCurrency(quote.feeAmount, fromCurrency)}</span>
-                        </div>
-                        <div className="flex justify-between gap-3 border-t pt-2 text-sm font-semibold">
-                          <span>Montant reçu</span>
-                          <span className="text-emerald-700 dark:text-emerald-400">{formatCurrency(quote.convertedAmount, toCurrency)}</span>
-                        </div>
-                        {!quote.destinationWalletExists && (
-                          <p className="text-xs text-muted-foreground">
-                            Le portefeuille de destination sera créé automatiquement lors de la première conversion.
-                          </p>
-                        )}
-                      </>
-                    ) : null}
-                  </div>
+                {quoteLoading && (
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Calcul du récapitulatif…
+                  </p>
+                )}
+                {quoteError && (
+                  <p className="text-sm text-destructive" role="alert" data-testid="status-direct-exchange-quote-error">
+                    {quoteError.replace(/^HTTP\s+\d+[^:]*:\s*/i, "")}
+                  </p>
                 )}
 
                 <Button type="submit" className="w-full" disabled={!canSubmit} data-testid="button-direct-exchange">
@@ -319,6 +309,125 @@ export function DirectCountryExchange({ onSwitchToUsdt }: Props) {
             )}
           </CardContent>
         </Card>
+
+        <Dialog
+          open={reviewOpen}
+          onOpenChange={(open) => {
+            if (!submitting) setReviewOpen(open);
+          }}
+        >
+          <DialogContent
+            className="w-[calc(100%-1rem)] max-h-[90dvh] max-w-md overflow-y-auto rounded-2xl p-5 sm:p-6"
+            data-testid="dialog-direct-exchange-review"
+          >
+            <DialogHeader className="pr-7 text-left">
+              <DialogTitle>Récapitulatif de la conversion</DialogTitle>
+              <DialogDescription>
+                Vérifiez les montants et les frais avant de confirmer.
+              </DialogDescription>
+            </DialogHeader>
+
+            {quote && targetCountry && (
+              <>
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border bg-muted/20 p-3">
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">Départ</p>
+                    <p className="truncate font-semibold">
+                      {countryForCode(fromCountry)?.flag} {countryForCode(fromCountry)?.name ?? fromCountry}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{fromCurrency}</p>
+                  </div>
+                  <ArrowLeftRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  <div className="min-w-0 text-right">
+                    <p className="text-xs text-muted-foreground">Destination</p>
+                    <p className="truncate font-semibold">
+                      {targetCountry.flag} {targetCountry.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{toCurrency}</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 rounded-xl border p-4" data-testid="summary-direct-exchange">
+                  <div className="flex items-start justify-between gap-3 text-sm">
+                    <span className="text-muted-foreground">Montant débité</span>
+                    <span className="text-right font-semibold">
+                      {formatCurrency(Number(amount), fromCurrency)}
+                    </span>
+                  </div>
+                  <div className="flex items-start justify-between gap-3 text-sm">
+                    <span className="text-muted-foreground">Taux appliqué</span>
+                    <span className="text-right font-mono text-xs sm:text-sm">
+                      1 {fromCurrency} = {quote.rate.toLocaleString("fr-FR", { maximumFractionDigits: 6 })} {toCurrency}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 border-t pt-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Détail des frais
+                    </p>
+                    <div className="flex justify-between gap-3 text-sm">
+                      <span className="text-muted-foreground">
+                        Frais fournisseur ({formatPercentage(quote.providerFeeRate)})
+                      </span>
+                      <span className="text-right">{formatCurrency(quote.providerFee, fromCurrency)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3 text-sm">
+                      <span className="text-muted-foreground">
+                        Marge Ashtech ({formatPercentage(quote.marginRate)})
+                      </span>
+                      <span className="text-right">{formatCurrency(quote.margin, fromCurrency)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3 border-t pt-2 text-sm font-semibold">
+                      <span>Total des frais ({formatPercentage(quote.feeRate)})</span>
+                      <span className="text-right">{formatCurrency(quote.feeAmount, fromCurrency)}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start justify-between gap-3 border-t pt-3 text-sm">
+                    <span className="text-muted-foreground">Montant après frais</span>
+                    <span className="text-right font-medium">
+                      {formatCurrency(quote.netSourceAmount, fromCurrency)}
+                    </span>
+                  </div>
+                  <div className="flex items-start justify-between gap-3 border-t pt-3">
+                    <span className="text-sm text-muted-foreground">Montant reçu</span>
+                    <span className="text-right text-lg font-bold text-emerald-700 dark:text-emerald-400">
+                      {formatCurrency(quote.convertedAmount, toCurrency)}
+                    </span>
+                  </div>
+                </div>
+
+                {!quote.destinationWalletExists && (
+                  <p className="rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                    Le portefeuille {targetCountry.name} ({toCurrency}) sera créé lors de cette conversion.
+                  </p>
+                )}
+              </>
+            )}
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setReviewOpen(false)}
+                disabled={submitting}
+                data-testid="button-direct-exchange-edit"
+              >
+                Modifier
+              </Button>
+              <Button
+                type="button"
+                onClick={confirmExchange}
+                disabled={!canSubmit}
+                data-testid="button-direct-exchange-confirm"
+              >
+                {submitting
+                  ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Conversion en cours…</>
+                  : "Confirmer la conversion"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </KycGate>
   );
