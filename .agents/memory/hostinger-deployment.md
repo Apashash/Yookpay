@@ -23,6 +23,12 @@ Hostinger's Node.js Git build can recreate or re-enable Git auto-deployment on t
 
 **How to apply:** Preserve the verified installation, repository, branch, and directory when setting `is_enabled` to false. Verify it remains false before restarting the applications.
 
+Hostinger's connected Git deployment path requires an active GitHub installation and enables Git auto-deployment for the site. When the low-level Node.js build endpoint returns 404, the connected Git deployment can still build the selected branch; remove its auto-deployment settings after the successful build to restore the single-trigger release policy.
+
+**Why:** On 2026-12-20, the low-level build endpoint returned 404, while the connected Git deployment succeeded after GitHub was reconnected. That deployment re-enabled auto-deployment, which was removed after publishing.
+
+**How to apply:** Confirm an active GitHub installation before using the connected Git deployment, verify its built commit, then remove auto-deployment settings after completion and verify they are absent.
+
 Hostinger can complete both builds and restart the applications while the workflow's three-minute public health window times out; the public hosts may return HTTP 200 shortly afterward.
 
 **Why:** On 2026-12-18 both app builds completed, but the post-restart probes timed out across the hosts; manual checks shortly afterward returned HTTP 200 and the new frontend bundle contained the released KYB certificate flow.
