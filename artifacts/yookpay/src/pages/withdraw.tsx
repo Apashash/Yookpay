@@ -116,6 +116,9 @@ export default function Withdraw() {
   const { data: walletsData } = useGetWallets();
   const { data: operatorAvailability } = useQuery<{
     available: Record<string, {
+      countryName: string;
+      countryFlag: string | null;
+      operatorNames: Record<string, string>;
       deposit: string[];
       withdrawal: string[];
       bankTransfer: string[];
@@ -230,15 +233,28 @@ export default function Withdraw() {
   const country  = form.watch("country");
   const operator = form.watch("operator");
 
-  const selectedCountry = COUNTRIES.find((c) => c.code === country);
+  const selectedCountryData = COUNTRIES.find((c) => c.code === country);
+  const routeMetadata = operatorAvailability?.available[country];
+  const selectedCountry = selectedCountryData && routeMetadata
+    ? {
+        ...selectedCountryData,
+        name: routeMetadata.countryName,
+        flag: routeMetadata.countryFlag ?? selectedCountryData.flag,
+      }
+    : selectedCountryData;
   const countryWithdrawalOperators = operatorAvailability?.available[country]?.withdrawal;
   const routeKey = `${operator}:WITHDRAWAL`;
   const requiresBeneficiaryName = Boolean(
     operatorAvailability?.available[country]?.beneficiaryName.includes(routeKey),
   );
-  const operators = selectedCountry?.operators.filter((item) =>
-    countryWithdrawalOperators?.includes(item),
-  ) ?? [];
+  const operators = countryWithdrawalOperators ?? [];
+  const countryOptions = COUNTRIES
+    .filter((item) => (operatorAvailability?.available[item.code]?.withdrawal.length ?? 0) > 0)
+    .map((item) => ({
+      ...item,
+      name: operatorAvailability?.available[item.code]?.countryName ?? item.name,
+      flag: operatorAvailability?.available[item.code]?.countryFlag ?? item.flag,
+    }));
   const isNigeriaAccountPeBankTransfer = country === "NG" &&
     operator === "BANK_TRANSFER" &&
     Boolean(operatorAvailability?.available[country]?.bankTransfer.includes("BANK_TRANSFER:WITHDRAWAL"));
@@ -694,7 +710,7 @@ export default function Withdraw() {
                     <FormLabel>Pays</FormLabel>
                     <FormControl>
                       <CountryPicker
-                        options={COUNTRIES}
+                        options={countryOptions}
                         value={field.value}
                         onChange={field.onChange}
                         placeholder="Sélectionner un pays"
@@ -717,6 +733,7 @@ export default function Withdraw() {
                       <FormControl>
                         <OperatorPicker
                           operators={operators}
+                          operatorLabels={routeMetadata?.operatorNames}
                           value={field.value}
                           onChange={field.onChange}
                           placeholder="Sélectionner un opérateur"

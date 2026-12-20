@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import { Link, useParams } from "wouter";
@@ -268,7 +268,10 @@ const COUNTRY_GROUPS: Array<{
 
 interface OpFeeRow {
   country: string;
+  countryName?: string;
+  countryFlag?: string | null;
   operator: string;
+  operatorName?: string;
   pixpayDeposit: number;
   pixpayWithdrawal: number;
   marginDeposit: number;
@@ -282,7 +285,10 @@ type PaymentProvider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUN
 
 interface GlobalOperatorFeeRoute {
   country: string;
+  countryName?: string;
+  countryFlag?: string | null;
   operator: string;
+  operatorName?: string;
   providerDeposit: PaymentProvider;
   providerWithdrawal: PaymentProvider;
   providerFeesDeposit: Record<PaymentProvider, number>;
@@ -344,6 +350,23 @@ function OperatorFeesSection({ userId }: { userId: number }) {
     queryFn: () => customFetch<GlobalOperatorFeesResponse>("/api/admin/operator-fees"),
     retry: 1,
   });
+  const routeRows = globalFeesQuery.data?.operators ?? [];
+  const visibleCountryGroups = useMemo(
+    () => COUNTRY_GROUPS.map((group) => ({
+      ...group,
+      countries: group.countries.map((country) => {
+        const countryRoutes = routeRows.filter((row) => row.country === country.code);
+        const metadata = countryRoutes[0];
+        return {
+          ...country,
+          name: metadata?.countryName ?? country.name,
+          flag: metadata?.countryFlag ?? COUNTRIES.find((item) => item.code === country.code)?.flag,
+          operators: countryRoutes.map((row) => row.operator),
+        };
+      }).filter((country) => country.operators.length > 0),
+    })).filter((group) => group.countries.length > 0),
+    [routeRows],
+  );
 
   // Local editable state: key = "CM__MTN"
   const [local, setLocal] = useState<Record<string, OpFeeRow>>({});
@@ -456,7 +479,7 @@ function OperatorFeesSection({ userId }: { userId: number }) {
       </CardHeader>
       <CardContent className="p-0">
         <Accordion type="multiple" defaultValue={[]} className="divide-y">
-          {COUNTRY_GROUPS.map((group) => (
+          {visibleCountryGroups.map((group) => (
             <AccordionItem key={group.currency} value={group.currency} className="border-0">
               <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-muted/20 [&[data-state=open]]:bg-muted/30">
                 <div className="flex items-center gap-2">
@@ -469,14 +492,14 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                     {/* Country sub-header */}
                     <div className="flex items-center gap-2 px-4 py-2 bg-muted/10">
                       <span className="text-sm font-medium text-muted-foreground">
-                        {COUNTRIES.find((c) => c.code === country.code)?.flag} {country.name}
+                        {country.flag} {country.name}
                       </span>
                     </div>
                     {country.operators.map((op) => {
                       const row = getRow(country.code, op);
                       const hasCustomProvider = Boolean(row.providerDeposit || row.providerWithdrawal);
                       const hasCustomSettings = row.isCustom || hasCustomProvider;
-                      const globalRoute = globalFeesQuery.data?.operators.find(
+                      const globalRoute = routeRows.find(
                         (item) => item.country === country.code && item.operator === op,
                       );
                       const totalDeposit = row.pixpayDeposit + row.marginDeposit;
@@ -518,7 +541,7 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                           {/* Operator name */}
                           <div className="flex items-center gap-2 mb-2">
                             <OperatorLogo operator={op} size="sm" decorative />
-                            <p className="text-xs font-bold">{OPERATOR_LABELS[op] ?? op}</p>
+                            <p className="text-xs font-bold">{globalRoute?.operatorName ?? OPERATOR_LABELS[op] ?? op}</p>
                             {hasCustomSettings && (
                               <span className="text-[9px] bg-primary/15 text-primary-ink font-semibold px-1.5 py-0.5 rounded-full">
                                 Personnalisé

@@ -211,6 +211,29 @@ router.post("/", authMiddleware, async (req: AuthRequest, res) => {
     return;
   }
 
+  try {
+    const available = toCustomerOperatorAvailability(await getAvailableOperatorMap(req.userId));
+    const allowedCountries = new Set(
+      Object.entries(available)
+        .filter(([, routes]) => routes.deposit.length > 0)
+        .map(([code]) => code),
+    );
+    if (countries.some((country) => !allowedCountries.has(country.toUpperCase()))) {
+      res.status(400).json({
+        error: "UnsupportedAfribapayCountry",
+        message: "Les pays du lien doivent figurer parmi les pays Afribapay actifs pour les dépôts.",
+      });
+      return;
+    }
+  } catch (err) {
+    req.log.error({ err }, "Afribapay catalogue validation failed for payment-link creation");
+    res.status(503).json({
+      error: "CatalogUnavailable",
+      message: "Le catalogue Afribapay est temporairement indisponible.",
+    });
+    return;
+  }
+
   // 192 bits of entropy keeps public checkout links resistant to guessing.
   const token = crypto.randomBytes(24).toString("base64url");
 
@@ -312,6 +335,27 @@ router.put("/:id", authMiddleware, async (req: AuthRequest, res) => {
   }
   const { title, description, photoData, priceType, priceAmount, currency, countries } = parse.data;
   try {
+    const existing = await pgQuery(
+      "SELECT id FROM payment_links WHERE id = $1 AND user_id = $2",
+      [id, req.userId],
+    );
+    if (!existing.rows.length) {
+      res.status(404).json({ error: "NotFound" });
+      return;
+    }
+    const available = toCustomerOperatorAvailability(await getAvailableOperatorMap(req.userId));
+    const allowedCountries = new Set(
+      Object.entries(available)
+        .filter(([, routes]) => routes.deposit.length > 0)
+        .map(([code]) => code),
+    );
+    if (countries.some((country) => !allowedCountries.has(country.toUpperCase()))) {
+      res.status(400).json({
+        error: "UnsupportedAfribapayCountry",
+        message: "Les pays du lien doivent figurer parmi les pays Afribapay actifs pour les dépôts.",
+      });
+      return;
+    }
     await pgQuery(
       `UPDATE payment_links
        SET title=$3, description=$4, photo_data=$5, price_type=$6, price_amount=$7, currency=$8,
@@ -557,6 +601,24 @@ router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
     res.status(400).json({ error: "InvalidCountry", message: "Pays non supporté" });
     return;
   }
+  let afribaCatalogRoute: Awaited<ReturnType<typeof getAfribapayRoute>>;
+  try {
+    afribaCatalogRoute = await getAfribapayRoute(country, operator, currency, "DEPOSIT");
+  } catch (error) {
+    req.log?.error({ err: error, country, operator }, "Afribapay catalogue validation failed for payment-link pay-in");
+    res.status(503).json({
+      error: "CatalogUnavailable",
+      message: "Le catalogue Afribapay est temporairement indisponible.",
+    });
+    return;
+  }
+  if (!afribaCatalogRoute?.supportsPayin) {
+    res.status(400).json({
+      error: "UnsupportedAfribapayRoute",
+      message: "Ce pays ou cet opérateur ne figure pas dans le catalogue Afribapay des dépôts.",
+    });
+    return;
+  }
   if (!await isGlobalOperatorEnabled(country, operator)) {
     res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
     return;
@@ -592,9 +654,7 @@ router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
     });
     return;
   }
-  const afribaRoute = provider === "AFRIBAPAY"
-    ? await getAfribapayRoute(country, operator, currency, "DEPOSIT").catch(() => null)
-    : null;
+  const afribaRoute = provider === "AFRIBAPAY" ? afribaCatalogRoute : null;
   if (provider === "AFRIBAPAY" &&
       (!afribaRoute || !afribaRoute.supportsPayin || afribaRoute.taxRatePercent === null)) {
     res.status(503).json({
@@ -1260,6 +1320,17 @@ router.post("/public/fee-preview", publicReadRateLimit, async (req, res) => {
   if (!parse.success) { res.status(400).json({ error: "ValidationError" }); return; }
   const { amount, country, operator } = parse.data;
   try {
+    const currency = CURRENCY_MAP[country.toUpperCase() as Country];
+    const route = currency
+      ? await getAfribapayRoute(country, operator, currency, "DEPOSIT")
+      : null;
+    if (!route?.supportsPayin) {
+      res.status(400).json({
+        error: "UnsupportedAfribapayRoute",
+        message: "Cette route n’est pas présente dans le catalogue Afribapay des dépôts.",
+      });
+      return;
+    }
     const breakdown = calculateFee(amount, country as Country, operator as Operator, "DEPOSIT");
     res.json({
       grossAmount: amount,

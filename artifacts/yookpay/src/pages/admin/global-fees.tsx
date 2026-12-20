@@ -37,7 +37,10 @@ interface OperationDraft {
 
 interface OperatorFee {
   country: string;
+  countryName: string;
+  countryFlag: string | null;
   operator: string;
+  operatorName: string;
   provider: Provider;
   providerDeposit: Provider;
   providerWithdrawal: Provider;
@@ -278,6 +281,8 @@ export default function AdminFees() {
     () =>
       COUNTRIES.map((country) => ({
         ...country,
+        name: feeRows.find((row) => row.country === country.code)?.countryName ?? country.name,
+        flag: feeRows.find((row) => row.country === country.code)?.countryFlag ?? country.flag,
         rows: feeRows.filter((row) => row.country === country.code),
       })).filter((country) => country.rows.length > 0),
     [feeRows],
@@ -463,7 +468,7 @@ export default function AdminFees() {
                           <div className="mb-3 flex min-w-0 items-center gap-2.5">
                             <OperatorLogo operator={row.operator} size="md" decorative />
                             <span className="min-w-0 flex-1 truncate text-base font-bold">
-                                {OPERATOR_LABELS[row.operator] ?? row.operator}
+                                {row.operatorName || OPERATOR_LABELS[row.operator] || row.operator}
                             </span>
                             {!row.enabled && (
                               <Badge variant="secondary" className="shrink-0 text-[10px]">Désactivé</Badge>

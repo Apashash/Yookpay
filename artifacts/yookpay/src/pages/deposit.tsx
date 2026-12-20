@@ -387,6 +387,9 @@ export default function Deposit() {
   const operator = form.watch("operator");
 
   const [activeOps, setActiveOps] = useState<Record<string, {
+    countryName: string;
+    countryFlag: string | null;
+    operatorNames: Record<string, string>;
     deposit: string[];
     withdrawal: string[];
     otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
@@ -398,6 +401,9 @@ export default function Deposit() {
     if (!user?.id) return () => { active = false; };
     customFetch<{
       available: Record<string, {
+        countryName: string;
+        countryFlag: string | null;
+        operatorNames: Record<string, string>;
         deposit: string[];
         withdrawal: string[];
         otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
@@ -413,13 +419,22 @@ export default function Deposit() {
     return () => { active = false; };
   }, [user?.id]);
 
-  const selectedCountry = COUNTRIES.find((c) => c.code === country);
-  const allOperators = selectedCountry?.operators ?? [];
-  const operators = activeOps === null
-    ? []
-    : country
-    ? allOperators.filter((op) => activeOps[country]?.deposit.includes(op))
-    : allOperators;
+  const selectedCountryData = COUNTRIES.find((c) => c.code === country);
+  const selectedCountry = selectedCountryData && activeOps?.[country]
+    ? {
+        ...selectedCountryData,
+        name: activeOps[country].countryName,
+        flag: activeOps[country].countryFlag ?? selectedCountryData.flag,
+      }
+    : selectedCountryData;
+  const countryOptions = COUNTRIES
+    .filter((item) => (activeOps?.[item.code]?.deposit.length ?? 0) > 0)
+    .map((item) => ({
+      ...item,
+      name: activeOps?.[item.code]?.countryName ?? item.name,
+      flag: activeOps?.[item.code]?.countryFlag ?? item.flag,
+    }));
+  const operators = country ? activeOps?.[country]?.deposit ?? [] : [];
   const isAccountPeHostedNigeria = country === "NG" &&
     operator === "BANK_TRANSFER" &&
     Boolean(activeOps?.[country]?.bankTransfer?.includes("BANK_TRANSFER:DEPOSIT"));
@@ -916,7 +931,7 @@ export default function Deposit() {
                     <FormLabel>Pays</FormLabel>
                     <FormControl>
                       <CountryPicker
-                        options={COUNTRIES}
+                        options={countryOptions}
                         value={field.value}
                         onChange={field.onChange}
                         placeholder="Sélectionner un pays"
@@ -939,6 +954,7 @@ export default function Deposit() {
                       <FormControl>
                         <OperatorPicker
                           operators={operators}
+                          operatorLabels={activeOps?.[country]?.operatorNames}
                           value={field.value}
                           onChange={field.onChange}
                           placeholder="Sélectionner un opérateur"

@@ -838,7 +838,7 @@ router.get("/users/:id", async (req: AuthRequest, res) => {
       };
     });
 
-    // Full fee table: all countries × operators with effective rates
+    // The visible/admin-editable route set follows Afribapay's current catalog.
     const fullFeeTable: Record<string, {
       currency: string;
       operators: Array<{
@@ -849,9 +849,14 @@ router.get("/users/:id", async (req: AuthRequest, res) => {
       }>;
     }> = {};
 
+    const afribaCatalog = await getCurrentAfribapayRouteCatalog();
+    const afribaRouteKeys = new Set(
+      afribaCatalog.map((route) => `${route.country}:${route.operator}`),
+    );
     for (const [country, table] of Object.entries(FEE_TABLE)) {
       const operators = [];
       for (const [operator] of Object.entries(table)) {
+        if (!afribaRouteKeys.has(`${country.toUpperCase()}:${operator.toUpperCase()}`)) continue;
         const resolve = (type: "DEPOSIT" | "WITHDRAWAL" | "TRANSFER") => {
           const specificKey = `${country}:${operator}:${type}`;
           if (specificMap[specificKey]) {
@@ -1090,6 +1095,13 @@ const ALL_OPERATOR_FEES: Array<{ country: string; operator: string; pixpayDeposi
   { country: "CD", operator: "AFRICELL", pixpayDeposit: 0.030, pixpayWithdrawal: 0.035 },
 ];
 
+async function getCurrentAfribapayRouteCatalog() {
+  if (!isAfribapayConfigured()) {
+    throw new Error("Afribapay is not configured; its live route catalogue cannot be verified.");
+  }
+  return getAfribapayRouteCatalog((country) => CURRENCY_MAP[country as Country]);
+}
+
 async function isAccountProviderRouteAvailable(
   provider: AccountOperatorProvider,
   country: string,
@@ -1214,8 +1226,14 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
       ]),
     );
     const defaultMargin = await getDefaultMargin();
+    const afribaCatalog = await getCurrentAfribapayRouteCatalog();
+    const afribaRoutesByKey = new Map(
+      afribaCatalog.map((route) => [`${route.country}:${route.operator}`, route]),
+    );
 
-    const result = ALL_OPERATOR_FEES.map((def) => {
+    const result = ALL_OPERATOR_FEES
+      .filter((def) => afribaRoutesByKey.has(`${def.country}:${def.operator}`))
+      .map((def) => {
       const key = `${def.country}__${def.operator}`;
       const row = saved.get(key);
       const global = globalFees.get(key);
@@ -1257,7 +1275,10 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
         providerOverrides.get(`${key}__WITHDRAWAL`) ?? withdrawalDefaultProvider;
       return {
         country: def.country,
+        countryName: afribaRoutesByKey.get(`${def.country}:${def.operator}`)?.countryName ?? def.country,
+        countryFlag: afribaRoutesByKey.get(`${def.country}:${def.operator}`)?.countryFlag ?? null,
         operator: def.operator,
+        operatorName: afribaRoutesByKey.get(`${def.country}:${def.operator}`)?.providerName ?? def.operator,
         pixpayDeposit: providerFeesDeposit[selectedDepositProvider],
         pixpayWithdrawal: providerFeesWithdrawal[selectedWithdrawalProvider],
         providerFeesDeposit,
@@ -1319,6 +1340,17 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
         row.provider,
       ]),
     );
+    const afribaCatalog = await getCurrentAfribapayRouteCatalog();
+    const afribaRouteKeys = new Set(
+      afribaCatalog.map((route) => `${route.country}:${route.operator}`),
+    );
+    if (parse.data.some((row) => !afribaRouteKeys.has(`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`))) {
+      res.status(400).json({
+        error: "UnsupportedAfribapayRoute",
+        message: "Les frais personnalisés ne peuvent être réglés que pour les routes du catalogue Afribapay.",
+      });
+      return;
+    }
 
     for (const row of parse.data) {
       const depositKey = `${row.country.toUpperCase()}__${row.operator.toUpperCase()}__DEPOSIT`;
@@ -2844,9 +2876,7 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
     const paydunyaWithdrawalConfigured = isPaydunyaConfigured("WITHDRAWAL");
     const meSombCredentialsConfigured = isMeSombConfigured();
     const meSombCountries: string[] = await getMeSombAvailableCountries().catch((): string[] => []);
-    const afribaPayRoutes = isAfribapayConfigured("DEPOSIT")
-      ? await getAfribapayRouteCatalog((code) => CURRENCY_MAP[code as Country]).catch(() => [])
-      : [];
+    const afribaPayRoutes = await getCurrentAfribapayRouteCatalog();
     const afribaPayRoutesByKey = new Map(
       afribaPayRoutes.map((route) => [`${route.country}:${route.operator}`, route]),
     );
@@ -2859,6 +2889,7 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
       Object.entries(table).flatMap(([operator, config]) => {
         if (!config?.DEPOSIT || !config?.WITHDRAWAL) return [];
         const key = `${country.toUpperCase()}:${operator.toUpperCase()}`;
+        if (!afribaPayRoutesByKey.has(key)) return [];
         const saved = savedFees.get(key);
         const depositProvider = resolvePaymentProvider(
           routeProviders.get(`${key}:DEPOSIT`),
@@ -2942,7 +2973,10 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
         ) as Record<AccountOperatorProvider, number>;
         return [{
           country: country.toUpperCase(),
+          countryName: afribaPayRoutesByKey.get(key)?.countryName ?? country.toUpperCase(),
+          countryFlag: afribaPayRoutesByKey.get(key)?.countryFlag ?? null,
           operator: operator.toUpperCase(),
+          operatorName: afribaPayRoutesByKey.get(key)?.providerName ?? operator.toUpperCase(),
           provider: depositProvider ?? withdrawalProvider,
           providerDeposit: depositProvider,
           providerWithdrawal: withdrawalProvider,
@@ -2985,7 +3019,10 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
     });
   } catch (err) {
     req.log.error({ err }, "Admin global operator fee list error");
-    res.status(500).json({ error: "InternalError", message: "Impossible de charger la grille des frais" });
+    res.status(503).json({
+      error: "CatalogUnavailable",
+      message: "Le catalogue Afribapay est temporairement indisponible; la grille n’a pas été filtrée avec une liste périmée.",
+    });
   }
 });
 
@@ -3015,6 +3052,19 @@ router.put("/operator-fees", async (req: AuthRequest, res) => {
   }
 
   try {
+    const afribaRoute = await getAfribapayRoute(
+      normalizedCountry,
+      normalizedOperator,
+      CURRENCY_MAP[normalizedCountry as Country] ?? "",
+      transactionType,
+    );
+    if (!afribaRoute || (transactionType === "DEPOSIT" ? !afribaRoute.supportsPayin : !afribaRoute.supportsPayout)) {
+      res.status(400).json({
+        error: "UnsupportedAfribapayRoute",
+        message: "Cette route n’est pas présente dans le catalogue Afribapay pour cette opération.",
+      });
+      return;
+    }
     if (provider === "ACCOUNTPE") {
       const accountPeConfiguredForType = transactionType === "DEPOSIT"
         ? isAccountPePayinConfigured()

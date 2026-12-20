@@ -7,6 +7,8 @@ export type AfribapayOtpMode = "MANUAL" | "API";
 
 export interface AfribapayRoute {
   country: string;
+  countryName: string;
+  countryFlag: string | null;
   currency: string;
   operator: string;
   taxRatePercent: number | null;
@@ -204,40 +206,6 @@ const documentedPayoutRoutes = new Set([
   "CF:ORANGE", "CF:TELECEL",
   "GA:AIRTEL", "GA:MOOV",
 ]);
-
-const documentedPayinOnlyRoutes: Record<string, {
-  country: string;
-  currency: string;
-  providerCode: string;
-  providerName: string;
-  otpRequired: boolean;
-  otpMode: AfribapayOtpMode | null;
-}> = {
-  "BF:WLIGDICASH": {
-    country: "BF",
-    currency: "XOF",
-    providerCode: "wligdicash",
-    providerName: "Wallet LigdiCash",
-    otpRequired: true,
-    otpMode: "API",
-  },
-  "CI:DJAMO": {
-    country: "CI",
-    currency: "XOF",
-    providerCode: "djamo",
-    providerName: "Djamo",
-    otpRequired: false,
-    otpMode: null,
-  },
-  "SN:DJAMO": {
-    country: "SN",
-    currency: "XOF",
-    providerCode: "djamo",
-    providerName: "Djamo",
-    otpRequired: false,
-    otpMode: null,
-  },
-};
 
 const documentedCountryTaxRates: Readonly<Record<string, number>> = {
   BF: 18,
@@ -607,19 +575,6 @@ export async function getAfribapayRoute(
 
   if (operation === "WITHDRAWAL" && !payoutAllowed) return null;
 
-  const special = documentedPayinOnlyRoutes[key];
-  if (special) {
-    if (operation === "WITHDRAWAL" || special.currency !== currencyCode) return null;
-    return {
-      ...special,
-      operator: operatorCode,
-      taxRatePercent: getCountryTaxRate(countryCode),
-      supportsPayin: true,
-      supportsPayout: false,
-      ussdCode: null,
-    };
-  }
-
   const countries = await getAfribapayCountries();
   const entry = countries[countryCode];
   const taxRatePercent = getCountryTaxRate(countryCode, entry);
@@ -630,10 +585,16 @@ export async function getAfribapayRoute(
     (item) => String(item.operator_code ?? "").toLowerCase() === wantedCode,
   );
   if (!match) return null;
+  const canonicalOperator = Object.entries(operatorCodeOverrides).find(
+    ([, code]) => code === wantedCode,
+  )?.[0] ?? wantedCode.toUpperCase();
+  if (operatorCode !== canonicalOperator) return null;
   const otpRequired = match.otp_required === true ||
     String(match.otp_required ?? "0").trim() === "1";
   return {
     country: countryCode,
+    countryName: String(entry.country_name ?? countryCode),
+    countryFlag: typeof entry.country_flag === "string" ? entry.country_flag : null,
     currency: currencyCode,
     operator: operatorCode,
     taxRatePercent,
@@ -652,6 +613,7 @@ export async function getAfribapayRouteCatalog(
 ): Promise<AfribapayRoute[]> {
   const countries = await getAfribapayCountries();
   const routes: AfribapayRoute[] = [];
+  const seenRoutes = new Set<string>();
   for (const [countryCode, country] of Object.entries(countries)) {
     const currency = currencyForCountry(countryCode);
     if (!currency) continue;
@@ -662,11 +624,16 @@ export async function getAfribapayRouteCatalog(
       const operator = Object.entries(operatorCodeOverrides).find(
         ([, code]) => code === providerCode,
       )?.[0] ?? providerCode.toUpperCase();
+      const routeKey = `${countryCode.toUpperCase()}:${operator}`;
+      if (seenRoutes.has(routeKey)) continue;
+      seenRoutes.add(routeKey);
       const payout = documentedPayoutRoutes.has(`${countryCode.toUpperCase()}:${operator}`);
       const otpRequired = item.otp_required === true ||
         String(item.otp_required ?? "0").trim() === "1";
       routes.push({
         country: countryCode.toUpperCase(),
+        countryName: String(country.country_name ?? countryCode),
+        countryFlag: typeof country.country_flag === "string" ? country.country_flag : null,
         currency: currency.toUpperCase(),
         operator,
         taxRatePercent: getCountryTaxRate(countryCode.toUpperCase(), country),
@@ -677,18 +644,6 @@ export async function getAfribapayRouteCatalog(
         ussdCode: typeof item.ussd_code === "string" ? item.ussd_code : null,
         supportsPayin: true,
         supportsPayout: payout,
-      });
-    }
-  }
-  for (const [key, route] of Object.entries(documentedPayinOnlyRoutes)) {
-    if (!routes.some((item) => `${item.country}:${item.operator}` === key)) {
-      routes.push({
-        ...route,
-        taxRatePercent: getCountryTaxRate(route.country),
-        operator: key.slice(3),
-        supportsPayin: true,
-        supportsPayout: false,
-        ussdCode: null,
       });
     }
   }

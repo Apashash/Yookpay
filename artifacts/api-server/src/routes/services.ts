@@ -29,6 +29,7 @@ import {
   PIXPAY_DOCUMENTED_CATALOG,
 } from "../lib/pixpay-catalog";
 import {
+  AfribapayApiError,
   getAfribapayRouteCatalog,
   getAfribapayRoute,
   isAfribapayConfigured,
@@ -181,6 +182,15 @@ router.post("/maviance/quote", publicReadRateLimit, async (req, res) => {
 // GET /services/fees — per-account overrides take precedence over global operator settings.
 router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
   try {
+    if (!isAfribapayConfigured("DEPOSIT") && !isAfribapayConfigured("WITHDRAWAL")) {
+      throw new AfribapayApiError("Afribapay credentials are not configured.", null);
+    }
+    const afribaCatalog = await getAfribapayRouteCatalog(
+      (country) => CURRENCY_MAP[country as keyof typeof CURRENCY_MAP],
+    );
+    const afribaRouteKeys = new Set(
+      afribaCatalog.map((route) => `${route.country}:${route.operator}`),
+    );
     // Load per-user operator fee overrides from admin-managed table
     const overrideRows = await db.execute<{
       country: string;
@@ -303,6 +313,7 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
     for (const [country, table] of Object.entries(FEE_TABLE)) {
       const operators = [];
       for (const [operator, config] of Object.entries(table)) {
+        if (!afribaRouteKeys.has(`${country.toUpperCase()}:${operator.toUpperCase()}`)) continue;
         const override = overrideMap[`${country}:${operator}`];
         const globalFee = globalFeeMap[`${country.toUpperCase()}:${operator.toUpperCase()}`];
         const isCustom = !!override;
@@ -405,7 +416,10 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
     res.json({ fees: result, hasCustomFees });
   } catch (err) {
     req.log.error({ err }, "Get services fees error");
-    res.status(500).json({ error: "InternalError", message: "Failed to fetch fees" });
+    res.status(503).json({
+      error: "CatalogUnavailable",
+      message: "Le catalogue Afribapay est temporairement indisponible.",
+    });
   }
 });
 
@@ -450,11 +464,20 @@ export async function getAvailableOperatorMap(userId?: number | null) {
     const meSombAvailableCountries: string[] = await getMeSombAvailableCountries().catch((): string[] => []);
     const afribaPayConfiguredForDeposit = isAfribapayConfigured("DEPOSIT");
     const afribaPayConfiguredForWithdrawal = isAfribapayConfigured("WITHDRAWAL");
+    if (!afribaPayConfiguredForDeposit && !afribaPayConfiguredForWithdrawal) {
+      throw new AfribapayApiError("Afribapay credentials are not configured.", null);
+    }
     const afribaPayCatalog: AfribapayRoute[] = afribaPayConfiguredForDeposit || afribaPayConfiguredForWithdrawal
-      ? await getAfribapayRouteCatalog((country) => CURRENCY_MAP[country as keyof typeof CURRENCY_MAP]).catch(() => [])
+      ? await getAfribapayRouteCatalog((country) => CURRENCY_MAP[country as keyof typeof CURRENCY_MAP])
       : [];
+    const afribaRoutesByKey = new Map(
+      afribaPayCatalog.map((route) => [`${route.country}:${route.operator}`, route]),
+    );
 
     const map: Record<string, {
+      countryName: string;
+      countryFlag: string | null;
+      operatorNames: Record<string, string>;
       deposit: string[];
       withdrawal: string[];
       providers: Record<string, string[]>;
@@ -496,6 +519,8 @@ export async function getAvailableOperatorMap(userId?: number | null) {
       const type     = row.type?.toUpperCase();
       if (!country || !operator || !type) return;
       if (operator === "CARD" || operator === "SWYCHPE" || operator === "ACCOUNTPE") return;
+      const catalogRoute = afribaRoutesByKey.get(`${country}:${operator}`);
+      if (!catalogRoute || (type === "DEPOSIT" ? !catalogRoute.supportsPayin : !catalogRoute.supportsPayout)) return;
       if (disabledOperators.has(`${country}:${operator}`)) return;
       const routeKey = `${country}:${operator}:${type}`;
       if (userId != null) {
@@ -510,7 +535,18 @@ export async function getAvailableOperatorMap(userId?: number | null) {
         if (meSombRouteKeys.has(routeKey) && source !== "MESOMB") return;
         if (afribaPayRouteKeys.has(routeKey) && source !== "AFRIBAPAY") return;
       }
-      if (!map[country]) map[country] = { deposit: [], withdrawal: [], providers: {}, otp: {} };
+      if (!map[country]) {
+        map[country] = {
+          countryName: catalogRoute.countryName,
+          countryFlag: catalogRoute.countryFlag,
+          operatorNames: {},
+          deposit: [],
+          withdrawal: [],
+          providers: {},
+          otp: {},
+        };
+      }
+      map[country].operatorNames[operator] = catalogRoute.providerName;
       if (type === "DEPOSIT"    && !map[country].deposit.includes(operator))    map[country].deposit.push(operator);
       if (type === "WITHDRAWAL" && !map[country].withdrawal.includes(operator)) map[country].withdrawal.push(operator);
       // Track which providers support each operator
@@ -575,9 +611,6 @@ export async function getAvailableOperatorMap(userId?: number | null) {
       if (disabledOperators.has(`${country}:${operator}`)) continue;
       addRow({ ...row, type }, "MESOMB");
     }
-    const afribaRoutesByKey = new Map(
-      afribaPayCatalog.map((route) => [`${route.country}:${route.operator}`, route]),
-    );
     for (const row of afribaPayRoutes.rows) {
       const country = row.country.toUpperCase();
       const operator = row.operator.toUpperCase();
@@ -625,6 +658,9 @@ export async function getAvailableOperatorMap(userId?: number | null) {
 }
 
 export type CustomerOperatorAvailability = Record<string, {
+  countryName: string;
+  countryFlag: string | null;
+  operatorNames: Record<string, string>;
   deposit: string[];
   withdrawal: string[];
   otp: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
@@ -654,6 +690,9 @@ export function toCustomerOperatorAvailability(
         }
       }
       return [country, {
+        countryName: routes.countryName,
+        countryFlag: routes.countryFlag,
+        operatorNames: routes.operatorNames,
         deposit: routes.deposit,
         withdrawal: routes.withdrawal,
         otp,
@@ -668,8 +707,12 @@ export function toCustomerOperatorAvailability(
 router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
   try {
     res.json({ available: toCustomerOperatorAvailability(await getAvailableOperatorMap()) });
-  } catch {
-    res.json({ available: {} });
+  } catch (err) {
+    console.error("Public Afribapay route catalogue unavailable", err);
+    res.status(503).json({
+      error: "CatalogUnavailable",
+      message: "Le catalogue Afribapay est temporairement indisponible.",
+    });
   }
 });
 
@@ -679,7 +722,10 @@ router.get("/my-available-operators", authMiddleware, publicReadRateLimit, async
     res.json({ available: toCustomerOperatorAvailability(await getAvailableOperatorMap(req.userId)) });
   } catch (err) {
     req.log.error({ err }, "Get account-specific operator routes error");
-    res.status(500).json({ error: "InternalError", message: "Impossible de charger les moyens de paiement." });
+    res.status(503).json({
+      error: "CatalogUnavailable",
+      message: "Le catalogue Afribapay est temporairement indisponible.",
+    });
   }
 });
 

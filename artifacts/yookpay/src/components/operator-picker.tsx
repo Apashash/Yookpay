@@ -7,13 +7,14 @@ import { cn } from "@/lib/utils";
 
 type OperatorPickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value" | "onChange"> & {
   operators: readonly string[];
+  operatorLabels?: Record<string, string>;
   value?: string;
   onChange: (operator: string) => void;
   placeholder?: string;
 };
 
 export const OperatorPicker = forwardRef<HTMLButtonElement, OperatorPickerProps>(
-  ({ operators, value, onChange, placeholder = "Sélectionner un opérateur", className, ...buttonProps }, ref) => {
+  ({ operators, operatorLabels, value, onChange, placeholder = "Sélectionner un opérateur", className, ...buttonProps }, ref) => {
     const [open, setOpen] = useState(false);
     const selected = operators.find((operator) => operator === value);
 
@@ -39,7 +40,7 @@ export const OperatorPicker = forwardRef<HTMLButtonElement, OperatorPickerProps>
             {selected ? (
               <span className="flex min-w-0 items-center gap-2">
                 <OperatorLogo operator={selected} size="sm" decorative />
-                <span className="truncate font-medium">{OPERATOR_LABELS[selected] ?? selected}</span>
+                <span className="truncate font-medium">{operatorLabels?.[selected] ?? OPERATOR_LABELS[selected] ?? selected}</span>
               </span>
             ) : (
               <span className="truncate text-muted-foreground">{placeholder}</span>
@@ -69,7 +70,7 @@ export const OperatorPicker = forwardRef<HTMLButtonElement, OperatorPickerProps>
                   )}
                 >
                   <OperatorLogo operator={operator} size="sm" decorative />
-                  <span className="min-w-0 flex-1 truncate font-medium">{OPERATOR_LABELS[operator] ?? operator}</span>
+                  <span className="min-w-0 flex-1 truncate font-medium">{operatorLabels?.[operator] ?? OPERATOR_LABELS[operator] ?? operator}</span>
                   {active && <Check className="h-4 w-4 shrink-0 text-primary" />}
                 </button>
               );

@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { KycGate } from "@/components/kyc-gate";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -21,7 +21,8 @@ import {
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { filterCountryOptions, PAYMENT_LINK_COUNTRIES } from "@/lib/countries";
+import { filterCountryOptions, COUNTRIES } from "@/lib/countries";
+import { useAuth } from "@/lib/auth";
 import { getSurfaceUrl } from "@/lib/domains";
 import {
   Link2, Copy, Check, Trash2, Plus, Image, X, ExternalLink,
@@ -312,6 +313,7 @@ export function LinkFormDialog({
   onCreated: (link: PaymentLink) => void;
 }) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
   const dialogContentRef = useRef<HTMLDivElement>(null);
 
@@ -322,11 +324,47 @@ export function LinkFormDialog({
   const [priceAmount, setPriceAmount] = useState(link?.priceAmount?.toString() ?? "");
   const [currency, setCurrency] = useState(link?.currency ?? "XOF");
   const [selectedCountries, setSelectedCountries] = useState<string[]>(link?.countries ?? []);
+  const [removedCountries, setRemovedCountries] = useState<string[]>([]);
   const [countrySearch, setCountrySearch] = useState("");
   const [countryPickerOpen, setCountryPickerOpen] = useState(false);
-  const filteredCountries = filterCountryOptions(PAYMENT_LINK_COUNTRIES, countrySearch);
-  const allCountriesSelected = PAYMENT_LINK_COUNTRIES.every((country) => selectedCountries.includes(country.code));
+  const { data: routeData, isLoading: routesLoading, isError: routesError } = useQuery<{
+    available: Record<string, {
+      countryName: string;
+      countryFlag: string | null;
+      operatorNames: Record<string, string>;
+      deposit: string[];
+      withdrawal: string[];
+    }>;
+  }>({
+    queryKey: ["available-operators", user?.id],
+    queryFn: () => customFetch("/api/services/my-available-operators"),
+    enabled: Boolean(user?.id),
+    staleTime: 30_000,
+  });
+  const afribapayCountries = COUNTRIES
+    .filter((country) => (routeData?.available[country.code]?.deposit.length ?? 0) > 0)
+    .map((country) => ({
+      ...country,
+      name: routeData?.available[country.code]?.countryName ?? country.name,
+      flag: routeData?.available[country.code]?.countryFlag ?? country.flag,
+    }));
+  const filteredCountries = filterCountryOptions(afribapayCountries, countrySearch);
+  const allCountriesSelected = afribapayCountries.length > 0 &&
+    afribapayCountries.every((country) => selectedCountries.includes(country.code));
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!routeData) return;
+    const removed = selectedCountries.filter(
+      (country) => (routeData.available[country]?.deposit.length ?? 0) === 0,
+    );
+    if (removed.length > 0) {
+      setRemovedCountries((previous) => [...new Set([...previous, ...removed])]);
+      setSelectedCountries((current) =>
+        current.filter((country) => (routeData.available[country]?.deposit.length ?? 0) > 0),
+      );
+    }
+  }, [routeData, selectedCountries]);
 
   const toggleCountry = (code: string) => {
     setSelectedCountries((prev) =>
@@ -335,7 +373,7 @@ export function LinkFormDialog({
   };
 
   const toggleAllCountries = () => {
-    setSelectedCountries(allCountriesSelected ? [] : PAYMENT_LINK_COUNTRIES.map((country) => country.code));
+    setSelectedCountries(allCountriesSelected ? [] : afribapayCountries.map((country) => country.code));
   };
 
   const handlePhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -492,8 +530,18 @@ export function LinkFormDialog({
           <div className="space-y-2">
             <Label>Pays acceptés <span className="text-destructive">*</span></Label>
             <p className="text-xs text-muted-foreground">
-              Sélectionnez les pays depuis lesquels vos clients peuvent payer.
+                Sélectionnez les pays Afribapay actifs depuis lesquels vos clients peuvent payer.
             </p>
+              {routesLoading && <p className="text-xs text-muted-foreground">Chargement du catalogue Afribapay…</p>}
+              {routesError && <p className="text-xs text-destructive">Le catalogue Afribapay est indisponible.</p>}
+              {!routesLoading && !routesError && afribapayCountries.length === 0 && (
+                <p className="text-xs text-destructive">Aucun pays Afribapay actif n’est disponible pour ce compte.</p>
+              )}
+              {removedCountries.length > 0 && (
+                <p className="text-xs text-amber-700">
+                  Pays retirés du catalogue Afribapay : {removedCountries.join(", ")}. Ils seront retirés de ce lien lors de l’enregistrement.
+                </p>
+              )}
             <Popover
               open={countryPickerOpen}
               onOpenChange={(open) => {

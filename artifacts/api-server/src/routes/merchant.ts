@@ -644,6 +644,24 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
       res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
       return;
     }
+    let afribaCatalogRoute: Awaited<ReturnType<typeof getAfribapayRoute>>;
+    try {
+      afribaCatalogRoute = await getAfribapayRoute(country, operator, currency, "DEPOSIT");
+    } catch (error) {
+      req.log.error({ err: error, country, operator }, "Afribapay catalogue validation failed for merchant pay-in");
+      res.status(503).json({
+        error: "CatalogUnavailable",
+        message: "Le catalogue Afribapay est temporairement indisponible.",
+      });
+      return;
+    }
+    if (!afribaCatalogRoute?.supportsPayin) {
+      res.status(400).json({
+        error: "UnsupportedAfribapayRoute",
+        message: "Ce pays ou cet opérateur ne figure pas dans le catalogue Afribapay des dépôts.",
+      });
+      return;
+    }
     const provider = await getConfiguredProvider(country, operator, "DEPOSIT", merchant.userId);
     const feeConfig = await getMerchantFeeBreakdown(merchant.userId, country, operator, "DEPOSIT", provider);
     const flow = provider === "PIXPAY" ? documentedFlow : "STANDARD";
@@ -666,9 +684,7 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
       res.status(503).json({ error: "ServiceNotAvailable", message: "Les dépôts ne sont pas disponibles pour le moment." });
       return;
     }
-    const afribaRoute = provider === "AFRIBAPAY"
-      ? await getAfribapayRoute(country, operator, currency, "DEPOSIT").catch(() => null)
-      : null;
+    const afribaRoute = provider === "AFRIBAPAY" ? afribaCatalogRoute : null;
     if (provider === "AFRIBAPAY" &&
         (!afribaRoute || !afribaRoute.supportsPayin || afribaRoute.taxRatePercent === null)) {
       res.status(503).json({ error: "ServiceNotAvailable", message: "L’opérateur est temporairement indisponible." });
@@ -1223,6 +1239,24 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
       return;
     }
+    let afribaCatalogRoute: Awaited<ReturnType<typeof getAfribapayRoute>>;
+    try {
+      afribaCatalogRoute = await getAfribapayRoute(country, operator, currency, "WITHDRAWAL");
+    } catch (error) {
+      req.log.error({ err: error, country, operator }, "Afribapay catalogue validation failed for merchant payout");
+      res.status(503).json({
+        error: "CatalogUnavailable",
+        message: "Le catalogue Afribapay est temporairement indisponible.",
+      });
+      return;
+    }
+    if (!afribaCatalogRoute?.supportsPayout) {
+      res.status(400).json({
+        error: "UnsupportedAfribapayRoute",
+        message: "Ce pays ou cet opérateur ne figure pas dans le catalogue Afribapay des retraits.",
+      });
+      return;
+    }
     const wallet = await getOrCreateWallet(merchantUserId, currency, country);
 
     if (!wallet) {
@@ -1261,9 +1295,7 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
       });
       return;
     }
-    const afribaRoute = provider === "AFRIBAPAY"
-      ? await getAfribapayRoute(country, operator, currency, "WITHDRAWAL").catch(() => null)
-      : null;
+    const afribaRoute = provider === "AFRIBAPAY" ? afribaCatalogRoute : null;
     if (provider === "AFRIBAPAY" &&
         (!afribaRoute || !afribaRoute.supportsPayout || afribaRoute.taxRatePercent === null)) {
       res.status(503).json({

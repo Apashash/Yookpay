@@ -129,6 +129,9 @@ export default function Pay() {
 
   // ── Active operators from admin config ──
   const [activeOps, setActiveOps] = useState<Record<string, {
+    countryName: string;
+    countryFlag: string | null;
+    operatorNames: Record<string, string>;
     deposit: string[];
     withdrawal: string[];
     otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
@@ -145,6 +148,9 @@ export default function Pay() {
         return r.json();
       })
       .then((d: { available: Record<string, {
+        countryName: string;
+        countryFlag: string | null;
+        operatorNames: Record<string, string>;
         deposit: string[];
         withdrawal: string[];
         otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
@@ -189,14 +195,26 @@ export default function Pay() {
   const availableCountries = COUNTRIES.filter(
     (c) => !linkData?.countries?.length || linkData.countries.includes(c.code)
   );
+  const availableMobileCountries = COUNTRIES
+    .filter((item) =>
+      (activeOps?.[item.code]?.deposit.length ?? 0) > 0 &&
+      (!linkData?.countries?.length || linkData.countries.includes(item.code)),
+    )
+    .map((item) => ({
+      ...item,
+      name: activeOps?.[item.code]?.countryName ?? item.name,
+      flag: activeOps?.[item.code]?.countryFlag ?? item.flag,
+    }));
   const cardCountries = CARD_PAYMENT_COUNTRIES;
-  const selectedCountry   = PAYMENT_LINK_COUNTRIES.find((c) => c.code === country);
-  const allOperators = selectedCountry?.operators ?? [];
-  const availableOperators = activeOps === null
-    ? []
-    : country
-    ? allOperators.filter((op) => activeOps[country]?.deposit.includes(op))
-    : allOperators;
+  const selectedCountryBase = PAYMENT_LINK_COUNTRIES.find((c) => c.code === country);
+  const selectedCountry = selectedCountryBase && activeOps?.[country]
+    ? {
+        ...selectedCountryBase,
+        name: activeOps[country].countryName,
+        flag: activeOps[country].countryFlag ?? selectedCountryBase.flag,
+      }
+    : selectedCountryBase;
+  const availableOperators = country ? activeOps?.[country]?.deposit ?? [] : [];
   const flow = operator ? getOperatorFlow(operator, country) : null;
   const routeOtp = country && operator
     ? activeOps?.[country]?.otp?.[`${operator}:DEPOSIT`]
@@ -841,7 +859,7 @@ export default function Pay() {
               {/* Country */}
               <div className="space-y-1.5">
                 <Label>Pays</Label>
-                    <CountryPicker options={availableCountries} value={country} onChange={setCountry} />
+                    <CountryPicker options={availableMobileCountries} value={country} onChange={setCountry} />
               </div>
 
               <div className="space-y-1.5">
@@ -862,6 +880,7 @@ export default function Pay() {
                   <Label>Opérateur Mobile Money</Label>
                   <OperatorPicker
                     operators={availableOperators}
+                    operatorLabels={activeOps?.[country]?.operatorNames}
                     value={operator}
                     onChange={setOperator}
                     placeholder="Choisissez un opérateur"
