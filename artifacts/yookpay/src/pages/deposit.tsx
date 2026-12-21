@@ -114,6 +114,7 @@ export default function Deposit() {
   const [failureReason, setFailureReason] = useState<string | null>(null);
   const [afribaOtpSending, setAfribaOtpSending] = useState(false);
   const [afribaOtpSent, setAfribaOtpSent] = useState(false);
+  const [serverOtpRouteKey, setServerOtpRouteKey] = useState("");
 
   // ─── Crypto deposit mode ──────────────────────────────────────────────────
   const [depositMode, setDepositMode] = useState<PaymentMode>("mobile");
@@ -386,72 +387,38 @@ export default function Deposit() {
   const operator = form.watch("operator");
 
   const countryCatalogQuery = useCountryOperatorCatalog(Boolean(user?.id));
-  const {
-    data: operatorAvailability,
-    isError: operatorAvailabilityError,
-  } = useQuery<{
-    available: Record<string, {
-      countryName: string;
-      countryFlag: string | null;
-      operatorNames: Record<string, string>;
-      deposit: string[];
-      withdrawal: string[];
-      otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
-      bankTransfer?: string[];
-    }>;
-  }>({
-    queryKey: ["available-operators", user?.id],
-    queryFn: () => customFetch("/api/services/my-available-operators"),
-    staleTime: 30_000,
-    enabled: Boolean(user?.id),
-  });
-  const activeOps = operatorAvailability?.available ?? null;
   const countryCatalog = countryCatalogQuery.data?.countries ?? [];
   const selectedCountryData = countryCatalog.find((item) => item.code === country);
   const selectedCountry = selectedCountryData;
-  const countryOptions = countryCatalog.map((item) => {
-    const available = activeOps?.[item.code]?.deposit ?? [];
-    return {
-      ...item,
-      disabled: available.length === 0,
-      extraLabel: operatorAvailabilityError
-        ? "Indisponible"
-        : activeOps
-          ? (available.length === 0 ? "Indisponible" : undefined)
-          : "Vérification…",
-    };
-  });
+  const countryOptions = countryCatalog;
   const cardCountryOptions = countryOptions.filter(
-    (item) => !item.disabled && CARD_CURRENCIES.includes(item.currency),
+    (item) => CARD_CURRENCIES.includes(item.currency),
   );
   const cardCountryOptionCodes = cardCountryOptions.map((item) => item.code).join(",");
   const catalogOperators = selectedCountryData?.operators ?? [];
-  const availableDepositOperators = activeOps?.[country]?.deposit ?? [];
-  const operators = country
-    ? [...new Set([...catalogOperators.map((item) => item.code), ...availableDepositOperators])]
-    : [];
-  const operatorLabels = {
-    ...(activeOps?.[country]?.operatorNames ?? {}),
-    ...Object.fromEntries(catalogOperators.map((item) => [item.code, item.name])),
-  };
-  const disabledOperators = operators.filter((item) => !availableDepositOperators.includes(item));
+  const operators = catalogOperators.map((item) => item.code);
+  const operatorLabels = Object.fromEntries(catalogOperators.map((item) => [item.code, item.name]));
   useEffect(() => {
     const firstAvailableCountry = cardCountryOptions[0]?.code;
     if (firstAvailableCountry && !cardCountryOptionCodes.split(",").includes(cardCountry)) {
       setCardCountry(firstAvailableCountry);
     }
   }, [cardCountry, cardCountryOptionCodes]);
-  const isAccountPeHostedNigeria = country === "NG" &&
-    operator === "BANK_TRANSFER" &&
-    Boolean(activeOps?.[country]?.bankTransfer?.includes("BANK_TRANSFER:DEPOSIT"));
+  const isAccountPeHostedNigeria = country === "NG" && operator === "BANK_TRANSFER";
   const flow = operator ? getOperatorFlow(operator, country) : null;
-  const routeOtp = activeOps?.[country]?.otp?.[`${operator}:DEPOSIT`];
-  const requiresOtp = routeOtp ? routeOtp.required : flow === "OTP" && country !== "CM";
+  const routeOtp = country === "BF" && operator === "WLIGDICASH"
+    ? { required: true, mode: "API", ussdCode: null }
+    : country === "BF" && operator === "ORANGE"
+      ? { required: true, mode: "USSD", ussdCode: "#144*82#" }
+      : undefined;
   const usesApiOtp = routeOtp?.mode === "API";
+  const requiresOtp = (routeOtp ? routeOtp.required : flow === "OTP" && country !== "CM") ||
+    serverOtpRouteKey === `${country}:${operator}`;
 
   useEffect(() => {
     form.setValue("operator", "");
     form.setValue("omOtp", "");
+    setServerOtpRouteKey("");
     setFeePreview(null);
     setPendingResult(null);
   }, [country]);
@@ -459,6 +426,7 @@ export default function Deposit() {
   useEffect(() => {
     form.setValue("omOtp", "");
     setAfribaOtpSent(false);
+    setServerOtpRouteKey("");
   }, [operator]);
 
   const sendAfribapayOtp = async () => {
@@ -604,6 +572,17 @@ export default function Deposit() {
         onError: (err: unknown) => {
           setConfirmationOpen(false);
           setConfirmationBody(null);
+          const apiError = err as { data?: { error?: string; message?: string } };
+          if (apiError?.data?.error === "OtpRequired") {
+            setServerOtpRouteKey(`${country}:${operator}`);
+            form.setValue("omOtp", "");
+            toast({
+              title: "Code de paiement requis",
+              description: apiError.data.message ?? "Saisissez le code demandé par votre opérateur, puis validez à nouveau.",
+              variant: "destructive",
+            });
+            return;
+          }
           const raw =
             (err as { error?: { message?: string } })?.error?.message ||
             (err as { message?: string })?.message ||
@@ -625,7 +604,6 @@ export default function Deposit() {
   const confirmationOperator = String(confirmationBody?.operator ?? "");
   const confirmationOperatorName =
     confirmationCountryBase?.operators.find((item) => item.code === confirmationOperator)?.name ??
-    activeOps?.[confirmationCountryCode]?.operatorNames[confirmationOperator] ??
     OPERATOR_LABELS[confirmationOperator] ??
     confirmationOperator;
   const confirmationAmount = Number(confirmationBody?.amount ?? 0);
@@ -983,18 +961,15 @@ export default function Deposit() {
                         <OperatorPicker
                           operators={operators}
                           operatorLabels={operatorLabels}
-                          disabledOperators={disabledOperators}
                           value={field.value}
                           onChange={field.onChange}
                           placeholder="Sélectionner un opérateur"
                           data-testid="select-operator"
                         />
                       </FormControl>
-                      {operatorAvailabilityError && (
-                        <FormDescription className="text-destructive">
-                          La disponibilité des opérateurs n’a pas pu être vérifiée. Les paiements restent bloqués.
-                        </FormDescription>
-                      )}
+                      <FormDescription>
+                        Le moyen sera vérifié lorsque vous validerez le dépôt.
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

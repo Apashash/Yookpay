@@ -7,6 +7,7 @@ import {
   PAYMENT_LINK_COUNTRIES,
   OPERATOR_LABELS,
 } from "@/lib/countries";
+import type { CountryCatalogCountry } from "@/lib/country-operator-catalog";
 import { getOperatorFlow } from "@/lib/operator-flow";
 import { formatCurrency } from "@/lib/format";
 import { sanitizeProviderNames } from "@/lib/public-messages";
@@ -38,6 +39,7 @@ type LinkData = {
   priceAmount: number | null;
   currency: string | null;
   countries: string[];
+  countryCatalog: CountryCatalogCountry[];
   merchantName: string | null;
 };
 
@@ -104,6 +106,7 @@ export default function Pay() {
   const [submitting, setSubmitting] = useState(false);
   const [afribaOtpSending, setAfribaOtpSending] = useState(false);
   const [afribaOtpSent, setAfribaOtpSent] = useState(false);
+  const [serverOtpRouteKey, setServerOtpRouteKey] = useState("");
 
   // ── Mobile result ──
   const [mobileResult, setMobileResult] = useState<MobileResult | null>(null);
@@ -126,53 +129,6 @@ export default function Pay() {
   const [cryptoLoading,  setCryptoLoading]  = useState(false);
   const [cryptoPoll,     setCryptoPoll]     = useState<"waiting" | "success" | "failed">("waiting");
   const [copied,         setCopied]         = useState(false);
-
-  // ── Active operators from admin config ──
-  const [activeOps, setActiveOps] = useState<Record<string, {
-    countryName: string;
-    countryFlag: string | null;
-    operatorNames: Record<string, string>;
-    deposit: string[];
-    withdrawal: string[];
-    otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
-    bankTransfer?: string[];
-    beneficiaryName?: string[];
-  }> | null>(null);
-  const [activeOpsError, setActiveOpsError] = useState(false);
-  const [activeOpsAttempt, setActiveOpsAttempt] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setActiveOps(null);
-    setActiveOpsError(false);
-    if (!token) return () => { active = false; };
-    fetch(apiUrl(`/api/payment-links/public/${encodeURIComponent(token)}/operators`))
-      .then((r) => {
-        if (!r.ok) throw new Error("Unable to load payment options");
-        return r.json();
-      })
-      .then((d: { available: Record<string, {
-        countryName: string;
-        countryFlag: string | null;
-        operatorNames: Record<string, string>;
-        deposit: string[];
-        withdrawal: string[];
-        otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
-        bankTransfer: string[];
-        beneficiaryName: string[];
-      }> }) => {
-        if (active) {
-          setActiveOps(d.available);
-          setActiveOpsError(false);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setActiveOps({});
-          setActiveOpsError(true);
-        }
-      });
-    return () => { active = false; };
-  }, [token, activeOpsAttempt]);
 
   useEffect(() => {
     let active = true;
@@ -201,42 +157,36 @@ export default function Pay() {
   }, []);
 
   // ── Derived ──
+  const countryCatalog = linkData?.countryCatalog ?? [];
+  const countryCatalogByCode = new Map(countryCatalog.map((item) => [item.code, item]));
   const linkCountries = PAYMENT_LINK_COUNTRIES.filter((item) =>
     !linkData?.countries?.length || linkData.countries.includes(item.code),
   ).map((item) => ({
     ...item,
-    name: activeOps?.[item.code]?.countryName ?? item.name,
-    flag: activeOps?.[item.code]?.countryFlag ?? item.flag,
+    ...(countryCatalogByCode.get(item.code) ?? {}),
   }));
-  const operatorAvailabilityResolved = activeOps !== null && !activeOpsError;
-  const mobileCountryOptions = linkCountries.map((item) => {
-    const hasDepositRoute = (activeOps?.[item.code]?.deposit.length ?? 0) > 0;
-    const unavailable = activeOpsError || (operatorAvailabilityResolved && !hasDepositRoute);
-    return {
-      ...item,
-      disabled: unavailable,
-      extraLabel: unavailable ? "Indisponible" : undefined,
-    };
-  });
-  const availableCountries = mobileCountryOptions.filter((item) => !item.disabled);
-  const cardCountryOptions = mobileCountryOptions.filter((country) =>
+  const mobileCountryOptions = countryCatalog.filter((item) =>
+    !linkData?.countries?.length || linkData.countries.includes(item.code),
+  );
+  const availableCountries = mobileCountryOptions;
+  const cardCountryOptions = linkCountries.filter((country) =>
     CARD_PAYMENT_COUNTRIES.some((cardCountry) => cardCountry.code === country.code),
   );
-  const cardCountries = cardCountryOptions.filter((country) => !country.disabled);
-  const selectedCountryBase = PAYMENT_LINK_COUNTRIES.find((c) => c.code === country);
-  const selectedCountry = selectedCountryBase && activeOps?.[country]
-    ? {
-        ...selectedCountryBase,
-        name: activeOps[country].countryName,
-        flag: activeOps[country].countryFlag ?? selectedCountryBase.flag,
-      }
-    : selectedCountryBase;
-  const availableOperators = country ? activeOps?.[country]?.deposit ?? [] : [];
+  const cardCountries = cardCountryOptions;
+  const selectedCountryBase = linkCountries.find((item) => item.code === country);
+  const selectedCountry = selectedCountryBase;
+  const availableOperators = countryCatalogByCode.get(country)?.operators.map((item) => item.code) ?? [];
+  const operatorLabels = Object.fromEntries(
+    countryCatalogByCode.get(country)?.operators.map((item) => [item.code, item.name]) ?? [],
+  );
   const flow = operator ? getOperatorFlow(operator, country) : null;
-  const routeOtp = country && operator
-    ? activeOps?.[country]?.otp?.[`${operator}:DEPOSIT`]
-    : undefined;
-  const requiresOtp = routeOtp ? routeOtp.required : flow === "OTP" && country !== "CM";
+  const routeOtp = country === "BF" && operator === "WLIGDICASH"
+    ? { required: true, mode: "API", ussdCode: null }
+    : country === "BF" && operator === "ORANGE"
+      ? { required: true, mode: "USSD", ussdCode: "#144*82#" }
+      : undefined;
+  const requiresOtp = (routeOtp ? routeOtp.required : flow === "OTP" && country !== "CM") ||
+    serverOtpRouteKey === `${country}:${operator}`;
   const usesApiOtp = routeOtp?.mode === "API";
   const cardSelectedCountry = selectedCountry;
 
@@ -296,7 +246,9 @@ export default function Pay() {
       .then((data: LinkData) => {
         setLinkData(data);
         if (data.priceAmount) setAmount(String(data.priceAmount));
-        const firstCountry = PAYMENT_LINK_COUNTRIES.find(
+        const firstCountry = data.countryCatalog.find(
+          (candidate) => !data.countries.length || data.countries.includes(candidate.code)
+        ) ?? PAYMENT_LINK_COUNTRIES.find(
           (candidate) => !data.countries.length || data.countries.includes(candidate.code)
         );
         setCountry(firstCountry?.code ?? "");
@@ -315,7 +267,11 @@ export default function Pay() {
 
   // ── Reset operator on country change ──
   useEffect(() => { setOperator(""); setOmOtp(""); setAfribaOtpSent(false); }, [country]);
-  useEffect(() => { setOmOtp(""); setAfribaOtpSent(false); }, [operator]);
+  useEffect(() => {
+    setOmOtp("");
+    setAfribaOtpSent(false);
+    setServerOtpRouteKey("");
+  }, [operator]);
 
   // ── Pre-fill amount for fixed-price links ──
   useEffect(() => {
@@ -456,6 +412,16 @@ export default function Pay() {
       });
       const data = await r.json();
       if (!r.ok) {
+        if (data?.error === "OtpRequired") {
+          setServerOtpRouteKey(`${country}:${operator}`);
+          setOmOtp("");
+          toast({
+            variant: "destructive",
+            title: "Code de paiement requis",
+            description: data.message ?? "Saisissez le code demandé par votre opérateur, puis validez à nouveau.",
+          });
+          return;
+        }
         toast({
           variant: "destructive",
           title: "Paiement échoué",
@@ -715,7 +681,7 @@ export default function Pay() {
         <div className="bg-muted rounded-lg p-4 space-y-2 w-full text-left">
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Opérateur</span>
-            <span className="font-medium">{activeOps?.[country]?.operatorNames?.[operator] ?? OPERATOR_LABELS[operator] ?? operator}</span>
+            <span className="font-medium">{operatorLabels[operator] ?? OPERATOR_LABELS[operator] ?? operator}</span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Montant</span>
@@ -825,20 +791,6 @@ export default function Pay() {
               }
             }}
           />
-          {payMode !== "crypto" && activeOps === null && (
-            <p className="text-xs text-muted-foreground" role="status" data-testid="status-payment-link-operators-loading">
-              Les pays sont disponibles. Vérification des opérateurs en cours...
-            </p>
-          )}
-          {payMode !== "crypto" && activeOpsError && (
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm" role="alert">
-              <span>Impossible de charger les opérateurs.</span>
-              <Button type="button" variant="outline" size="sm" onClick={() => setActiveOpsAttempt((attempt) => attempt + 1)}>
-                Réessayer
-              </Button>
-            </div>
-          )}
-
           {/* ═══════════════════════════════════════════════════════ CARTE ══ */}
           {payMode === "card" && (
             <form onSubmit={handleCardSubmit} className="space-y-5">
@@ -883,7 +835,7 @@ export default function Pay() {
 
               <Button type="submit"
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
-                disabled={cardLoading || !country || activeOps === null || activeOpsError || !cardCountries.some((item) => item.code === country)}>
+                disabled={cardLoading || !country || !cardCountries.some((item) => item.code === country)}>
                 {cardLoading ? (
                   <><Loader2 className="w-4 h-4 animate-spin mr-2" />Redirection...</>
                 ) : "Payer par carte"}
@@ -924,13 +876,15 @@ export default function Pay() {
                   <Label>Opérateur Mobile Money</Label>
                   <OperatorPicker
                     operators={availableOperators}
-                    operatorLabels={activeOps?.[country]?.operatorNames}
+                    operatorLabels={operatorLabels}
                     value={operator}
                     onChange={setOperator}
-                    disabled={activeOps === null || activeOpsError}
-                    placeholder={activeOpsError ? "Opérateurs indisponibles" : activeOps === null ? "Chargement des opérateurs..." : "Choisissez un opérateur"}
+                    placeholder="Choisissez un opérateur"
                     aria-label="Opérateur Mobile Money"
                   />
+                  <p className="text-xs text-muted-foreground">
+                    Le moyen sera vérifié lorsque vous validerez le paiement.
+                  </p>
                 </div>
               )}
 

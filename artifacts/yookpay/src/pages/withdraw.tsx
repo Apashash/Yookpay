@@ -116,25 +116,6 @@ export default function Withdraw() {
   const [pollStatus, setPollStatus] = useState<PollStatus>("PENDING");
   const { data: walletsData } = useGetWallets();
   const countryCatalogQuery = useCountryOperatorCatalog(Boolean(user?.id));
-  const {
-    data: operatorAvailability,
-    isError: operatorAvailabilityError,
-  } = useQuery<{
-    available: Record<string, {
-      countryName: string;
-      countryFlag: string | null;
-      operatorNames: Record<string, string>;
-      deposit: string[];
-      withdrawal: string[];
-      bankTransfer: string[];
-      beneficiaryName: string[];
-    }>;
-  }>({
-    queryKey: ["available-operators", user?.id],
-    queryFn: () => customFetch("/api/services/my-available-operators"),
-    staleTime: 30_000,
-    enabled: Boolean(user?.id),
-  });
 
   // ─── USDT fee rates (user-specific) ───────────────────────────────────────
   const { data: usdtFees } = useQuery<{ depositRate: number; withdrawRate: number }>({
@@ -240,38 +221,12 @@ export default function Withdraw() {
 
   const countryCatalog = countryCatalogQuery.data?.countries ?? [];
   const selectedCountryData = countryCatalog.find((item) => item.code === country);
-  const routeMetadata = operatorAvailability?.available[country];
   const selectedCountry = selectedCountryData;
-  const countryWithdrawalOperators = operatorAvailability?.available[country]?.withdrawal;
-  const availableWithdrawalOperators = countryWithdrawalOperators ?? [];
-  const routeKey = `${operator}:WITHDRAWAL`;
-  const requiresBeneficiaryName = Boolean(
-    operatorAvailability?.available[country]?.beneficiaryName.includes(routeKey),
-  );
   const catalogOperators = selectedCountryData?.operators ?? [];
-  const operators = country
-    ? [...new Set([...catalogOperators.map((item) => item.code), ...availableWithdrawalOperators])]
-    : [];
-  const operatorLabels = {
-    ...(routeMetadata?.operatorNames ?? {}),
-    ...Object.fromEntries(catalogOperators.map((item) => [item.code, item.name])),
-  };
-  const disabledOperators = operators.filter((item) => !availableWithdrawalOperators.includes(item));
-  const countryOptions = countryCatalog.map((item) => {
-    const available = operatorAvailability?.available[item.code]?.withdrawal ?? [];
-    return {
-      ...item,
-      disabled: available.length === 0,
-      extraLabel: operatorAvailabilityError
-        ? "Indisponible"
-        : operatorAvailability
-          ? (available.length === 0 ? "Indisponible" : undefined)
-          : "Vérification…",
-    };
-  });
-  const isNigeriaAccountPeBankTransfer = country === "NG" &&
-    operator === "BANK_TRANSFER" &&
-    Boolean(operatorAvailability?.available[country]?.bankTransfer.includes("BANK_TRANSFER:WITHDRAWAL"));
+  const operators = catalogOperators.map((item) => item.code);
+  const operatorLabels = Object.fromEntries(catalogOperators.map((item) => [item.code, item.name]));
+  const countryOptions = countryCatalog;
+  const isNigeriaAccountPeBankTransfer = country === "NG" && operator === "BANK_TRANSFER";
   const [bankSearch, setBankSearch] = useState("");
   const nigeriaBanksQuery = useQuery<{ banks: Array<{ name: string; code: string }> }>({
     queryKey: ["accountpe-nigeria-banks"],
@@ -364,10 +319,6 @@ export default function Withdraw() {
   }, [amount, country, operator]);
 
   const onSubmit = (data: WithdrawFormValues) => {
-    if (requiresBeneficiaryName && !data.beneficiaryName?.trim()) {
-      form.setError("beneficiaryName", { message: "Le nom complet du bénéficiaire est requis." });
-      return;
-    }
     if (isNigeriaAccountPeBankTransfer && (!data.bankCode || !data.accountNumber?.trim())) {
       form.setError(!data.bankCode ? "bankCode" : "accountNumber", {
         message: "La banque et le numéro de compte sont obligatoires pour ce retrait.",
@@ -463,14 +414,12 @@ export default function Withdraw() {
 
   const confirmationCountryCode = confirmation?.data.country ?? "";
   const confirmationCountryBase = countryCatalog.find((item) => item.code === confirmationCountryCode);
-  const confirmationRouteMetadata = operatorAvailability?.available[confirmationCountryCode];
   const confirmationCountry = confirmationCountryBase;
   const confirmationAmount = confirmation?.data.amount ?? 0;
   const confirmationFeeBearer = confirmation?.feeBearer ?? feeBearer;
   const confirmationOperator = confirmation?.data.operator ?? "";
   const confirmationOperatorName =
     confirmationCountryBase?.operators.find((item) => item.code === confirmationOperator)?.name ??
-    confirmationRouteMetadata?.operatorNames[confirmationOperator] ??
     OPERATOR_LABELS[confirmationOperator] ??
     confirmationOperator;
 
@@ -568,7 +517,6 @@ export default function Withdraw() {
                 <span className="text-muted-foreground">Opérateur</span>
                 <span className="font-medium">
                   {selectedCountryData?.operators.find((item) => item.code === operator)?.name ??
-                    routeMetadata?.operatorNames[operator] ??
                     OPERATOR_LABELS[operator] ??
                     operator}
                 </span>
@@ -766,29 +714,20 @@ export default function Withdraw() {
                         <OperatorPicker
                           operators={operators}
                           operatorLabels={operatorLabels}
-                          disabledOperators={disabledOperators}
                           value={field.value}
                           onChange={field.onChange}
                           placeholder="Sélectionner un opérateur"
                           data-testid="select-operator"
                         />
                       </FormControl>
-                      {operatorAvailabilityError && (
-                        <FormDescription className="text-destructive">
-                          La disponibilité des opérateurs n’a pas pu être vérifiée. Les paiements restent bloqués.
-                        </FormDescription>
-                      )}
+                      <FormDescription>
+                        Le moyen sera vérifié lorsque vous validerez le retrait.
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               )}
-              {selectedCountry && availableWithdrawalOperators.length === 0 && operatorAvailability && (
-                <p className="text-sm text-muted-foreground">
-                  Aucun opérateur de retrait n’est actuellement activé pour ce pays.
-                </p>
-              )}
-
               {/* Instructions spécifiques à l'opérateur */}
               {flow === "WAVE" && (
                 <Alert className="border-border bg-muted/40">
@@ -890,13 +829,13 @@ export default function Withdraw() {
                 </>
               )}
 
-              {requiresBeneficiaryName && (
+              {operator && (
                 <FormField
                   control={form.control}
                   name="beneficiaryName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Nom complet du bénéficiaire</FormLabel>
+                      <FormLabel>Nom complet du bénéficiaire (si demandé)</FormLabel>
                       <FormControl>
                         <Input
                           autoComplete="name"
@@ -905,6 +844,9 @@ export default function Withdraw() {
                           {...field}
                         />
                       </FormControl>
+                      <FormDescription>
+                        Certains moyens de retrait exigent le nom du titulaire.
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -999,7 +941,7 @@ export default function Withdraw() {
                 />
               </>
             )}
-            {requiresBeneficiaryName && confirmation?.data.beneficiaryName && (
+            {confirmation?.data.beneficiaryName && (
               <TransactionSummaryRow
                 label="Bénéficiaire"
                 value={confirmation.data.beneficiaryName}

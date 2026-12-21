@@ -81,6 +81,10 @@ import {
 } from "../lib/afribapay";
 import { settleAfribapayResult } from "../lib/afribapaySettlement";
 import { getConfiguredProviderForRoute } from "../lib/providerRouting";
+import {
+  normalizeCountryOperatorCatalog,
+  type CountryOperatorCatalogRow,
+} from "../lib/countryOperatorCatalog";
 import { getAvailableOperatorMap, toCustomerOperatorAvailability } from "./services";
 
 const router = Router();
@@ -415,6 +419,23 @@ router.get("/public/:token", publicReadRateLimit, async (req, res) => {
       return;
     }
     const row = r.rows[0];
+    const catalogResult = await pgQuery<CountryOperatorCatalogRow>(
+      `SELECT
+        country_code AS code,
+        country_name AS name,
+        flag,
+        dial_code AS "dialCode",
+        currency,
+        minimum_amount AS "minAmount",
+        sort_order AS "sortOrder",
+        operators
+      FROM country_operator_catalog
+      WHERE is_active = TRUE
+      ORDER BY sort_order ASC, country_code ASC`,
+    );
+    const allowedCountries = parseCountries(row.countries);
+    const countryCatalog = normalizeCountryOperatorCatalog(catalogResult.rows)
+      .filter((country) => !allowedCountries.length || allowedCountries.includes(country.code));
     res.json({
       token: row.token,
       title: row.title,
@@ -423,7 +444,8 @@ router.get("/public/:token", publicReadRateLimit, async (req, res) => {
       priceType: row.price_type,
       priceAmount: row.price_amount ? parseFloat(row.price_amount) : null,
       currency: row.currency,
-      countries: parseCountries(row.countries),
+      countries: allowedCountries,
+      countryCatalog,
       merchantName: String(row.merchant_name ?? "").trim() || null,
       merchantFirstName: String(row.merchant_name ?? "").trim().split(/\s+/)[0] || null,
     });

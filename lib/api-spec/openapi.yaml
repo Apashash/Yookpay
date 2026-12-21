@@ -77,6 +77,82 @@ paths:
           description: Authentication required
         "503":
           description: The country/operator catalogue is unavailable
+  /payment-links/public/{token}:
+    get:
+      operationId: getPublicPaymentLink
+      security: []
+      summary: Get a public payment link and its database-backed country catalogue
+      tags: [services]
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment-link details and allowed countries/operators for immediate display
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, title, priceType, countries, countryCatalog]
+                properties:
+                  token:
+                    type: string
+                  title:
+                    type: string
+                  description:
+                    type: [string, "null"]
+                  photoData:
+                    type: [string, "null"]
+                  priceType:
+                    type: string
+                    enum: [FIXED, FREE]
+                  priceAmount:
+                    type: [number, "null"]
+                  currency:
+                    type: [string, "null"]
+                  countries:
+                    type: array
+                    items:
+                      type: string
+                  countryCatalog:
+                    type: array
+                    items:
+                      type: object
+                      required: [code, name, flag, dialCode, currency, minAmount, sortOrder, operators]
+                      properties:
+                        code:
+                          type: string
+                        name:
+                          type: string
+                        flag:
+                          type: string
+                        dialCode:
+                          type: string
+                        currency:
+                          type: string
+                        minAmount:
+                          type: number
+                        sortOrder:
+                          type: integer
+                        operators:
+                          type: array
+                          items:
+                            type: object
+                            required: [code, name, sortOrder]
+                            properties:
+                              code:
+                                type: string
+                              name:
+                                type: string
+                              sortOrder:
+                                type: integer
+                  merchantName:
+                    type: [string, "null"]
+        "404":
+          description: Payment link not found or inactive
   /admin/users/{id}:
     delete:
       operationId: deleteAdminUser

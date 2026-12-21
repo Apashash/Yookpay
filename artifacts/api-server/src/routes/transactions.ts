@@ -804,19 +804,8 @@ router.post("/fee-preview", authMiddleware, async (req: AuthRequest, res) => {
 
   const { amount, country, operator, type } = parse.data;
   try {
-    if (type !== "TRANSFER") {
-      const currency = CURRENCY_MAP[country.toUpperCase() as Country];
-      const route = currency
-        ? await getAfribapayRoute(country, operator, currency, type)
-        : null;
-      if (!route || (type === "DEPOSIT" ? !route.supportsPayin : !route.supportsPayout)) {
-        res.status(400).json({
-          error: "UnsupportedAfribapayRoute",
-          message: "Cette route n’est pas présente dans le catalogue Afribapay pour cette opération.",
-        });
-        return;
-      }
-    }
+    // This endpoint only estimates fees; route eligibility is checked when the
+    // customer submits the deposit or withdrawal.
     const opBreakdown = (type === "DEPOSIT" || type === "WITHDRAWAL")
       ? await getUserOperatorFeeRate(req.userId!, country, operator, type)
       : undefined;
