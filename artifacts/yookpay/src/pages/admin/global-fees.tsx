@@ -492,17 +492,14 @@ export default function AdminFees() {
         </Button>
       </header>
 
-      <div className="rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
-        Le tarif de chaque fournisseur est partagé par tous les comptes qui l’utilisent sur cette route. Les marges personnalisées des comptes restent séparées et ne changent pas.
-      </div>
-
-      <Card className="p-4">
-        <div className="mb-1">
-          <h2 className="font-semibold">Minimums de dépôt et de retrait par devise</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Ces seuils s’appliquent à tous les pays utilisant la devise. Les devises actives du catalogue et les devises de carte sont incluses.
-          </p>
-        </div>
+      <details className="rounded-xl border bg-card">
+        <summary className="cursor-pointer list-none px-4 py-4 font-medium">
+          <span className="flex items-center justify-between gap-3">
+            Minimums de dépôt et de retrait par devise
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </span>
+        </summary>
+        <div className="border-t px-4 py-4">
         {minimumsQuery.isLoading ? (
           <div className="flex min-h-16 items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Chargement des minimums…
@@ -589,7 +586,8 @@ export default function AdminFees() {
             })}
           </div>
         )}
-      </Card>
+        </div>
+      </details>
 
       {feesQuery.isLoading ? (
         <div className="space-y-3">

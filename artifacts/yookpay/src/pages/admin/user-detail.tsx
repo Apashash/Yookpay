@@ -812,27 +812,31 @@ function UsdtFeesSection({ userId }: { userId: number }) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 pt-1">
-              <Button
-                size="sm"
-                className="gap-1.5"
-                onClick={handleSave}
-                disabled={saveMutation.isPending}
-              >
-                {saveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                Sauvegarder
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="gap-1.5 text-rose-600 hover:text-rose-700"
-                onClick={() => { setDepInput(""); setWdInput(""); saveMutation.mutate({ depositRate: null, withdrawRate: null }); }}
-                disabled={saveMutation.isPending}
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Réinitialiser
-              </Button>
-              <p className="text-xs text-muted-foreground ml-2">Laisser vide = défaut (2% dépôt et retrait)</p>
+            <div className="space-y-2 pt-1">
+              <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                <Button
+                  size="sm"
+                  className="w-full gap-1.5 sm:w-auto"
+                  onClick={handleSave}
+                  disabled={saveMutation.isPending}
+                  data-testid="button-save-user-usdt-fees"
+                >
+                  {saveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                  Sauvegarder
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-full gap-1.5 text-rose-600 hover:text-rose-700 sm:w-auto"
+                  onClick={() => { setDepInput(""); setWdInput(""); saveMutation.mutate({ depositRate: null, withdrawRate: null }); }}
+                  disabled={saveMutation.isPending}
+                  data-testid="button-reset-user-usdt-fees"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Réinitialiser
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">Laisser vide = défaut (2% dépôt et retrait)</p>
             </div>
           </div>
         )}
