@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useGetWallets, customFetch } from "@workspace/api-client-react";
-import { ArrowLeftRight, Loader2 } from "lucide-react";
+import { ArrowLeftRight, CheckCircle2, Loader2 } from "lucide-react";
 import { KycGate } from "@/components/kyc-gate";
 import { CountryPicker } from "@/components/country-picker";
 import { Button } from "@/components/ui/button";
@@ -42,10 +42,20 @@ type DirectQuote = {
   destinationWalletExists: boolean;
 };
 
+type ExchangeStatus = {
+  kind: "processing" | "success";
+  sourceAmount: number;
+  sourceCurrency: string;
+  destinationAmount: number;
+  destinationCurrency: string;
+};
+
 const DIRECT_CURRENCIES = new Set(["XAF", "XOF", "CDF"]);
 const countryForCode = (code: string) => COUNTRIES.find((country) => country.code === code);
 const formatPercentage = (rate: number) =>
   `${(rate * 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+const formatExchangeAmount = (amount: number, currency: string) =>
+  `${amount.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} ${currency}`;
 
 export function DirectCountryExchange() {
   const { toast } = useToast();
@@ -58,7 +68,9 @@ export function DirectCountryExchange() {
   const [quoteError, setQuoteError] = useState("");
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [exchangeStatus, setExchangeStatus] = useState<ExchangeStatus | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const submissionLock = useRef(false);
 
   const walletList = (wallets ?? []) as Wallet[];
   const sourceWallets = useMemo(
@@ -79,7 +91,7 @@ export function DirectCountryExchange() {
       flag: country?.flag,
       dialCode: country?.dialCode,
       currency: wallet.currency,
-      extraLabel: `Disponible ${formatCurrency(available, wallet.currency)}`,
+      extraLabel: formatCurrency(available, wallet.currency),
     };
   }), [sourceWallets]);
 
@@ -166,19 +178,31 @@ export function DirectCountryExchange() {
 
   async function confirmExchange() {
     const numericAmount = Number(amount);
-    if (!sourceWallet || !targetCountry || !quote || numericAmount <= 0) return;
+    if (submissionLock.current || !sourceWallet || !targetCountry || !quote || numericAmount <= 0) return;
 
+    submissionLock.current = true;
     setSubmitting(true);
+    const summary = {
+      sourceAmount: numericAmount,
+      sourceCurrency: fromCurrency,
+      destinationAmount: quote.convertedAmount,
+      destinationCurrency: toCurrency,
+    };
+    setReviewOpen(false);
+    setExchangeStatus({ kind: "processing", ...summary });
+
     try {
-      const result = await customFetch<{ message: string }>("/api/transactions/direct-exchange", {
+      const delayMs = 10_000 + Math.floor(Math.random() * 5_001);
+      await new Promise<void>((resolve) => window.setTimeout(resolve, delayMs));
+      await customFetch<{ message: string }>("/api/transactions/direct-exchange", {
         method: "POST",
         body: JSON.stringify({ fromCountry, toCountry, amount: numericAmount }),
       });
       await queryClient.invalidateQueries();
-      setReviewOpen(false);
-      toast({ title: "Conversion terminée", description: result.message });
+      setExchangeStatus({ kind: "success", ...summary });
       setAmount("");
     } catch (error) {
+      setExchangeStatus(null);
       const failure = error as { error?: { message?: string }; message?: string } | null;
       const message = failure?.error?.message ?? failure?.message ?? "Erreur lors de la conversion";
       toast({
@@ -187,6 +211,7 @@ export function DirectCountryExchange() {
         description: message.replace(/^HTTP\s+\d+[^:]*:\s*/i, ""),
       });
     } finally {
+      submissionLock.current = false;
       setSubmitting(false);
     }
   }
@@ -206,6 +231,39 @@ export function DirectCountryExchange() {
       <div className="mx-auto max-w-2xl space-y-4">
         <h1 className="text-xl font-bold">Conversion entre pays</h1>
 
+        {exchangeStatus && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid={`status-direct-exchange-${exchangeStatus.kind}`}
+            className={`flex items-start gap-3 rounded-2xl border px-4 py-3 ${
+              exchangeStatus.kind === "processing"
+                ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+                : "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200"
+            }`}
+          >
+            {exchangeStatus.kind === "processing" ? (
+              <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            )}
+            <div className="min-w-0">
+              <p className="font-semibold">
+                {exchangeStatus.kind === "processing" ? "Conversion en cours…" : "Conversion effectuée"}
+              </p>
+              <p className="text-sm">
+                {formatExchangeAmount(exchangeStatus.sourceAmount, exchangeStatus.sourceCurrency)}
+                {" → "}
+                {formatExchangeAmount(exchangeStatus.destinationAmount, exchangeStatus.destinationCurrency)}
+                {" "}
+                {exchangeStatus.kind === "processing"
+                  ? "Traitement en cours, veuillez patienter."
+                  : "crédité avec succès."}
+              </p>
+            </div>
+          </div>
+        )}
+
         <Card>
           <CardHeader>
             <CardTitle>Choisir les portefeuilles</CardTitle>
@@ -224,7 +282,10 @@ export function DirectCountryExchange() {
                       id="direct-exchange-source"
                       options={sourceOptions}
                       value={fromCountry}
-                      onChange={setFromCountry}
+                      onChange={(country) => {
+                        setExchangeStatus(null);
+                        setFromCountry(country);
+                      }}
                       placeholder="Choisir le pays source"
                       searchPlaceholder="Rechercher un pays"
                       showDialCode={false}
@@ -239,7 +300,10 @@ export function DirectCountryExchange() {
                       id="direct-exchange-target"
                       options={targetOptions}
                       value={toCountry}
-                      onChange={setToCountry}
+                      onChange={(country) => {
+                        setExchangeStatus(null);
+                        setToCountry(country);
+                      }}
                       placeholder="Choisir le pays de destination"
                       searchPlaceholder="Rechercher un pays"
                       showDialCode={false}
@@ -264,7 +328,10 @@ export function DirectCountryExchange() {
                     min="1"
                     step="0.01"
                     value={amount}
-                    onChange={(event) => setAmount(event.target.value)}
+                    onChange={(event) => {
+                      setExchangeStatus(null);
+                      setAmount(event.target.value);
+                    }}
                     disabled={submitting}
                     data-testid="input-direct-exchange-amount"
                   />
