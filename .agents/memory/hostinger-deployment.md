@@ -29,11 +29,11 @@ Hostinger's connected Git deployment path requires an active GitHub installation
 
 **How to apply:** Confirm an active GitHub installation before using the connected Git deployment, verify its built commit, then remove auto-deployment settings after completion and verify they are absent.
 
-Hostinger can complete both builds and restart the applications while the workflow's three-minute public health window times out; the public hosts may return HTTP 200 shortly afterward.
+Hostinger can finish both builds while GitHub Actions fails its five-minute post-restart health checks; probes from Replit may still return HTTP 200.
 
-**Why:** On 2026-12-18 both app builds completed, but the post-restart probes timed out across the hosts; manual checks shortly afterward returned HTTP 200 and the new frontend bundle contained the released KYB certificate flow.
+**Why:** On 2026-12-21 both app builds and restarts completed, but GitHub Actions timed out on its public probes while checks from Replit returned HTTP 200.
 
-**How to apply:** When a release fails only at its post-restart probes, confirm the completed build from the release log, inspect the live frontend bundle for the expected change, then probe every public host. Do not start another build before establishing whether the published apps have recovered.
+**How to apply:** When a release fails only at its post-restart probes, confirm the build commit, completed states, and disabled auto-deployment, then probe every public host from an independent client. Do not start another build before establishing the live state.
 
 Hostinger Node.js runtime log queries may return the Pino message without its separate structured context fields. For webhook diagnosis, include a safe finite failure code in the message itself.
 
