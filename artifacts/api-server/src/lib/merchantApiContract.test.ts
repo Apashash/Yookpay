@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   merchantKeyMatchesEndpoint,
+  merchantCryptoDepositSchema,
+  merchantCryptoWithdrawalSchema,
   merchantUserIdMatches,
   payinSchema,
   payoutSchema,
@@ -26,6 +28,24 @@ const payout = {
   operator: "MTN",
   phone: "237687194830",
   amount: 5000,
+};
+
+const cryptoDeposit = {
+  user_id: "578965468",
+  amountUsdt: "25.00",
+  networkCode: "USDT.TRC20",
+  reference: "CRYPTO-ORDER-42",
+  name: "Jane Doe",
+  email: "jane@example.com",
+  notificationUrl: "https://merchant.example/webhooks/yookpay",
+};
+
+const cryptoWithdrawal = {
+  user_id: 578965468,
+  amountUsdt: 10,
+  address: "TExampleCryptoDestinationAddress11111",
+  networkCode: "USDT.TRC20",
+  reference: "CRYPTO-PAYOUT-42",
 };
 
 test("PayIn and Payout require a 9-digit public YookPay user_id", () => {
@@ -68,6 +88,33 @@ test("PayIn and Payout accept only their matching API key types", () => {
   assert.equal(merchantKeyMatchesEndpoint("payout", "payout"), true);
   assert.equal(merchantKeyMatchesEndpoint("payout", "payin"), false);
   assert.equal(merchantKeyMatchesEndpoint("payin", "payout"), false);
+});
+
+test("merchant crypto requests require a public account ID, positive amount, network, and order reference", () => {
+  assert.equal(merchantCryptoDepositSchema.safeParse(cryptoDeposit).success, true);
+  assert.equal(merchantCryptoWithdrawalSchema.safeParse(cryptoWithdrawal).success, true);
+  for (const field of ["user_id", "amountUsdt", "networkCode", "reference", "name", "email"]) {
+    const invalid = { ...cryptoDeposit, [field]: undefined };
+    assert.equal(merchantCryptoDepositSchema.safeParse(invalid).success, false, `deposit ${field}`);
+  }
+  for (const field of ["user_id", "amountUsdt", "address", "networkCode", "reference"]) {
+    const invalid = { ...cryptoWithdrawal, [field]: undefined };
+    assert.equal(merchantCryptoWithdrawalSchema.safeParse(invalid).success, false, `withdrawal ${field}`);
+  }
+  for (const amountUsdt of ["0", "-1", "1.001", "1e3", 0, -1, 1.001]) {
+    assert.equal(merchantCryptoDepositSchema.safeParse({ ...cryptoDeposit, amountUsdt }).success, false, `amount ${amountUsdt}`);
+  }
+});
+
+test("merchant crypto requests accept only HTTPS notification URLs and bounded addresses", () => {
+  assert.equal(
+    merchantCryptoDepositSchema.safeParse({ ...cryptoDeposit, notificationUrl: "http://merchant.example/hook" }).success,
+    false,
+  );
+  assert.equal(
+    merchantCryptoWithdrawalSchema.safeParse({ ...cryptoWithdrawal, address: "short" }).success,
+    false,
+  );
 });
 
 test("the latest configured provider selection takes precedence over fallback", () => {

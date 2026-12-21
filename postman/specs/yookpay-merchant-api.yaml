@@ -5,12 +5,13 @@ info:
   description: |-
     # 📗 Guide d’intégration API marchande YookPay
 
-    Créez des dépôts, des retraits et des paiements YookLink. Cette collection
-    décrit les contrats publics de YookPay v1. Les exemples utilisent des
+    Créez des dépôts et des retraits Mobile Money ou USDT, ainsi que des
+    paiements YookLink. Cette collection décrit les contrats publics de YookPay
+    v1. Les exemples utilisent des
     données fictives : remplacez `user_id`, les numéros et les références par
     vos propres valeurs.
 
-    > ⚠️ Les requêtes PayIn et Payout exécutent une vraie opération lorsqu’elles
+    > ⚠️ Les requêtes PayIn, Payout et crypto exécutent une vraie opération lorsqu’elles
     > sont envoyées avec une clé valide. Ne lancez pas ces exemples sur la
     > production pour un test. La collection séparée `YookPay Safe API Checks`
     > ne contient aucune clé et vérifie uniquement les réponses sans authentification
@@ -19,12 +20,12 @@ info:
     ## 🔐 Accès et identité
 
     - Envoyez la clé API dans l’en-tête `x-api-key`.
-    - Utilisez une clé `YKP_IN_…` pour PayIn et OTP, et une clé
-      `YKP_OUT_…` pour Payout. L’une ou l’autre peut lire le statut de ses
-      transactions.
-    - Les corps PayIn et Payout exigent `user_id` : l’ID numérique du compte
-      marchand YookPay propriétaire de la clé, récupérable dans `GET /api/auth/me`.
-      Ce n’est pas le numéro de compte public à neuf chiffres.
+    - Utilisez une clé `YKP_IN_…` pour PayIn, les dépôts crypto et OTP, et une
+      clé `YKP_OUT_…` pour Payout et les retraits crypto. L’une ou l’autre peut
+      lire le statut de ses transactions et consulter les réseaux USDT.
+    - Les opérations marchandes exigent `user_id` : l’identifiant public à
+      neuf chiffres du compte propriétaire de la clé. Il peut être envoyé en
+      chaîne ou en nombre; un identifiant interne ne convient pas.
     ## 🔄 Confirmation des transactions
 
     Une réponse `PENDING` n’est pas une confirmation de paiement ou de retrait.
@@ -35,10 +36,10 @@ info:
 
     ## 🌐 Disponibilité
 
-    Consultez `GET /api/merchant/v1/catalog` pour les pays, opérateurs, types
-    d’opération, devises, frais totaux appliqués à votre compte et instructions
-    OTP disponibles. Les frais reflètent la configuration active de chaque route
-    et les éventuels réglages personnalisés du compte.
+    Consultez `GET /api/merchant/v1/catalog` pour les routes Mobile Money et
+    `GET /api/merchant/v1/crypto/networks` pour les réseaux USDT et minimums.
+    Les frais reflètent la configuration active de chaque route et les éventuels
+    réglages personnalisés du compte.
   contact:
     name: Support YookPay
     url: https://yookpay.com
@@ -66,6 +67,10 @@ tags:
   - name: "💸 Retraits (Payout)"
     description: |-
       Envoyez des fonds depuis le portefeuille marchand.
+  - name: "🪙 Crypto"
+    description: |-
+      Consultez les réseaux USDT, créez des dépôts crypto et demandez des retraits
+      USDT avec les clés API PayIn et Payout du compte marchand.
   - name: "🔎 Suivi"
     description: |-
       Consultez les transactions appartenant au compte propriétaire de la clé API.
@@ -166,6 +171,212 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /api/merchant/v1/crypto/networks:
+    get:
+      tags: ["🪙 Crypto"]
+      operationId: getMerchantCryptoNetworks
+      summary: "🪙 Lister les réseaux et minimums USDT"
+      description: |-
+        Retourne les réseaux USDT acceptés ainsi que les minimums de dépôt et de
+        retrait actuellement configurés. Une clé PayIn ou Payout du compte
+        marchand est acceptée.
+      security:
+        - PayinKey: []
+        - PayoutKey: []
+      responses:
+        "200":
+          description: Réseaux et minimums USDT.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MerchantCryptoNetworksResponse"
+              example:
+                success: true
+                currency: "USDT"
+                minAmount: 1
+                minWithdrawalAmount: 1
+                networks:
+                  - assetCode: "USDT.TRC20"
+                    label: "TRC-20 (Tron)"
+                  - assetCode: "USDT.BEP20"
+                    label: "BEP-20 (BNB Smart Chain)"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Le compte marchand doit avoir une vérification KYB approuvée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/merchant/v1/crypto/deposit:
+    post:
+      tags: ["🪙 Crypto"]
+      operationId: createMerchantCryptoDeposit
+      summary: "🪙 Créer un dépôt USDT"
+      description: |-
+        Crée une adresse de dépôt pour le réseau demandé. Le client envoie le
+        montant exact retourné dans `payAmount` sur `payAddress`. Le dépôt reste
+        `PENDING` jusqu’à la confirmation du réseau; surveillez ensuite le
+        webhook marchand ou l’endpoint de statut.
+
+        Requiert une clé PayIn, un compte KYB vérifié, `user_id` correspondant
+        au compte propriétaire, une référence de commande et une URL de
+        notification configurée sur le compte ou fournie dans la requête.
+        L’email et le nom du payeur servent à créer le paiement.
+      security:
+        - PayinKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MerchantCryptoDepositRequest"
+            example:
+              user_id: "578965468"
+              amountUsdt: "25.00"
+              networkCode: "USDT.TRC20"
+              reference: "CRYPTO-ORDER-42"
+              name: "Jane Doe"
+              email: "jane@example.com"
+              notificationUrl: "https://merchant.example/webhooks/yookpay"
+              metadata:
+                orderId: "CRYPTO-ORDER-42"
+      responses:
+        "201":
+          description: Dépôt créé; le statut initial est PENDING.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MerchantCryptoDepositResponse"
+              example:
+                success: true
+                reference: "YPY-M9X1A2-K7TQ"
+                externalReference: "CRYPTO-ORDER-42"
+                status: "PENDING"
+                amount: 25
+                netAmount: 24.5
+                feeAmount: 0.5
+                feeRate: 0.02
+                currency: "USDT"
+                transactionId: 412
+                payAddress: "TExampleCryptoDepositAddress111111"
+                payMemo: null
+                paymentIntentId: "intent_example"
+                payAmount: "25.00"
+                payCurrency: "USDT"
+                network: "TRC-20 (Tron)"
+                networkCode: "USDT.TRC20"
+                expiresAt: null
+        "400":
+          description: Paramètres invalides, minimum non atteint ou URL de notification refusée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Identité marchand incorrecte ou compte non vérifié.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "502":
+          description: Réponse de paiement invalide; la transaction peut rester en vérification.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Service indisponible ou résultat incertain; ne relancez pas sans vérifier la référence.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/merchant/v1/crypto/withdraw:
+    post:
+      tags: ["🪙 Crypto"]
+      operationId: createMerchantCryptoWithdrawal
+      summary: "🪙 Retirer des USDT vers une adresse"
+      description: |-
+        Débite le wallet USDT du compte marchand et demande l’envoi vers
+        l’adresse fournie. `amountUsdt` est le débit total; `netAmount` est le
+        montant envoyé après les frais configurés. Le statut reste `PENDING`
+        jusqu’à confirmation. En cas d’échec final, le wallet est remboursé.
+
+        Requiert une clé Payout, un compte KYB vérifié, `user_id` correspondant
+        au compte propriétaire, une référence de commande et une URL de
+        notification configurée sur le compte ou fournie dans la requête.
+      security:
+        - PayoutKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MerchantCryptoWithdrawalRequest"
+            example:
+              user_id: "578965468"
+              amountUsdt: "10.00"
+              address: "TExampleCryptoDestinationAddress11111"
+              networkCode: "USDT.TRC20"
+              reference: "CRYPTO-PAYOUT-42"
+              notificationUrl: "https://merchant.example/webhooks/yookpay"
+              metadata:
+                orderId: "CRYPTO-PAYOUT-42"
+      responses:
+        "201":
+          description: Retrait créé; le statut initial est PENDING.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MerchantCryptoWithdrawalResponse"
+              example:
+                success: true
+                reference: "YPY-M9X1A2-K8PL"
+                externalReference: "CRYPTO-PAYOUT-42"
+                status: "PENDING"
+                amount: 10
+                netAmount: 9.8
+                feeAmount: 0.2
+                feeRate: 0.02
+                currency: "USDT"
+                transactionId: 413
+                address: "TExampleCryptoDestinationAddress11111"
+                network: "TRC20"
+                networkLabel: "TRC-20 (Tron)"
+                networkCode: "USDT.TRC20"
+        "400":
+          description: Paramètres invalides, minimum non atteint ou solde insuffisant.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Identité marchand incorrecte ou compte non vérifié.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          description: Service indisponible ou résultat incertain; ne relancez pas sans vérifier la référence.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /api/merchant/v1/otp:
     post:
       tags: ["🔢 Validation par code"]
@@ -234,8 +445,8 @@ paths:
         redirection Wave selon la réponse. `flow` et `smsLink` indiquent
         l’action à présenter au client, lorsqu’une action est nécessaire.
 
-        **Important :** `user_id` est obligatoire, doit être un entier positif
-        et doit correspondre au compte propriétaire de la clé PayIn.
+        **Important :** `user_id` est obligatoire et doit être l’identifiant
+        public à neuf chiffres correspondant au propriétaire de la clé PayIn.
 
         Le corps de paiement utilise des montants entiers en devise locale,
         les codes pays ISO à deux lettres en majuscules et les opérateurs en
@@ -249,7 +460,7 @@ paths:
             schema:
               $ref: "#/components/schemas/PayinRequest"
             example:
-              user_id: 99
+              user_id: "578965468"
               country: "CM"
               operator: "MTN"
               phone: "237687194830"
@@ -365,8 +576,8 @@ paths:
         En cas d’échec final, YookPay applique le remboursement prévu par le
         traitement de la transaction.
 
-        **Important :** `user_id` est obligatoire et doit correspondre au
-        propriétaire de la clé Payout.
+        **Important :** `user_id` est obligatoire et doit être l’identifiant
+        public à neuf chiffres correspondant au propriétaire de la clé Payout.
 
         `feeBearer=SENDER` (défaut) débite `amount + frais` et le destinataire
         reçoit `amount`. `feeBearer=RECIPIENT` débite `amount` et déduit les frais
@@ -381,7 +592,7 @@ paths:
             schema:
               $ref: "#/components/schemas/PayoutRequest"
             example:
-              user_id: 99
+              user_id: "578965468"
               country: "CM"
               operator: "MTN"
               phone: "237687194830"
@@ -896,10 +1107,9 @@ components:
       required: [user_id, country, operator, amount]
       properties:
         user_id:
-          type: integer
-          minimum: 1
-          description: ID numérique du compte marchand YookPay, égal au propriétaire de la clé PayIn.
-          example: 99
+          type: [string, integer]
+          description: Identifiant public à neuf chiffres du compte marchand YookPay, égal au propriétaire de la clé PayIn.
+          example: "578965468"
         country:
           type: string
           minLength: 2
@@ -953,10 +1163,9 @@ components:
       required: [user_id, country, operator, phone, amount]
       properties:
         user_id:
-          type: integer
-          minimum: 1
-          description: ID numérique du compte marchand YookPay, égal au propriétaire de la clé Payout.
-          example: 99
+          type: [string, integer]
+          description: Identifiant public à neuf chiffres du compte marchand YookPay, égal au propriétaire de la clé Payout.
+          example: "578965468"
         country:
           type: string
           minLength: 2
@@ -1178,6 +1387,208 @@ components:
           description: Catalogue par code pays ISO, limité aux options actives du compte.
           additionalProperties:
               $ref: "#/components/schemas/MerchantCountryCatalog"
+    MerchantCryptoNetworksResponse:
+      type: object
+      required: [success, currency, minAmount, minWithdrawalAmount, networks]
+      properties:
+        success:
+          type: boolean
+        currency:
+          type: string
+          const: USDT
+        minAmount:
+          type: number
+          description: Montant minimum d’un dépôt USDT.
+        minWithdrawalAmount:
+          type: number
+          description: Montant minimum d’un retrait USDT.
+        networks:
+          type: array
+          items:
+            type: object
+            required: [assetCode, label]
+            properties:
+              assetCode:
+                type: string
+                example: "USDT.TRC20"
+              label:
+                type: string
+                example: "TRC-20 (Tron)"
+    MerchantCryptoDepositRequest:
+      type: object
+      required: [user_id, amountUsdt, networkCode, reference, name, email]
+      properties:
+        user_id:
+          type: [string, integer]
+          description: Identifiant public à neuf chiffres du compte propriétaire de la clé PayIn.
+          example: "578965468"
+        amountUsdt:
+          type: [string, number]
+          minimum: 0.01
+          description: Montant brut du dépôt, avec au plus deux décimales et au moins le minimum retourné par les réseaux.
+          example: "25.00"
+        networkCode:
+          type: string
+          description: Code exact retourné par GET /crypto/networks.
+          example: "USDT.TRC20"
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Référence de commande de votre site marchand.
+          example: "CRYPTO-ORDER-42"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Nom du payeur.
+          example: "Jane Doe"
+        email:
+          type: string
+          format: email
+          description: Adresse email du payeur.
+          example: "jane@example.com"
+        notificationUrl:
+          type: string
+          format: uri
+          description: URL HTTPS publique pour recevoir les mises à jour signées; sinon l’URL enregistrée sur le compte est utilisée.
+          example: "https://merchant.example/webhooks/yookpay"
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Données libres de rapprochement marchand.
+    MerchantCryptoWithdrawalRequest:
+      type: object
+      required: [user_id, amountUsdt, address, networkCode, reference]
+      properties:
+        user_id:
+          type: [string, integer]
+          description: Identifiant public à neuf chiffres du compte propriétaire de la clé Payout.
+          example: "578965468"
+        amountUsdt:
+          type: [string, number]
+          minimum: 0.01
+          description: Débit brut du wallet; le montant net envoyé est diminué des frais.
+          example: "10.00"
+        address:
+          type: string
+          minLength: 20
+          description: Adresse de destination compatible avec le réseau sélectionné.
+          example: "TExampleCryptoDestinationAddress11111"
+        networkCode:
+          type: string
+          description: Code exact retourné par GET /crypto/networks.
+          example: "USDT.TRC20"
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Référence de commande de votre site marchand.
+          example: "CRYPTO-PAYOUT-42"
+        notificationUrl:
+          type: string
+          format: uri
+          description: URL HTTPS publique pour recevoir les mises à jour signées; sinon l’URL enregistrée sur le compte est utilisée.
+          example: "https://merchant.example/webhooks/yookpay"
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Données libres de rapprochement marchand.
+    MerchantCryptoDepositResponse:
+      type: object
+      required: [success, reference, externalReference, status, amount, netAmount, feeAmount, feeRate, currency, transactionId, payAddress, payAmount, payCurrency, network, networkCode]
+      properties:
+        success:
+          type: boolean
+        reference:
+          type: string
+          description: Référence YookPay à utiliser pour le suivi.
+        externalReference:
+          type: string
+          description: Référence de commande fournie par le marchand.
+        status:
+          type: string
+          enum: [PENDING, SUCCESS, FAILED, EXPIRED]
+        amount:
+          type: number
+        netAmount:
+          type: number
+        feeAmount:
+          type: number
+        feeRate:
+          type: number
+        currency:
+          type: string
+          const: USDT
+        transactionId:
+          type: integer
+        payAddress:
+          type: string
+          description: Adresse à laquelle le payeur doit envoyer les USDT.
+        payMemo:
+          type: [string, "null"]
+        paymentIntentId:
+          type: string
+        payAmount:
+          type: string
+          description: Montant exact à envoyer sur le réseau.
+        payCurrency:
+          type: string
+          const: USDT
+        network:
+          type: string
+        networkCode:
+          type: string
+        expiresAt:
+          type: [string, "null"]
+          format: date-time
+        paymentLink:
+          type: [string, "null"]
+        message:
+          type: string
+    MerchantCryptoWithdrawalResponse:
+      type: object
+      required: [success, reference, externalReference, status, amount, netAmount, feeAmount, feeRate, currency, transactionId, address, network, networkLabel, networkCode]
+      properties:
+        success:
+          type: boolean
+        reference:
+          type: string
+          description: Référence YookPay à utiliser pour le suivi.
+        externalReference:
+          type: string
+          description: Référence de commande fournie par le marchand.
+        status:
+          type: string
+          enum: [PENDING, SUCCESS, FAILED, EXPIRED]
+        amount:
+          type: number
+          description: Montant total débité du wallet.
+        netAmount:
+          type: number
+          description: Montant envoyé après déduction des frais.
+        feeAmount:
+          type: number
+        feeRate:
+          type: number
+        currency:
+          type: string
+          const: USDT
+        transactionId:
+          type: integer
+        address:
+          type: string
+        network:
+          type: string
+          description: Identifiant du réseau sans le préfixe USDT.
+        networkLabel:
+          type: string
+        networkCode:
+          type: string
+        pending:
+          type: boolean
+        message:
+          type: string
     MerchantCountryCatalog:
       type: object
       required: [currency, operators]

@@ -1,0 +1,17 @@
+$kind: http-request
+description: |-
+  Retourne les réseaux USDT et les minimums de dépôt et de retrait actuellement
+  configurés. Une clé PayIn ou Payout appartenant à un compte KYB vérifié est
+  acceptée.
+url: "{{baseUrl}}/api/merchant/v1/crypto/networks"
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: apikey
+  credentials:
+    key: x-api-key
+    value: "{{apiKey}}"
+    in: header
+settings: {}
+order: 1000

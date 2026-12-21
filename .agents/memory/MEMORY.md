@@ -32,3 +32,4 @@
 - [Shared admin PIN lockout](admin-action-pin-lockout.md) — keep failed guesses in one durable global lockout, not separate per-IP or per-admin counters.
 - [Telegram admin bot](telegram-admin-bot.md) — keep YookPay’s sensitive admin changes in the portal’s existing MFA and PIN flow; use Telegram for alerts and read-only tools.
 - [Transaction minimums](transaction-minimums.md) — keep deposit and withdrawal minimums global per currency and separate from operator fee settings.
+- [Merchant crypto API access](merchant-crypto-api-auth.md) — crypto deposits and withdrawals in the merchant API use the same PayIn/Payout API-key model as Mobile Money.

@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/merchant/v1/crypto/networks"
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Le catalogue crypto exige une clé marchande', () => {
+        pm.response.to.have.status(401);
+      });
+order: 8000

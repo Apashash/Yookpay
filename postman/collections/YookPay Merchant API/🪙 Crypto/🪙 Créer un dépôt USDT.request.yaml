@@ -1,0 +1,33 @@
+$kind: http-request
+description: |-
+  Crée une adresse de dépôt USDT. Utilisez une clé PayIn et les codes de réseau
+  retournés par GET /crypto/networks. La requête déclenche un véritable dépôt
+  lorsque la clé est valide; ne l’exécutez pas en production pour un test.
+url: "{{baseUrl}}/api/merchant/v1/crypto/deposit"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+auth:
+  type: apikey
+  credentials:
+    key: x-api-key
+    value: "{{apiKey}}"
+    in: header
+body:
+  type: json
+  content: |-
+    {
+      "user_id": "578965468",
+      "amountUsdt": "25.00",
+      "networkCode": "USDT.TRC20",
+      "reference": "CRYPTO-ORDER-42",
+      "name": "Jane Doe",
+      "email": "jane@example.com",
+      "notificationUrl": "https://merchant.example/webhooks/yookpay",
+      "metadata": {
+        "orderId": "CRYPTO-ORDER-42"
+      }
+    }
+settings: {}
+order: 2000

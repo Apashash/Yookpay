@@ -81,6 +81,35 @@ export const payoutSchema = z.object({
   metadata:        z.record(z.string(), z.unknown()).optional(),
 });
 
+const cryptoAmountSchema = z.union([
+  z.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/, "Montant USDT invalide"),
+  z.number().min(0.01).max(1_000_000_000).refine(
+    (value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8,
+    "Montant USDT invalide",
+  ),
+]).transform((value) => typeof value === "number" ? value.toFixed(2) : value);
+
+export const merchantCryptoDepositSchema = z.object({
+  ...merchantIdentitySchema,
+  amountUsdt: cryptoAmountSchema,
+  networkCode: z.string().trim().min(1).max(40),
+  reference: z.string().trim().min(1).max(120),
+  name: z.string().trim().min(1).max(100),
+  email: z.string().trim().email(),
+  notificationUrl: merchantNotificationUrlSchema.optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const merchantCryptoWithdrawalSchema = z.object({
+  ...merchantIdentitySchema,
+  amountUsdt: cryptoAmountSchema,
+  address: z.string().trim().min(20).max(200),
+  networkCode: z.string().trim().min(1).max(40),
+  reference: z.string().trim().min(1).max(120),
+  notificationUrl: merchantNotificationUrlSchema.optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
+
 export function resolveMerchantNotificationUrl(
   input: {
     notificationUrl?: string;

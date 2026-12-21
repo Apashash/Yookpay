@@ -157,6 +157,11 @@ const DOCS_NAV_GROUPS: DocsNavGroup[] = [
     { href: "#payout-response", label: "Réponse" },
     { href: "#payout-code", label: "Exemples de code" },
   ]},
+  { id: "crypto-group", label: "Crypto · USDT", links: [
+    { href: "#crypto-networks", label: "Réseaux et minimums", method: "GET" },
+    { href: "#crypto-deposit", label: "Dépôt USDT", method: "POST" },
+    { href: "#crypto-withdraw", label: "Retrait USDT", method: "POST" },
+  ]},
   { id: "transactions-group", label: "Transactions", links: [
     { href: "#tx-get", label: "/transaction/{ref}", method: "GET" },
     { href: "#tx-get-id", label: "/transaction/id/{id}", method: "GET" },
@@ -389,6 +394,84 @@ const CATALOG_RESPONSE = `// Exemple de structure. Les routes et frais retourné
       }
     }
   }
+}`;
+
+const CRYPTO_NETWORKS_RESPONSE = `{
+  "success": true,
+  "currency": "USDT",
+  "minAmount": 1,
+  "minWithdrawalAmount": 1,
+  "networks": [
+    { "assetCode": "USDT.TRC20", "label": "TRC-20 (Tron)" },
+    { "assetCode": "USDT.BEP20", "label": "BEP-20 (BNB Smart Chain)" },
+    { "assetCode": "USDT.ERC20", "label": "ERC-20 (Ethereum)" },
+    { "assetCode": "USDT.POLYGON", "label": "Polygon" },
+    { "assetCode": "USDT.SOL", "label": "Solana" },
+    { "assetCode": "USDT.TON", "label": "TON" }
+  ]
+}`;
+
+const CRYPTO_DEPOSIT_BODY = `{
+  "user_id": "578965468",
+  "amountUsdt": "25.00",
+  "networkCode": "USDT.TRC20",
+  "reference": "CRYPTO-ORDER-42",
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "notificationUrl": "https://merchant.example/webhooks/yookpay",
+  "metadata": { "orderId": "CRYPTO-ORDER-42" }
+}`;
+
+const CRYPTO_DEPOSIT_RESPONSE = `// HTTP 201 Created : exemple illustratif.
+{
+  "success": true,
+  "reference": "YPY-M9X1A2-K7TQ",
+  "externalReference": "CRYPTO-ORDER-42",
+  "status": "PENDING",
+  "amount": 25,
+  "netAmount": 24.5,
+  "feeAmount": 0.5,
+  "feeRate": 0.02,
+  "currency": "USDT",
+  "transactionId": 412,
+  "payAddress": "TExampleCryptoDepositAddress111111",
+  "payMemo": null,
+  "paymentIntentId": "intent_example",
+  "payAmount": "25.00",
+  "payCurrency": "USDT",
+  "network": "TRC-20 (Tron)",
+  "networkCode": "USDT.TRC20",
+  "expiresAt": null,
+  "paymentLink": null
+}`;
+
+const CRYPTO_WITHDRAW_BODY = `{
+  "user_id": "578965468",
+  "amountUsdt": "10.00",
+  "address": "TExampleCryptoDestinationAddress11111",
+  "networkCode": "USDT.TRC20",
+  "reference": "CRYPTO-PAYOUT-42",
+  "notificationUrl": "https://merchant.example/webhooks/yookpay",
+  "metadata": { "orderId": "CRYPTO-PAYOUT-42" }
+}`;
+
+const CRYPTO_WITHDRAW_RESPONSE = `// HTTP 201 Created : exemple illustratif.
+{
+  "success": true,
+  "reference": "YPY-M9X1A2-K8PL",
+  "externalReference": "CRYPTO-PAYOUT-42",
+  "status": "PENDING",
+  "amount": 10,
+  "netAmount": 9.8,
+  "feeAmount": 0.2,
+  "feeRate": 0.02,
+  "currency": "USDT",
+  "transactionId": 413,
+  "address": "TExampleCryptoDestinationAddress11111",
+  "network": "TRC20",
+  "networkLabel": "TRC-20 (Tron)",
+  "networkCode": "USDT.TRC20",
+  "pending": true
 }`;
 
 const OTP_API_RESPONSE = `// HTTP 202 Accepted
@@ -1204,7 +1287,7 @@ export default function Docs() {
             <div className="space-y-4">
               <h1 className="text-4xl sm:text-5xl font-extrabold leading-tight">Guide d'intégration</h1>
               <p className="text-lg text-white/55 leading-relaxed max-w-2xl">
-                Créez des paiements et des retraits Mobile Money depuis votre serveur. Cette page décrit les requêtes, les réponses et le suivi des transactions.
+                Créez des dépôts et retraits Mobile Money ou USDT depuis votre serveur. Cette page décrit les requêtes, les réponses et le suivi des transactions.
               </p>
             </div>
 
@@ -1251,7 +1334,7 @@ export default function Docs() {
                 },
                 {
                   n: "3", title: "Générer vos clés API",
-                  body: "Dans le tableau de bord, ouvrez Clés API. Créez une clé Payin (YKP_IN_…) pour encaisser ou une clé Payout (YKP_OUT_…) pour effectuer des paiements. Copiez la clé tout de suite, elle ne sera plus affichée.",
+                  body: "Dans le tableau de bord, ouvrez Clés API. Créez une clé Payin (YKP_IN_…) pour les dépôts Mobile Money ou crypto, ou une clé Payout (YKP_OUT_…) pour les retraits. Copiez la clé tout de suite, elle ne sera plus affichée.",
                   cta: <Link href="/api-keys"><Button size="sm" variant="outline" className="border-white/20 text-white/70 hover:text-white hover:bg-white/5 h-7 text-xs gap-1.5 mt-2">Mes clés API <ChevronRight className="h-3 w-3" /></Button></Link>,
                 },
                 {
@@ -1281,7 +1364,7 @@ export default function Docs() {
               Chaque requête doit inclure votre clé API dans l'en-tête HTTP <IC>x-api-key</IC>. L'authentification utilise cet en-tête, sans session, cookie ni jeton JWT.
             </p>
             <p className="text-sm text-white/55 leading-relaxed">
-              Utilisez une clé PayIn <IC>YKP_IN_…</IC> avec <IC>/payin</IC> et une clé Payout <IC>YKP_OUT_…</IC> avec <IC>/payout</IC>. Les deux types peuvent lire le statut de leurs propres transactions.
+              Utilisez une clé PayIn <IC>YKP_IN_…</IC> pour <IC>/payin</IC>, les dépôts crypto et OTP; une clé Payout <IC>YKP_OUT_…</IC> pour <IC>/payout</IC> et les retraits crypto. Les deux types peuvent lire le statut de leurs propres transactions et consulter les réseaux crypto.
             </p>
             <p className="text-sm text-white/55 leading-relaxed">
               <IC>user_id</IC> est l’identifiant public à 9 chiffres de votre compte YookPay (visible dans Paramètres et Clés API). Il peut être envoyé en entier ou en chaîne de 9 chiffres. YookPay vérifie qu’il correspond au propriétaire de la clé; il ne permet pas de choisir un autre compte.
@@ -1294,7 +1377,7 @@ export default function Docs() {
                   <code>YKP_IN_…</code>
                 </div>
                 <ul>
-                  <li>Autorise uniquement POST /v1/payin.</li>
+                  <li>Autorise les dépôts Mobile Money et crypto, et les demandes OTP.</li>
                   <li>Reçoit les paiements et crédite votre portefeuille.</li>
                   <li>Une seule clé active par compte.</li>
                 </ul>
@@ -1305,7 +1388,7 @@ export default function Docs() {
                   <code>YKP_OUT_…</code>
                 </div>
                 <ul>
-                  <li>Autorise uniquement POST /v1/payout.</li>
+                  <li>Autorise les retraits Mobile Money et crypto.</li>
                   <li>Envoie de l'argent et débite votre portefeuille.</li>
                   <li>Une seule clé active par compte.</li>
                 </ul>
@@ -1517,6 +1600,76 @@ export default function Docs() {
             </p>
             <Callout type="info">
               Quand une taxe s’applique, elle est calculée sur les frais marchands avant taxe, pas sur le montant principal. YookPay l’ajoute ensuite aux frais totaux. L’API ne retourne pas de champ de taxe séparé : ne rajoutez pas de montant à <IC>feeAmount</IC>.
+            </Callout>
+          </Section>
+
+          {/* ═══ CRYPTO ═══ */}
+          <Section id="crypto">
+            <SectionHeading icon={CircleDot} label="Dépôts et retraits crypto USDT" color="text-emerald-400" />
+            <p className="text-white/55 text-sm leading-relaxed">
+              Les dépôts crypto utilisent une clé PayIn <IC>YKP_IN_…</IC>; les retraits utilisent une clé Payout <IC>YKP_OUT_…</IC>. Le compte marchand doit avoir sa vérification KYB approuvée. Les minimums, frais et réseaux sont déterminés par la configuration active de votre compte.
+            </p>
+
+            <SubHeading id="crypto-networks" label="Réseaux et minimums USDT" />
+            <p className="text-white/55 text-sm leading-relaxed">
+              Appelez d’abord cet endpoint avec une clé PayIn ou Payout. Utilisez exactement le <IC>assetCode</IC> retourné dans les demandes de dépôt et retrait.
+            </p>
+            <EndpointHeader method="GET" path="crypto/networks" title="Lister les réseaux USDT acceptés et les montants minimums" color="purple" />
+            <CodeBlock lang="http" title="Headers" code={`GET /api/merchant/v1/crypto/networks HTTP/1.1\nHost: api.yookpay.com\nx-api-key: YKP_IN_ou_YKP_OUT_votre_cle\nAccept: application/json`} />
+            <CodeBlock lang="json" title="Réponse : exemples de réseaux et minimums" code={CRYPTO_NETWORKS_RESPONSE} />
+            <RespTable rows={[
+              { name: "currency", type: "string", desc: "Devise crypto proposée : USDT." },
+              { name: "minAmount", type: "number", desc: "Montant minimum d’un dépôt USDT." },
+              { name: "minWithdrawalAmount", type: "number", desc: "Montant minimum d’un retrait USDT." },
+              { name: "networks[].assetCode", type: "string", desc: "Code exact à fournir comme networkCode, par exemple USDT.TRC20." },
+              { name: "networks[].label", type: "string", desc: "Nom lisible du réseau." },
+            ]} />
+
+            <SubHeading id="crypto-deposit" label="Créer un dépôt USDT" />
+            <p className="text-white/55 text-sm leading-relaxed">
+              Fournissez le nom et l’email du payeur, choisissez un réseau retourné par le catalogue et transmettez une référence de commande. L’URL de notification peut être fournie dans la requête ou définie dans les paramètres marchands. La réponse contient l’adresse et le montant exact à envoyer; le dépôt ne crédite le wallet qu’après confirmation.
+            </p>
+            <EndpointHeader method="POST" path="crypto/deposit" title="Créer une adresse de dépôt USDT sur le réseau choisi" color="blue" />
+            <CodeBlock lang="http" title="Headers" code={`POST /api/merchant/v1/crypto/deposit HTTP/1.1\nHost: api.yookpay.com\nx-api-key: YKP_IN_votre_cle\nContent-Type: application/json\nAccept: application/json`} />
+            <ReqRes
+              request={<CodeBlock lang="json" title="Corps JSON" code={CRYPTO_DEPOSIT_BODY} />}
+              response={<CodeBlock lang="json" title="Réponse 201 : dépôt en attente" code={CRYPTO_DEPOSIT_RESPONSE} />}
+            />
+            <ParamTable rows={[
+              { name: "user_id", type: "string | integer", req: true, desc: "Identifiant public à 9 chiffres du compte propriétaire de la clé PayIn.", ex: "578965468" },
+              { name: "amountUsdt", type: "string | number", req: true, desc: "Montant brut du dépôt, au plus deux décimales et au moins minAmount.", ex: "25.00" },
+              { name: "networkCode", type: "string", req: true, desc: "Code exact retourné par GET /crypto/networks.", ex: "USDT.TRC20" },
+              { name: "reference", type: "string", req: true, desc: "Référence de commande de votre site marchand.", ex: "CRYPTO-ORDER-42" },
+              { name: "name", type: "string", req: true, desc: "Nom du payeur.", ex: "Jane Doe" },
+              { name: "email", type: "email", req: true, desc: "Adresse email du payeur.", ex: "jane@example.com" },
+              { name: "notificationUrl", type: "URL HTTPS", desc: "Webhook signé; si absent, l’URL enregistrée dans les paramètres du compte est utilisée." },
+              { name: "metadata", type: "object", desc: "Données de rapprochement renvoyées lors du suivi." },
+            ]} />
+            <p className="text-sm text-white/55 leading-relaxed">
+              Affichez au payeur <IC>payAddress</IC>, <IC>payAmount</IC> et <IC>network</IC>. Il doit envoyer exactement ce montant sur le réseau indiqué. Enregistrez la référence YookPay <IC>reference</IC> pour le suivi; <IC>externalReference</IC> reprend votre référence de commande.
+            </p>
+
+            <SubHeading id="crypto-withdraw" label="Retirer des USDT vers une adresse" />
+            <p className="text-white/55 text-sm leading-relaxed">
+              Le retrait est débité du wallet USDT du compte marchand. <IC>amountUsdt</IC> est le débit total; <IC>netAmount</IC> est le montant envoyé après les frais configurés pour votre compte. Vérifiez que l’adresse de destination accepte le réseau sélectionné.
+            </p>
+            <EndpointHeader method="POST" path="crypto/withdraw" title="Envoyer des USDT du wallet marchand vers une adresse" color="blue" />
+            <CodeBlock lang="http" title="Headers" code={`POST /api/merchant/v1/crypto/withdraw HTTP/1.1\nHost: api.yookpay.com\nx-api-key: YKP_OUT_votre_cle\nContent-Type: application/json\nAccept: application/json`} />
+            <ReqRes
+              request={<CodeBlock lang="json" title="Corps JSON" code={CRYPTO_WITHDRAW_BODY} />}
+              response={<CodeBlock lang="json" title="Réponse 201 : retrait en attente" code={CRYPTO_WITHDRAW_RESPONSE} />}
+            />
+            <ParamTable rows={[
+              { name: "user_id", type: "string | integer", req: true, desc: "Identifiant public à 9 chiffres du compte propriétaire de la clé Payout.", ex: "578965468" },
+              { name: "amountUsdt", type: "string | number", req: true, desc: "Débit total du wallet, au plus deux décimales et au moins minWithdrawalAmount.", ex: "10.00" },
+              { name: "address", type: "string", req: true, desc: "Adresse compatible avec le réseau sélectionné.", ex: "TExampleCryptoDestinationAddress11111" },
+              { name: "networkCode", type: "string", req: true, desc: "Code exact retourné par GET /crypto/networks.", ex: "USDT.TRC20" },
+              { name: "reference", type: "string", req: true, desc: "Référence de commande de votre site marchand.", ex: "CRYPTO-PAYOUT-42" },
+              { name: "notificationUrl", type: "URL HTTPS", desc: "Webhook signé; si absent, l’URL enregistrée dans les paramètres du compte est utilisée." },
+              { name: "metadata", type: "object", desc: "Données de rapprochement renvoyées lors du suivi." },
+            ]} />
+            <Callout type="warn">
+              Les deux opérations commencent en statut <IC>PENDING</IC>. Attendez le webhook signé ou interrogez l’endpoint de suivi avec la référence YookPay. Si la réponse signale un résultat incertain, ne relancez pas l’opération avant d’avoir vérifié cette référence.
             </Callout>
           </Section>
 
@@ -1874,7 +2027,7 @@ async function pollStatus(txId, paymentLinkToken, onSuccess, onFailed) {
                     ["401", "Unauthorized",      "Clé invalide, révoquée ou inactive",               "Vérifiez la clé. Régénérez si nécessaire dans le tableau de bord."],
                     ["401", "Unauthorized",      "Mauvais type de clé (payin vs payout)",            "Utilisez YKP_IN_… pour /payin et YKP_OUT_… pour /payout."],
                     ["400", "ValidationError",   "Champ manquant ou mauvais type",                   "Vérifiez que tous les champs requis sont présents. amount doit être un entier."],
-                    ["400", "ValidationError",   "user_id absent ou invalide",                      "Envoyez un entier positif correspondant à votre ID YookPay."],
+                    ["400", "ValidationError",   "user_id absent ou invalide",                      "Envoyez l’identifiant public à 9 chiffres de votre compte YookPay."],
                     ["403", "MerchantIdentityMismatch", "user_id ne correspond pas au propriétaire de la clé", "Utilisez la clé du compte YookPay identifié dans le corps."],
                     ["400", "ValidationError",   "Pays ou opérateur non supporté",                   "Vérifiez les valeurs exactes dans le tableau Pays & Opérateurs."],
                     ["503", "ServiceNotAvailable", "Opération indisponible pour ces paramètres", "Vérifiez les valeurs pays/opérateur et contactez le support YookPay."],

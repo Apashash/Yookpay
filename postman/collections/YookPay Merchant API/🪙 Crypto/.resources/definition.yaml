@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Réseaux, minimums, dépôts et retraits USDT avec les clés API marchandes.
+order: 3000

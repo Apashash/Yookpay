@@ -1,0 +1,33 @@
+$kind: http-request
+description: |-
+  Demande le retrait d’USDT du wallet marchand. Utilisez une clé Payout et une
+  adresse correspondant au réseau sélectionné. La requête déclenche un
+  véritable retrait lorsque la clé est valide; ne l’exécutez pas en production
+  pour un test.
+url: "{{baseUrl}}/api/merchant/v1/crypto/withdraw"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+auth:
+  type: apikey
+  credentials:
+    key: x-api-key
+    value: "{{apiKey}}"
+    in: header
+body:
+  type: json
+  content: |-
+    {
+      "user_id": "578965468",
+      "amountUsdt": "10.00",
+      "address": "TExampleCryptoDestinationAddress11111",
+      "networkCode": "USDT.TRC20",
+      "reference": "CRYPTO-PAYOUT-42",
+      "notificationUrl": "https://merchant.example/webhooks/yookpay",
+      "metadata": {
+        "orderId": "CRYPTO-PAYOUT-42"
+      }
+    }
+settings: {}
+order: 3000

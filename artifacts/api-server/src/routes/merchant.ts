@@ -25,6 +25,15 @@ import {
 } from "../lib/pixpay-catalog";
 import { getOrCreateWallet } from "../lib/wallets";
 import {
+  assertIziPayConfigured,
+  createIziDirectCharge,
+  createIziPayout,
+  IziPayApiError,
+  USDT_NETWORKS,
+} from "../lib/izichangepay";
+import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
+import { createAdminNotification } from "../lib/notify";
+import {
   initiateDeposit as mavInitDeposit,
   initiateWithdrawal as mavInitWithdrawal,
   normalizeMaviancePhone,
@@ -104,6 +113,8 @@ import {
   merchantUserIdMatches,
   payinSchema,
   payoutSchema,
+  merchantCryptoDepositSchema,
+  merchantCryptoWithdrawalSchema,
   resolveMerchantFeeBreakdown,
   resolveMerchantNotificationUrl,
   resolveMerchantSiteReference,
@@ -479,6 +490,67 @@ async function resolveMerchantFromAnyKey(rawKey: string): Promise<{ userId: numb
   return { userId: key.userId, keyId: key.id, keyType: key.keyType };
 }
 
+type MerchantCryptoKeyType = "payin" | "payout" | "any";
+
+async function resolveMerchantCryptoKey(
+  rawKey: string,
+  acceptedType: MerchantCryptoKeyType,
+): Promise<{ userId: number; accountNumber: string; webhookUrl: string | null; keyId: number } | null> {
+  const hash = createHash("sha256").update(rawKey).digest("hex");
+  const [key] = await db
+    .select({
+      id: apiKeysTable.id,
+      userId: apiKeysTable.userId,
+      accountNumber: usersTable.accountNumber,
+      webhookUrl: usersTable.webhookUrl,
+      keyType: apiKeysTable.keyType,
+      active: apiKeysTable.active,
+    })
+    .from(apiKeysTable)
+    .innerJoin(usersTable, eq(apiKeysTable.userId, usersTable.id))
+    .where(and(eq(apiKeysTable.keyHash, hash), eq(apiKeysTable.active, true)))
+    .limit(1);
+  if (!key || (acceptedType !== "any" && !merchantKeyMatchesEndpoint(key.keyType, acceptedType))) {
+    return null;
+  }
+  if (
+    acceptedType === "any" &&
+    key.keyType !== "payin" &&
+    key.keyType !== "payout"
+  ) {
+    return null;
+  }
+  await db.update(apiKeysTable).set({ lastUsedAt: new Date() }).where(eq(apiKeysTable.id, key.id));
+  return {
+    userId: key.userId,
+    accountNumber: key.accountNumber,
+    webhookUrl: key.webhookUrl ?? null,
+    keyId: key.id,
+  };
+}
+
+async function getMerchantCryptoFeeRate(
+  userId: number,
+  operator: "IZICHANGE" | "CRYPTO",
+  type: "DEPOSIT" | "WITHDRAWAL",
+): Promise<number> {
+  const configured = await db
+    .select({
+      country: userFeesTable.country,
+      operator: userFeesTable.operator,
+      rate: userFeesTable.rate,
+    })
+    .from(userFeesTable)
+    .where(and(eq(userFeesTable.userId, userId), eq(userFeesTable.transactionType, type)));
+  const specific = configured.find((row) => row.country === "USDT" && row.operator === operator);
+  const global = configured.find((row) => row.country === "ZZ" && row.operator === "GLOBAL");
+  const rate = Number(specific?.rate ?? global?.rate ?? 0.02);
+  if (!Number.isFinite(rate) || rate < 0 || rate >= 1) {
+    throw new Error("Merchant crypto fee configuration is invalid.");
+  }
+  return rate;
+}
+
 async function handleMerchantOtpRequest(req: import("express").Request, res: Response) {
   const rawKey = (req.headers["x-api-key"] as string | undefined)?.trim();
   if (!rawKey) {
@@ -578,6 +650,550 @@ router.get("/v1/catalog", merchantApiRateLimit, async (req, res) => {
       error: "CatalogUnavailable",
       message: "Le catalogue marchand est temporairement indisponible.",
     });
+  }
+});
+
+// GET /api/merchant/v1/crypto/networks
+router.get("/v1/crypto/networks", merchantApiRateLimit, async (req, res) => {
+  const rawKey = req.headers["x-api-key"];
+  if (typeof rawKey !== "string" || !rawKey.trim()) {
+    res.status(401).json({ error: "Unauthorized", message: "En-tête x-api-key manquant." });
+    return;
+  }
+  const merchant = await resolveMerchantCryptoKey(rawKey.trim(), "any").catch(() => null);
+  if (!merchant) {
+    res.status(401).json({ error: "Unauthorized", message: "Clé API invalide ou révoquée." });
+    return;
+  }
+  if (await rejectUnverifiedMerchant(res, merchant.userId)) return;
+
+  try {
+    const [minAmount, minWithdrawalAmount] = await Promise.all([
+      getTransactionMinimum("USDT", "DEPOSIT"),
+      getTransactionMinimum("USDT", "WITHDRAWAL"),
+    ]);
+    res.json({
+      success: true,
+      currency: "USDT",
+      minAmount,
+      minWithdrawalAmount,
+      networks: USDT_NETWORKS.map(({ assetCode, label }) => ({ assetCode, label })),
+    });
+  } catch (err) {
+    req.log.error({ err, merchantUserId: merchant.userId }, "Merchant crypto network catalog unavailable");
+    res.status(503).json({
+      error: "CatalogUnavailable",
+      message: "Le catalogue des réseaux crypto est temporairement indisponible.",
+    });
+  }
+});
+
+// POST /api/merchant/v1/crypto/deposit
+router.post("/v1/crypto/deposit", merchantApiRateLimit, async (req, res) => {
+  const rawKey = req.headers["x-api-key"];
+  if (typeof rawKey !== "string" || !rawKey.trim()) {
+    res.status(401).json({ error: "Unauthorized", message: "En-tête x-api-key manquant." });
+    return;
+  }
+  const merchant = await resolveMerchantCryptoKey(rawKey.trim(), "payin").catch(() => null);
+  if (!merchant) {
+    res.status(401).json({ error: "Unauthorized", message: "Clé API invalide, révoquée ou de type incorrect (payin requis)." });
+    return;
+  }
+  if (await rejectUnverifiedMerchant(res, merchant.userId)) return;
+
+  const parsed = merchantCryptoDepositSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "ValidationError", message: parsed.error.issues[0]?.message ?? "Paramètres de dépôt crypto invalides." });
+    return;
+  }
+  if (!merchantUserIdMatches(parsed.data.user_id, merchant.accountNumber)) {
+    res.status(403).json({
+      error: "MerchantIdentityMismatch",
+      message: "user_id ne correspond pas au propriétaire de cette clé API.",
+    });
+    return;
+  }
+
+  const network = USDT_NETWORKS.find(({ assetCode }) => assetCode === parsed.data.networkCode);
+  if (!network) {
+    res.status(400).json({ error: "UnsupportedNetwork", message: "Le réseau USDT sélectionné n’est pas disponible." });
+    return;
+  }
+  const amountUsdt = Number(parsed.data.amountUsdt);
+  const externalReference = parsed.data.reference;
+  const requestNotificationUrl = parsed.data.notificationUrl ?? null;
+  const notificationUrl = resolveMerchantNotificationUrl(
+    { notificationUrl: parsed.data.notificationUrl },
+    merchant.webhookUrl,
+  );
+  const requiredFieldsError = validateMerchantRequiredFields({
+    merchantSiteReference: externalReference,
+    notificationUrl,
+  });
+  if (requiredFieldsError) {
+    res.status(400).json({ error: "ValidationError", message: requiredFieldsError });
+    return;
+  }
+
+  try {
+    if (requestNotificationUrl && !(await isSafeWebhookTarget(requestNotificationUrl))) {
+      res.status(400).json({
+        error: "ValidationError",
+        message: "notificationUrl doit être une URL HTTPS publique sans identifiants.",
+      });
+      return;
+    }
+    const minimumAmount = await getTransactionMinimum("USDT", "DEPOSIT");
+    if (amountUsdt < minimumAmount) {
+      res.status(400).json({
+        error: "AmountTooLow",
+        message: `Le montant minimum de dépôt est de ${minimumAmount} USDT.`,
+      });
+      return;
+    }
+    try {
+      assertIziPayConfigured();
+    } catch {
+      res.status(503).json({
+        error: "ServiceUnavailable",
+        message: "Les dépôts USDT sont temporairement indisponibles.",
+      });
+      return;
+    }
+
+    const feeRate = await getMerchantCryptoFeeRate(merchant.userId, "IZICHANGE", "DEPOSIT");
+    const feeAmount = Number((amountUsdt * feeRate).toFixed(2));
+    const netAmount = Number((amountUsdt - feeAmount).toFixed(2));
+    const reference = generateReference();
+    const transactionMetadata = {
+      ...(parsed.data.metadata ?? {}),
+      ...(notificationUrl ? { notificationUrl } : {}),
+      externalReference,
+      source: "API",
+      apiKeyId: merchant.keyId,
+      provider: "IZICHANGE",
+      merchantReference: reference,
+      requestedAmount: amountUsdt.toFixed(2),
+      requestedAssetCode: network.assetCode,
+      networkCode: network.assetCode,
+      initiatedAt: new Date().toISOString(),
+    };
+    const tx = await insertAndSelect<typeof transactionsTable.$inferSelect>(db, transactionsTable, {
+      userId: merchant.userId,
+      type: "DEPOSIT",
+      status: "PENDING",
+      amount: amountUsdt.toFixed(2),
+      fee: feeAmount.toFixed(2),
+      netAmount: netAmount.toFixed(2),
+      currency: "USDT",
+      country: "ZZ",
+      operator: "CRYPTO",
+      reference,
+      feeRate: String(feeRate),
+      metadata: transactionMetadata,
+    });
+
+    await createAdminNotification(
+      "DEPOSIT",
+      "Nouveau dépôt crypto marchand",
+      `Compte #${merchant.userId} · ${amountUsdt.toFixed(2)} USDT · ${network.label} · réf ${reference}.`,
+      tx.id,
+    );
+
+    const [firstName, ...lastNameParts] = parsed.data.name.trim().split(/\s+/);
+    let providerIntent: Awaited<ReturnType<typeof createIziDirectCharge>> | null = null;
+    try {
+      providerIntent = await createIziDirectCharge({
+        requestedCoin: network.assetCode,
+        amount: amountUsdt.toFixed(2),
+        customer: {
+          firstName,
+          lastName: lastNameParts.join(" ") || firstName,
+          email: parsed.data.email,
+        },
+        merchantReference: reference,
+        metadata: { transactionId: tx.id, userId: merchant.userId, source: "merchant_api_crypto_deposit" },
+      });
+      const result = providerIntent;
+      if (!result.id || !result.depositAddress) {
+        await db.update(transactionsTable).set({
+          ...(result.id ? { providerReference: result.id } : {}),
+          metadata: {
+            ...transactionMetadata,
+            providerResponseMissingAddress: true,
+            creationOutcomeUnknown: true,
+          },
+          updatedAt: new Date(),
+        }).where(eq(transactionsTable.id, tx.id));
+        res.status(502).json({
+          error: "ProviderResponseInvalid",
+          message: "L’adresse de dépôt est indisponible. La demande reste en vérification.",
+          transactionId: tx.id,
+          reference,
+        });
+        return;
+      }
+
+      await db.update(transactionsTable).set({
+        providerReference: result.id,
+        metadata: {
+          ...transactionMetadata,
+          izipayPaymentIntentId: result.id,
+          payAddress: result.depositAddress,
+          payMemo: result.depositMemo ?? result.memo ?? null,
+          payCurrency: "USDT",
+          assetCode: result.assetCode ?? network.assetCode,
+          payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
+          expiresAt: result.expiresAt ?? null,
+        },
+        updatedAt: new Date(),
+      }).where(eq(transactionsTable.id, tx.id));
+
+      res.status(201).json({
+        success: true,
+        reference,
+        externalReference,
+        status: "PENDING",
+        amount: amountUsdt,
+        netAmount,
+        feeAmount,
+        feeRate,
+        currency: "USDT",
+        transactionId: tx.id,
+        payAddress: result.depositAddress,
+        payMemo: result.depositMemo ?? result.memo ?? null,
+        paymentIntentId: result.id,
+        payAmount: result.amountToSend ?? amountUsdt.toFixed(2),
+        payCurrency: "USDT",
+        network: network.label,
+        networkCode: network.assetCode,
+        expiresAt: result.expiresAt ?? null,
+        paymentLink: result.paymentLink ?? null,
+        message: "Envoyez le montant exact indiqué sur l’adresse du réseau sélectionné.",
+      });
+    } catch (providerError) {
+      const definiteRejection = providerError instanceof IziPayApiError &&
+        providerError.statusCode >= 400 &&
+        providerError.statusCode < 500 &&
+        providerError.statusCode !== 408 &&
+        providerError.statusCode !== 409;
+      req.log.error({ err: providerError, reference }, "Merchant crypto deposit request failed");
+      if (providerIntent?.id) {
+        await db.update(transactionsTable).set({
+          providerReference: providerIntent.id,
+          metadata: {
+            ...transactionMetadata,
+            izipayPaymentIntentId: providerIntent.id,
+            payAddress: providerIntent.depositAddress ?? null,
+            payMemo: providerIntent.depositMemo ?? providerIntent.memo ?? null,
+            payCurrency: "USDT",
+            assetCode: providerIntent.assetCode ?? network.assetCode,
+            payAmount: providerIntent.amountToSend ?? amountUsdt.toFixed(2),
+            expiresAt: providerIntent.expiresAt ?? null,
+            persistenceNeedsReconciliation: true,
+          },
+          updatedAt: new Date(),
+        }).where(eq(transactionsTable.id, tx.id));
+        res.status(503).json({
+          error: "DepositConfirmationPending",
+          message: "Le dépôt a été créé mais sa réponse n’a pas pu être enregistrée. Vérifiez la référence avant toute nouvelle demande.",
+          transactionId: tx.id,
+          reference,
+        });
+        return;
+      }
+      if (definiteRejection) {
+        await finalizeIziPayTransaction(tx.id, "FAILED", {
+          creationRejected: true,
+          externalReference,
+        });
+        res.status(400).json({
+          error: "CryptoDepositRejected",
+          message: "Le dépôt crypto n’a pas été accepté.",
+          transactionId: tx.id,
+          reference,
+        });
+        return;
+      }
+      await updatePendingIziPayMetadata(tx.id, {
+        creationOutcomeUnknown: true,
+        externalReference,
+      });
+      res.status(503).json({
+        error: "DepositConfirmationPending",
+        message: "Le résultat de la demande est incertain. Vérifiez la transaction avant de réessayer.",
+        transactionId: tx.id,
+        reference,
+      });
+    }
+  } catch (err) {
+    req.log.error({ err, merchantUserId: merchant.userId }, "Merchant crypto deposit error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de créer le dépôt USDT." });
+  }
+});
+
+class InsufficientMerchantCryptoBalanceError extends Error {}
+
+// POST /api/merchant/v1/crypto/withdraw
+router.post("/v1/crypto/withdraw", merchantApiRateLimit, async (req, res) => {
+  const rawKey = req.headers["x-api-key"];
+  if (typeof rawKey !== "string" || !rawKey.trim()) {
+    res.status(401).json({ error: "Unauthorized", message: "En-tête x-api-key manquant." });
+    return;
+  }
+  const merchant = await resolveMerchantCryptoKey(rawKey.trim(), "payout").catch(() => null);
+  if (!merchant) {
+    res.status(401).json({ error: "Unauthorized", message: "Clé API invalide, révoquée ou de type incorrect (payout requis)." });
+    return;
+  }
+  if (await rejectUnverifiedMerchant(res, merchant.userId)) return;
+
+  const parsed = merchantCryptoWithdrawalSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "ValidationError", message: parsed.error.issues[0]?.message ?? "Paramètres de retrait crypto invalides." });
+    return;
+  }
+  if (!merchantUserIdMatches(parsed.data.user_id, merchant.accountNumber)) {
+    res.status(403).json({
+      error: "MerchantIdentityMismatch",
+      message: "user_id ne correspond pas au propriétaire de cette clé API.",
+    });
+    return;
+  }
+
+  const network = USDT_NETWORKS.find(({ assetCode }) => assetCode === parsed.data.networkCode);
+  if (!network) {
+    res.status(400).json({ error: "UnsupportedNetwork", message: "Le réseau USDT sélectionné n’est pas disponible." });
+    return;
+  }
+  const amountUsdt = Number(parsed.data.amountUsdt);
+  const externalReference = parsed.data.reference;
+  const requestNotificationUrl = parsed.data.notificationUrl ?? null;
+  const notificationUrl = resolveMerchantNotificationUrl(
+    { notificationUrl: parsed.data.notificationUrl },
+    merchant.webhookUrl,
+  );
+  const requiredFieldsError = validateMerchantRequiredFields({
+    merchantSiteReference: externalReference,
+    notificationUrl,
+  });
+  if (requiredFieldsError) {
+    res.status(400).json({ error: "ValidationError", message: requiredFieldsError });
+    return;
+  }
+
+  try {
+    if (requestNotificationUrl && !(await isSafeWebhookTarget(requestNotificationUrl))) {
+      res.status(400).json({
+        error: "ValidationError",
+        message: "notificationUrl doit être une URL HTTPS publique sans identifiants.",
+      });
+      return;
+    }
+    const minimumAmount = await getTransactionMinimum("USDT", "WITHDRAWAL");
+    if (amountUsdt < minimumAmount) {
+      res.status(400).json({
+        error: "AmountTooLow",
+        message: `Le montant minimum de retrait est de ${minimumAmount} USDT.`,
+      });
+      return;
+    }
+    try {
+      assertIziPayConfigured();
+    } catch {
+      res.status(503).json({
+        error: "ServiceUnavailable",
+        message: "Les retraits USDT sont temporairement indisponibles.",
+      });
+      return;
+    }
+
+    const feeRate = await getMerchantCryptoFeeRate(merchant.userId, "CRYPTO", "WITHDRAWAL");
+    const feeAmount = Number((amountUsdt * feeRate).toFixed(2));
+    const netAmount = Number((amountUsdt - feeAmount).toFixed(2));
+    if (netAmount <= 0) {
+      res.status(400).json({ error: "InvalidFee", message: "Le montant net doit être supérieur à zéro." });
+      return;
+    }
+
+    const wallet = await getOrCreateWallet(merchant.userId, "USDT", "ZZ");
+    if (!wallet) {
+      res.status(503).json({ error: "WalletUnavailable", message: "Le wallet USDT est temporairement indisponible." });
+      return;
+    }
+    const reference = generateReference();
+    const networkName = network.assetCode.slice("USDT.".length);
+    const transactionMetadata = {
+      ...(parsed.data.metadata ?? {}),
+      ...(notificationUrl ? { notificationUrl } : {}),
+      externalReference,
+      source: "API",
+      apiKeyId: merchant.keyId,
+      provider: "IZICHANGE",
+      address: parsed.data.address,
+      network: networkName,
+      assetCode: network.assetCode,
+      merchantReference: reference,
+      initiatedAt: new Date().toISOString(),
+    };
+    let tx: typeof transactionsTable.$inferSelect;
+    try {
+      tx = await db.transaction(async (executor) => {
+        const [lockedWallet] = await executor.select().from(walletsTable)
+          .where(and(
+            eq(walletsTable.id, wallet.id),
+            eq(walletsTable.userId, merchant.userId),
+            eq(walletsTable.currency, "USDT"),
+            eq(walletsTable.country, "ZZ"),
+          ))
+          .for("update")
+          .limit(1);
+        if (!lockedWallet) throw new Error("USDT wallet disappeared before withdrawal reservation.");
+        const balance = Number(lockedWallet.balance);
+        const lockedBalance = Number(lockedWallet.lockedBalance ?? 0);
+        if (!Number.isFinite(balance) || balance - lockedBalance < amountUsdt) {
+          throw new InsufficientMerchantCryptoBalanceError("Insufficient USDT balance.");
+        }
+        await executor.update(walletsTable).set({
+          balance: (balance - amountUsdt).toFixed(2),
+          updatedAt: new Date(),
+        }).where(eq(walletsTable.id, lockedWallet.id));
+        return insertAndSelect<typeof transactionsTable.$inferSelect>(executor, transactionsTable, {
+          userId: merchant.userId,
+          type: "WITHDRAWAL",
+          status: "PENDING",
+          amount: amountUsdt.toFixed(2),
+          fee: feeAmount.toFixed(2),
+          netAmount: netAmount.toFixed(2),
+          currency: "USDT",
+          country: "ZZ",
+          operator: "CRYPTO",
+          reference,
+          feeRate: String(feeRate),
+          metadata: transactionMetadata,
+        });
+      });
+    } catch (err) {
+      if (err instanceof InsufficientMerchantCryptoBalanceError) {
+        res.status(400).json({ error: "InsufficientFunds", message: "Solde USDT disponible insuffisant." });
+        return;
+      }
+      throw err;
+    }
+
+    await createAdminNotification(
+      "WITHDRAWAL",
+      "Nouveau retrait crypto marchand",
+      `Compte #${merchant.userId} · ${amountUsdt.toFixed(2)} USDT · ${network.label} · réf ${reference}.`,
+      tx.id,
+    );
+
+    let providerPayout: Awaited<ReturnType<typeof createIziPayout>> | null = null;
+    try {
+      providerPayout = await createIziPayout({
+        assetCode: network.assetCode,
+        amount: netAmount.toFixed(2),
+        destinationAddress: parsed.data.address,
+        merchantReference: reference,
+        feeBearer: "merchant",
+      });
+      const result = providerPayout;
+      if (!result.id) {
+        await updatePendingIziPayMetadata(tx.id, {
+          creationOutcomeUnknown: true,
+          externalReference,
+        });
+        res.status(503).json({
+          error: "PayoutConfirmationPending",
+          message: "Le résultat de la demande est incertain. Vérifiez la transaction avant de réessayer.",
+          transactionId: tx.id,
+          reference,
+        });
+        return;
+      }
+
+      await db.update(transactionsTable).set({
+        providerReference: result.id,
+        metadata: {
+          ...transactionMetadata,
+          izipayPayoutId: result.id,
+          izipayStatus: result.status,
+        },
+        updatedAt: new Date(),
+      }).where(eq(transactionsTable.id, tx.id));
+
+      res.status(201).json({
+        success: true,
+        reference,
+        externalReference,
+        status: "PENDING",
+        amount: amountUsdt,
+        netAmount,
+        feeAmount,
+        feeRate,
+        currency: "USDT",
+        transactionId: tx.id,
+        address: parsed.data.address,
+        network: networkName,
+        networkLabel: network.label,
+        networkCode: network.assetCode,
+        pending: true,
+        message: "Le retrait est en attente de confirmation.",
+      });
+    } catch (providerError) {
+      const definiteRejection = providerError instanceof IziPayApiError &&
+        providerError.statusCode >= 400 &&
+        providerError.statusCode < 500 &&
+        providerError.statusCode !== 408 &&
+        providerError.statusCode !== 409;
+      req.log.error({ err: providerError, reference }, "Merchant crypto withdrawal request failed");
+      if (providerPayout?.id) {
+        await db.update(transactionsTable).set({
+          providerReference: providerPayout.id,
+          metadata: {
+            ...transactionMetadata,
+            izipayPayoutId: providerPayout.id,
+            izipayStatus: providerPayout.status,
+            persistenceNeedsReconciliation: true,
+          },
+          updatedAt: new Date(),
+        }).where(eq(transactionsTable.id, tx.id));
+        res.status(503).json({
+          error: "PayoutConfirmationPending",
+          message: "Le retrait a été créé mais sa réponse n’a pas pu être enregistrée. Le solde reste réservé; vérifiez la référence avant toute nouvelle demande.",
+          transactionId: tx.id,
+          reference,
+        });
+        return;
+      }
+      if (definiteRejection) {
+        await finalizeIziPayTransaction(tx.id, "FAILED", {
+          creationRejected: true,
+          externalReference,
+        });
+        res.status(400).json({
+          error: "CryptoWithdrawalRejected",
+          message: "Le retrait n’a pas été accepté. Le solde USDT a été restitué.",
+          transactionId: tx.id,
+          reference,
+        });
+        return;
+      }
+      await updatePendingIziPayMetadata(tx.id, {
+        creationOutcomeUnknown: true,
+        externalReference,
+      });
+      res.status(503).json({
+        error: "PayoutConfirmationPending",
+        message: "Le résultat de la demande est incertain. Le montant reste réservé; vérifiez la transaction avant de réessayer.",
+        transactionId: tx.id,
+        reference,
+      });
+    }
+  } catch (err) {
+    req.log.error({ err, merchantUserId: merchant.userId }, "Merchant crypto withdrawal error");
+    res.status(500).json({ error: "InternalError", message: "Impossible de créer le retrait USDT." });
   }
 });
 

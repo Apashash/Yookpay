@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/api/merchant/v1/crypto/withdraw"
+method: POST
+headers:
+  Content-Type: application/json
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "user_id": "578965468",
+      "amountUsdt": "10.00",
+      "address": "TExampleCryptoDestinationAddress11111",
+      "networkCode": "USDT.TRC20",
+      "reference": "SAFE-CRYPTO-PAYOUT"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Le retrait crypto refuse une requête sans clé', () => {
+        pm.response.to.have.status(401);
+      });
+order: 10000

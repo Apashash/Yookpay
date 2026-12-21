@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/merchant/v1/crypto/deposit"
+method: POST
+headers:
+  Content-Type: application/json
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "user_id": "578965468",
+      "amountUsdt": "25.00",
+      "networkCode": "USDT.TRC20",
+      "reference": "SAFE-CRYPTO-DEPOSIT",
+      "name": "Jane Doe",
+      "email": "jane@example.com"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Le dépôt crypto refuse une requête sans clé', () => {
+        pm.response.to.have.status(401);
+      });
+order: 9000

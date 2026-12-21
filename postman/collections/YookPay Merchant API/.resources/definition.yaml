@@ -19,6 +19,8 @@ description: |-
   - Utilisez une clé `YKP_IN_…` pour PayIn et la demande de code, et une clé
     `YKP_OUT_…` pour Payout. L’une ou l’autre peut lire le statut de ses
     transactions.
+  - Pour la crypto, utilisez la clé PayIn pour créer un dépôt USDT et la clé
+    Payout pour retirer des USDT. Consultez `/v1/crypto/networks` avant l’opération.
   - Les corps PayIn et Payout exigent `user_id` : l’ID numérique du compte
     marchand YookPay propriétaire de la clé, récupérable dans `GET /api/auth/me`.
     Ce n’est pas le numéro de compte public à neuf chiffres.
@@ -35,7 +37,8 @@ description: |-
   ## 🌐 Disponibilité
 
   Les pays, opérateurs et frais actifs varient. Consultez
-  `GET /api/merchant/v1/catalog` avant de lancer une opération.
+  `GET /api/merchant/v1/catalog` avant une opération Mobile Money et
+  `GET /api/merchant/v1/crypto/networks` avant une opération USDT.
 variables:
   baseUrl: https://api.yookpay.com
   apiKey: ""
