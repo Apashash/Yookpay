@@ -3,7 +3,6 @@ import { useRoute } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiUrl } from "@/lib/api-url";
 import {
-  COUNTRIES,
   CARD_PAYMENT_COUNTRIES,
   PAYMENT_LINK_COUNTRIES,
   OPERATOR_LABELS,
@@ -139,9 +138,12 @@ export default function Pay() {
     bankTransfer?: string[];
     beneficiaryName?: string[];
   }> | null>(null);
+  const [activeOpsError, setActiveOpsError] = useState(false);
+  const [activeOpsAttempt, setActiveOpsAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     setActiveOps(null);
+    setActiveOpsError(false);
     if (!token) return () => { active = false; };
     fetch(apiUrl(`/api/payment-links/public/${encodeURIComponent(token)}/operators`))
       .then((r) => {
@@ -158,13 +160,19 @@ export default function Pay() {
         bankTransfer: string[];
         beneficiaryName: string[];
       }> }) => {
-        if (active) setActiveOps(d.available);
+        if (active) {
+          setActiveOps(d.available);
+          setActiveOpsError(false);
+        }
       })
       .catch(() => {
-        if (active) setActiveOps({});
+        if (active) {
+          setActiveOps({});
+          setActiveOpsError(true);
+        }
       });
     return () => { active = false; };
-  }, [token]);
+  }, [token, activeOpsAttempt]);
 
   useEffect(() => {
     let active = true;
@@ -193,20 +201,28 @@ export default function Pay() {
   }, []);
 
   // ── Derived ──
-  const availableCountries = COUNTRIES
-    .filter((item) =>
-      (activeOps?.[item.code]?.deposit.length ?? 0) > 0 &&
-      (!linkData?.countries?.length || linkData.countries.includes(item.code)),
-    )
-    .map((item) => ({
+  const linkCountries = PAYMENT_LINK_COUNTRIES.filter((item) =>
+    !linkData?.countries?.length || linkData.countries.includes(item.code),
+  ).map((item) => ({
+    ...item,
+    name: activeOps?.[item.code]?.countryName ?? item.name,
+    flag: activeOps?.[item.code]?.countryFlag ?? item.flag,
+  }));
+  const operatorAvailabilityResolved = activeOps !== null && !activeOpsError;
+  const mobileCountryOptions = linkCountries.map((item) => {
+    const hasDepositRoute = (activeOps?.[item.code]?.deposit.length ?? 0) > 0;
+    const unavailable = activeOpsError || (operatorAvailabilityResolved && !hasDepositRoute);
+    return {
       ...item,
-      name: activeOps?.[item.code]?.countryName ?? item.name,
-      flag: activeOps?.[item.code]?.countryFlag ?? item.flag,
-    }));
-  const availableMobileCountries = availableCountries;
-  const cardCountries = availableCountries.filter((country) =>
+      disabled: unavailable,
+      extraLabel: unavailable ? "Indisponible" : undefined,
+    };
+  });
+  const availableCountries = mobileCountryOptions.filter((item) => !item.disabled);
+  const cardCountryOptions = mobileCountryOptions.filter((country) =>
     CARD_PAYMENT_COUNTRIES.some((cardCountry) => cardCountry.code === country.code),
   );
+  const cardCountries = cardCountryOptions.filter((country) => !country.disabled);
   const selectedCountryBase = PAYMENT_LINK_COUNTRIES.find((c) => c.code === country);
   const selectedCountry = selectedCountryBase && activeOps?.[country]
     ? {
@@ -280,7 +296,7 @@ export default function Pay() {
       .then((data: LinkData) => {
         setLinkData(data);
         if (data.priceAmount) setAmount(String(data.priceAmount));
-        const firstCountry = COUNTRIES.find(
+        const firstCountry = PAYMENT_LINK_COUNTRIES.find(
           (candidate) => !data.countries.length || data.countries.includes(candidate.code)
         );
         setCountry(firstCountry?.code ?? "");
@@ -799,19 +815,41 @@ export default function Pay() {
                 setCryptoResult(null);
                 setCryptoPoll("waiting");
               }
-              const validCountries = mode === "card" ? cardCountries : availableCountries;
+              const validCountries = mode === "card"
+                ? cardCountries
+                : mode === "crypto"
+                  ? linkCountries
+                  : availableCountries;
               if (!validCountries.some((candidate) => candidate.code === country)) {
                 setCountry(validCountries[0]?.code ?? "");
               }
             }}
           />
+          {payMode !== "crypto" && activeOps === null && (
+            <p className="text-xs text-muted-foreground" role="status" data-testid="status-payment-link-operators-loading">
+              Les pays sont disponibles. Vérification des opérateurs en cours...
+            </p>
+          )}
+          {payMode !== "crypto" && activeOpsError && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm" role="alert">
+              <span>Impossible de charger les opérateurs.</span>
+              <Button type="button" variant="outline" size="sm" onClick={() => setActiveOpsAttempt((attempt) => attempt + 1)}>
+                Réessayer
+              </Button>
+            </div>
+          )}
 
           {/* ═══════════════════════════════════════════════════════ CARTE ══ */}
           {payMode === "card" && (
             <form onSubmit={handleCardSubmit} className="space-y-5">
               <div className="space-y-1.5">
                 <Label>Pays</Label>
-                <CountryPicker options={cardCountries} value={country} onChange={setCountry} />
+                <CountryPicker
+                  options={cardCountryOptions}
+                  value={country}
+                  onChange={setCountry}
+                  data-testid="payment-link-card-country-picker"
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -845,7 +883,7 @@ export default function Pay() {
 
               <Button type="submit"
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
-                disabled={cardLoading || !country}>
+                disabled={cardLoading || !country || activeOps === null || activeOpsError || !cardCountries.some((item) => item.code === country)}>
                 {cardLoading ? (
                   <><Loader2 className="w-4 h-4 animate-spin mr-2" />Redirection...</>
                 ) : "Payer par carte"}
@@ -860,7 +898,12 @@ export default function Pay() {
               {/* Country */}
               <div className="space-y-1.5">
                 <Label>Pays</Label>
-                    <CountryPicker options={availableMobileCountries} value={country} onChange={setCountry} />
+                    <CountryPicker
+                      options={mobileCountryOptions}
+                      value={country}
+                      onChange={setCountry}
+                      data-testid="payment-link-mobile-country-picker"
+                    />
               </div>
 
               <div className="space-y-1.5">
@@ -884,7 +927,8 @@ export default function Pay() {
                     operatorLabels={activeOps?.[country]?.operatorNames}
                     value={operator}
                     onChange={setOperator}
-                    placeholder="Choisissez un opérateur"
+                    disabled={activeOps === null || activeOpsError}
+                    placeholder={activeOpsError ? "Opérateurs indisponibles" : activeOps === null ? "Chargement des opérateurs..." : "Choisissez un opérateur"}
                     aria-label="Opérateur Mobile Money"
                   />
                 </div>
@@ -985,7 +1029,12 @@ export default function Pay() {
                 <>
                   <div className="space-y-1.5">
                     <Label>Pays</Label>
-                    <CountryPicker options={availableCountries} value={country} onChange={setCountry} />
+                    <CountryPicker
+                      options={linkCountries}
+                      value={country}
+                      onChange={setCountry}
+                      data-testid="payment-link-crypto-country-picker"
+                    />
                   </div>
 
                   <div className="space-y-1.5">
