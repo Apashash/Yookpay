@@ -16,6 +16,7 @@ import { CountryPicker } from "@/components/country-picker";
 import { OperatorPicker } from "@/components/operator-picker";
 import { NetworkPicker } from "@/components/network-picker";
 import { PaymentModeSelector, type PaymentMode } from "@/components/payment-mode-selector";
+import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -1067,12 +1068,34 @@ export default function Pay() {
               ) : (
                 <div className="space-y-4">
                   {/* Address card */}
-                  <div className="rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 p-4">
-                    <p className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold uppercase mb-3">
+                  <div className="rounded-lg bg-primary-soft/35 border border-primary/30 p-4">
+                    <p className="text-xs text-primary-ink font-semibold uppercase mb-3">
                       Adresse de paiement USDT {cryptoResult.network}
                     </p>
                     {cryptoResult.payAddress ? (
                       <>
+                        <div className="flex flex-col items-center gap-2 mb-4">
+                          <div className="rounded-xl border border-primary/25 bg-white p-3 shadow-sm">
+                            <div className="relative">
+                              <QRCodeSVG
+                                value={cryptoResult.payAddress}
+                                size={208}
+                                level="H"
+                                marginSize={3}
+                                bgColor="#ffffff"
+                                fgColor="#26320c"
+                                title="QR code de l’adresse de paiement USDT"
+                                data-testid="img-payment-link-qr"
+                              />
+                              <div className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border-4 border-white bg-white shadow-sm">
+                                <YookPayLogo size="sm" showText={false} />
+                              </div>
+                            </div>
+                          </div>
+                          <p className="text-center text-xs text-muted-foreground">
+                            Scannez avec votre portefeuille USDT, puis vérifiez le réseau et le montant.
+                          </p>
+                        </div>
                         <div className="flex items-center gap-2 mb-3">
                           <code className="flex-1 text-xs font-mono bg-background border rounded px-3 py-2 break-all">
                             {cryptoResult.payAddress}
@@ -1113,7 +1136,7 @@ export default function Pay() {
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                     </svg>
                     <div>
-                      <p className="text-sm font-medium text-foreground">Vérification du paiement en cours…</p>
+                      <p className="text-sm font-medium text-foreground" data-testid="status-payment-link-verification">Vérification du paiement en cours…</p>
                       <p className="text-xs text-muted-foreground mt-0.5">
                         La confirmation blockchain peut prendre 5 à 20 minutes. Cette page se met à jour automatiquement.
                       </p>
