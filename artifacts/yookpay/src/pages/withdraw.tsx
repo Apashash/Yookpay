@@ -19,7 +19,8 @@ import { TransactionSummaryRow } from "@/components/transaction-summary-row";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
-import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
+import { OPERATOR_LABELS } from "@/lib/countries";
+import { useCountryOperatorCatalog } from "@/lib/country-operator-catalog";
 import { useAuth } from "@/lib/auth";
 import { OperatorPicker } from "@/components/operator-picker";
 import { NetworkPicker } from "@/components/network-picker";
@@ -114,7 +115,11 @@ export default function Withdraw() {
   const [pendingResult, setPendingResult] = useState<WithdrawResult | null>(null);
   const [pollStatus, setPollStatus] = useState<PollStatus>("PENDING");
   const { data: walletsData } = useGetWallets();
-  const { data: operatorAvailability } = useQuery<{
+  const countryCatalogQuery = useCountryOperatorCatalog(Boolean(user?.id));
+  const {
+    data: operatorAvailability,
+    isError: operatorAvailabilityError,
+  } = useQuery<{
     available: Record<string, {
       countryName: string;
       countryFlag: string | null;
@@ -233,28 +238,37 @@ export default function Withdraw() {
   const country  = form.watch("country");
   const operator = form.watch("operator");
 
-  const selectedCountryData = COUNTRIES.find((c) => c.code === country);
+  const countryCatalog = countryCatalogQuery.data?.countries ?? [];
+  const selectedCountryData = countryCatalog.find((item) => item.code === country);
   const routeMetadata = operatorAvailability?.available[country];
-  const selectedCountry = selectedCountryData && routeMetadata
-    ? {
-        ...selectedCountryData,
-        name: routeMetadata.countryName,
-        flag: routeMetadata.countryFlag ?? selectedCountryData.flag,
-      }
-    : selectedCountryData;
+  const selectedCountry = selectedCountryData;
   const countryWithdrawalOperators = operatorAvailability?.available[country]?.withdrawal;
+  const availableWithdrawalOperators = countryWithdrawalOperators ?? [];
   const routeKey = `${operator}:WITHDRAWAL`;
   const requiresBeneficiaryName = Boolean(
     operatorAvailability?.available[country]?.beneficiaryName.includes(routeKey),
   );
-  const operators = countryWithdrawalOperators ?? [];
-  const countryOptions = COUNTRIES
-    .filter((item) => (operatorAvailability?.available[item.code]?.withdrawal.length ?? 0) > 0)
-    .map((item) => ({
+  const catalogOperators = selectedCountryData?.operators ?? [];
+  const operators = country
+    ? [...new Set([...catalogOperators.map((item) => item.code), ...availableWithdrawalOperators])]
+    : [];
+  const operatorLabels = {
+    ...(routeMetadata?.operatorNames ?? {}),
+    ...Object.fromEntries(catalogOperators.map((item) => [item.code, item.name])),
+  };
+  const disabledOperators = operators.filter((item) => !availableWithdrawalOperators.includes(item));
+  const countryOptions = countryCatalog.map((item) => {
+    const available = operatorAvailability?.available[item.code]?.withdrawal ?? [];
+    return {
       ...item,
-      name: operatorAvailability?.available[item.code]?.countryName ?? item.name,
-      flag: operatorAvailability?.available[item.code]?.countryFlag ?? item.flag,
-    }));
+      disabled: available.length === 0,
+      extraLabel: operatorAvailabilityError
+        ? "Indisponible"
+        : operatorAvailability
+          ? (available.length === 0 ? "Indisponible" : undefined)
+          : "Vérification…",
+    };
+  });
   const isNigeriaAccountPeBankTransfer = country === "NG" &&
     operator === "BANK_TRANSFER" &&
     Boolean(operatorAvailability?.available[country]?.bankTransfer.includes("BANK_TRANSFER:WITHDRAWAL"));
@@ -375,7 +389,7 @@ export default function Withdraw() {
   const confirmWithdrawal = () => {
     if (!confirmation) return;
     const { data, feeBearer: confirmedFeeBearer } = confirmation;
-    const currency = COUNTRIES.find((countryItem) => countryItem.code === data.country)?.currency ?? "XAF";
+    const currency = countryCatalog.find((countryItem) => countryItem.code === data.country)?.currency ?? "XAF";
     withdrawMutation.mutate(
       { data: {
         amount: data.amount,
@@ -448,19 +462,14 @@ export default function Withdraw() {
   };
 
   const confirmationCountryCode = confirmation?.data.country ?? "";
-  const confirmationCountryBase = COUNTRIES.find((item) => item.code === confirmationCountryCode);
+  const confirmationCountryBase = countryCatalog.find((item) => item.code === confirmationCountryCode);
   const confirmationRouteMetadata = operatorAvailability?.available[confirmationCountryCode];
-  const confirmationCountry = confirmationCountryBase && confirmationRouteMetadata
-    ? {
-        ...confirmationCountryBase,
-        name: confirmationRouteMetadata.countryName,
-        flag: confirmationRouteMetadata.countryFlag ?? confirmationCountryBase.flag,
-      }
-    : confirmationCountryBase;
+  const confirmationCountry = confirmationCountryBase;
   const confirmationAmount = confirmation?.data.amount ?? 0;
   const confirmationFeeBearer = confirmation?.feeBearer ?? feeBearer;
   const confirmationOperator = confirmation?.data.operator ?? "";
   const confirmationOperatorName =
+    confirmationCountryBase?.operators.find((item) => item.code === confirmationOperator)?.name ??
     confirmationRouteMetadata?.operatorNames[confirmationOperator] ??
     OPERATOR_LABELS[confirmationOperator] ??
     confirmationOperator;
@@ -557,7 +566,12 @@ export default function Withdraw() {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Opérateur</span>
-                <span className="font-medium">{routeMetadata?.operatorNames[operator] ?? OPERATOR_LABELS[operator] ?? operator}</span>
+                <span className="font-medium">
+                  {selectedCountryData?.operators.find((item) => item.code === operator)?.name ??
+                    routeMetadata?.operatorNames[operator] ??
+                    OPERATOR_LABELS[operator] ??
+                    operator}
+                </span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Montant</span>
@@ -730,6 +744,11 @@ export default function Withdraw() {
                         data-testid="select-country"
                       />
                     </FormControl>
+                    {countryCatalogQuery.isError && (
+                      <FormDescription className="text-destructive">
+                        Le catalogue des pays est indisponible. Réessayez dans un instant.
+                      </FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -746,19 +765,25 @@ export default function Withdraw() {
                       <FormControl>
                         <OperatorPicker
                           operators={operators}
-                          operatorLabels={routeMetadata?.operatorNames}
+                          operatorLabels={operatorLabels}
+                          disabledOperators={disabledOperators}
                           value={field.value}
                           onChange={field.onChange}
                           placeholder="Sélectionner un opérateur"
                           data-testid="select-operator"
                         />
                       </FormControl>
+                      {operatorAvailabilityError && (
+                        <FormDescription className="text-destructive">
+                          La disponibilité des opérateurs n’a pas pu être vérifiée. Les paiements restent bloqués.
+                        </FormDescription>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               )}
-              {selectedCountry && selectedCountry.operators.length > 0 && operators.length === 0 && operatorAvailability && (
+              {selectedCountry && availableWithdrawalOperators.length === 0 && operatorAvailability && (
                 <p className="text-sm text-muted-foreground">
                   Aucun opérateur de retrait n’est actuellement activé pour ce pays.
                 </p>

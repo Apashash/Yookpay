@@ -38,6 +38,8 @@ mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
   < "$ROOT/lib/db/migrations/20261220_conversion_fee_rules.sql"
 mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
   < "$ROOT/lib/db/migrations/20261218_user_operator_provider_overrides.sql"
+mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
+  < "$ROOT/lib/db/migrations/20261221_country_operator_catalog.sql"
 for column in provider_fee_deposit provider_fee_withdrawal yook_margin_deposit yook_margin_withdrawal; do
   present="$(mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev -N -e \
     "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'global_operator_fees' AND column_name = '$column'")"

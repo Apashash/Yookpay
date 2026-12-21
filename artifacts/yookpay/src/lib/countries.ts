@@ -51,6 +51,7 @@ export type CountryPickerOption = {
   dialCode?: string;
   currency?: string;
   extraLabel?: string;
+  disabled?: boolean;
 };
 
 export function filterCountryOptions<T extends CountryPickerOption>(

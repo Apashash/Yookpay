@@ -113,6 +113,36 @@ if (databaseDriver !== "mysql") {
     } else {
       console.log("Verified and seeded the conversion fee rules table.");
     }
+    const countryOperatorCatalogMigrationPath = resolve(
+      __dirname,
+      "../lib/db/migrations/20261221_country_operator_catalog.sql",
+    );
+    const countryOperatorCatalogStatements = readFileSync(
+      countryOperatorCatalogMigrationPath,
+      "utf8",
+    ).split(/;\s*(?=INSERT IGNORE INTO country_operator_catalog\b)/i);
+    if (countryOperatorCatalogStatements.length !== 2) {
+      throw new Error("COUNTRY_OPERATOR_CATALOG_MIGRATION_FORMAT_INVALID");
+    }
+    for (const statement of countryOperatorCatalogStatements) {
+      await connection.query(statement);
+    }
+    const [countryOperatorCatalogTable] = await connection.query(
+      "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'country_operator_catalog'",
+    );
+    if (
+      !countryOperatorCatalogTable[0] ||
+      String(countryOperatorCatalogTable[0].ENGINE).toLowerCase() !== "innodb"
+    ) {
+      throw new Error("COUNTRY_OPERATOR_CATALOG_TABLE_NOT_TRANSACTIONAL");
+    }
+    const [countryOperatorCatalogCount] = await connection.query(
+      "SELECT COUNT(*) AS country_count FROM country_operator_catalog WHERE is_active = TRUE",
+    );
+    if (Number(countryOperatorCatalogCount[0]?.country_count) < 24) {
+      throw new Error("COUNTRY_OPERATOR_CATALOG_SEED_INCOMPLETE");
+    }
+    console.log("Verified and seeded the country/operator catalogue.");
     const [conversionFeeRuleTable] = await connection.query(
       "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'conversion_fee_rules'",
     );

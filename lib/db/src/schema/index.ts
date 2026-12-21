@@ -28,3 +28,4 @@ export * from "./admin-audit-logs";
 export * from "./admin-mfa";
 export * from "./admin-action-pin-lockout";
 export * from "./auth-sessions";
+export * from "./country-operator-catalog";

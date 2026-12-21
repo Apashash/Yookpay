@@ -14,9 +14,10 @@ import {
 import { formatCurrency } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
+import { useCountryOperatorCatalog } from "@/lib/country-operator-catalog";
 import { getOperatorFlow } from "@/lib/operator-flow";
 import { useAuth } from "@/lib/auth";
 import { TransactionSummaryRow } from "@/components/transaction-summary-row";
@@ -384,57 +385,56 @@ export default function Deposit() {
   const country  = form.watch("country");
   const operator = form.watch("operator");
 
-  const [activeOps, setActiveOps] = useState<Record<string, {
-    countryName: string;
-    countryFlag: string | null;
-    operatorNames: Record<string, string>;
-    deposit: string[];
-    withdrawal: string[];
-    otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
-    bankTransfer?: string[];
-  }> | null>(null);
-  useEffect(() => {
-    let active = true;
-    setActiveOps(null);
-    if (!user?.id) return () => { active = false; };
-    customFetch<{
-      available: Record<string, {
-        countryName: string;
-        countryFlag: string | null;
-        operatorNames: Record<string, string>;
-        deposit: string[];
-        withdrawal: string[];
-        otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
-        bankTransfer?: string[];
-      }>;
-    }>("/api/services/my-available-operators")
-      .then((data) => {
-        if (active) setActiveOps(data.available);
-      })
-      .catch(() => {
-        if (active) setActiveOps({});
-      });
-    return () => { active = false; };
-  }, [user?.id]);
-
-  const selectedCountryData = COUNTRIES.find((c) => c.code === country);
-  const selectedCountry = selectedCountryData && activeOps?.[country]
-    ? {
-        ...selectedCountryData,
-        name: activeOps[country].countryName,
-        flag: activeOps[country].countryFlag ?? selectedCountryData.flag,
-      }
-    : selectedCountryData;
-  const countryOptions = COUNTRIES
-    .filter((item) => (activeOps?.[item.code]?.deposit.length ?? 0) > 0)
-    .map((item) => ({
+  const countryCatalogQuery = useCountryOperatorCatalog(Boolean(user?.id));
+  const {
+    data: operatorAvailability,
+    isError: operatorAvailabilityError,
+  } = useQuery<{
+    available: Record<string, {
+      countryName: string;
+      countryFlag: string | null;
+      operatorNames: Record<string, string>;
+      deposit: string[];
+      withdrawal: string[];
+      otp?: Record<string, { required: boolean; mode: string | null; ussdCode: string | null }>;
+      bankTransfer?: string[];
+    }>;
+  }>({
+    queryKey: ["available-operators", user?.id],
+    queryFn: () => customFetch("/api/services/my-available-operators"),
+    staleTime: 30_000,
+    enabled: Boolean(user?.id),
+  });
+  const activeOps = operatorAvailability?.available ?? null;
+  const countryCatalog = countryCatalogQuery.data?.countries ?? [];
+  const selectedCountryData = countryCatalog.find((item) => item.code === country);
+  const selectedCountry = selectedCountryData;
+  const countryOptions = countryCatalog.map((item) => {
+    const available = activeOps?.[item.code]?.deposit ?? [];
+    return {
       ...item,
-      name: activeOps?.[item.code]?.countryName ?? item.name,
-      flag: activeOps?.[item.code]?.countryFlag ?? item.flag,
-    }));
-  const cardCountryOptions = countryOptions.filter((item) => CARD_CURRENCIES.includes(item.currency));
+      disabled: available.length === 0,
+      extraLabel: operatorAvailabilityError
+        ? "Indisponible"
+        : activeOps
+          ? (available.length === 0 ? "Indisponible" : undefined)
+          : "Vérification…",
+    };
+  });
+  const cardCountryOptions = countryOptions.filter(
+    (item) => !item.disabled && CARD_CURRENCIES.includes(item.currency),
+  );
   const cardCountryOptionCodes = cardCountryOptions.map((item) => item.code).join(",");
-  const operators = country ? activeOps?.[country]?.deposit ?? [] : [];
+  const catalogOperators = selectedCountryData?.operators ?? [];
+  const availableDepositOperators = activeOps?.[country]?.deposit ?? [];
+  const operators = country
+    ? [...new Set([...catalogOperators.map((item) => item.code), ...availableDepositOperators])]
+    : [];
+  const operatorLabels = {
+    ...(activeOps?.[country]?.operatorNames ?? {}),
+    ...Object.fromEntries(catalogOperators.map((item) => [item.code, item.name])),
+  };
+  const disabledOperators = operators.filter((item) => !availableDepositOperators.includes(item));
   useEffect(() => {
     const firstAvailableCountry = cardCountryOptions[0]?.code;
     if (firstAvailableCountry && !cardCountryOptionCodes.split(",").includes(cardCountry)) {
@@ -620,16 +620,11 @@ export default function Deposit() {
 
   const currency = feePreview?.currency ?? selectedCountry?.currency ?? "";
   const confirmationCountryCode = String(confirmationBody?.country ?? "");
-  const confirmationCountryBase = COUNTRIES.find((item) => item.code === confirmationCountryCode);
-  const confirmationCountry = confirmationCountryBase && activeOps?.[confirmationCountryCode]
-    ? {
-        ...confirmationCountryBase,
-        name: activeOps[confirmationCountryCode].countryName,
-        flag: activeOps[confirmationCountryCode].countryFlag ?? confirmationCountryBase.flag,
-      }
-    : confirmationCountryBase;
+  const confirmationCountryBase = countryCatalog.find((item) => item.code === confirmationCountryCode);
+  const confirmationCountry = confirmationCountryBase;
   const confirmationOperator = String(confirmationBody?.operator ?? "");
   const confirmationOperatorName =
+    confirmationCountryBase?.operators.find((item) => item.code === confirmationOperator)?.name ??
     activeOps?.[confirmationCountryCode]?.operatorNames[confirmationOperator] ??
     OPERATOR_LABELS[confirmationOperator] ??
     confirmationOperator;
@@ -966,6 +961,11 @@ export default function Deposit() {
                         data-testid="select-country"
                       />
                     </FormControl>
+                    {countryCatalogQuery.isError && (
+                      <FormDescription className="text-destructive">
+                        Le catalogue des pays est indisponible. Réessayez dans un instant.
+                      </FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -982,13 +982,19 @@ export default function Deposit() {
                       <FormControl>
                         <OperatorPicker
                           operators={operators}
-                          operatorLabels={activeOps?.[country]?.operatorNames}
+                          operatorLabels={operatorLabels}
+                          disabledOperators={disabledOperators}
                           value={field.value}
                           onChange={field.onChange}
                           placeholder="Sélectionner un opérateur"
                           data-testid="select-operator"
                         />
                       </FormControl>
+                      {operatorAvailabilityError && (
+                        <FormDescription className="text-destructive">
+                          La disponibilité des opérateurs n’a pas pu être vérifiée. Les paiements restent bloqués.
+                        </FormDescription>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}

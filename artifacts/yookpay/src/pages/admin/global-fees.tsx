@@ -25,6 +25,7 @@ import { ConversionFeeSettings } from "@/components/admin/conversion-fee-setting
 import { OperatorLogo } from "@/components/operator-logo";
 import { useToast } from "@/hooks/use-toast";
 import { COUNTRIES, OPERATOR_LABELS } from "@/lib/countries";
+import { useCountryOperatorCatalog } from "@/lib/country-operator-catalog";
 import { AdminQueryErrorDetail } from "@/components/admin/admin-query-error-detail";
 
 type Provider = "PIXPAY" | "MAVIANCE" | "PAWAPAY" | "ACCOUNTPE" | "PAYDUNYA" | "MESOMB" | "AFRIBAPAY";
@@ -167,6 +168,7 @@ export default function AdminFees() {
     queryFn: () => customFetch("/api/admin/operator-fees") as Promise<OperatorFeesResponse>,
     retry: 1,
   });
+  const countryCatalogQuery = useCountryOperatorCatalog();
 
   useEffect(() => {
     if (feesQuery.data) {
@@ -280,13 +282,38 @@ export default function AdminFees() {
   const feeRows = feesQuery.data?.operators ?? [];
   const groups = useMemo(
     () =>
-      COUNTRIES.map((country) => ({
+      (countryCatalogQuery.data?.countries ?? []).map((country) => ({
         ...country,
-        name: feeRows.find((row) => row.country === country.code)?.countryName ?? country.name,
-        flag: feeRows.find((row) => row.country === country.code)?.countryFlag ?? country.flag,
         rows: feeRows.filter((row) => row.country === country.code),
       })).filter((country) => country.rows.length > 0),
-    [feeRows],
+    [feeRows, countryCatalogQuery.data],
+  );
+  const catalogPreview = countryCatalogQuery.isLoading ? (
+    <Card className="flex min-h-24 items-center justify-center gap-2 p-6 text-muted-foreground">
+      <Loader2 className="h-5 w-5 animate-spin" />
+      Chargement du catalogue des pays…
+    </Card>
+  ) : countryCatalogQuery.isError ? (
+    <Card className="flex flex-col items-center gap-3 p-6 text-center">
+      <AlertTriangle className="h-6 w-6 text-destructive" />
+      <p className="text-sm text-muted-foreground">Impossible de charger le catalogue des pays et opérateurs.</p>
+      <Button variant="outline" onClick={() => countryCatalogQuery.refetch()}>
+        <RotateCw className="mr-2 h-4 w-4" />
+        Réessayer
+      </Button>
+    </Card>
+  ) : (
+    <section className="space-y-2" aria-label="Catalogue des pays et opérateurs">
+      {countryCatalogQuery.data?.countries.map((country) => (
+        <Card key={country.code} className="flex flex-wrap items-center gap-2 px-4 py-3">
+          <span className="text-lg" aria-hidden="true">{country.flag}</span>
+          <span className="mr-auto font-medium">{country.name}</span>
+          {country.operators.map((operator) => (
+            <Badge key={operator.code} variant="secondary">{operator.name}</Badge>
+          ))}
+        </Card>
+      ))}
+    </section>
   );
 
   function changeGridProvider(row: OperatorFee, transactionType: TransactionType, provider: Provider) {
@@ -423,20 +450,28 @@ export default function AdminFees() {
       </div>
 
       {feesQuery.isLoading ? (
-        <Card className="flex min-h-32 items-center justify-center gap-2 p-6 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
-          Chargement de la grille…
-        </Card>
+        <div className="space-y-3">
+          {catalogPreview}
+          <Card className="flex min-h-24 items-center justify-center gap-2 p-6 text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" />
+            Chargement des frais configurés…
+          </Card>
+        </div>
       ) : feesQuery.isError ? (
-        <Card className="flex flex-col items-center gap-3 p-8 text-center">
-          <AlertTriangle className="h-6 w-6 text-destructive" />
-          <p className="text-sm text-muted-foreground">Impossible de charger la grille des frais.</p>
-          <AdminQueryErrorDetail error={feesQuery.error} endpoint="/api/admin/operator-fees" />
-          <Button variant="outline" onClick={() => feesQuery.refetch()}>
-            <RotateCw className="mr-2 h-4 w-4" />
-            Réessayer
-          </Button>
-        </Card>
+        <div className="space-y-3">
+          {catalogPreview}
+          <Card className="flex flex-col items-center gap-3 p-8 text-center">
+            <AlertTriangle className="h-6 w-6 text-destructive" />
+            <p className="text-sm text-muted-foreground">Impossible de charger la grille des frais.</p>
+            <AdminQueryErrorDetail error={feesQuery.error} endpoint="/api/admin/operator-fees" />
+            <Button variant="outline" onClick={() => feesQuery.refetch()}>
+              <RotateCw className="mr-2 h-4 w-4" />
+              Réessayer
+            </Button>
+          </Card>
+        </div>
+      ) : countryCatalogQuery.isLoading || countryCatalogQuery.isError ? (
+        catalogPreview
       ) : (
         <section className="space-y-3" aria-label="Frais globaux par pays">
           {groups.map((country) => {

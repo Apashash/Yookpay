@@ -38,6 +38,7 @@ import {
 import { resolvePaymentProvider } from "../lib/merchantApiContract";
 import { shouldUseAfribapayCatalogRoute } from "../lib/providerPreference";
 import { resolveProviderFeeRate } from "../lib/globalOperatorFees";
+import { normalizeCountryOperatorCatalog, type CountryOperatorCatalogRow } from "../lib/countryOperatorCatalog";
 
 const router = Router();
 
@@ -748,6 +749,33 @@ router.get("/available-operators", publicReadRateLimit, async (_req, res) => {
     res.status(503).json({
       error: "CatalogUnavailable",
       message: "Le catalogue Afribapay est temporairement indisponible.",
+    });
+  }
+});
+
+// Master country/operator metadata comes from the database, independently of provider availability.
+router.get("/country-operator-catalog", authMiddleware, publicReadRateLimit, async (req: AuthRequest, res) => {
+  try {
+    const result = await pgQuery<CountryOperatorCatalogRow>(
+      `SELECT
+        country_code AS code,
+        country_name AS name,
+        flag,
+        dial_code AS dialCode,
+        currency,
+        minimum_amount AS minAmount,
+        operators,
+        sort_order AS sortOrder
+      FROM country_operator_catalog
+      WHERE is_active = TRUE
+      ORDER BY sort_order ASC, country_code ASC`,
+    );
+    res.json({ countries: normalizeCountryOperatorCatalog(result.rows) });
+  } catch (err) {
+    req.log.error({ err }, "Get country/operator catalog error");
+    res.status(503).json({
+      error: "CatalogUnavailable",
+      message: "La liste des pays et des opérateurs est indisponible.",
     });
   }
 });

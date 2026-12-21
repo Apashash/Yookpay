@@ -132,8 +132,11 @@ export function CountryPicker({
             <button
               key={country.code}
               type="button"
+              disabled={country.disabled}
+              aria-disabled={country.disabled || undefined}
               onClick={() => choose(country.code)}
-              className="flex h-10 w-full items-center gap-2 rounded-md px-3 text-left text-sm hover:bg-muted focus:bg-muted focus:outline-none"
+              data-testid={`option-country-${country.code.toLowerCase()}`}
+              className="flex h-10 w-full items-center gap-2 rounded-md px-3 text-left text-sm hover:bg-muted focus:bg-muted focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               {country.flag && <span className="shrink-0 text-base leading-none">{country.flag}</span>}
               <span className="min-w-0 flex-1 truncate font-medium">{country.name}</span>

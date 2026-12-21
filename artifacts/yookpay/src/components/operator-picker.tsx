@@ -8,15 +8,17 @@ import { cn } from "@/lib/utils";
 type OperatorPickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value" | "onChange"> & {
   operators: readonly string[];
   operatorLabels?: Record<string, string>;
+  disabledOperators?: readonly string[];
   value?: string;
   onChange: (operator: string) => void;
   placeholder?: string;
 };
 
 export const OperatorPicker = forwardRef<HTMLButtonElement, OperatorPickerProps>(
-  ({ operators, operatorLabels, value, onChange, placeholder = "Sélectionner un opérateur", className, ...buttonProps }, ref) => {
+  ({ operators, operatorLabels, disabledOperators = [], value, onChange, placeholder = "Sélectionner un opérateur", className, ...buttonProps }, ref) => {
     const [open, setOpen] = useState(false);
     const selected = operators.find((operator) => operator === value);
+    const disabledOperatorSet = new Set(disabledOperators);
 
     const choose = (operator: string) => {
       onChange(operator);
@@ -57,15 +59,19 @@ export const OperatorPicker = forwardRef<HTMLButtonElement, OperatorPickerProps>
           <div role="listbox" aria-label="Opérateurs disponibles">
             {operators.map((operator) => {
               const active = operator === value;
+              const disabled = disabledOperatorSet.has(operator);
               return (
                 <button
                   key={operator}
                   type="button"
                   role="option"
                   aria-selected={active}
+                  aria-disabled={disabled || undefined}
+                  disabled={disabled}
+                  data-testid={`option-operator-${operator.toLowerCase()}`}
                   onClick={() => choose(operator)}
                   className={cn(
-                    "flex h-10 w-full items-center gap-2 rounded-md px-2 text-left text-sm transition-colors hover:bg-muted focus:bg-muted focus:outline-none",
+                    "flex h-10 w-full items-center gap-2 rounded-md px-2 text-left text-sm transition-colors hover:bg-muted focus:bg-muted focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
                     active && "bg-primary/10",
                   )}
                 >
