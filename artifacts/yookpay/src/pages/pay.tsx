@@ -924,9 +924,6 @@ export default function Pay() {
                     placeholder="Choisissez un opérateur"
                     aria-label="Opérateur Mobile Money"
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Le moyen sera vérifié lorsque vous validerez le paiement.
-                  </p>
                 </div>
               )}
 

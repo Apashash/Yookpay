@@ -732,9 +732,6 @@ export default function Withdraw() {
                           data-testid="select-operator"
                         />
                       </FormControl>
-                      <FormDescription>
-                        Le moyen sera vérifié lorsque vous validerez le retrait.
-                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

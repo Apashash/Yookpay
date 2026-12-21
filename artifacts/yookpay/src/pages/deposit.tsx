@@ -992,9 +992,6 @@ export default function Deposit() {
                           data-testid="select-operator"
                         />
                       </FormControl>
-                      <FormDescription>
-                        Le moyen sera vérifié lorsque vous validerez le dépôt.
-                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
