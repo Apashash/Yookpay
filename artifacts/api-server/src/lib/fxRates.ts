@@ -75,3 +75,15 @@ export async function getMinExchangeAmount(
   }
   return Math.ceil(result);
 }
+
+export function roundUpMinimumAmount(amount: number, currency: string): number {
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new RangeError("Minimum exchange amount must be a finite non-negative number.");
+  }
+
+  const precision = currency.toUpperCase() === "USDT" ? 2 : 0;
+  const scale = 10 ** precision;
+  const scaledAmount = amount * scale;
+  const tolerance = Number.EPSILON * Math.max(1, Math.abs(scaledAmount));
+  return Math.ceil(scaledAmount - tolerance) / scale;
+}

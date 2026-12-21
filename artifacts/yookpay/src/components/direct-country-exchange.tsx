@@ -30,6 +30,7 @@ type Wallet = {
 
 type DirectQuote = {
   rate: number;
+  minimumAmount: number;
   providerFeeRate: number;
   marginRate: number;
   feeRate: number;
@@ -50,12 +51,45 @@ type ExchangeStatus = {
   destinationCurrency: string;
 };
 
-const DIRECT_CURRENCIES = new Set(["XAF", "XOF", "CDF"]);
+const DIRECT_CURRENCIES = new Set(["XAF", "XOF", "CDF", "USDT"]);
+const CFA_CURRENCIES = new Set(["XAF", "XOF"]);
+const USDT_WALLET_COUNTRY = { code: "ZZ", name: "Portefeuille USDT", currency: "USDT" } as const;
 const countryForCode = (code: string) => COUNTRIES.find((country) => country.code === code);
+const walletNameForCountry = (code: string) =>
+  code === USDT_WALLET_COUNTRY.code ? USDT_WALLET_COUNTRY.name : countryForCode(code)?.name ?? code;
 const formatPercentage = (rate: number) =>
   `${(rate * 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
 const formatExchangeAmount = (amount: number, currency: string) =>
-  `${amount.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} ${currency}`;
+  `${amount.toLocaleString("fr-FR", {
+    minimumFractionDigits: currency === "USDT" ? 2 : 0,
+    maximumFractionDigits: currency === "USDT" ? 2 : 0,
+  })} ${currency}`;
+
+function supportsDirectExchange(fromCurrency: string, toCurrency: string) {
+  if (CFA_CURRENCIES.has(fromCurrency) && CFA_CURRENCIES.has(toCurrency)) return true;
+  if (fromCurrency === "CDF" && CFA_CURRENCIES.has(toCurrency)) return true;
+  if (CFA_CURRENCIES.has(fromCurrency) && toCurrency === "CDF") return true;
+  if (CFA_CURRENCIES.has(fromCurrency) && toCurrency === "USDT") return true;
+  return fromCurrency === "USDT" && CFA_CURRENCIES.has(toCurrency);
+}
+
+function UsdtWalletIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[#26A17B] text-xs font-bold text-white ${className}`}
+      aria-hidden="true"
+    >
+      ₮
+    </span>
+  );
+}
+
+function WalletMark({ countryCode }: { countryCode: string }) {
+  if (countryCode === USDT_WALLET_COUNTRY.code) {
+    return <UsdtWalletIcon className="h-5 w-5" />;
+  }
+  return <span className="shrink-0">{countryForCode(countryCode)?.flag}</span>;
+}
 
 export function DirectCountryExchange() {
   const { toast } = useToast();
@@ -72,17 +106,29 @@ export function DirectCountryExchange() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const submissionLock = useRef(false);
 
-  const walletList = (wallets ?? []) as Wallet[];
+  const walletList = useMemo(() => (wallets ?? []) as Wallet[], [wallets]);
   const sourceWallets = useMemo(
-    () => walletList.filter((wallet) => wallet.country !== "ZZ" && DIRECT_CURRENCIES.has(wallet.currency)),
-    [wallets],
+    () => walletList.filter((wallet) =>
+      DIRECT_CURRENCIES.has(wallet.currency) &&
+      (wallet.currency === "USDT" ? wallet.country === USDT_WALLET_COUNTRY.code : wallet.country !== USDT_WALLET_COUNTRY.code)
+    ),
+    [walletList],
   );
-  const sourceWallet = sourceWallets.find((wallet) => wallet.country === fromCountry);
+  const fiatSourceWallets = useMemo(
+    () => sourceWallets.filter((wallet) => wallet.currency !== "USDT"),
+    [sourceWallets],
+  );
+  const usdtSourceWallet = sourceWallets.find((wallet) => wallet.currency === "USDT");
+  const sourceWallet = fromCountry === USDT_WALLET_COUNTRY.code
+    ? usdtSourceWallet
+    : fiatSourceWallets.find((wallet) => wallet.country === fromCountry);
   const fromCurrency = sourceWallet?.currency ?? "";
-  const targetCountry = countryForCode(toCountry);
+  const targetCountry = toCountry === USDT_WALLET_COUNTRY.code
+    ? USDT_WALLET_COUNTRY
+    : countryForCode(toCountry);
   const toCurrency = targetCountry?.currency ?? "";
 
-  const sourceOptions = useMemo(() => sourceWallets.map((wallet) => {
+  const sourceOptions = useMemo(() => fiatSourceWallets.map((wallet) => {
     const country = countryForCode(wallet.country);
     const available = Math.max(0, Number(wallet.balance) - Number(wallet.lockedBalance ?? 0));
     return {
@@ -93,10 +139,14 @@ export function DirectCountryExchange() {
       currency: wallet.currency,
       extraLabel: formatCurrency(available, wallet.currency),
     };
-  }), [sourceWallets]);
+  }), [fiatSourceWallets]);
 
   const targetOptions = useMemo(() => COUNTRIES
-    .filter((country) => DIRECT_CURRENCIES.has(country.currency))
+    .filter((country) =>
+      country.code !== fromCountry &&
+      DIRECT_CURRENCIES.has(country.currency) &&
+      supportsDirectExchange(fromCurrency, country.currency)
+    )
     .map((country) => ({
       code: country.code,
       name: country.name,
@@ -106,21 +156,29 @@ export function DirectCountryExchange() {
       extraLabel: walletList.some((wallet) =>
         wallet.country === country.code && wallet.currency === country.currency
       ) ? undefined : "Créé lors de la première conversion",
-    })), [walletList]);
+    })), [walletList, fromCountry, fromCurrency]);
+  const canSelectUsdtDestination = CFA_CURRENCIES.has(fromCurrency);
+  const availableTargetCodes = useMemo<string[]>(
+    () => [
+      ...targetOptions.map((country) => country.code),
+      ...(canSelectUsdtDestination ? [USDT_WALLET_COUNTRY.code] : []),
+    ],
+    [targetOptions, canSelectUsdtDestination],
+  );
 
   useEffect(() => {
     if (sourceWallets.length === 0) return;
     if (!sourceWallets.some((wallet) => wallet.country === fromCountry)) {
-      setFromCountry(sourceWallets[0].country);
+      setFromCountry(fiatSourceWallets[0]?.country ?? usdtSourceWallet?.country ?? "");
     }
-  }, [sourceWallets, fromCountry]);
+  }, [sourceWallets, fiatSourceWallets, usdtSourceWallet, fromCountry]);
 
   useEffect(() => {
-    if (!targetOptions.length) return;
-    if (toCountry === fromCountry || !targetOptions.some((country) => country.code === toCountry)) {
-      setToCountry(targetOptions.find((country) => country.code !== fromCountry)?.code ?? targetOptions[0].code);
+    if (!availableTargetCodes.length) return;
+    if (!availableTargetCodes.includes(toCountry)) {
+      setToCountry(availableTargetCodes[0]);
     }
-  }, [targetOptions, fromCountry, toCountry]);
+  }, [availableTargetCodes, toCountry]);
 
   useEffect(() => {
     const numericAmount = Number(amount);
@@ -164,6 +222,14 @@ export function DirectCountryExchange() {
     event.preventDefault();
     const numericAmount = Number(amount);
     if (!sourceWallet || !targetCountry || !quote || numericAmount <= 0) return;
+    if (numericAmount < quote.minimumAmount) {
+      toast({
+        variant: "destructive",
+        title: "Montant inférieur au minimum",
+        description: `Le montant minimum est de ${formatCurrency(quote.minimumAmount, fromCurrency)}.`,
+      });
+      return;
+    }
     if (numericAmount > quote.sourceAvailableBalance) {
       toast({
         variant: "destructive",
@@ -221,6 +287,7 @@ export function DirectCountryExchange() {
     targetCountry &&
     quote &&
     Number(amount) > 0 &&
+    Number(amount) >= quote.minimumAmount &&
     Number(amount) <= quote.sourceAvailableBalance &&
     !quoteLoading &&
     !submitting,
@@ -269,9 +336,9 @@ export function DirectCountryExchange() {
             <CardTitle>Choisir les portefeuilles</CardTitle>
           </CardHeader>
           <CardContent>
-            {sourceOptions.length === 0 ? (
+            {sourceWallets.length === 0 ? (
               <div className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">
-                Aucun portefeuille XAF, XOF ou CDF n’est disponible pour le moment.
+                Aucun portefeuille compatible XAF, XOF, CDF ou USDT n’est disponible pour le moment.
               </div>
             ) : (
               <form onSubmit={openExchangeReview} className="space-y-5">
@@ -285,6 +352,7 @@ export function DirectCountryExchange() {
                       onChange={(country) => {
                         setExchangeStatus(null);
                         setFromCountry(country);
+                        setAmount("");
                       }}
                       placeholder="Choisir le pays source"
                       searchPlaceholder="Rechercher un pays"
@@ -292,10 +360,15 @@ export function DirectCountryExchange() {
                       aria-label="Pays et portefeuille source"
                       data-testid="select-direct-exchange-source"
                       disabled={submitting}
+                      specialOption={usdtSourceWallet ? {
+                        value: USDT_WALLET_COUNTRY.code,
+                        label: USDT_WALLET_COUNTRY.name,
+                        icon: <UsdtWalletIcon />,
+                      } : undefined}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="direct-exchange-target">Pays de destination</Label>
+                    <Label htmlFor="direct-exchange-target">Pays ou portefeuille de destination</Label>
                     <CountryPicker
                       id="direct-exchange-target"
                       options={targetOptions}
@@ -307,17 +380,22 @@ export function DirectCountryExchange() {
                       placeholder="Choisir le pays de destination"
                       searchPlaceholder="Rechercher un pays"
                       showDialCode={false}
-                      aria-label="Pays de destination"
+                      aria-label="Pays ou portefeuille de destination"
                       data-testid="select-direct-exchange-target"
                       disabled={submitting}
+                      specialOption={canSelectUsdtDestination ? {
+                        value: USDT_WALLET_COUNTRY.code,
+                        label: USDT_WALLET_COUNTRY.name,
+                        icon: <UsdtWalletIcon />,
+                      } : undefined}
                     />
                   </div>
                 </div>
 
                 <div className="flex items-center justify-center gap-3 rounded-xl bg-muted/40 px-4 py-3 text-sm font-semibold">
-                  <span>{countryForCode(fromCountry)?.flag} {fromCurrency || "—"}</span>
+                  <span className="flex items-center gap-1"><WalletMark countryCode={fromCountry} /> {fromCurrency || "—"}</span>
                   <ArrowLeftRight className="h-4 w-4 text-muted-foreground" />
-                  <span>{targetCountry?.flag} {toCurrency || "—"}</span>
+                  <span className="flex items-center gap-1"><WalletMark countryCode={toCountry} /> {toCurrency || "—"}</span>
                 </div>
 
                 <div className="space-y-2">
@@ -325,7 +403,7 @@ export function DirectCountryExchange() {
                   <Input
                     id="direct-exchange-amount"
                     type="number"
-                    min="1"
+                    min={quote?.minimumAmount ?? (fromCurrency === "USDT" ? "0.01" : "1")}
                     step="0.01"
                     value={amount}
                     onChange={(event) => {
@@ -341,6 +419,13 @@ export function DirectCountryExchange() {
                         Math.max(0, Number(sourceWallet.balance) - Number(sourceWallet.lockedBalance ?? 0)),
                         fromCurrency,
                       )}
+                    </p>
+                  )}
+                  {quote && (
+                    <p className={`text-xs ${
+                      Number(amount) < quote.minimumAmount ? "text-destructive" : "text-muted-foreground"
+                    }`}>
+                      Minimum de conversion : {formatCurrency(quote.minimumAmount, fromCurrency)}.
                     </p>
                   )}
                 </div>
@@ -390,8 +475,8 @@ export function DirectCountryExchange() {
                   <div className="min-w-0">
                     <p className="text-xs text-muted-foreground">Départ</p>
                     <p className="flex min-w-0 items-start gap-1 text-sm font-semibold leading-snug">
-                      <span className="shrink-0">{countryForCode(fromCountry)?.flag}</span>
-                      <span className="min-w-0 break-words">{countryForCode(fromCountry)?.name ?? fromCountry}</span>
+                      <WalletMark countryCode={fromCountry} />
+                      <span className="min-w-0 break-words">{walletNameForCountry(fromCountry)}</span>
                     </p>
                     <p className="text-xs text-muted-foreground">{fromCurrency}</p>
                   </div>
@@ -400,7 +485,7 @@ export function DirectCountryExchange() {
                     <p className="text-xs text-muted-foreground">Destination</p>
                     <p className="flex min-w-0 items-start justify-end gap-1 text-sm font-semibold leading-snug">
                       <span className="min-w-0 break-words">{targetCountry.name}</span>
-                      <span className="shrink-0">{targetCountry.flag}</span>
+                      <WalletMark countryCode={toCountry} />
                     </p>
                     <p className="text-xs text-muted-foreground">{toCurrency}</p>
                   </div>

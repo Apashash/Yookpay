@@ -10,8 +10,13 @@ import { requireVerification } from "../middlewares/verificationMiddleware";
 import { assertIziPayConfigured, createIziDirectCharge, createIziPayout, IziPayApiError, USDT_NETWORKS } from "../lib/izichangepay";
 import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
 import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
-import { convertCurrency, convertCurrencyIfAvailable, getRateFromUsd, getMinExchangeAmount } from "../lib/fxRates";
-import { convertWithAdminRate, getEffectiveRate, getExchangeFeeRate, getMinimumExchangeXaf } from "../lib/adminRates";
+import { convertCurrency, convertCurrencyIfAvailable, getRateFromUsd } from "../lib/fxRates";
+import {
+  convertWithAdminRate,
+  getConfiguredMinimumExchangeAmount,
+  getEffectiveRate,
+  getExchangeFeeRate,
+} from "../lib/adminRates";
 import {
   calculateFee,
   calculateFeeWithRate,
@@ -126,11 +131,12 @@ import {
   markProviderPayoutManualPending,
 } from "../lib/payoutRetryState";
 import { getConfiguredProviderForRoute } from "../lib/providerRouting";
-import { calculateConversionAmounts, getConversionFeeRates } from "../lib/conversionFeeRules";
+import { calculateConversionAmounts, resolveConversionFeePair } from "../lib/conversionFeeMath";
+import { getConversionFeeRates } from "../lib/conversionFeeRules";
 import { getAvailableOperatorMap, toCustomerOperatorAvailability } from "./services";
 
 const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
-const DIRECT_EXCHANGE_CURRENCIES = new Set(["XAF", "XOF", "CDF"]);
+const DIRECT_EXCHANGE_CURRENCIES = new Set(["XAF", "XOF", "CDF", "USDT"]);
 const CFA_CURRENCIES = new Set(["XAF", "XOF"]);
 
 const OPERATOR_LABELS: Record<string, string> = {
@@ -151,6 +157,14 @@ const OPERATOR_LABELS: Record<string, string> = {
 const GLOBAL_COUNTRY = "ZZ";
 const GLOBAL_OPERATOR = "GLOBAL";
 
+function getDirectExchangeCurrency(countryCode: string): string | undefined {
+  return countryCode === GLOBAL_COUNTRY ? "USDT" : CURRENCY_MAP[countryCode as Country];
+}
+
+function getDirectExchangeWalletLabel(countryCode: string, currency: string): string {
+  return countryCode === GLOBAL_COUNTRY ? "Portefeuille USDT" : `Portefeuille ${countryCode}.${currency}`;
+}
+
 async function calculateDirectExchangeQuote(
   fromCurrency: string,
   toCurrency: string,
@@ -166,6 +180,8 @@ async function calculateDirectExchangeQuote(
   ) {
     // The two CFA zones share the same nominal unit for this internal exchange.
     rate = 1;
+  } else if (fromCurrency === "USDT" || toCurrency === "USDT") {
+    rate = await getEffectiveRate(fromCurrency, toCurrency);
   } else {
     const liveRate = await convertCurrencyIfAvailable(1, fromCurrency, toCurrency);
     if (liveRate === null || !Number.isFinite(liveRate) || liveRate <= 0) {
@@ -405,7 +421,7 @@ router.get("/conversion-quote", authMiddleware, async (req: AuthRequest, res) =>
   const parse = z.object({
     fromCountry: z.string().length(2).transform((value) => value.toUpperCase()),
     toCountry: z.string().length(2).transform((value) => value.toUpperCase()),
-    amount: z.coerce.number().min(1).multipleOf(0.01).max(1_000_000_000),
+    amount: z.coerce.number().min(0.01).multipleOf(0.01).max(1_000_000_000),
   }).safeParse(req.query);
   if (!parse.success) {
     res.status(400).json({ error: "ValidationError", message: "Pays source, pays de destination ou montant invalide." });
@@ -413,8 +429,8 @@ router.get("/conversion-quote", authMiddleware, async (req: AuthRequest, res) =>
   }
 
   const { fromCountry, toCountry, amount } = parse.data;
-  const fromCurrency = CURRENCY_MAP[fromCountry as Country];
-  const toCurrency = CURRENCY_MAP[toCountry as Country];
+  const fromCurrency = getDirectExchangeCurrency(fromCountry);
+  const toCurrency = getDirectExchangeCurrency(toCountry);
   if (
     fromCountry === toCountry ||
     !fromCurrency ||
@@ -425,6 +441,10 @@ router.get("/conversion-quote", authMiddleware, async (req: AuthRequest, res) =>
     res.status(400).json({ error: "UnsupportedConversion", message: "Cette conversion entre pays n’est pas disponible." });
     return;
   }
+  if (!resolveConversionFeePair(fromCurrency, toCurrency)) {
+    res.status(400).json({ error: "UnsupportedConversion", message: "Cette paire de conversion n’est pas configurée." });
+    return;
+  }
 
   try {
     const [sourceWallet] = await db.select().from(walletsTable).where(and(
@@ -433,11 +453,12 @@ router.get("/conversion-quote", authMiddleware, async (req: AuthRequest, res) =>
       eq(walletsTable.country, fromCountry),
     )).limit(1);
     if (!sourceWallet) {
-      res.status(404).json({ error: "WalletNotFound", message: `Portefeuille ${fromCountry}.${fromCurrency} introuvable.` });
+      res.status(404).json({ error: "WalletNotFound", message: `${getDirectExchangeWalletLabel(fromCountry, fromCurrency)} introuvable.` });
       return;
     }
 
     const quote = await calculateDirectExchangeQuote(fromCurrency, toCurrency, amount);
+    const minimumAmount = await getConfiguredMinimumExchangeAmount(fromCurrency);
     const [destinationWallet] = await db.select({ id: walletsTable.id }).from(walletsTable).where(and(
       eq(walletsTable.userId, req.userId!),
       eq(walletsTable.currency, toCurrency),
@@ -445,6 +466,7 @@ router.get("/conversion-quote", authMiddleware, async (req: AuthRequest, res) =>
     )).limit(1);
     res.json({
       ...quote,
+      minimumAmount,
       fromCountry,
       toCountry,
       sourceBalance: Number(sourceWallet.balance),
@@ -468,8 +490,7 @@ router.get("/fx-rate", authMiddleware, async (req: AuthRequest, res) => {
     const amt = parseFloat(amount ?? "1");
     const converted = await convertWithAdminRate(amt, from, to);
     const usdRate = await getRateFromUsd(from);
-    const minimumXafEquivalent = await getMinimumExchangeXaf();
-    const minAmount = await getMinExchangeAmount(from, minimumXafEquivalent);
+    const minAmount = await getConfiguredMinimumExchangeAmount(from);
     const effectiveRate = await getEffectiveRate(from, to);
     const conversionFees = await getConversionFeeRates(from, to);
     const feeRate = conversionFees?.feeRate ?? await getExchangeFeeRate();
@@ -3433,7 +3454,7 @@ router.post("/direct-exchange", authMiddleware, requireVerification("kyc"), tran
   const parse = z.object({
     fromCountry: z.string().length(2).transform((value) => value.toUpperCase()),
     toCountry: z.string().length(2).transform((value) => value.toUpperCase()),
-    amount: z.number().min(1).multipleOf(0.01).max(1_000_000_000),
+    amount: z.number().min(0.01).multipleOf(0.01).max(1_000_000_000),
   }).safeParse(req.body);
   if (!parse.success) {
     res.status(400).json({ error: "ValidationError", message: "Pays source, pays de destination ou montant invalide." });
@@ -3441,8 +3462,8 @@ router.post("/direct-exchange", authMiddleware, requireVerification("kyc"), tran
   }
 
   const { fromCountry, toCountry, amount } = parse.data;
-  const fromCurrency = CURRENCY_MAP[fromCountry as Country];
-  const toCurrency = CURRENCY_MAP[toCountry as Country];
+  const fromCurrency = getDirectExchangeCurrency(fromCountry);
+  const toCurrency = getDirectExchangeCurrency(toCountry);
   if (
     fromCountry === toCountry ||
     !fromCurrency ||
@@ -3453,9 +3474,22 @@ router.post("/direct-exchange", authMiddleware, requireVerification("kyc"), tran
     res.status(400).json({ error: "UnsupportedConversion", message: "Cette conversion entre pays n’est pas disponible." });
     return;
   }
+  if (!resolveConversionFeePair(fromCurrency, toCurrency)) {
+    res.status(400).json({ error: "UnsupportedConversion", message: "Cette paire de conversion n’est pas configurée." });
+    return;
+  }
 
   const reference = generateReference();
   try {
+    const minimumAmount = await getConfiguredMinimumExchangeAmount(fromCurrency);
+    if (amount < minimumAmount) {
+      res.status(400).json({
+        error: "MinimumAmount",
+        message: `Montant minimum : ${minimumAmount.toLocaleString("fr-FR")} ${fromCurrency}.`,
+      });
+      return;
+    }
+
     const quote = await calculateDirectExchangeQuote(fromCurrency, toCurrency, amount);
     if (quote.convertedAmount <= 0 || quote.netSourceAmount <= 0) {
       res.status(400).json({ error: "InvalidAmount", message: "Le montant est trop faible après déduction des frais." });
@@ -3468,12 +3502,15 @@ router.post("/direct-exchange", authMiddleware, requireVerification("kyc"), tran
       eq(walletsTable.country, fromCountry),
     )).limit(1);
     if (!initialSourceWallet) {
-      res.status(404).json({ error: "WalletNotFound", message: `Portefeuille ${fromCountry}.${fromCurrency} introuvable.` });
+      res.status(404).json({ error: "WalletNotFound", message: `${getDirectExchangeWalletLabel(fromCountry, fromCurrency)} introuvable.` });
       return;
     }
     const initialAvailableBalance = Number(initialSourceWallet.balance) - Number(initialSourceWallet.lockedBalance ?? "0");
     if (initialAvailableBalance < amount) {
-      res.status(400).json({ error: "InsufficientFunds", message: `Solde disponible insuffisant dans le portefeuille ${fromCountry}.${fromCurrency}.` });
+      res.status(400).json({
+        error: "InsufficientFunds",
+        message: `Solde disponible insuffisant dans le ${getDirectExchangeWalletLabel(fromCountry, fromCurrency)}.`,
+      });
       return;
     }
 
@@ -3559,11 +3596,13 @@ router.post("/direct-exchange", authMiddleware, requireVerification("kyc"), tran
     });
 
     try {
+      const sourceLabel = getDirectExchangeWalletLabel(fromCountry, fromCurrency);
+      const destinationLabel = getDirectExchangeWalletLabel(toCountry, toCurrency);
       await createNotification(
         req.userId!,
         "EXCHANGE",
         "Conversion terminée",
-        `${amount.toLocaleString("fr-FR")} ${fromCountry}.${fromCurrency} ont été convertis en ${quote.convertedAmount.toLocaleString("fr-FR")} ${toCountry}.${toCurrency}.`,
+        `${amount.toLocaleString("fr-FR")} ${sourceLabel} ont été convertis en ${quote.convertedAmount.toLocaleString("fr-FR")} ${destinationLabel}.`,
         settledTransaction.id,
       );
     } catch (notificationError) {
@@ -3575,11 +3614,14 @@ router.post("/direct-exchange", authMiddleware, requireVerification("kyc"), tran
       ...quote,
       fromCountry,
       toCountry,
-      message: `Conversion terminée : ${quote.convertedAmount.toLocaleString("fr-FR")} ${toCountry}.${toCurrency} crédités directement.`,
+      message: `Conversion terminée : ${quote.convertedAmount.toLocaleString("fr-FR")} ${getDirectExchangeWalletLabel(toCountry, toCurrency)} crédités directement.`,
     });
   } catch (err) {
     if (err instanceof Error && err.message === "CONVERSION_INSUFFICIENT_FUNDS") {
-      res.status(400).json({ error: "InsufficientFunds", message: `Solde disponible insuffisant dans le portefeuille ${fromCountry}.${fromCurrency}.` });
+      res.status(400).json({
+        error: "InsufficientFunds",
+        message: `Solde disponible insuffisant dans le ${getDirectExchangeWalletLabel(fromCountry, fromCurrency)}.`,
+      });
       return;
     }
     req.log.error({ err, reference, userId: req.userId, fromCountry, toCountry }, "Direct exchange failed");
@@ -3603,12 +3645,11 @@ router.post("/exchange-step1", authMiddleware, requireVerification("kyc"), trans
   const { fromCurrency, fromCountry, amount } = parse.data;
 
   try {
-    const minimumXafEquivalent = await getMinimumExchangeXaf();
-    const minAmount = await getMinExchangeAmount(fromCurrency, minimumXafEquivalent);
+    const minAmount = await getConfiguredMinimumExchangeAmount(fromCurrency);
     if (amount < minAmount) {
       res.status(400).json({
         error: "MinimumAmount",
-        message: `Montant minimum : ${minAmount.toLocaleString("fr-FR")} ${fromCurrency} (équivalent à ${minimumXafEquivalent.toLocaleString("fr-FR")} XAF)`,
+        message: `Montant minimum : ${minAmount.toLocaleString("fr-FR")} ${fromCurrency} (seuil configuré en XAF).`,
       });
       return;
     }
@@ -3819,7 +3860,7 @@ router.post("/exchange-step1", authMiddleware, requireVerification("kyc"), trans
 // Step 2: USDT → country-specific fiat wallet (locks USDT for admin approval)
 router.post("/exchange-step2", authMiddleware, requireVerification("kyc"), transactionRateLimit, async (req: AuthRequest, res) => {
   const schema = z.object({
-    amountUsdt: z.number().min(1, "Minimum 1 USDT"),
+    amountUsdt: z.number().min(0.01, "Montant minimum : 0,01 USDT"),
     toCurrency: z.enum(EXCHANGE_FIAT_CURRENCIES),
     toCountry: z.string().length(2),
   });
@@ -3831,6 +3872,15 @@ router.post("/exchange-step2", authMiddleware, requireVerification("kyc"), trans
   const { amountUsdt, toCurrency, toCountry } = parse.data;
 
   try {
+    const minimumAmount = await getConfiguredMinimumExchangeAmount("USDT");
+    if (amountUsdt < minimumAmount) {
+      res.status(400).json({
+        error: "MinimumAmount",
+        message: `Montant minimum : ${minimumAmount.toLocaleString("fr-FR")} USDT.`,
+      });
+      return;
+    }
+
     const [targetWallet] = await db
       .select()
       .from(walletsTable)

@@ -23,6 +23,7 @@
 - [Pending wallet balances](pending-wallet-balances.md) — show pending deposits separately from settled funds and match each deposit to its currency and country wallet.
 - [Provider defaults by user](provider-routing-defaults.md) — provider fees are shared by route; account choices, margins, and inline grid editing stay separate.
 - [Country and operator catalogue](country-operator-catalog.md) — read display metadata from the database, but keep actual payment eligibility tied to verified provider availability.
+- [Direct USDT wallet exchange](usdt-direct-exchange.md) — offer USDT only on configured routes, apply directional admin fees, and enforce the XAF-based minimum.
 - [Public website disclosures](public-legal-page-disclosures.md) — keep the manager identity and hosting provider out of all public YookPay pages.
 - [pawaPay due diligence disclosures](pawapay-due-diligence.md) — do not call the AML/CFT draft approved or present the two declared merchants as partner-approved.
 - [KYC and KYB review actions](kyc-document-review.md) — preserve one-file review while global actions synchronize required documents and profile statuses.

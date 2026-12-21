@@ -176,7 +176,7 @@ export function UsdtRateSettings() {
               </Button>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              Définissez le seuil en XAF. Le minimum des autres devises est calculé automatiquement selon le taux de change.
+              Définissez le seuil en XAF. Il s’applique aux conversions directes et USDT ; les autres devises utilisent le taux configuré ou celui du marché.
             </p>
           </div>
 

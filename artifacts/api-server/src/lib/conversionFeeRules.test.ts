@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateConversionAmounts, resolveConversionFeePair } from "./conversionFeeRules";
+import { calculateConversionAmounts, resolveConversionFeePair } from "./conversionFeeMath";
 
 test("resolves directed intra-CFA routes and grouped CDF routes", () => {
   assert.equal(resolveConversionFeePair("XAF", "XAF"), "XAF:XAF");
@@ -9,6 +9,9 @@ test("resolves directed intra-CFA routes and grouped CDF routes", () => {
   assert.equal(resolveConversionFeePair("XOF", "XAF"), "XOF:XAF");
   assert.equal(resolveConversionFeePair("CDF", "XOF"), "CDF:CFA");
   assert.equal(resolveConversionFeePair("XAF", "CDF"), "CFA:CDF");
+  assert.equal(resolveConversionFeePair("XAF", "USDT"), "CFA:USDT");
+  assert.equal(resolveConversionFeePair("USDT", "XOF"), "USDT:CFA");
+  assert.equal(resolveConversionFeePair("CDF", "USDT"), null);
   assert.equal(resolveConversionFeePair("GMD", "USDT"), null);
 });
 

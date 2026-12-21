@@ -2,7 +2,7 @@
 // rate = 0 means "use live market rate from fxRates.ts"
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
-import { convertCurrencyIfAvailable, DEFAULT_MIN_EXCHANGE_XAF } from "./fxRates";
+import { convertCurrencyIfAvailable, DEFAULT_MIN_EXCHANGE_XAF, roundUpMinimumAmount } from "./fxRates";
 
 export const USDT_PAIRS = [
   "USDT_XAF", "XAF_USDT", "USDT_XOF", "XOF_USDT", "USDT_CDF", "CDF_USDT",
@@ -68,4 +68,18 @@ export async function getExchangeFeeRate(): Promise<number> {
 export async function getMinimumExchangeXaf(): Promise<number> {
   const minimum = await getAdminRate(EXCHANGE_MINIMUM_XAF_KEY);
   return minimum ?? DEFAULT_MIN_EXCHANGE_XAF;
+}
+
+export async function getConfiguredMinimumExchangeAmount(currency: string): Promise<number> {
+  const normalizedCurrency = currency.toUpperCase();
+  const minimumXaf = await getMinimumExchangeXaf();
+  const rateToXaf = normalizedCurrency === "XAF" || normalizedCurrency === "XOF"
+    ? 1
+    : await getEffectiveRate(normalizedCurrency, "XAF");
+
+  if (!Number.isFinite(rateToXaf) || rateToXaf <= 0) {
+    throw new Error(`Cannot calculate the exchange minimum for ${normalizedCurrency}`);
+  }
+
+  return roundUpMinimumAmount(minimumXaf / rateToXaf, normalizedCurrency);
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, ChevronDown, Globe, Search } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { filterCountryOptions, type CountryPickerOption } from "@/lib/countries";
@@ -15,7 +15,7 @@ type CountryPickerProps = {
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
   "data-testid"?: string;
-  specialOption?: { value: string; label: string };
+  specialOption?: { value: string; label: string; icon?: ReactNode };
   showDialCode?: boolean;
   showCurrency?: boolean;
   showExtraLabel?: boolean;
@@ -79,7 +79,7 @@ export function CountryPicker({
           <span className="flex min-w-0 items-center gap-2">
             {selectedSpecial ? (
               <span className="flex min-w-0 items-center gap-2 truncate font-medium">
-                <Globe className="h-4 w-4 shrink-0 text-primary" />
+                {specialOption?.icon ?? <Globe className="h-4 w-4 shrink-0 text-primary" />}
                 <span className="truncate">{specialOption?.label}</span>
               </span>
             ) : selectedCountry ? (
@@ -123,7 +123,7 @@ export function CountryPicker({
               onClick={() => choose(specialOption.value)}
               className="flex h-10 w-full items-center gap-2 rounded-md px-3 text-left text-sm hover:bg-muted focus:bg-muted focus:outline-none"
             >
-              <Globe className="h-4 w-4 shrink-0 text-primary" />
+              {specialOption.icon ?? <Globe className="h-4 w-4 shrink-0 text-primary" />}
               <span className="min-w-0 flex-1 truncate font-medium">{specialOption.label}</span>
               {selectedSpecial && <Check className="h-4 w-4 shrink-0 text-primary" />}
             </button>
