@@ -101,6 +101,13 @@ export default function Deposit() {
   const [, setLocation] = useLocation();
   const qc = useQueryClient();
   const depositMutation = useCreateDeposit();
+  const minimumsQuery = useQuery<{
+    minimums: Record<string, { deposit: number; withdrawal: number }>;
+  }>({
+    queryKey: ["/api/transactions/minimums"],
+    queryFn: () => customFetch("/api/transactions/minimums"),
+    staleTime: 60_000,
+  });
   const [feeBearer, setFeeBearer] = useState<FeeBearer>("SENDER");
   const [feePreview, setFeePreview] = useState<FeePreview | null>(null);
   const [confirmationBody, setConfirmationBody] = useState<Record<string, unknown> | null>(null);
@@ -128,8 +135,10 @@ export default function Deposit() {
   const CARD_CURRENCIES = ["XAF", "NGN", "USD", "EUR", "GBP", "CAD"];
   const handleCardDeposit = async () => {
     const amt = parseFloat(cardAmount);
-    if (!amt || amt < 100) {
-      toast({ variant: "destructive", title: "Montant invalide", description: "Le montant minimum est de 100" });
+    const cardCurrency = COUNTRIES.find((c) => c.code === cardCountry)?.currency ?? "";
+    const cardMinimum = Math.max(100, minimumsQuery.data?.minimums[cardCurrency]?.deposit ?? 0);
+    if (!amt || amt < cardMinimum) {
+      toast({ variant: "destructive", title: "Montant invalide", description: `Le montant minimum est de ${cardMinimum} ${cardCurrency}` });
       return;
     }
     const cc = COUNTRIES.find((c) => c.code === cardCountry);
@@ -461,20 +470,22 @@ export default function Deposit() {
   };
 
   const countryMinAmount = selectedCountry?.minAmount ?? 200;
+  const depositMinimumAmount =
+    minimumsQuery.data?.minimums[selectedCountry?.currency ?? ""]?.deposit ?? countryMinAmount;
 
   // Instant local recalculation using the cached rate when only amount changes
   useEffect(() => {
-    if (!feePreview || !amount || amount < countryMinAmount) return;
+    if (!feePreview || !amount || amount < depositMinimumAmount) return;
     const feeAmount = Math.max(Math.round(amount * feePreview.feeRate), 1);
     const netAmount = Math.max(amount - feeAmount, 0);
     setFeePreview((prev) =>
       prev ? { ...prev, grossAmount: Number(amount), feeAmount: Number(feeAmount), netAmount: Number(netAmount) } : null
     );
-  }, [amount]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [amount, depositMinimumAmount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // API call for accurate rate (debounced, fires on operator/country change too)
   useEffect(() => {
-    if (!amount || amount < countryMinAmount || !country || !operator) return;
+    if (!amount || amount < depositMinimumAmount || !country || !operator) return;
     let active = true;
     const id = setTimeout(async () => {
       try {
@@ -489,7 +500,7 @@ export default function Deposit() {
       } catch { /* silent */ }
     }, 200);
     return () => { active = false; clearTimeout(id); };
-  }, [amount, country, operator]);
+  }, [amount, country, operator, depositMinimumAmount]);
 
   const onSubmit = (data: DepositFormValues) => {
     if (!isAccountPeHostedNigeria && (data.phone?.replace(/\D/g, "").length ?? 0) < 6) {
@@ -497,7 +508,7 @@ export default function Deposit() {
       return;
     }
     // Validate against PixPay's per-country minimum amount
-    const countryMin = selectedCountry?.minAmount ?? 200;
+    const countryMin = depositMinimumAmount;
     if (data.amount < countryMin) {
       form.setError("amount", {
         message: `Montant minimum pour ${selectedCountry?.name ?? data.country} : ${countryMin.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")} ${selectedCountry?.currency ?? ""}`,
@@ -666,9 +677,23 @@ export default function Deposit() {
               <label className="text-sm font-medium block mb-1.5">
                 Montant ({COUNTRIES.find((c) => c.code === cardCountry)?.currency ?? ""})
               </label>
-              <Input type="number" min={100} step={1} placeholder="Minimum 100"
-                value={cardAmount} onChange={(e) => setCardAmount(e.target.value)} />
-              <p className="text-xs text-muted-foreground mt-1">Minimum : 100 {COUNTRIES.find((c) => c.code === cardCountry)?.currency ?? ""}</p>
+              {(() => {
+                const cardCurrency = COUNTRIES.find((c) => c.code === cardCountry)?.currency ?? "";
+                const cardMinimum = Math.max(100, minimumsQuery.data?.minimums[cardCurrency]?.deposit ?? 0);
+                return (
+                  <>
+                    <Input
+                      type="number"
+                      min={cardMinimum}
+                      step={1}
+                      placeholder={`Minimum ${cardMinimum}`}
+                      value={cardAmount}
+                      onChange={(e) => setCardAmount(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">Minimum : {cardMinimum} {cardCurrency}</p>
+                  </>
+                );
+              })()}
             </div>
             <Alert className="border-border bg-muted/40">
               <Info className="h-4 w-4 text-primary-ink" />
@@ -1043,7 +1068,7 @@ export default function Deposit() {
                     </FormControl>
                     {selectedCountry && (
                       <FormDescription>
-                        Minimum : {countryMinAmount.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")} {selectedCountry.currency}
+                        Minimum : {depositMinimumAmount.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "fr-FR")} {selectedCountry.currency}
                       </FormDescription>
                     )}
                     <FormMessage />

@@ -110,6 +110,7 @@ import {
   validateMerchantRequiredFields,
 } from "../lib/merchantApiContract";
 import { getAvailableOperatorMap } from "./services";
+import { getTransactionMinimum } from "../lib/transactionMinimums";
 import { isSafeWebhookTarget } from "../lib/secureWebhookTarget";
 import { getConfiguredProviderForRoute } from "../lib/providerRouting";
 
@@ -627,6 +628,14 @@ router.post("/v1/payin", merchantApiRateLimit, async (req, res) => {
   const currency = CURRENCY_MAP[country as Country];
   if (!currency) {
     res.status(400).json({ error: "ValidationError", message: `Pays non supporté : ${country}` });
+    return;
+  }
+  const minimumAmount = await getTransactionMinimum(currency, "DEPOSIT");
+  if (amount < minimumAmount) {
+    res.status(400).json({
+      error: "AmountTooLow",
+      message: `Le montant minimum de dépôt est de ${minimumAmount.toLocaleString("fr-FR")} ${currency}.`,
+    });
     return;
   }
 
@@ -1224,6 +1233,14 @@ router.post("/v1/payout", merchantApiRateLimit, async (req, res) => {
   const currency = CURRENCY_MAP[country as Country];
   if (!currency) {
     res.status(400).json({ error: "ValidationError", message: `Pays non supporté : ${country}` });
+    return;
+  }
+  const minimumAmount = await getTransactionMinimum(currency, "WITHDRAWAL");
+  if (amount < minimumAmount) {
+    res.status(400).json({
+      error: "AmountTooLow",
+      message: `Le montant minimum de retrait est de ${minimumAmount.toLocaleString("fr-FR")} ${currency}.`,
+    });
     return;
   }
 

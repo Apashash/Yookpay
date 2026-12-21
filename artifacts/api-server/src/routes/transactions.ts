@@ -134,6 +134,7 @@ import { getConfiguredProviderForRoute } from "../lib/providerRouting";
 import { calculateConversionAmounts, resolveConversionFeePair } from "../lib/conversionFeeMath";
 import { getConversionFeeRates } from "../lib/conversionFeeRules";
 import { getAvailableOperatorMap, toCustomerOperatorAvailability } from "./services";
+import { getTransactionMinimum, getTransactionMinimums } from "../lib/transactionMinimums";
 
 const EXCHANGE_FIAT_CURRENCIES = ["XAF", "XOF", "CDF", "GMD", "GNF"] as const;
 const DIRECT_EXCHANGE_CURRENCIES = new Set(["XAF", "XOF", "CDF", "USDT"]);
@@ -408,12 +409,33 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
 });
 
 // GET /transactions/crypto-min-amount — YookPay's minimum direct-charge amount
+router.get("/minimums", publicReadRateLimit, async (_req, res) => {
+  try {
+    const minimums = await getTransactionMinimums();
+    res.json({
+      minimums: Object.fromEntries(
+        Object.entries(minimums).map(([currency, value]) => [
+          currency,
+          { deposit: value.deposit, withdrawal: value.withdrawal },
+        ]),
+      ),
+    });
+  } catch {
+    res.status(503).json({ error: "ConfigurationUnavailable", message: "Les minimums de transaction sont indisponibles." });
+  }
+});
+
 router.get("/crypto-min-amount", publicReadRateLimit, async (_req, res) => {
-  res.json({
-    minAmount: 1,
-    currency: "USDT",
-    networks: USDT_NETWORKS,
-  });
+  try {
+    res.json({
+      minAmount: await getTransactionMinimum("USDT", "DEPOSIT"),
+      minWithdrawalAmount: await getTransactionMinimum("USDT", "WITHDRAWAL"),
+      currency: "USDT",
+      networks: USDT_NETWORKS,
+    });
+  } catch {
+    res.status(503).json({ error: "ConfigurationUnavailable", message: "Le minimum USDT est indisponible." });
+  }
 });
 
 // GET /transactions/fx-rate?from=XAF&to=USDT&amount=1000
@@ -925,15 +947,6 @@ async function getPawaPayProviderCode(operator: string, currency: string, type: 
   } catch { return null; }
 }
 
-// Minimum amounts per country from PixPay documentation
-// https://docs.pixpay.sn/fr — "Gammes de montants par pays"
-const COUNTRY_MIN_AMOUNTS: Partial<Record<Country, number>> = {
-  CI: 50, SN: 50, GM: 50,
-  TG: 50, BJ: 50, ML: 50, BF: 50,
-  CM: 50, CG: 50, GA: 50, CD: 50,
-  GN: 50, GH: 50, KE: 50, NE: 50, RW: 50, TZ: 50, UG: 50, MZ: 50, SL: 50, ZM: 50, NG: 100,
-};
-
 router.post("/pixpay/qmoney/confirm", authMiddleware, transactionRateLimit, async (req: AuthRequest, res) => {
   const parsed = z.object({
     transactionId: z.number().int().positive(),
@@ -1080,12 +1093,11 @@ router.post("/deposit", authMiddleware, transactionRateLimit, async (req: AuthRe
   const { amount, country, operator, phone, feeBearer, omOtp } = parse.data;
   const currency = CURRENCY_MAP[country as Country];
 
-  // Validate against PixPay's per-country minimum amount
-  const countryMin = COUNTRY_MIN_AMOUNTS[country as Country];
-  if (countryMin !== undefined && amount < countryMin) {
+  const minimumAmount = await getTransactionMinimum(currency ?? "", "DEPOSIT");
+  if (amount < minimumAmount) {
     res.status(400).json({
       error: "AmountTooLow",
-      message: `Le montant minimum pour ${country} est de ${countryMin.toLocaleString("fr-FR")} ${currency ?? ""}. Veuillez augmenter le montant.`,
+      message: `Le montant minimum de dépôt est de ${minimumAmount.toLocaleString("fr-FR")} ${currency ?? ""}. Veuillez augmenter le montant.`,
     });
     return;
   }
@@ -1751,12 +1763,11 @@ router.post("/withdraw", authMiddleware, requireVerification("kyc"), transaction
 
   const { amount, currency, country, phone, operator, beneficiaryName, bankCode, accountNumber, feeBearer } = parse.data;
 
-  // Validate against PixPay's per-country minimum amount
-  const countryMinWd = COUNTRY_MIN_AMOUNTS[country as Country];
-  if (countryMinWd !== undefined && amount < countryMinWd) {
+  const minimumAmount = await getTransactionMinimum(currency, "WITHDRAWAL");
+  if (amount < minimumAmount) {
     res.status(400).json({
       error: "AmountTooLow",
-      message: `Le montant minimum pour ${country} est de ${countryMinWd.toLocaleString("fr-FR")} ${currency}. Veuillez augmenter le montant.`,
+      message: `Le montant minimum de retrait est de ${minimumAmount.toLocaleString("fr-FR")} ${currency}. Veuillez augmenter le montant.`,
     });
     return;
   }
@@ -2838,6 +2849,15 @@ router.post("/card-deposit", authMiddleware, transactionRateLimit, async (req: A
   }
 
   const { amount, currency, country, redirectUrl, cancelUrl } = parse.data;
+  const configuredMinimum = await getTransactionMinimum(currency, "DEPOSIT");
+  const cardMinimum = Math.max(100, configuredMinimum);
+  if (amount < cardMinimum) {
+    res.status(400).json({
+      error: "AmountTooLow",
+      message: `Le montant minimum de dépôt par carte est de ${cardMinimum.toLocaleString("fr-FR")} ${currency}.`,
+    });
+    return;
+  }
   const reference = generateReference();
 
   try {
@@ -3089,7 +3109,7 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
   const schema = z.object({
     amountUsdt: z.union([
       z.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/, "Montant USDT invalide"),
-      z.number().min(1, "Minimum 1 USDT").max(1_000_000_000),
+      z.number().min(0.01, "Montant USDT invalide").max(1_000_000_000),
     ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     networkCode: z.string().refine(
       (code) => USDT_NETWORKS.some((network) => network.assetCode === code),
@@ -3104,8 +3124,9 @@ router.post("/crypto-deposit", authMiddleware, transactionRateLimit, async (req:
   const amountUsdt = Number(parse.data.amountUsdt);
   const requestedCoin = parse.data.networkCode;
   const selectedNetwork = USDT_NETWORKS.find((network) => network.assetCode === requestedCoin)!;
-  if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
-    res.status(400).json({ error: "BelowMinimum", message: "Montant minimum de dépôt : 1 USDT" });
+  const minimumAmount = await getTransactionMinimum("USDT", "DEPOSIT");
+  if (!Number.isFinite(amountUsdt) || amountUsdt < minimumAmount) {
+    res.status(400).json({ error: "BelowMinimum", message: `Montant minimum de dépôt : ${minimumAmount} USDT` });
     return;
   }
   try {
@@ -3270,7 +3291,7 @@ router.post("/crypto-withdraw", authMiddleware, requireVerification("kyc"), tran
   const schema = z.object({
     amountUsdt: z.union([
       z.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/, "Montant USDT invalide"),
-      z.number().min(1, "Minimum 1 USDT").max(1_000_000_000),
+      z.number().min(0.01, "Montant USDT invalide").max(1_000_000_000),
     ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     address: z.string().min(20, "Adresse crypto invalide"),
     networkCode: z.string().optional(),
@@ -3290,8 +3311,9 @@ router.post("/crypto-withdraw", authMiddleware, requireVerification("kyc"), tran
   const requestedAssetCode = parse.data.networkCode ?? `USDT.${parse.data.network ?? "TRC20"}`;
   const selectedNetwork = USDT_NETWORKS.find((item) => item.assetCode === requestedAssetCode)!;
   const network = requestedAssetCode.slice("USDT.".length);
-  if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
-    res.status(400).json({ error: "BelowMinimum", message: "Montant minimum de retrait : 1 USDT" });
+  const minimumAmount = await getTransactionMinimum("USDT", "WITHDRAWAL");
+  if (!Number.isFinite(amountUsdt) || amountUsdt < minimumAmount) {
+    res.status(400).json({ error: "BelowMinimum", message: `Montant minimum de retrait : ${minimumAmount} USDT` });
     return;
   }
   try {

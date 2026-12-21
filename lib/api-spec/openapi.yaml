@@ -77,6 +77,92 @@ paths:
           description: Authentication required
         "503":
           description: The country/operator catalogue is unavailable
+  /transactions/minimums:
+    get:
+      operationId: getTransactionMinimums
+      summary: Get minimum deposit and withdrawal amounts by currency
+      tags: [transactions]
+      responses:
+        "200":
+          description: Minimum amounts applied to all active routes for each currency
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [minimums]
+                properties:
+                  minimums:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      required: [deposit, withdrawal]
+                      properties:
+                        deposit:
+                          type: number
+                          exclusiveMinimum: 0
+                        withdrawal:
+                          type: number
+                          exclusiveMinimum: 0
+        "503":
+          description: Transaction minimum configuration is unavailable
+  /admin/transaction-minimums:
+    get:
+      operationId: getAdminTransactionMinimums
+      security:
+        - cookieAuth: []
+      summary: List admin-configurable transaction minimums
+      tags: [fees]
+      responses:
+        "200":
+          description: Deposit and withdrawal thresholds for each active currency
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [currencies]
+                properties:
+                  currencies:
+                    type: array
+                    items:
+                      type: object
+                      required: [currency, minDeposit, minWithdrawal]
+                      properties:
+                        currency:
+                          type: string
+                        minDeposit:
+                          type: number
+                        minWithdrawal:
+                          type: number
+    put:
+      operationId: updateAdminTransactionMinimums
+      security:
+        - cookieAuth: []
+      summary: Update deposit and withdrawal thresholds for a currency
+      tags: [fees]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currency, minDeposit, minWithdrawal]
+              properties:
+                currency:
+                  type: string
+                  pattern: "^[A-Z]{3,8}$"
+                minDeposit:
+                  type: number
+                  exclusiveMinimum: 0
+                minWithdrawal:
+                  type: number
+                  exclusiveMinimum: 0
+      responses:
+        "200":
+          description: Currency minimums saved
+        "400":
+          description: Unsupported currency or invalid minimums
+        "500":
+          description: Minimums could not be saved
   /payment-links/public/{token}:
     get:
       operationId: getPublicPaymentLink

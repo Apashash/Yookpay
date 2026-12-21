@@ -91,6 +91,7 @@ export default function Pay() {
   const [linkData,    setLinkData]    = useState<LinkData | null>(null);
   const [linkError,   setLinkError]   = useState<string | null>(null);
   const [linkLoading, setLinkLoading] = useState(true);
+  const [currencyMinimums, setCurrencyMinimums] = useState<Record<string, { deposit: number; withdrawal: number }>>({});
 
   // Mode
   const [payMode, setPayMode] = useState<PaymentMode>("mobile");
@@ -119,7 +120,7 @@ export default function Pay() {
   const [cardLoading, setCardLoading] = useState(false);
 
   // ── Crypto form ──
-  const [cryptoMinUsdt]  = useState(1);
+  const [cryptoMinUsdt, setCryptoMinUsdt] = useState(1);
   const [cryptoAmount,   setCryptoAmount]   = useState("1");
   const [cryptoNetworkCode, setCryptoNetworkCode] = useState("");
   const [cryptoNetworks, setCryptoNetworks] = useState<Array<{ assetCode: string; label: string }>>([]);
@@ -135,13 +136,14 @@ export default function Pay() {
     fetch(apiUrl("/api/transactions/crypto-min-amount"))
       .then((response) => {
         if (!response.ok) throw new Error("Unable to load crypto networks");
-        return response.json() as Promise<{ networks: Array<{ assetCode: string; label: string }> }>;
+        return response.json() as Promise<{ minAmount: number; networks: Array<{ assetCode: string; label: string }> }>;
       })
       .then((response) => {
         if (!active) return;
         if (!Array.isArray(response.networks) || response.networks.length === 0) {
           throw new Error("No USDT networks returned");
         }
+        setCryptoMinUsdt(response.minAmount);
         setCryptoNetworks(response.networks);
         setCryptoNetworksError(false);
       })
@@ -154,6 +156,24 @@ export default function Pay() {
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch(apiUrl("/api/transactions/minimums"))
+      .then((response) => {
+        if (!response.ok) throw new Error("Unable to load transaction minimums");
+        return response.json() as Promise<{
+          minimums: Record<string, { deposit: number; withdrawal: number }>;
+        }>;
+      })
+      .then((response) => {
+        if (active && response.minimums && typeof response.minimums === "object") {
+          setCurrencyMinimums(response.minimums);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
   }, []);
 
   // ── Derived ──
@@ -189,14 +209,27 @@ export default function Pay() {
     serverOtpRouteKey === `${country}:${operator}`;
   const usesApiOtp = routeOtp?.mode === "API";
   const cardSelectedCountry = selectedCountry;
+  const mobileMinimum = selectedCountry
+    ? currencyMinimums[selectedCountry.currency]?.deposit ?? selectedCountry.minAmount ?? 50
+    : 50;
+  const cardMinimum = Math.max(
+    100,
+    currencyMinimums[cardSelectedCountry?.currency ?? ""]?.deposit ?? 0,
+  );
 
   const handleCardSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const amt = linkData?.priceType === "FIXED" && linkData.priceAmount
       ? linkData.priceAmount
       : parseFloat(cardAmount);
-    if (!country || !customerName.trim() || !email.trim() || !amt || amt < 100) {
-      toast({ variant: "destructive", title: "Formulaire incomplet", description: "Le nom, l’e-mail, le pays et le montant sont obligatoires." });
+    if (!country || !customerName.trim() || !email.trim() || !amt || amt < cardMinimum) {
+      toast({
+        variant: "destructive",
+        title: "Montant ou formulaire invalide",
+        description: amt && amt < cardMinimum
+          ? `Le montant minimum par carte est de ${cardMinimum} ${cardSelectedCountry?.currency ?? ""}.`
+          : "Le nom, l’e-mail, le pays et le montant sont obligatoires.",
+      });
       return;
     }
     setCardLoading(true);
@@ -381,6 +414,14 @@ export default function Pay() {
     e.preventDefault();
     if (!country || !customerName.trim() || !email.trim() || !operator || !phone || !amount) {
       toast({ variant: "destructive", title: "Tous les champs sont requis" });
+      return;
+    }
+    if (Number(amount) < mobileMinimum) {
+      toast({
+        variant: "destructive",
+        title: "Montant invalide",
+        description: `Le minimum de dépôt est de ${mobileMinimum} ${selectedCountry?.currency ?? ""}.`,
+      });
       return;
     }
     if (requiresOtp && !omOtp) {
@@ -824,12 +865,13 @@ export default function Pay() {
                       <span className="text-xs text-muted-foreground ml-2">(montant fixé par le marchand)</span>
                     )}
                   </Label>
-                  <Input type="number" min={100} step={1} placeholder="Minimum 100"
+                  <Input type="number" min={cardMinimum} step={1} placeholder={`Minimum ${cardMinimum}`}
                     value={linkData.priceType === "FIXED" && linkData.priceAmount ? String(linkData.priceAmount) : cardAmount}
                     onChange={(e) => setCardAmount(e.target.value)}
                     readOnly={linkData.priceType === "FIXED"}
                     className={linkData.priceType === "FIXED" ? "bg-muted cursor-not-allowed" : ""}
                   />
+                  <p className="text-xs text-muted-foreground">Minimum : {cardMinimum} {cardSelectedCountry?.currency ?? ""}</p>
                 </div>
               )}
 
@@ -924,12 +966,12 @@ export default function Pay() {
                       <span className="text-xs text-muted-foreground ml-2">(montant fixé par le marchand)</span>
                     )}
                   </Label>
-                  <Input type="number" min={50} step={1} placeholder="Minimum 50"
+                  <Input type="number" min={mobileMinimum} step={1} placeholder={`Minimum ${mobileMinimum}`}
                     value={amount} onChange={(e) => setAmount(e.target.value)}
                     readOnly={linkData.priceType === "FIXED"}
                     className={linkData.priceType === "FIXED" ? "bg-muted cursor-not-allowed" : ""}
                   />
-                  {selectedCountry && <p className="text-xs text-muted-foreground">Minimum : 50 {selectedCountry.currency}</p>}
+                  {selectedCountry && <p className="text-xs text-muted-foreground">Minimum : {mobileMinimum} {selectedCountry.currency}</p>}
                 </div>
               )}
 

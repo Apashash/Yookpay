@@ -25,6 +25,10 @@ import {
 } from "../lib/adminActionPinLockout";
 import { z } from "zod";
 import { CONVERSION_FEE_RULES, getAdminConversionFeeRules } from "../lib/conversionFeeRules";
+import {
+  getTransactionMinimums,
+  transactionMinimumConfigKey,
+} from "../lib/transactionMinimums";
 import { FEE_TABLE, CURRENCY_MAP, type Country, type Operator } from "../services/feeService";
 import { getServiceList, getPayItems } from "../lib/maviance";
 import { getDefaultMargin, invalidateMarginCache } from "../lib/marginCache";
@@ -2829,6 +2833,69 @@ router.post("/accountpe/activate-verified-catalog", async (req: AuthRequest, res
   } catch (err) {
     req.log.error({ err }, "AccountPe verified catalogue activation failed");
     res.status(500).json({ error: "InternalError", message: "Impossible d’activer la liste vérifiée AccountPe." });
+  }
+});
+
+// GET /admin/transaction-minimums — global minimum deposit and withdrawal amounts by currency
+router.get("/transaction-minimums", async (_req, res) => {
+  try {
+    const minimums = await getTransactionMinimums();
+    res.json({
+      currencies: Object.entries(minimums).map(([currency, value]) => ({
+        currency,
+        minDeposit: value.deposit,
+        minWithdrawal: value.withdrawal,
+      })),
+    });
+  } catch {
+    res.status(500).json({ error: "InternalError", message: "Impossible de charger les minimums par devise." });
+  }
+});
+
+router.put("/transaction-minimums", async (req: AuthRequest, res) => {
+  const parsed = z.object({
+    currency: z.string().regex(/^[A-Z]{3,8}$/),
+    minDeposit: z.number().finite().positive().max(1_000_000_000),
+    minWithdrawal: z.number().finite().positive().max(1_000_000_000),
+  }).superRefine((value, context) => {
+    const floor = value.currency === "USDT" ? 0.01 : 1;
+    if (value.minDeposit < floor) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ["minDeposit"], message: `Le minimum doit être d’au moins ${floor} ${value.currency}.` });
+    }
+    if (value.minWithdrawal < floor) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ["minWithdrawal"], message: `Le minimum doit être d’au moins ${floor} ${value.currency}.` });
+    }
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "ValidationError", message: "Les minimums doivent être des montants positifs valides." });
+    return;
+  }
+
+  try {
+    const minimums = await getTransactionMinimums();
+    if (!minimums[parsed.data.currency]) {
+      res.status(400).json({ error: "UnsupportedCurrency", message: "Cette devise n’est pas active dans le catalogue." });
+      return;
+    }
+    const value = {
+      deposit: parsed.data.minDeposit,
+      withdrawal: parsed.data.minWithdrawal,
+    };
+    await db.execute(sql`
+      INSERT INTO platform_config ("key", value, updated_at)
+      VALUES (${transactionMinimumConfigKey(parsed.data.currency)}, ${JSON.stringify(value)}, NOW())
+      ON CONFLICT ("key") DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+    `);
+    req.log.info({ adminId: req.userId, currency: parsed.data.currency }, "Transaction minimums updated");
+    res.json({
+      success: true,
+      currency: parsed.data.currency,
+      minDeposit: parsed.data.minDeposit,
+      minWithdrawal: parsed.data.minWithdrawal,
+    });
+  } catch (error) {
+    req.log.error({ err: error, adminId: req.userId }, "Transaction minimum update failed");
+    res.status(500).json({ error: "InternalError", message: "Impossible d’enregistrer ces minimums." });
   }
 });
 

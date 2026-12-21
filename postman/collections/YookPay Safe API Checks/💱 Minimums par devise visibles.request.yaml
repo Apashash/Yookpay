@@ -1,0 +1,19 @@
+$kind: http-request
+url: '{{baseUrl}}/api/transactions/minimums'
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Le catalogue retourne les minimums par devise', () => {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.minimums).to.be.an('object');
+        ['XAF', 'XOF', 'CDF', 'USDT'].forEach((currency) => {
+          pm.expect(body.minimums[currency], `minimums.${currency}`).to.be.an('object');
+          pm.expect(body.minimums[currency].deposit).to.be.a('number').and.greaterThan(0);
+          pm.expect(body.minimums[currency].withdrawal).to.be.a('number').and.greaterThan(0);
+        });
+      });
+order: 7000

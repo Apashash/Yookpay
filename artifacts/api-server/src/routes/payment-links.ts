@@ -86,6 +86,7 @@ import {
   type CountryOperatorCatalogRow,
 } from "../lib/countryOperatorCatalog";
 import { getAvailableOperatorMap, toCustomerOperatorAvailability } from "./services";
+import { getTransactionMinimum } from "../lib/transactionMinimums";
 
 const router = Router();
 
@@ -534,6 +535,14 @@ const handlePublicPaymentLinkOtp = async (req: import("express").Request, res: i
     res.status(400).json({ error: "UnsupportedCountry", message: "Ce pays n’est pas pris en charge." });
     return;
   }
+  const minimumAmount = await getTransactionMinimum(currency, "DEPOSIT");
+  if (parsed.data.amount < minimumAmount) {
+    res.status(400).json({
+      error: "AmountTooLow",
+      message: `Le montant minimum de dépôt est de ${minimumAmount.toLocaleString("fr-FR")} ${currency}.`,
+    });
+    return;
+  }
 
   try {
     const route = await getAfribapayRoute(parsed.data.country, parsed.data.operator, currency, "DEPOSIT");
@@ -623,6 +632,14 @@ router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
     res.status(400).json({ error: "InvalidCountry", message: "Pays non supporté" });
     return;
   }
+  const minimumAmount = await getTransactionMinimum(currency, "DEPOSIT");
+  if (amount < minimumAmount) {
+    res.status(400).json({
+      error: "AmountTooLow",
+      message: `Le montant minimum de dépôt est de ${minimumAmount.toLocaleString("fr-FR")} ${currency}.`,
+    });
+    return;
+  }
   let afribaCatalogRoute: Awaited<ReturnType<typeof getAfribapayRoute>>;
   try {
     afribaCatalogRoute = await getAfribapayRoute(country, operator, currency, "DEPOSIT");
@@ -643,12 +660,6 @@ router.post("/public/:token/pay", publicPaymentRateLimit, async (req, res) => {
   }
   if (!await isGlobalOperatorEnabled(country, operator)) {
     res.status(503).json({ error: "OperatorDisabled", message: "Cet opérateur est temporairement indisponible." });
-    return;
-  }
-
-  const LINK_MIN_AMOUNT = 50;
-  if (amount < LINK_MIN_AMOUNT) {
-    res.status(400).json({ error: "AmountTooLow", message: `Le montant minimum est de ${LINK_MIN_AMOUNT} ${currency}` });
     return;
   }
 
@@ -1246,6 +1257,15 @@ router.post("/public/:token/pay-card", publicPaymentRateLimit, async (req, res) 
     res.status(400).json({ error: "InvalidCountry", message: "Pays non supporté" });
     return;
   }
+  const configuredMinimum = await getTransactionMinimum(currency, "DEPOSIT");
+  const cardMinimum = Math.max(100, configuredMinimum);
+  if (amount < cardMinimum) {
+    res.status(400).json({
+      error: "AmountTooLow",
+      message: `Le montant minimum par carte est de ${cardMinimum.toLocaleString("fr-FR")} ${currency}`,
+    });
+    return;
+  }
   // e-nkap card collection only supports these currencies
   const ENKAP_CARD_CURRENCIES = ["XAF", "NGN", "USD", "EUR", "GBP", "CAD"];
   if (!ENKAP_CARD_CURRENCIES.includes(currency)) {
@@ -1257,11 +1277,6 @@ router.post("/public/:token/pay-card", publicPaymentRateLimit, async (req, res) 
     res.status(400).json({ error: "CurrencyMismatch", message: `Ce lien est facturé en ${link.currency} — choisissez un pays correspondant` });
     return;
   }
-  if (amount < 100) {
-    res.status(400).json({ error: "AmountTooLow", message: `Le montant minimum par carte est de 100 ${currency}` });
-    return;
-  }
-
   const defMargin = await getDefaultMargin();
   const feeAmt = Math.round(amount * defMargin);
   const walletNetAmount = Math.max(amount - feeAmt, 0);
@@ -1603,7 +1618,7 @@ router.post("/public/:token/pay-crypto", publicPaymentRateLimit, async (req, res
   const schema = z.object({
     amountUsdt: z.union([
       z.string().regex(/^(?=.*[1-9])\d{1,18}(\.\d{1,2})?$/),
-      z.number().min(1).max(1_000_000_000),
+      z.number().min(0.01).max(1_000_000_000),
     ]).transform((value) => typeof value === "number" ? value.toFixed(2) : value),
     customerName: z.string().trim().min(1).max(50),
     email: z.string().email(),
@@ -1622,8 +1637,9 @@ router.post("/public/:token/pay-crypto", publicPaymentRateLimit, async (req, res
   const { customerName, email } = parse.data;
   const requestedCoin = parse.data.networkCode;
   const selectedNetwork = USDT_NETWORKS.find((network) => network.assetCode === requestedCoin)!;
-  if (!Number.isFinite(amountUsdt) || amountUsdt < 1) {
-    res.status(400).json({ error: "BelowMinimum", message: "Montant minimum : 1 USDT" });
+  const minimumAmount = await getTransactionMinimum("USDT", "DEPOSIT");
+  if (!Number.isFinite(amountUsdt) || amountUsdt < minimumAmount) {
+    res.status(400).json({ error: "BelowMinimum", message: `Montant minimum : ${minimumAmount} USDT` });
     return;
   }
   try {

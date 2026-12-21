@@ -108,6 +108,13 @@ export default function Withdraw() {
   const [, setLocation] = useLocation();
   const qc = useQueryClient();
   const withdrawMutation = useCreateWithdrawal();
+  const minimumsQuery = useQuery<{
+    minimums: Record<string, { deposit: number; withdrawal: number }>;
+  }>({
+    queryKey: ["/api/transactions/minimums"],
+    queryFn: () => customFetch("/api/transactions/minimums"),
+    staleTime: 60_000,
+  });
   const [feeBearer, setFeeBearer] = useState<FeeBearer>("SENDER");
   const [feePreview, setFeePreview] = useState<FeePreview | null>(null);
   const [confirmation, setConfirmation] = useState<WithdrawConfirmation | null>(null);
@@ -135,9 +142,9 @@ export default function Withdraw() {
     data: cryptoNetworkData,
     isLoading: cryptoNetworksLoading,
     isError: cryptoNetworksError,
-  } = useQuery<{ networks: Array<{ assetCode: string; label: string }> }>({
+  } = useQuery<{ minWithdrawalAmount: number; networks: Array<{ assetCode: string; label: string }> }>({
     queryKey: ["usdt-active-networks"],
-    queryFn: () => customFetch<{ networks: Array<{ assetCode: string; label: string }> }>("/api/transactions/crypto-min-amount"),
+    queryFn: () => customFetch<{ minWithdrawalAmount: number; networks: Array<{ assetCode: string; label: string }> }>("/api/transactions/crypto-min-amount"),
     staleTime: 5 * 60 * 1000,
     enabled: withdrawMode === "crypto",
   });
@@ -150,7 +157,8 @@ export default function Withdraw() {
       return;
     }
     const amt = parseFloat(cryptoAmount);
-    if (!amt || amt < 1) { toast({ variant: "destructive", title: "Montant invalide", description: "Minimum 1 USDT" }); return; }
+    const cryptoMinimum = cryptoNetworkData?.minWithdrawalAmount ?? 1;
+    if (!amt || amt < cryptoMinimum) { toast({ variant: "destructive", title: "Montant invalide", description: `Minimum ${cryptoMinimum} USDT` }); return; }
     if (!cryptoAddress || cryptoAddress.length < 20) { toast({ variant: "destructive", title: "Adresse invalide", description: "Veuillez saisir une adresse crypto valide" }); return; }
     setCryptoLoading(true);
     try {
@@ -239,7 +247,10 @@ export default function Withdraw() {
     bank.name.toLowerCase().includes(bankSearch.trim().toLowerCase()),
   );
   const flow = operator ? getOperatorFlow(operator, country) : null;
-  const countryMinAmount = selectedCountry?.minAmount ?? 200;
+  const countryMinAmount =
+    minimumsQuery.data?.minimums[selectedCountry?.currency ?? ""]?.withdrawal ??
+    selectedCountry?.minAmount ??
+    200;
 
   // USDT wallet balance (for crypto section)
   const usdtBalance = parseFloat(
@@ -297,7 +308,7 @@ export default function Withdraw() {
     setFeePreview((prev) =>
       prev ? { ...prev, grossAmount: amt, feeAmount, netAmount } : null
     );
-  }, [amount]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [amount, countryMinAmount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // API call for accurate rate (debounced, fires on operator/country change too)
   useEffect(() => {
@@ -316,7 +327,7 @@ export default function Withdraw() {
       } catch { /* silent */ }
     }, 200);
     return () => { active = false; clearTimeout(id); };
-  }, [amount, country, operator]);
+  }, [amount, country, operator, countryMinAmount]);
 
   const onSubmit = (data: WithdrawFormValues) => {
     if (isNigeriaAccountPeBankTransfer && (!data.bankCode || !data.accountNumber?.trim())) {
@@ -613,14 +624,15 @@ export default function Withdraw() {
               </div>
               <input
                 type="number"
-                min="1"
-                step="0.0001"
+                min={cryptoNetworkData?.minWithdrawalAmount ?? 1}
+                step="0.01"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 value={cryptoAmount}
                 onChange={(e) => setCryptoAmount(e.target.value)}
                 placeholder={usdtBalance > 0 ? `max. ${usdtBalance.toFixed(4)} USDT` : "10"}
               />
               <p className="text-xs text-muted-foreground mt-1">
+                Minimum : {cryptoNetworkData?.minWithdrawalAmount ?? 1} USDT.{" "}
                 Vous recevrez ≈ {(parseFloat(cryptoAmount || "0") * (1 - usdtWithdrawRate)).toFixed(4)} USDT après frais ({usdtWithdrawPct}%).
               </p>
             </div>

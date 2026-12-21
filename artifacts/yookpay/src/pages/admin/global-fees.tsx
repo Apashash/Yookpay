@@ -76,6 +76,16 @@ interface OperatorFeesResponse {
   afribaPayWithdrawalConfigured: boolean;
 }
 
+interface CurrencyMinimum {
+  currency: string;
+  minDeposit: number;
+  minWithdrawal: number;
+}
+
+interface TransactionMinimumsResponse {
+  currencies: CurrencyMinimum[];
+}
+
 interface AccountPeActivationResult {
   configuredMethods: number;
   configuredRoutes: number;
@@ -162,10 +172,16 @@ export default function AdminFees() {
   const [pendingDeactivation, setPendingDeactivation] = useState<OperatorFee | null>(null);
   const [defaultMarginDraft, setDefaultMarginDraft] = useState("2.50");
   const [gridDrafts, setGridDrafts] = useState<Record<string, OperationDraft>>({});
+  const [minimumDrafts, setMinimumDrafts] = useState<Record<string, { deposit: string; withdrawal: string }>>({});
 
   const feesQuery = useQuery({
     queryKey: ["/api/admin/operator-fees"],
     queryFn: () => customFetch("/api/admin/operator-fees") as Promise<OperatorFeesResponse>,
+    retry: 1,
+  });
+  const minimumsQuery = useQuery({
+    queryKey: ["/api/admin/transaction-minimums"],
+    queryFn: () => customFetch("/api/admin/transaction-minimums") as Promise<TransactionMinimumsResponse>,
     retry: 1,
   });
   const countryCatalogQuery = useCountryOperatorCatalog();
@@ -175,6 +191,37 @@ export default function AdminFees() {
       setDefaultMarginDraft((feesQuery.data.defaultMargin * 100).toFixed(2));
     }
   }, [feesQuery.data]);
+
+  useEffect(() => {
+    if (!minimumsQuery.data) return;
+    setMinimumDrafts(Object.fromEntries(minimumsQuery.data.currencies.map((item) => [
+      item.currency,
+      { deposit: String(item.minDeposit), withdrawal: String(item.minWithdrawal) },
+    ])));
+  }, [minimumsQuery.data]);
+
+  const saveMinimumMutation = useMutation({
+    mutationFn: (payload: { currency: string; minDeposit: number; minWithdrawal: number }) =>
+      customFetch("/api/admin/transaction-minimums", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: async (_result, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/transaction-minimums"] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/transactions/minimums"] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/transactions/crypto-min-amount"] }),
+        queryClient.invalidateQueries({ queryKey: ["usdt-active-networks"] }),
+      ]);
+      toast({ title: `Minimums ${variables.currency} enregistrés` });
+    },
+    onError: () => toast({
+      title: "Enregistrement impossible",
+      description: "Les minimums de cette devise n’ont pas pu être enregistrés.",
+      variant: "destructive",
+    }),
+  });
 
   const saveDefaultMarginMutation = useMutation({
     mutationFn: (margin: number) =>
@@ -448,6 +495,101 @@ export default function AdminFees() {
       <div className="rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
         Le tarif de chaque fournisseur est partagé par tous les comptes qui l’utilisent sur cette route. Les marges personnalisées des comptes restent séparées et ne changent pas.
       </div>
+
+      <Card className="p-4">
+        <div className="mb-1">
+          <h2 className="font-semibold">Minimums de dépôt et de retrait par devise</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Ces seuils s’appliquent à tous les pays utilisant la devise. Les devises actives du catalogue et les devises de carte sont incluses.
+          </p>
+        </div>
+        {minimumsQuery.isLoading ? (
+          <div className="flex min-h-16 items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" /> Chargement des minimums…
+          </div>
+        ) : minimumsQuery.isError ? (
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-destructive">
+            <span>Impossible de charger les minimums par devise.</span>
+            <Button size="sm" variant="outline" onClick={() => minimumsQuery.refetch()}>
+              <RotateCw className="mr-2 h-4 w-4" /> Réessayer
+            </Button>
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {minimumsQuery.data?.currencies.map((item) => {
+              const draft = minimumDrafts[item.currency] ?? {
+                deposit: String(item.minDeposit),
+                withdrawal: String(item.minWithdrawal),
+              };
+              const changed =
+                Number(draft.deposit) !== item.minDeposit ||
+                Number(draft.withdrawal) !== item.minWithdrawal;
+              const minimumFloor = item.currency === "USDT" ? 0.01 : 1;
+              const valid = Number.isFinite(Number(draft.deposit)) && Number(draft.deposit) >= minimumFloor &&
+                Number.isFinite(Number(draft.withdrawal)) && Number(draft.withdrawal) >= minimumFloor;
+              return (
+                <div key={item.currency} className="rounded-lg border p-3" data-testid={`card-currency-minimum-${item.currency}`}>
+                  <div className="mb-2 font-semibold">{item.currency}</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="min-w-0 text-xs text-muted-foreground">
+                      Dépôt minimum
+                      <Input
+                        type="number"
+                        min={minimumFloor}
+                        step={item.currency === "USDT" ? "0.01" : "1"}
+                        className="mt-1"
+                        value={draft.deposit}
+                        aria-label={`Dépôt minimum ${item.currency}`}
+                        data-testid={`input-min-deposit-${item.currency}`}
+                        onChange={(event) => setMinimumDrafts((current) => ({
+                          ...current,
+                          [item.currency]: { ...draft, deposit: event.target.value },
+                        }))}
+                        disabled={saveMinimumMutation.isPending}
+                      />
+                    </label>
+                    <label className="min-w-0 text-xs text-muted-foreground">
+                      Retrait minimum
+                      <Input
+                        type="number"
+                        min={minimumFloor}
+                        step={item.currency === "USDT" ? "0.01" : "1"}
+                        className="mt-1"
+                        value={draft.withdrawal}
+                        aria-label={`Retrait minimum ${item.currency}`}
+                        data-testid={`input-min-withdrawal-${item.currency}`}
+                        onChange={(event) => setMinimumDrafts((current) => ({
+                          ...current,
+                          [item.currency]: { ...draft, withdrawal: event.target.value },
+                        }))}
+                        disabled={saveMinimumMutation.isPending}
+                      />
+                    </label>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={changed ? "default" : "outline"}
+                    className="mt-3 w-full"
+                    data-testid={`button-save-currency-minimum-${item.currency}`}
+                    disabled={!changed || !valid || saveMinimumMutation.isPending}
+                    onClick={() => saveMinimumMutation.mutate({
+                      currency: item.currency,
+                      minDeposit: Number(draft.deposit),
+                      minWithdrawal: Number(draft.withdrawal),
+                    })}
+                  >
+                    {saveMinimumMutation.isPending
+                      ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      : <Save className="mr-2 h-4 w-4" />}
+                    Enregistrer les minimums
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
 
       {feesQuery.isLoading ? (
         <div className="space-y-3">
