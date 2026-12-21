@@ -11,7 +11,8 @@ test("resolves directed intra-CFA routes and grouped CDF routes", () => {
   assert.equal(resolveConversionFeePair("XAF", "CDF"), "CFA:CDF");
   assert.equal(resolveConversionFeePair("XAF", "USDT"), "CFA:USDT");
   assert.equal(resolveConversionFeePair("USDT", "XOF"), "USDT:CFA");
-  assert.equal(resolveConversionFeePair("CDF", "USDT"), null);
+  assert.equal(resolveConversionFeePair("CDF", "USDT"), "CFA:USDT");
+  assert.equal(resolveConversionFeePair("USDT", "CDF"), "USDT:CFA");
   assert.equal(resolveConversionFeePair("GMD", "USDT"), null);
 });
 

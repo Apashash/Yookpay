@@ -43,14 +43,14 @@ export const CONVERSION_FEE_RULES = [
   },
   {
     pair: "CFA:USDT",
-    title: "XAF / XOF → USDT",
-    description: "Zone CFA vers USDT TRC20 (Tron).",
+    title: "XAF / XOF / CDF → USDT",
+    description: "Zone CFA et franc congolais vers USDT TRC20. Les mêmes frais s’appliquent à ces routes.",
     providerLabel: "Frais fournisseur",
   },
   {
     pair: "USDT:CFA",
-    title: "USDT → XAF / XOF",
-    description: "USDT TRC20 (Tron) vers la zone CFA.",
+    title: "USDT → XAF / XOF / CDF",
+    description: "USDT TRC20 vers la zone CFA et le franc congolais. Les mêmes frais s’appliquent à ces routes.",
     providerLabel: "Frais fournisseur",
   },
 ] as const;

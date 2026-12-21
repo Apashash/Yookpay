@@ -38,7 +38,7 @@ export function resolveConversionFeePair(fromCurrency: string, toCurrency: strin
   if (CFA_CURRENCIES.has(from) && CFA_CURRENCIES.has(to)) return `${from}:${to}` as ConversionFeePair;
   if (from === "CDF" && CFA_CURRENCIES.has(to)) return "CDF:CFA";
   if (CFA_CURRENCIES.has(from) && to === "CDF") return "CFA:CDF";
-  if (CFA_CURRENCIES.has(from) && to === "USDT") return "CFA:USDT";
-  if (from === "USDT" && CFA_CURRENCIES.has(to)) return "USDT:CFA";
+  if ((CFA_CURRENCIES.has(from) || from === "CDF") && to === "USDT") return "CFA:USDT";
+  if (from === "USDT" && (CFA_CURRENCIES.has(to) || to === "CDF")) return "USDT:CFA";
   return null;
 }

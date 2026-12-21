@@ -69,8 +69,8 @@ function supportsDirectExchange(fromCurrency: string, toCurrency: string) {
   if (CFA_CURRENCIES.has(fromCurrency) && CFA_CURRENCIES.has(toCurrency)) return true;
   if (fromCurrency === "CDF" && CFA_CURRENCIES.has(toCurrency)) return true;
   if (CFA_CURRENCIES.has(fromCurrency) && toCurrency === "CDF") return true;
-  if (CFA_CURRENCIES.has(fromCurrency) && toCurrency === "USDT") return true;
-  return fromCurrency === "USDT" && CFA_CURRENCIES.has(toCurrency);
+  if ((CFA_CURRENCIES.has(fromCurrency) || fromCurrency === "CDF") && toCurrency === "USDT") return true;
+  return fromCurrency === "USDT" && (CFA_CURRENCIES.has(toCurrency) || toCurrency === "CDF");
 }
 
 function UsdtWalletIcon({ className = "h-4 w-4" }: { className?: string }) {
@@ -157,7 +157,7 @@ export function DirectCountryExchange() {
         wallet.country === country.code && wallet.currency === country.currency
       ) ? undefined : "Créé lors de la première conversion",
     })), [walletList, fromCountry, fromCurrency]);
-  const canSelectUsdtDestination = CFA_CURRENCIES.has(fromCurrency);
+  const canSelectUsdtDestination = CFA_CURRENCIES.has(fromCurrency) || fromCurrency === "CDF";
   const availableTargetCodes = useMemo<string[]>(
     () => [
       ...targetOptions.map((country) => country.code),
