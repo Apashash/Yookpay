@@ -167,7 +167,7 @@ export default function AdminFees() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [expandedCountries, setExpandedCountries] = useState<Set<string>>(
-    () => new Set(COUNTRIES.map((country) => country.code)),
+    () => new Set(),
   );
   const [pendingDeactivation, setPendingDeactivation] = useState<OperatorFee | null>(null);
   const [defaultMarginDraft, setDefaultMarginDraft] = useState("2.50");
