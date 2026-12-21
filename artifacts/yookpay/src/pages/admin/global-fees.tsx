@@ -849,25 +849,33 @@ export default function AdminFees() {
         </div>
       </details>
 
-      <Card className="p-4">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="text-lg" aria-hidden="true">💎</span>
-          <h2 className="font-semibold">USDT (Crypto TRC-20)</h2>
-          <Badge variant="secondary" className="ml-auto">IziChangePay</Badge>
+      <details className="rounded-xl border bg-card" aria-label="Paramètres USDT">
+        <summary
+          className="flex cursor-pointer list-none items-center justify-between gap-3 p-4"
+          data-testid="summary-usdt-crypto"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="text-lg" aria-hidden="true">💎</span>
+            <span className="font-semibold">USDT (Crypto TRC-20)</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            <Badge variant="secondary">IziChangePay</Badge>
+            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+          </span>
+        </summary>
+        <div className="space-y-3 border-t p-4">
+          <p className="text-sm text-muted-foreground">
+            Dépôts blockchain et conversions USDT vers les monnaies locales.
+          </p>
+          <div className="flex flex-wrap justify-between gap-2 rounded-lg border px-3 py-2.5 text-sm">
+            <span>Dépôt USDT (blockchain)</span>
+            <span className="text-muted-foreground">Frais réseau Tron</span>
+          </div>
+          <UsdtRateSettings />
         </div>
-        <p className="mb-3 text-sm text-muted-foreground">
-          Dépôts blockchain et conversions USDT vers les monnaies locales.
-        </p>
-        <div className="flex flex-wrap justify-between gap-2 rounded-lg border px-3 py-2.5 text-sm">
-          <span>Dépôt USDT (blockchain)</span>
-          <span className="text-muted-foreground">Frais réseau Tron</span>
-        </div>
-        <UsdtRateSettings />
-      </Card>
+      </details>
 
-      <Card className="p-4">
-        <ConversionFeeSettings />
-      </Card>
+      <ConversionFeeSettings />
 
       <Dialog open={!!pendingDeactivation} onOpenChange={(open) => !open && setPendingDeactivation(null)}>
         <DialogContent className="sm:max-w-md">
