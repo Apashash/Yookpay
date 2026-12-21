@@ -1,0 +1,1 @@
+import{e as r,i as t}from"./index-DgN_OPAw.js";const o=["country-operator-catalog"];function u(e=!0){return r({queryKey:o,queryFn:()=>t("/api/services/country-operator-catalog"),staleTime:600*1e3,gcTime:1800*1e3,retry:1,enabled:e})}export{u};
