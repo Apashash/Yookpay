@@ -883,11 +883,21 @@ export default function Deposit() {
                   </div>
                 </div>
 
-                <div className="flex gap-2">
-                  <Button variant="outline" className="flex-1" onClick={() => { setCryptoResult(null); setCryptoAmountUsdt(cryptoMinAmount.toString()); setCryptoPollStatus("waiting"); }}>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    variant="outline"
+                    className="h-auto min-h-10 w-full whitespace-normal px-3 py-2 text-center leading-tight sm:flex-1"
+                    data-testid="button-new-deposit"
+                    onClick={() => { setCryptoResult(null); setCryptoAmountUsdt(cryptoMinAmount.toString()); setCryptoPollStatus("waiting"); }}
+                  >
                     Nouveau dépôt
                   </Button>
-                  <Button variant="outline" className="flex-1" onClick={() => setLocation("/dashboard")}>
+                  <Button
+                    variant="outline"
+                    className="h-auto min-h-10 w-full whitespace-normal px-3 py-2 text-center leading-tight sm:flex-1"
+                    data-testid="button-back-to-dashboard"
+                    onClick={() => setLocation("/dashboard")}
+                  >
                     Retour au dashboard
                   </Button>
                 </div>
