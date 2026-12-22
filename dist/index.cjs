@@ -67480,6 +67480,10 @@ async function sendPasswordResetEmail(email3, resetUrl, code, options = {}) {
 
 // src/routes/auth.ts
 var router2 = (0, import_express2.Router)();
+router2.use((_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 var registerSchema = external_exports.object({
   email: external_exports.string().email(),
   password: external_exports.string().min(6, "Le mot de passe doit comporter au moins 6 caract\xE8res"),
