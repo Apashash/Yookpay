@@ -69982,42 +69982,6 @@ function parseAfribapayTaxRate(value) {
   const rate = Number(value);
   return Number.isFinite(rate) && rate >= 0 && rate <= 100 ? rate : null;
 }
-var documentedPayoutRoutes = /* @__PURE__ */ new Set([
-  "CI:ORANGE",
-  "CI:MOOV",
-  "CI:MTN",
-  "CI:WAVE",
-  "BF:ORANGE",
-  "BF:MOOV",
-  "BF:WAVE",
-  "ML:ORANGE",
-  "ML:MOOV",
-  "SN:ORANGE",
-  "SN:FREE",
-  "SN:EXPRESSO",
-  "SN:WAVE",
-  "TG:MOOV",
-  "TG:TMONEY",
-  "GN:ORANGE",
-  "GN:MTN",
-  "CM:ORANGE",
-  "CM:MTN",
-  "BJ:MOOV",
-  "BJ:MTN",
-  "CD:ORANGE",
-  "CD:AIRTEL",
-  "CD:MPESA",
-  "CD:AFRICELL",
-  "NE:AIRTEL",
-  "TD:AIRTEL",
-  "TD:MOOV",
-  "CG:AIRTEL",
-  "CG:MTN",
-  "CF:ORANGE",
-  "CF:TELECEL",
-  "GA:AIRTEL",
-  "GA:MOOV"
-]);
 var documentedCountryTaxRates = {
   BF: 18,
   BJ: 18,
@@ -70307,13 +70271,10 @@ async function getAfribapayCountries(options = {}) {
   countriesCache = { data: envelope.data, expiresAt: Date.now() + 5 * 6e4 };
   return countriesCache.data;
 }
-async function getAfribapayRoute(country, operator, currency, operation) {
+async function getAfribapayRoute(country, operator, currency, _operation) {
   const countryCode = country.toUpperCase();
   const operatorCode = operator.toUpperCase();
   const currencyCode3 = currency.toUpperCase();
-  const key = `${countryCode}:${operatorCode}`;
-  const payoutAllowed = documentedPayoutRoutes.has(key);
-  if (operation === "WITHDRAWAL" && !payoutAllowed) return null;
   const countries = await getAfribapayCountries();
   const entry = countries[countryCode];
   const taxRatePercent = getCountryTaxRate(countryCode, entry);
@@ -70342,7 +70303,7 @@ async function getAfribapayRoute(country, operator, currency, operation) {
     otpMode: otpRequired ? operatorCode === "WLIGDICASH" ? "API" : "MANUAL" : null,
     ussdCode: typeof match.ussd_code === "string" ? match.ussd_code : null,
     supportsPayin: true,
-    supportsPayout: payoutAllowed
+    supportsPayout: true
   };
 }
 async function getAfribapayRouteCatalog(currencyForCountry) {
@@ -70362,7 +70323,6 @@ async function getAfribapayRouteCatalog(currencyForCountry) {
       const routeKey = `${countryCode.toUpperCase()}:${operator}`;
       if (seenRoutes.has(routeKey)) continue;
       seenRoutes.add(routeKey);
-      const payout = documentedPayoutRoutes.has(`${countryCode.toUpperCase()}:${operator}`);
       const otpRequired = item.otp_required === true || String(item.otp_required ?? "0").trim() === "1";
       routes.push({
         country: countryCode.toUpperCase(),
@@ -70377,7 +70337,7 @@ async function getAfribapayRouteCatalog(currencyForCountry) {
         otpMode: otpRequired ? operator === "WLIGDICASH" ? "API" : "MANUAL" : null,
         ussdCode: typeof item.ussd_code === "string" ? item.ussd_code : null,
         supportsPayin: true,
-        supportsPayout: payout
+        supportsPayout: true
       });
     }
   }
