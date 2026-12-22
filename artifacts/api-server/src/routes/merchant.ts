@@ -53,6 +53,7 @@ import {
   resolveProviderFeeRate,
 } from "../lib/globalOperatorFees";
 import { getDefaultMargin } from "../lib/marginCache";
+import { parseUserOperatorMargin, resolveUserOperatorMargin } from "../lib/userOperatorMargins";
 import { reserveWithdrawal, settleProviderTransaction } from "../lib/walletSettlement";
 import {
   accountPePayoutFinalStatus,
@@ -215,18 +216,21 @@ async function getMerchantFeeBreakdown(
     await getConfiguredProvider(country, operator, type, userId);
   const globalFee = await getGlobalOperatorFeeBreakdown(country, operator, type, provider);
   let customMargin: number | null = null;
+  let hasOperatorMarginRow = false;
   try {
     const custom = await pgQuery<{
-      margin_deposit: string;
-      margin_withdrawal: string;
+      margin_deposit: string | null;
+      margin_withdrawal: string | null;
     }>(
       "SELECT margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3 LIMIT 1",
       [userId, country.toUpperCase(), operator.toUpperCase()],
     );
     if (custom.rows.length) {
+      hasOperatorMarginRow = true;
       const row = custom.rows[0];
-      const margin = Number(type === "DEPOSIT" ? row.margin_deposit : row.margin_withdrawal);
-      if (Number.isFinite(margin)) customMargin = margin;
+      customMargin = parseUserOperatorMargin(
+        type === "DEPOSIT" ? row.margin_deposit : row.margin_withdrawal,
+      );
     }
   } catch {
     // Fall through to legacy user fee and global defaults.
@@ -249,7 +253,9 @@ async function getMerchantFeeBreakdown(
       eq(userFeesTable.transactionType, type as TransactionType),
     ))
     .limit(1);
-  const legacyRate = legacyFee?.rate != null ? Number(legacyFee.rate) : null;
+  const legacyRate = !hasOperatorMarginRow && legacyFee?.rate != null
+    ? Number(legacyFee.rate)
+    : null;
   return resolveMerchantFeeBreakdown(null, legacyRate, globalFee);
 }
 
@@ -274,8 +280,8 @@ async function buildMerchantOperatorCatalog(
     pgQuery<{
       country: string;
       operator: string;
-      margin_deposit: string;
-      margin_withdrawal: string;
+      margin_deposit: string | null;
+      margin_withdrawal: string | null;
     }>(
       `SELECT country, operator, margin_deposit, margin_withdrawal
        FROM user_operator_fees
@@ -316,10 +322,10 @@ async function buildMerchantOperatorCatalog(
     getDefaultMargin(),
   ]);
 
-  const customFees = new Map<string, { deposit: number; withdrawal: number }>();
+  const customFees = new Map<string, { deposit: number | null; withdrawal: number | null }>();
   for (const row of customFeeResult.rows) {
-    const marginDeposit = Number(row.margin_deposit);
-    const marginWithdrawal = Number(row.margin_withdrawal);
+    const marginDeposit = parseUserOperatorMargin(row.margin_deposit);
+    const marginWithdrawal = parseUserOperatorMargin(row.margin_withdrawal);
     customFees.set(`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`, {
       deposit: marginDeposit,
       withdrawal: marginWithdrawal,
@@ -338,11 +344,11 @@ async function buildMerchantOperatorCatalog(
       {
         deposit: {
           providerFee: Number(row.provider_fee_deposit),
-          margin: Number(row.yook_margin_deposit),
+            margin: resolveUserOperatorMargin(row.yook_margin_deposit, defaultMargin),
         },
         withdrawal: {
           providerFee: Number(row.provider_fee_withdrawal),
-          margin: Number(row.yook_margin_withdrawal),
+            margin: resolveUserOperatorMargin(row.yook_margin_withdrawal, defaultMargin),
         },
       },
     ]),
@@ -397,7 +403,9 @@ async function buildMerchantOperatorCatalog(
           taxRatePercent = route.taxRatePercent;
         }
 
-        const legacyRate = legacyFees.get(`${key}:${transactionType}`) ?? null;
+        const legacyRate = custom
+          ? null
+          : legacyFees.get(`${key}:${transactionType}`) ?? null;
         const globalPart = global?.[isPayin ? "deposit" : "withdrawal"];
         const providerFee = resolveProviderFeeRate({
           provider: selectedProvider,
@@ -408,14 +416,17 @@ async function buildMerchantOperatorCatalog(
           legacyProviderFee: globalPart?.providerFee,
           fallbackProviderFee: config.rate,
         });
-        const customMargin = custom?.[isPayin ? "deposit" : "withdrawal"];
-        const margin = customMargin ?? globalPart?.margin ?? defaultMargin;
+        const customMargin = custom?.[isPayin ? "deposit" : "withdrawal"] ?? null;
+        const margin = resolveUserOperatorMargin(
+          customMargin,
+          globalPart?.margin ?? defaultMargin,
+        );
         const globalFee = {
           providerFee,
           margin,
           total: providerFee + margin,
         };
-        const customFee = customMargin === undefined
+        const customFee = customMargin === null
           ? null
           : { total: providerFee + customMargin, providerFee, margin: customMargin };
         const resolved = resolveMerchantFeeBreakdown(customFee, legacyRate, globalFee);

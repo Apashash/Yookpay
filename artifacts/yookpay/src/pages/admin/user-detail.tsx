@@ -127,6 +127,21 @@ function parseWalletBalance(balance: string) {
   return Number.isFinite(amount) ? amount : 0;
 }
 
+function formatPercentInputValue(rate: number | null | undefined) {
+  if (rate === null || rate === undefined || !Number.isFinite(rate)) return "";
+  return String(Number((rate * 100).toFixed(2)));
+}
+
+function parsePercentInputValue(value: string): number | null | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const normalized = trimmed.replace(",", ".");
+  if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(normalized)) return undefined;
+  const percent = Number(normalized);
+  if (!Number.isFinite(percent) || percent < 0 || percent > 100) return undefined;
+  return percent / 100;
+}
+
 // Inline editable rate cell for the full table
 function EditableCell({
   cell,
@@ -144,24 +159,34 @@ function EditableCell({
   onSaved: () => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState((cell.rate * 100).toFixed(2));
+  const [value, setValue] = useState(formatPercentInputValue(cell.rate));
   const { toast } = useToast();
 
   const saveMutation = useMutation({
-    mutationFn: () =>
-      customFetch(`/api/admin/users/${userId}/fees`, {
+    mutationFn: () => {
+      const rate = parsePercentInputValue(value);
+      if (rate === undefined) {
+        throw new Error("Saisissez un taux valide entre 0 et 100 %.");
+      }
+      if (rate === null) {
+        return cell.feeId
+          ? customFetch(`/api/admin/users/${userId}/fees/${cell.feeId}`, { method: "DELETE" })
+          : Promise.resolve({ success: true });
+      }
+      return customFetch(`/api/admin/users/${userId}/fees`, {
         method: "PUT",
         body: JSON.stringify({
           country,
           operator,
           transactionType: txType,
-          rate: parseFloat(value) / 100,
+          rate,
           minFee: 0,
           maxFee: null,
         }),
-      }),
+      });
+    },
     onSuccess: () => {
-      toast({ title: "Taux mis à jour" });
+      toast({ title: value.trim() ? "Taux mis à jour" : "Taux réinitialisé" });
       setEditing(false);
       onSaved();
     },
@@ -183,17 +208,15 @@ function EditableCell({
       <div className="flex items-center gap-1 justify-end">
         <div className="relative">
           <Input
-            type="number"
-            step="0.01"
-            min="0"
-            max="100"
+            type="text"
+            inputMode="decimal"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             className="w-20 pr-5 text-xs h-7 text-right"
             autoFocus
             onKeyDown={(e) => {
               if (e.key === "Enter") saveMutation.mutate();
-              if (e.key === "Escape") { setEditing(false); setValue((cell.rate * 100).toFixed(2)); }
+              if (e.key === "Escape") { setEditing(false); setValue(formatPercentInputValue(cell.rate)); }
             }}
           />
           <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">%</span>
@@ -201,7 +224,7 @@ function EditableCell({
         <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
           <Check className="h-3.5 w-3.5" />
         </Button>
-        <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground" onClick={() => { setEditing(false); setValue((cell.rate * 100).toFixed(2)); }}>
+        <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground" onClick={() => { setEditing(false); setValue(formatPercentInputValue(cell.rate)); }}>
           <X className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -216,7 +239,7 @@ function EditableCell({
       {cell.source === "specific" && <Star className="h-2.5 w-2.5 text-amber-500 fill-amber-400 flex-shrink-0" />}
       <div className="flex items-center gap-0.5">
         <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:text-foreground"
-          onClick={() => { setValue((cell.rate * 100).toFixed(2)); setEditing(true); }}>
+          onClick={() => { setValue(formatPercentInputValue(cell.rate)); setEditing(true); }}>
           <Pencil className="h-3 w-3" />
         </Button>
         {cell.source === "specific" && cell.feeId && (
@@ -276,6 +299,10 @@ interface OpFeeRow {
   pixpayWithdrawal: number;
   marginDeposit: number;
   marginWithdrawal: number;
+  marginDepositOverride: number | null;
+  marginWithdrawalOverride: number | null;
+  marginDepositDefault: number;
+  marginWithdrawalDefault: number;
   providerDeposit: PaymentProvider | null;
   providerWithdrawal: PaymentProvider | null;
   isCustom: boolean;
@@ -313,22 +340,26 @@ const PAYMENT_PROVIDER_LABELS: Record<PaymentProvider, string> = {
 
 const PAYMENT_PROVIDERS = Object.entries(PAYMENT_PROVIDER_LABELS) as [PaymentProvider, string][];
 
-function PctInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  const [local, setLocal] = useState((value * 100).toFixed(2));
-  useEffect(() => { setLocal((value * 100).toFixed(2)); }, [value]);
+function PctInput({
+  value,
+  placeholder,
+  label,
+  onChange,
+}: {
+  value: string;
+  placeholder?: string;
+  label: string;
+  onChange: (value: string) => void;
+}) {
   return (
     <div className="relative">
       <input
-        type="number"
-        step="0.01"
-        min="0"
-        max="100"
-        value={local}
-        onChange={(e) => {
-          setLocal(e.target.value);
-          const parsed = parseFloat(e.target.value);
-          if (!isNaN(parsed)) onChange(parsed / 100);
-        }}
+        type="text"
+        inputMode="decimal"
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
         className="w-16 text-xs text-right pr-4 border border-border rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-primary bg-background"
       />
       <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">%</span>
@@ -384,52 +415,127 @@ function OperatorFeesSection({ userId }: { userId: number }) {
 
   // Local editable state: key = "CM__MTN"
   const [local, setLocal] = useState<Record<string, OpFeeRow>>({});
+  const [marginDrafts, setMarginDrafts] = useState<Record<string, {
+    deposit: string;
+    withdrawal: string;
+  }>>({});
   const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
     if (!fees) return;
     const map: Record<string, OpFeeRow> = {};
+    const drafts: Record<string, { deposit: string; withdrawal: string }> = {};
     for (const row of fees) {
-      map[`${row.country}__${row.operator}`] = { ...row };
+      const key = `${row.country}__${row.operator}`;
+      map[key] = { ...row };
+      drafts[key] = {
+        deposit: formatPercentInputValue(row.marginDepositOverride),
+        withdrawal: formatPercentInputValue(row.marginWithdrawalOverride),
+      };
     }
     setLocal(map);
+    setMarginDrafts(drafts);
     setDirty(false);
   }, [fees]);
 
   const saveMutation = useMutation({
-    mutationFn: () =>
-      customFetch(`/api/admin/users/${userId}/operator-fees`, {
+    mutationFn: () => {
+      const payload = Object.values(local).map((row) => {
+        const key = `${row.country}__${row.operator}`;
+        const draft = marginDrafts[key] ?? {
+          deposit: formatPercentInputValue(row.marginDepositOverride),
+          withdrawal: formatPercentInputValue(row.marginWithdrawalOverride),
+        };
+        const marginDeposit = parsePercentInputValue(draft.deposit);
+        const marginWithdrawal = parsePercentInputValue(draft.withdrawal);
+        if (marginDeposit === undefined || marginWithdrawal === undefined) {
+          throw new Error("Saisissez un taux valide entre 0 et 100 %, avec deux décimales maximum.");
+        }
+        return {
+          country: row.country,
+          operator: row.operator,
+          pixpayDeposit: row.pixpayDeposit,
+          pixpayWithdrawal: row.pixpayWithdrawal,
+          marginDeposit,
+          marginWithdrawal,
+          providerDeposit: row.providerDeposit,
+          providerWithdrawal: row.providerWithdrawal,
+        };
+      });
+      return customFetch(`/api/admin/users/${userId}/operator-fees`, {
         method: "PUT",
-        body: JSON.stringify(Object.values(local)),
-      }),
+        body: JSON.stringify(payload),
+      });
+    },
     onSuccess: () => {
       toast({ title: "Réglages du compte enregistrés" });
       setDirty(false);
       qc.invalidateQueries({ queryKey: ["operator-fees", userId] });
     },
-    onError: () => toast({ title: "Erreur de sauvegarde", variant: "destructive" }),
+    onError: (error) => toast({
+      title: error instanceof Error ? error.message : "Erreur de sauvegarde",
+      variant: "destructive",
+    }),
   });
 
+  type EditableOperatorFeeField =
+    | "marginDeposit"
+    | "marginWithdrawal"
+    | "pixpayDeposit"
+    | "pixpayWithdrawal"
+    | "providerDeposit"
+    | "providerWithdrawal";
   const update = (
     country: string,
     operator: string,
-    field: keyof OpFeeRow,
+    field: EditableOperatorFeeField,
     value: number | PaymentProvider | null,
   ) => {
     const key = `${country}__${operator}`;
-    const isFeeField = field === "marginDeposit" ||
-      field === "marginWithdrawal";
-    setLocal((prev) => ({
+    setLocal((prev) => {
+      const current = prev[key] ?? getRow(country, operator);
+      const marginDepositOverride = field === "marginDeposit"
+        ? value as number | null
+        : current.marginDepositOverride;
+      const marginWithdrawalOverride = field === "marginWithdrawal"
+        ? value as number | null
+        : current.marginWithdrawalOverride;
+      return {
+        ...prev,
+        [key]: {
+          ...current,
+          [field]: value,
+          marginDepositOverride,
+          marginWithdrawalOverride,
+          marginDeposit: marginDepositOverride ?? current.marginDepositDefault,
+          marginWithdrawal: marginWithdrawalOverride ?? current.marginWithdrawalDefault,
+          isCustom: marginDepositOverride !== null || marginWithdrawalOverride !== null,
+        } as OpFeeRow,
+      };
+    });
+    setDirty(true);
+  };
+
+  const updateMarginDraft = (
+    country: string,
+    operator: string,
+    type: "DEPOSIT" | "WITHDRAWAL",
+    value: string,
+  ) => {
+    const key = `${country}__${operator}`;
+    setMarginDrafts((prev) => ({
       ...prev,
       [key]: {
-        ...prev[key],
-        country,
-        operator,
-        [field]: value,
-        isCustom: isFeeField ? true : prev[key]?.isCustom ?? false,
-      } as OpFeeRow,
+        ...(prev[key] ?? { deposit: "", withdrawal: "" }),
+        [type === "DEPOSIT" ? "deposit" : "withdrawal"]: value,
+      },
     }));
-    setDirty(true);
+    const parsed = parsePercentInputValue(value);
+    if (parsed !== undefined) {
+      update(country, operator, type === "DEPOSIT" ? "marginDeposit" : "marginWithdrawal", parsed);
+    } else {
+      setDirty(true);
+    }
   };
 
   const getRow = (country: string, operator: string): OpFeeRow => {
@@ -441,6 +547,10 @@ function OperatorFeesSection({ userId }: { userId: number }) {
       pixpayWithdrawal: 0,
       marginDeposit: 0.015,
       marginWithdrawal: 0.015,
+      marginDepositOverride: null,
+      marginWithdrawalOverride: null,
+      marginDepositDefault: 0.015,
+      marginWithdrawalDefault: 0.015,
       providerDeposit: null,
       providerWithdrawal: null,
       isCustom: false,
@@ -511,6 +621,10 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                     </div>
                     {country.operators.map((op) => {
                       const row = getRow(country.code, op);
+                      const marginDraft = marginDrafts[`${country.code}__${op}`] ?? {
+                        deposit: formatPercentInputValue(row.marginDepositOverride),
+                        withdrawal: formatPercentInputValue(row.marginWithdrawalOverride),
+                      };
                       const hasCustomProvider = Boolean(row.providerDeposit || row.providerWithdrawal);
                       const hasCustomSettings = row.isCustom || hasCustomProvider;
                       const globalRoute = routeRows.find(
@@ -612,7 +726,12 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                             </div>
                             <div>
                               <p className="text-[9px] text-primary-ink font-medium mb-0.5 text-center">Marge</p>
-                              <PctInput value={row.marginDeposit} onChange={(v) => update(country.code, op, "marginDeposit", v)} />
+                              <PctInput
+                                label={`Marge de dépôt pour ${OPERATOR_LABELS[op] ?? op}, ${country.name}`}
+                                value={marginDraft.deposit}
+                                placeholder={formatPercentInputValue(row.marginDepositDefault)}
+                                onChange={(value) => updateMarginDraft(country.code, op, "DEPOSIT", value)}
+                              />
                             </div>
                             <div className="text-center">
                               <p className="text-[9px] text-emerald-500 font-medium mb-0.5">Total</p>
@@ -667,7 +786,12 @@ function OperatorFeesSection({ userId }: { userId: number }) {
                               </div>
                             </div>
                             <div>
-                              <PctInput value={row.marginWithdrawal} onChange={(v) => update(country.code, op, "marginWithdrawal", v)} />
+                              <PctInput
+                                label={`Marge de retrait pour ${OPERATOR_LABELS[op] ?? op}, ${country.name}`}
+                                value={marginDraft.withdrawal}
+                                placeholder={formatPercentInputValue(row.marginWithdrawalDefault)}
+                                onChange={(value) => updateMarginDraft(country.code, op, "WITHDRAWAL", value)}
+                              />
                             </div>
                             <div className="text-center">
                               <span className="text-xs font-bold text-emerald-700">{(totalWithdrawal * 100).toFixed(2)}%</span>
@@ -719,8 +843,8 @@ function UsdtFeesSection({ userId }: { userId: number }) {
 
   useEffect(() => {
     if (!data) return;
-    setDepInput(data.depositRate  !== null ? (data.depositRate  * 100).toFixed(2) : "");
-    setWdInput(data.withdrawRate  !== null ? (data.withdrawRate * 100).toFixed(2) : "");
+    setDepInput(formatPercentInputValue(data.depositRate));
+    setWdInput(formatPercentInputValue(data.withdrawRate));
   }, [data]);
 
   const saveMutation = useMutation({
@@ -734,10 +858,11 @@ function UsdtFeesSection({ userId }: { userId: number }) {
   });
 
   const handleSave = () => {
-    const depVal = depInput.trim() === "" ? null : parseFloat(depInput) / 100;
-    const wdVal  = wdInput.trim()  === "" ? null : parseFloat(wdInput)  / 100;
-    if ((depVal !== null && isNaN(depVal)) || (wdVal !== null && isNaN(wdVal))) {
-      toast({ title: "Valeur invalide", variant: "destructive" }); return;
+    const depVal = parsePercentInputValue(depInput);
+    const wdVal = parsePercentInputValue(wdInput);
+    if (depVal === undefined || wdVal === undefined) {
+      toast({ title: "Taux invalide : saisissez une valeur entre 0 et 100 %.", variant: "destructive" });
+      return;
     }
     saveMutation.mutate({ depositRate: depVal, withdrawRate: wdVal });
   };
@@ -769,10 +894,8 @@ function UsdtFeesSection({ userId }: { userId: number }) {
               <div className="flex items-center gap-2">
                 <div className="relative w-28">
                   <Input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={depInput}
                     onChange={(e) => setDepInput(e.target.value)}
                     placeholder={depPlaceholder}
@@ -795,10 +918,8 @@ function UsdtFeesSection({ userId }: { userId: number }) {
               <div className="flex items-center gap-2">
                 <div className="relative w-28">
                   <Input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={wdInput}
                     onChange={(e) => setWdInput(e.target.value)}
                     placeholder={wdPlaceholder}

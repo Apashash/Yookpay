@@ -29,6 +29,7 @@ import {
 } from "../services/feeService";
 import { getDefaultMargin } from "../lib/marginCache";
 import { getGlobalOperatorFeeBreakdown, isGlobalOperatorEnabled } from "../lib/globalOperatorFees";
+import { parseUserOperatorMargin } from "../lib/userOperatorMargins";
 import { isSafePaymentReturnUrl } from "../lib/paymentReturnUrl";
 import {
   getPixPayDocumentedServiceId,
@@ -221,7 +222,7 @@ async function getUserOperatorFeeRate(
     const [result, provider] = await Promise.all([
       pgQuery<{
       pixpay_deposit: string; pixpay_withdrawal: string;
-      margin_deposit: string; margin_withdrawal: string;
+      margin_deposit: string | null; margin_withdrawal: string | null;
     }>(
       "SELECT pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3",
       [userId, country, operator]
@@ -232,9 +233,9 @@ async function getUserOperatorFeeRate(
     if (!globalFee) return undefined;
     const saved = result.rows[0];
     const customMargin = saved
-      ? Number(type === "DEPOSIT" ? saved.margin_deposit : saved.margin_withdrawal)
-      : Number.NaN;
-    const margin = Number.isFinite(customMargin) ? customMargin : globalFee.margin;
+      ? parseUserOperatorMargin(type === "DEPOSIT" ? saved.margin_deposit : saved.margin_withdrawal)
+      : null;
+    const margin = customMargin ?? globalFee.margin;
     return { total: globalFee.providerFee + margin, pixpay: globalFee.providerFee, margin };
   } catch {
     return undefined;

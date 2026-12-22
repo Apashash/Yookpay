@@ -112,6 +112,7 @@ import {
   resolveProviderFeeRate,
 } from "../lib/globalOperatorFees";
 import { resolvePaymentProvider } from "../lib/merchantApiContract";
+import { parseUserOperatorMargin, resolveUserOperatorMargin } from "../lib/userOperatorMargins";
 
 const router = Router();
 const REQUIRED_KYC_DOCUMENTS = ["ID_FRONT", "ID_BACK", "SELFIE"] as const;
@@ -1147,7 +1148,7 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
     const rows = await pgQuery<{
       country: string; operator: string;
       pixpay_deposit: string; pixpay_withdrawal: string;
-      margin_deposit: string; margin_withdrawal: string;
+      margin_deposit: string | null; margin_withdrawal: string | null;
     }>(
       "SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1",
       [userId]
@@ -1174,8 +1175,8 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
       operator: string;
       provider_fee_deposit: string;
       provider_fee_withdrawal: string;
-      yook_margin_deposit: string;
-      yook_margin_withdrawal: string;
+      yook_margin_deposit: string | null;
+      yook_margin_withdrawal: string | null;
       }>(`
       SELECT country, operator,
         COALESCE(provider_fee_deposit, provider_fee) AS provider_fee_deposit,
@@ -1267,6 +1268,10 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
         providerOverrides.get(`${key}__DEPOSIT`) ?? depositDefaultProvider;
       const selectedWithdrawalProvider =
         providerOverrides.get(`${key}__WITHDRAWAL`) ?? withdrawalDefaultProvider;
+      const marginDepositOverride = parseUserOperatorMargin(row?.margin_deposit);
+      const marginWithdrawalOverride = parseUserOperatorMargin(row?.margin_withdrawal);
+      const marginDepositDefault = resolveUserOperatorMargin(global?.yook_margin_deposit, defaultMargin);
+      const marginWithdrawalDefault = resolveUserOperatorMargin(global?.yook_margin_withdrawal, defaultMargin);
       return {
         country: def.country,
         countryName: afribaRoutesByKey.get(`${def.country}:${def.operator}`)?.countryName ?? def.country,
@@ -1277,11 +1282,15 @@ router.get("/users/:id/operator-fees", async (req: AuthRequest, res) => {
         pixpayWithdrawal: providerFeesWithdrawal[selectedWithdrawalProvider],
         providerFeesDeposit,
         providerFeesWithdrawal,
-        marginDeposit:    row ? parseFloat(row.margin_deposit)    : global ? Number(global.yook_margin_deposit) : defaultMargin,
-        marginWithdrawal: row ? parseFloat(row.margin_withdrawal) : global ? Number(global.yook_margin_withdrawal) : defaultMargin,
+        marginDeposit: marginDepositOverride ?? marginDepositDefault,
+        marginWithdrawal: marginWithdrawalOverride ?? marginWithdrawalDefault,
+        marginDepositOverride,
+        marginWithdrawalOverride,
+        marginDepositDefault,
+        marginWithdrawalDefault,
         providerDeposit: providerOverrides.get(`${def.country}__${def.operator}__DEPOSIT`) ?? null,
         providerWithdrawal: providerOverrides.get(`${def.country}__${def.operator}__WITHDRAWAL`) ?? null,
-        isCustom: !!row,
+        isCustom: marginDepositOverride !== null || marginWithdrawalOverride !== null,
       };
     });
 
@@ -1300,16 +1309,22 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
     return;
   }
 
+  const personalMarginSchema = z.number()
+    .min(0)
+    .max(1)
+    .refine((value) => Math.abs(value * 10_000 - Math.round(value * 10_000)) < 1e-7, {
+      message: "Les frais personnalisés sont limités à deux décimales en pourcentage.",
+    })
+    .nullable();
   const rowSchema = z.object({
     country: z.string().length(2).toUpperCase(),
     operator: z.string().min(2).max(20).toUpperCase(),
     pixpayDeposit: z.number().min(0).max(1).optional(),
     pixpayWithdrawal: z.number().min(0).max(1).optional(),
-    marginDeposit: z.number().min(0).max(1),
-    marginWithdrawal: z.number().min(0).max(1),
+    marginDeposit: personalMarginSchema,
+    marginWithdrawal: personalMarginSchema,
     providerDeposit: z.enum(ACCOUNT_OPERATOR_PROVIDERS).nullable().optional(),
     providerWithdrawal: z.enum(ACCOUNT_OPERATOR_PROVIDERS).nullable().optional(),
-    isCustom: z.boolean().optional(),
   });
   const schema = z.array(rowSchema).min(1);
   const parse = schema.safeParse(req.body);
@@ -1319,6 +1334,15 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
   }
 
   try {
+    const existingFeeRows = await pgQuery<{ country: string; operator: string }>(
+      "SELECT country, operator FROM user_operator_fees WHERE user_id = $1",
+      [userId],
+    );
+    const existingFeeKeys = new Set(
+      existingFeeRows.rows.map((row) =>
+        `${row.country.toUpperCase()}__${row.operator.toUpperCase()}`,
+      ),
+    );
     const existingResult = await pgQuery<{
       country: string;
       operator: string;
@@ -1379,7 +1403,7 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
     }
 
     for (const row of parse.data) {
-      if (row.isCustom !== false) {
+      if (row.marginDeposit !== null || row.marginWithdrawal !== null) {
         const [globalDeposit, globalWithdrawal] = await Promise.all([
           getGlobalOperatorFeeBreakdown(
             row.country,
@@ -1414,6 +1438,15 @@ router.put("/users/:id/operator-fees", async (req: AuthRequest, res) => {
             row.marginDeposit,
             row.marginWithdrawal,
           ]
+        );
+      } else if (existingFeeKeys.has(
+        `${row.country.toUpperCase()}__${row.operator.toUpperCase()}`,
+      )) {
+        await pgQuery(
+          `UPDATE user_operator_fees
+           SET margin_deposit = NULL, margin_withdrawal = NULL, updated_at = NOW()
+           WHERE user_id = $1 AND country = $2 AND operator = $3`,
+          [userId, row.country, row.operator],
         );
       }
 

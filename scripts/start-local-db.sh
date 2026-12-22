@@ -69,5 +69,11 @@ if [[ "$provider_fee_rows" == "0" ]]; then
       ON p.country = g.country AND p.operator = g.operator AND p.type = 'WITHDRAWAL'
   "
 fi
+user_margin_nullable_columns="$(mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev -N -e \
+  "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'user_operator_fees' AND column_name IN ('margin_deposit', 'margin_withdrawal') AND is_nullable = 'YES' AND column_default IS NULL")"
+if [[ "$user_margin_nullable_columns" != "2" ]]; then
+  mariadb --no-defaults --socket="$SOCKET" -u root yookpay_dev \
+    < "$ROOT/lib/db/migrations/20261222_nullable_user_operator_margins.sql"
+fi
 echo "Local development MariaDB ready (Unix socket only)."
 wait "$PID"

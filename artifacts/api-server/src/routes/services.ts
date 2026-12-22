@@ -38,6 +38,7 @@ import {
 import { resolvePaymentProvider } from "../lib/merchantApiContract";
 import { shouldUseAfribapayCatalogRoute } from "../lib/providerPreference";
 import { resolveProviderFeeRate } from "../lib/globalOperatorFees";
+import { parseUserOperatorMargin, resolveUserOperatorMargin } from "../lib/userOperatorMargins";
 import { normalizeCountryOperatorCatalog, type CountryOperatorCatalogRow } from "../lib/countryOperatorCatalog";
 
 const router = Router();
@@ -214,8 +215,8 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
       operator: string;
       pixpay_deposit: string;
       pixpay_withdrawal: string;
-      margin_deposit: string;
-      margin_withdrawal: string;
+      margin_deposit: string | null;
+      margin_withdrawal: string | null;
     }>(sql`
       SELECT country, operator, pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal
       FROM user_operator_fees
@@ -224,14 +225,14 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
 
     // Build lookup: "COUNTRY:OPERATOR" → { pixpayD, pixpayW, marginD, marginW }
     const overrideMap: Record<string, {
-      pixpayD: number; pixpayW: number; marginD: number; marginW: number;
+      pixpayD: number; pixpayW: number; marginD: number | null; marginW: number | null;
     }> = {};
     for (const r of overrideRows.rows) {
       overrideMap[`${r.country}:${r.operator}`] = {
         pixpayD:  parseFloat(r.pixpay_deposit),
         pixpayW:  parseFloat(r.pixpay_withdrawal),
-        marginD:  parseFloat(r.margin_deposit),
-        marginW:  parseFloat(r.margin_withdrawal),
+        marginD:  parseUserOperatorMargin(r.margin_deposit),
+        marginW:  parseUserOperatorMargin(r.margin_withdrawal),
       };
     }
 
@@ -240,8 +241,8 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
       operator: string;
       provider_fee_deposit: string;
       provider_fee_withdrawal: string;
-      yook_margin_deposit: string;
-      yook_margin_withdrawal: string;
+      yook_margin_deposit: string | null;
+      yook_margin_withdrawal: string | null;
     }>(`
       SELECT country, operator,
         COALESCE(provider_fee_deposit, provider_fee) AS provider_fee_deposit,
@@ -286,6 +287,7 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
         row.provider.toUpperCase(),
       ]),
     );
+    const defMargin = await getDefaultMargin();
     const providerConfig = new Map(
       providerConfigRows.rows.map((row) => [
         `${row.country.toUpperCase()}:${row.operator.toUpperCase()}:${row.type.toUpperCase()}`,
@@ -308,12 +310,14 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
       globalFeeMap[`${row.country.toUpperCase()}:${row.operator.toUpperCase()}`] = {
         providerFeeDeposit: Number(row.provider_fee_deposit),
         providerFeeWithdrawal: Number(row.provider_fee_withdrawal),
-        marginDeposit: Number(row.yook_margin_deposit),
-        marginWithdrawal: Number(row.yook_margin_withdrawal),
+        marginDeposit: resolveUserOperatorMargin(row.yook_margin_deposit, defMargin),
+        marginWithdrawal: resolveUserOperatorMargin(row.yook_margin_withdrawal, defMargin),
       };
     }
 
-    const hasCustomFees = Object.keys(overrideMap).length > 0;
+    const hasCustomFees = Object.values(overrideMap).some(
+      (override) => override.marginD !== null || override.marginW !== null,
+    );
 
     const result: Record<string, {
       currency: string;
@@ -325,15 +329,14 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
       }>;
     }> = {};
 
-    const defMargin = await getDefaultMargin();
-
     for (const [country, table] of Object.entries(FEE_TABLE)) {
       const operators = [];
       for (const [operator, config] of Object.entries(table)) {
         if (!afribaRouteKeys.has(`${country.toUpperCase()}:${operator.toUpperCase()}`)) continue;
         const override = overrideMap[`${country}:${operator}`];
         const globalFee = globalFeeMap[`${country.toUpperCase()}:${operator.toUpperCase()}`];
-        const isCustom = !!override;
+        const isCustomDeposit = override?.marginD !== null && override?.marginD !== undefined;
+        const isCustomWithdrawal = override?.marginW !== null && override?.marginW !== undefined;
 
         const providerFor = (type: "DEPOSIT" | "WITHDRAWAL") =>
           resolvePaymentProvider(
@@ -369,9 +372,9 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
           fallbackProviderFee: config.WITHDRAWAL.rate,
         });
         const pixpayT  = config.TRANSFER.rate;
-        const marginD  = override ? override.marginD  : globalFee?.marginDeposit ?? defMargin;
-        const marginW  = override ? override.marginW  : globalFee?.marginWithdrawal ?? defMargin;
-        const marginT  = override ? override.marginD  : defMargin;
+        const marginD  = resolveUserOperatorMargin(override?.marginD, globalFee?.marginDeposit ?? defMargin);
+        const marginW  = resolveUserOperatorMargin(override?.marginW, globalFee?.marginWithdrawal ?? defMargin);
+        const marginT  = override?.marginD ?? defMargin;
         const currency = CURRENCY_MAP[country as Country];
         const getTaxRate = async (type: "DEPOSIT" | "WITHDRAWAL") => {
           const provider = providerFor(type);
@@ -402,7 +405,7 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
             maxFee:  config.DEPOSIT.maxFee === null
               ? null
               : config.DEPOSIT.maxFee + Math.round(config.DEPOSIT.maxFee * depositTaxRate / 100),
-            isCustom,
+            isCustom: isCustomDeposit,
           },
           withdrawal: {
             rate:    (pixpayW + marginW) * (1 + withdrawalTaxRate / 100),
@@ -412,7 +415,7 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
             maxFee:  config.WITHDRAWAL.maxFee === null
               ? null
               : config.WITHDRAWAL.maxFee + Math.round(config.WITHDRAWAL.maxFee * withdrawalTaxRate / 100),
-            isCustom,
+            isCustom: isCustomWithdrawal,
           },
           transfer: {
             rate:    pixpayT + marginT,
@@ -420,7 +423,7 @@ router.get("/fees", authMiddleware, async (req: AuthRequest, res) => {
             margin:  marginT,
             minFee:  config.TRANSFER.minFee,
             maxFee:  config.TRANSFER.maxFee,
-            isCustom,
+            isCustom: isCustomDeposit,
           },
         });
       }

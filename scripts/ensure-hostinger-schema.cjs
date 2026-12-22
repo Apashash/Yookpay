@@ -285,6 +285,38 @@ if (databaseDriver !== "mysql") {
       throw new Error("USER_OPERATOR_PROVIDER_OVERRIDES_UNIQUE_INDEX_MISMATCH");
     }
 
+    const [userOperatorFeeTable] = await connection.query(
+      "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'user_operator_fees'",
+    );
+    if (!userOperatorFeeTable[0] || String(userOperatorFeeTable[0].ENGINE).toLowerCase() !== "innodb") {
+      throw new Error("USER_OPERATOR_FEES_TABLE_NOT_TRANSACTIONAL");
+    }
+    const [userOperatorFeeMargins] = await connection.query(
+      "SELECT column_name, column_type, is_nullable, column_default FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'user_operator_fees' AND column_name IN ('margin_deposit', 'margin_withdrawal')",
+    );
+    const expectedUserMarginColumns = ["margin_deposit", "margin_withdrawal"];
+    if (
+      userOperatorFeeMargins.length !== expectedUserMarginColumns.length ||
+      expectedUserMarginColumns.some((name) =>
+        !userOperatorFeeMargins.some((column) =>
+          column.column_name === name &&
+          String(column.column_type).toLowerCase() === "decimal(6,4)",
+        ),
+      )
+    ) {
+      throw new Error("USER_OPERATOR_FEES_MARGIN_COLUMNS_MISMATCH");
+    }
+    if (userOperatorFeeMargins.some((column) =>
+      column.is_nullable !== "YES" || column.column_default !== null,
+    )) {
+      const migrationPath = resolve(
+        __dirname,
+        "../lib/db/migrations/20261222_nullable_user_operator_margins.sql",
+      );
+      await connection.query(readFileSync(migrationPath, "utf8"));
+      console.log("Applied the nullable per-operation user margin migration.");
+    }
+
     const [sessionTables] = await connection.query(
       "SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'auth_sessions'",
     );

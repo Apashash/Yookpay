@@ -239,6 +239,168 @@ paths:
                     type: [string, "null"]
         "404":
           description: Payment link not found or inactive
+  /admin/users/{id}/operator-fees:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      operationId: getAdminUserOperatorFees
+      security:
+        - cookieAuth: []
+      summary: Get operator fee overrides for one user
+      description: Administrator only. Personal deposit and withdrawal margins are optional; a null override uses the corresponding global margin.
+      tags: [admin]
+      responses:
+        "200":
+          description: Effective fees, global defaults and nullable personal margin overrides
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - country
+                    - operator
+                    - pixpayDeposit
+                    - pixpayWithdrawal
+                    - marginDeposit
+                    - marginWithdrawal
+                    - marginDepositOverride
+                    - marginWithdrawalOverride
+                    - marginDepositDefault
+                    - marginWithdrawalDefault
+                    - providerDeposit
+                    - providerWithdrawal
+                    - isCustom
+                  properties:
+                    country:
+                      type: string
+                      pattern: "^[A-Z]{2}$"
+                    countryName:
+                      type: string
+                    countryFlag:
+                      type: [string, "null"]
+                    operator:
+                      type: string
+                    operatorName:
+                      type: string
+                    pixpayDeposit:
+                      type: number
+                    pixpayWithdrawal:
+                      type: number
+                    providerFeesDeposit:
+                      type: object
+                      additionalProperties:
+                        type: number
+                    providerFeesWithdrawal:
+                      type: object
+                      additionalProperties:
+                        type: number
+                    marginDeposit:
+                      type: number
+                      description: Effective margin, including the global fallback when no personal override exists.
+                    marginWithdrawal:
+                      type: number
+                      description: Effective margin, including the global fallback when no personal override exists.
+                    marginDepositOverride:
+                      type: [number, "null"]
+                    marginWithdrawalOverride:
+                      type: [number, "null"]
+                    marginDepositDefault:
+                      type: number
+                    marginWithdrawalDefault:
+                      type: number
+                    providerDeposit:
+                      type: [string, "null"]
+                      enum: [PIXPAY, MAVIANCE, PAWAPAY, ACCOUNTPE, PAYDUNYA, MESOMB, AFRIBAPAY, null]
+                    providerWithdrawal:
+                      type: [string, "null"]
+                      enum: [PIXPAY, MAVIANCE, PAWAPAY, ACCOUNTPE, PAYDUNYA, MESOMB, AFRIBAPAY, null]
+                    isCustom:
+                      type: boolean
+        "400":
+          description: Invalid user identifier
+        "401":
+          description: Authentication required
+        "403":
+          description: Administrator access required
+        "500":
+          description: Operator fees could not be loaded
+    put:
+      operationId: updateAdminUserOperatorFees
+      security:
+        - cookieAuth: []
+      summary: Save operator fee overrides for one user
+      description: Administrator only. Send a null margin to use the global margin for that operation. Provider overrides are stored separately.
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 1
+              items:
+                type: object
+                required: [country, operator, marginDeposit, marginWithdrawal]
+                properties:
+                  country:
+                    type: string
+                    pattern: "^[A-Z]{2}$"
+                  operator:
+                    type: string
+                    minLength: 2
+                    maxLength: 20
+                  pixpayDeposit:
+                    type: number
+                    minimum: 0
+                    maximum: 1
+                  pixpayWithdrawal:
+                    type: number
+                    minimum: 0
+                    maximum: 1
+                  marginDeposit:
+                    type: [number, "null"]
+                    minimum: 0
+                    maximum: 1
+                    description: Null inherits the global deposit margin; values allow up to two percentage decimals.
+                  marginWithdrawal:
+                    type: [number, "null"]
+                    minimum: 0
+                    maximum: 1
+                    description: Null inherits the global withdrawal margin; values allow up to two percentage decimals.
+                  providerDeposit:
+                    type: [string, "null"]
+                    enum: [PIXPAY, MAVIANCE, PAWAPAY, ACCOUNTPE, PAYDUNYA, MESOMB, AFRIBAPAY, null]
+                  providerWithdrawal:
+                    type: [string, "null"]
+                    enum: [PIXPAY, MAVIANCE, PAWAPAY, ACCOUNTPE, PAYDUNYA, MESOMB, AFRIBAPAY, null]
+      responses:
+        "200":
+          description: User fee settings saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message]
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+        "400":
+          description: Invalid fees or unsupported route/provider
+        "401":
+          description: Authentication required
+        "403":
+          description: Administrator access required
+        "500":
+          description: User fees could not be saved
   /admin/users/{id}:
     delete:
       operationId: deleteAdminUser

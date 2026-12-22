@@ -46,6 +46,7 @@ import { reconcileIziPayTransaction } from "../lib/izipayReconciliation";
 import { finalizeIziPayTransaction, updatePendingIziPayMetadata } from "../lib/izipaySettlement";
 import { getDefaultMargin } from "../lib/marginCache";
 import { getGlobalOperatorFeeBreakdown, isGlobalOperatorEnabled } from "../lib/globalOperatorFees";
+import { parseUserOperatorMargin } from "../lib/userOperatorMargins";
 import { initiateDeposit as pawaDeposit, normalizePawaPayPhone, pawaFinalStatus, pawaResultStatus } from "../lib/pawapay";
 import { settleProviderTransaction } from "../lib/walletSettlement";
 import {
@@ -158,7 +159,7 @@ async function getUserOperatorFeeRate(
     const [r, provider] = await Promise.all([
       pgQuery<{
       pixpay_deposit: string; pixpay_withdrawal: string;
-      margin_deposit: string; margin_withdrawal: string;
+      margin_deposit: string | null; margin_withdrawal: string | null;
     }>(
       "SELECT pixpay_deposit, pixpay_withdrawal, margin_deposit, margin_withdrawal FROM user_operator_fees WHERE user_id = $1 AND country = $2 AND operator = $3",
       [userId, country, operator]
@@ -169,9 +170,9 @@ async function getUserOperatorFeeRate(
     if (!globalFee) return undefined;
     const row = r.rows[0];
     const customMargin = row
-      ? Number(type === "DEPOSIT" ? row.margin_deposit : row.margin_withdrawal)
-      : Number.NaN;
-    const margin = Number.isFinite(customMargin) ? customMargin : globalFee.margin;
+      ? parseUserOperatorMargin(type === "DEPOSIT" ? row.margin_deposit : row.margin_withdrawal)
+      : null;
+    const margin = customMargin ?? globalFee.margin;
     return { total: globalFee.providerFee + margin, pixpay: globalFee.providerFee, margin };
   } catch { return undefined; }
 }
