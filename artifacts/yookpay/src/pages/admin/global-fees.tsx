@@ -94,6 +94,11 @@ interface AccountPeActivationResult {
   warning: string;
 }
 
+interface AfribapayWithdrawalActivationResult {
+  updatedRoutes: number;
+  countries: string[];
+}
+
 type PixPayOperation = "DEPOSIT" | "WITHDRAWAL";
 
 interface PixPayServiceRow {
@@ -170,6 +175,7 @@ export default function AdminFees() {
     () => new Set(),
   );
   const [pendingDeactivation, setPendingDeactivation] = useState<OperatorFee | null>(null);
+  const [showAfribapayActivationConfirm, setShowAfribapayActivationConfirm] = useState(false);
   const [defaultMarginDraft, setDefaultMarginDraft] = useState("2.50");
   const [gridDrafts, setGridDrafts] = useState<Record<string, OperationDraft>>({});
   const [minimumDrafts, setMinimumDrafts] = useState<Record<string, { deposit: string; withdrawal: string }>>({});
@@ -326,6 +332,36 @@ export default function AdminFees() {
     },
   });
 
+  const activateAfribapayWithdrawalsMutation = useMutation({
+    mutationFn: () =>
+      customFetch<AfribapayWithdrawalActivationResult>(
+        "/api/admin/operator-fees/activate-afribapay-withdrawals",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        },
+      ),
+    onSuccess: async (result) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/operator-fees"] }),
+        queryClient.invalidateQueries({ queryKey: ["available-operators"] }),
+      ]);
+      setShowAfribapayActivationConfirm(false);
+      toast({
+        title: `Afribapay défini pour ${result.updatedRoutes} retraits`,
+        description: `${result.countries.length} pays. Les fournisseurs par compte et les frais ne changent pas.`,
+      });
+    },
+    onError: (error: unknown) => {
+      const message =
+        (error as { error?: { message?: string } })?.error?.message ||
+        (error as { message?: string })?.message ||
+        "Les fournisseurs par défaut n’ont pas été modifiés.";
+      toast({ title: "Activation impossible", description: message, variant: "destructive" });
+    },
+  });
+
   const feeRows = feesQuery.data?.operators ?? [];
   const groups = useMemo(
     () =>
@@ -479,17 +515,33 @@ export default function AdminFees() {
             Modifiez le fournisseur, les frais et la marge directement dans chaque ligne, puis enregistrez-la.
           </p>
         </div>
-        <Button
-          variant="outline"
-          onClick={() => activateAccountPeMutation.mutate()}
-          disabled={activateAccountPeMutation.isPending || !feesQuery.data?.accountPePayinConfigured || !feesQuery.data?.accountPePayoutConfigured}
-          title="Active la liste AccountPe vérifiée précédemment. L’accès du serveur au fournisseur reste nécessaire pour traiter les paiements."
-        >
-          {activateAccountPeMutation.isPending
-            ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            : <RotateCw className="mr-2 h-4 w-4" />}
-          Activer la liste vérifiée
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => activateAccountPeMutation.mutate()}
+            disabled={activateAccountPeMutation.isPending || !feesQuery.data?.accountPePayinConfigured || !feesQuery.data?.accountPePayoutConfigured}
+            title="Active la liste AccountPe vérifiée précédemment. L’accès du serveur au fournisseur reste nécessaire pour traiter les paiements."
+          >
+            {activateAccountPeMutation.isPending
+              ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              : <RotateCw className="mr-2 h-4 w-4" />}
+            Activer la liste vérifiée
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setShowAfribapayActivationConfirm(true)}
+            disabled={
+              activateAfribapayWithdrawalsMutation.isPending ||
+              !feesQuery.data?.afribaPayWithdrawalConfigured
+            }
+            title="Définit Afribapay comme fournisseur global par défaut pour les retraits de son catalogue."
+          >
+            {activateAfribapayWithdrawalsMutation.isPending
+              ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              : <RotateCw className="mr-2 h-4 w-4" />}
+            Afribapay pour les retraits
+          </Button>
+        </div>
       </header>
 
       <details className="rounded-xl border bg-card">
@@ -902,6 +954,40 @@ export default function AdminFees() {
             >
               {saveOperatorStatusMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Désactiver
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={showAfribapayActivationConfirm}
+        onOpenChange={setShowAfribapayActivationConfirm}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Définir Afribapay pour tous les retraits ?</DialogTitle>
+            <DialogDescription>
+              Cette action remplacera le fournisseur global enregistré pour chaque route du catalogue Afribapay actuel.
+              Elle ne change ni les frais ni les fournisseurs personnalisés des comptes. Le résultat de chaque retrait
+              dépend ensuite de la réponse d’Afribapay.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowAfribapayActivationConfirm(false)}
+              disabled={activateAfribapayWithdrawalsMutation.isPending}
+            >
+              Annuler
+            </Button>
+            <Button
+              onClick={() => activateAfribapayWithdrawalsMutation.mutate()}
+              disabled={activateAfribapayWithdrawalsMutation.isPending}
+            >
+              {activateAfribapayWithdrawalsMutation.isPending && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              Confirmer pour tous les retraits
             </Button>
           </DialogFooter>
         </DialogContent>

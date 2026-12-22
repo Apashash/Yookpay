@@ -3164,6 +3164,68 @@ router.get("/operator-fees", async (req: AuthRequest, res) => {
   }
 });
 
+router.post("/operator-fees/activate-afribapay-withdrawals", async (req: AuthRequest, res) => {
+  if (!isAfribapayConfigured("WITHDRAWAL")) {
+    res.status(503).json({
+      error: "ProviderNotConfigured",
+      message: "Configurez Afribapay pour les retraits avant de changer les fournisseurs par défaut.",
+    });
+    return;
+  }
+
+  let routes: Awaited<ReturnType<typeof getCurrentAfribapayRouteCatalog>>;
+  try {
+    routes = await getCurrentAfribapayRouteCatalog();
+  } catch (err) {
+    req.log.error({ err }, "Afribapay withdrawal catalogue could not be loaded for default activation");
+    res.status(503).json({
+      error: "CatalogUnavailable",
+      message: "Le catalogue Afribapay ou les frais associés sont indisponibles; aucun fournisseur n’a été modifié.",
+    });
+    return;
+  }
+
+  if (routes.length === 0) {
+    res.status(503).json({
+      error: "CatalogUnavailable",
+      message: "Le catalogue Afribapay ne contient aucune route; aucun fournisseur n’a été modifié.",
+    });
+    return;
+  }
+
+  try {
+    await db.transaction(async (tx) => {
+      for (const route of routes) {
+        await tx.execute(sql`
+          INSERT INTO payment_provider_config (country, operator, type, provider, updated_at)
+          VALUES (${route.country}, ${route.operator}, 'WITHDRAWAL', 'AFRIBAPAY', NOW())
+          ON CONFLICT (country, operator, type)
+          DO UPDATE SET provider = EXCLUDED.provider, updated_at = NOW()
+        `);
+      }
+    });
+
+    const countries = [...new Set(routes.map((route) => route.country))].sort();
+    req.log.info(
+      { adminId: req.userId, updatedRoutes: routes.length, countries: countries.length },
+      "Afribapay set as the global withdrawal provider for its current catalogue",
+    );
+    res.json({
+      success: true,
+      provider: "AFRIBAPAY",
+      transactionType: "WITHDRAWAL",
+      updatedRoutes: routes.length,
+      countries,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Afribapay withdrawal defaults could not be updated");
+    res.status(500).json({
+      error: "InternalError",
+      message: "Impossible de définir Afribapay comme fournisseur global pour les retraits.",
+    });
+  }
+});
+
 // PUT /admin/operator-fees — update a shared provider fee, route margin, and global provider choice
 router.put("/operator-fees", async (req: AuthRequest, res) => {
   const schema = z.object({
