@@ -85,6 +85,10 @@ import {
 import { z } from "zod";
 
 const router = Router();
+router.use((_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 
 const registerSchema = z.object({
   email: z.string().email(),

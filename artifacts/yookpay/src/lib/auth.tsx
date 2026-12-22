@@ -47,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } else {
         try {
-          const fetchedUser = await getMe();
+          const fetchedUser = await getMe({ cache: "no-store" });
           setUser(fetchedUser);
           setToken("cookie-session");
         } catch {
@@ -117,7 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const refreshUser = async () => {
-    const fetchedUser = await getMe();
+    const fetchedUser = await getMe({ cache: "no-store" });
     setUser(fetchedUser);
     return fetchedUser;
   };
