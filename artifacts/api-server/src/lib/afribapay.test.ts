@@ -7,11 +7,13 @@ import {
   extractAfribapayProviderErrorDetails,
   getAfribapayProviderErrorDetails,
   getAfribapayRoute,
+  getAfribapayRouteCatalog,
   isAfribapayStatusLookupNotFound,
   isAfribapayConfigured,
   normalizeAfribapayPayoutPhoneNumber,
   parseAfribapayTaxRate,
   parseAfribapayTransaction,
+  resetAfribapayCachesForTests,
   verifyAfribapayWebhookSignature,
   AfribapayApiError,
 } from "./afribapay";
@@ -110,16 +112,86 @@ test("Afribapay country tax rates accept percentages and reject invalid values",
   assert.equal(parseAfribapayTaxRate(101), null);
 });
 
-test("Afribapay special pay-in routes do not imply payout support", async () => {
-  const walletRoute = await getAfribapayRoute("BF", "WLIGDICASH", "XOF", "DEPOSIT");
-  assert.equal(walletRoute?.supportsPayin, true);
-  assert.equal(walletRoute?.otpMode, "API");
-  assert.equal(walletRoute?.taxRatePercent, 18);
-  assert.equal(await getAfribapayRoute("BF", "WLIGDICASH", "XOF", "WITHDRAWAL"), null);
+test("Afribapay allows payout for every operator in its current country catalog", async () => {
+  const envNames = [
+    "AFRIBAPAY_API_USERNAME",
+    "AFRIBAPAY_API_KEY",
+    "AFRIBAPAY_API_BASE_URL",
+  ] as const;
+  const previousEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
+  const previousFetch = globalThis.fetch;
 
-  const djamoRoute = await getAfribapayRoute("CI", "DJAMO", "XOF", "DEPOSIT");
-  assert.equal(djamoRoute?.providerCode, "djamo");
-  assert.equal(djamoRoute?.supportsPayout, false);
+  process.env.AFRIBAPAY_API_USERNAME = "unit-test-user";
+  process.env.AFRIBAPAY_API_KEY = "unit-test-key";
+  process.env.AFRIBAPAY_API_BASE_URL = "https://api.afribapay.test";
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/v1/token")) {
+      return new Response(JSON.stringify({ data: { access_token: "unit-test-token", expires_in: 3600 } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.endsWith("/v1/countries")) {
+      return new Response(JSON.stringify({
+        data: {
+          BF: {
+            country_name: "Burkina Faso",
+            currencies: {
+              XOF: {
+                operators: [{ operator_code: "wligdicash", operator_name: "Ligdicash", otp_required: 1 }],
+              },
+            },
+          },
+          CI: {
+            country_name: "Côte d’Ivoire",
+            currencies: {
+              XOF: {
+                operators: [{ operator_code: "djamo", operator_name: "Djamo" }],
+              },
+            },
+          },
+        },
+      }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    throw new Error(`Unexpected Afribapay test request: ${url}`);
+  };
+
+  resetAfribapayCachesForTests();
+  try {
+    const walletDeposit = await getAfribapayRoute("BF", "WLIGDICASH", "XOF", "DEPOSIT");
+    const walletWithdrawal = await getAfribapayRoute("BF", "WLIGDICASH", "XOF", "WITHDRAWAL");
+    assert.equal(walletDeposit?.supportsPayin, true);
+    assert.equal(walletDeposit?.otpMode, "API");
+    assert.equal(walletDeposit?.taxRatePercent, 18);
+    assert.equal(walletWithdrawal?.supportsPayout, true);
+
+    const djamoWithdrawal = await getAfribapayRoute("CI", "DJAMO", "XOF", "WITHDRAWAL");
+    assert.equal(djamoWithdrawal?.providerCode, "djamo");
+    assert.equal(djamoWithdrawal?.supportsPayout, true);
+
+    const catalog = await getAfribapayRouteCatalog((country) =>
+      country === "BF" || country === "CI" ? "XOF" : undefined,
+    );
+    assert.deepEqual(
+      catalog.map(({ country, operator, supportsPayout }) => ({ country, operator, supportsPayout })),
+      [
+        { country: "BF", operator: "WLIGDICASH", supportsPayout: true },
+        { country: "CI", operator: "DJAMO", supportsPayout: true },
+      ],
+    );
+  } finally {
+    globalThis.fetch = previousFetch;
+    resetAfribapayCachesForTests();
+    for (const name of envNames) {
+      const value = previousEnv[name];
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
 });
 
 test("production roots default only in production and still require credentials", () => {

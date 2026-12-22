@@ -164,6 +164,10 @@ paths:
                             required: true
                             mode: "API"
                             ussdCode: null
+                        payout:
+                          feeRate: 0.04
+                          minFee: 1
+                          maxFee: null
         "401":
           $ref: "#/components/responses/Unauthorized"
         "429":

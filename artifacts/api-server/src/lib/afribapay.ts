@@ -190,23 +190,6 @@ export function parseAfribapayTaxRate(value: unknown): number | null {
   return Number.isFinite(rate) && rate >= 0 && rate <= 100 ? rate : null;
 }
 
-const documentedPayoutRoutes = new Set([
-  "CI:ORANGE", "CI:MOOV", "CI:MTN", "CI:WAVE",
-  "BF:ORANGE", "BF:MOOV", "BF:WAVE",
-  "ML:ORANGE", "ML:MOOV",
-  "SN:ORANGE", "SN:FREE", "SN:EXPRESSO", "SN:WAVE",
-  "TG:MOOV", "TG:TMONEY",
-  "GN:ORANGE", "GN:MTN",
-  "CM:ORANGE", "CM:MTN",
-  "BJ:MOOV", "BJ:MTN",
-  "CD:ORANGE", "CD:AIRTEL", "CD:MPESA", "CD:AFRICELL",
-  "NE:AIRTEL",
-  "TD:AIRTEL", "TD:MOOV",
-  "CG:AIRTEL", "CG:MTN",
-  "CF:ORANGE", "CF:TELECEL",
-  "GA:AIRTEL", "GA:MOOV",
-]);
-
 const documentedCountryTaxRates: Readonly<Record<string, number>> = {
   BF: 18,
   BJ: 18,
@@ -565,15 +548,11 @@ export async function getAfribapayRoute(
   country: string,
   operator: string,
   currency: string,
-  operation: AfribapayOperation,
+  _operation: AfribapayOperation,
 ): Promise<AfribapayRoute | null> {
   const countryCode = country.toUpperCase();
   const operatorCode = operator.toUpperCase();
   const currencyCode = currency.toUpperCase();
-  const key = `${countryCode}:${operatorCode}`;
-  const payoutAllowed = documentedPayoutRoutes.has(key);
-
-  if (operation === "WITHDRAWAL" && !payoutAllowed) return null;
 
   const countries = await getAfribapayCountries();
   const entry = countries[countryCode];
@@ -604,7 +583,7 @@ export async function getAfribapayRoute(
     otpMode: otpRequired ? (operatorCode === "WLIGDICASH" ? "API" : "MANUAL") : null,
     ussdCode: typeof match.ussd_code === "string" ? match.ussd_code : null,
     supportsPayin: true,
-    supportsPayout: payoutAllowed,
+    supportsPayout: true,
   };
 }
 
@@ -627,7 +606,6 @@ export async function getAfribapayRouteCatalog(
       const routeKey = `${countryCode.toUpperCase()}:${operator}`;
       if (seenRoutes.has(routeKey)) continue;
       seenRoutes.add(routeKey);
-      const payout = documentedPayoutRoutes.has(`${countryCode.toUpperCase()}:${operator}`);
       const otpRequired = item.otp_required === true ||
         String(item.otp_required ?? "0").trim() === "1";
       routes.push({
@@ -643,7 +621,7 @@ export async function getAfribapayRouteCatalog(
         otpMode: otpRequired ? (operator === "WLIGDICASH" ? "API" : "MANUAL") : null,
         ussdCode: typeof item.ussd_code === "string" ? item.ussd_code : null,
         supportsPayin: true,
-        supportsPayout: payout,
+        supportsPayout: true,
       });
     }
   }

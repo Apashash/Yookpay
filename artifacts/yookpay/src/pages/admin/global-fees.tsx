@@ -1355,7 +1355,7 @@ export function AdminFeeOperatorEditor() {
                 )}
                 {provider === "AFRIBAPAY" && activeProviders.includes("AFRIBAPAY") && (
                   <span className="block text-xs text-amber-700 dark:text-amber-400">
-                    Les routes sont vérifiées avec le catalogue Afribapay; les retraits suivent uniquement les opérateurs documentés comme disponibles.
+                    Tous les opérateurs du catalogue Afribapay sont proposés en retrait; le fournisseur confirme le résultat de chaque demande.
                   </span>
                 )}
               </label>
