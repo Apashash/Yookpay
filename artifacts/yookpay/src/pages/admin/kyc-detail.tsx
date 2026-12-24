@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { customFetch } from "@workspace/api-client-react";
+import { customFetch, getGetAdminUserDetailQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -197,7 +197,7 @@ export default function AdminKycDetail() {
         queryClient.invalidateQueries({ queryKey: ["admin-kyc-detail", userId] }),
         queryClient.invalidateQueries({ queryKey: ["admin-kyc"] }),
         queryClient.invalidateQueries({ queryKey: ["admin-stats"] }),
-        queryClient.invalidateQueries({ queryKey: ["admin-user", userId] }),
+        queryClient.invalidateQueries({ queryKey: getGetAdminUserDetailQueryKey(userId) }),
         queryClient.invalidateQueries({ queryKey: ["admin-users"] }),
       ]);
       setAction(null);
@@ -220,7 +220,7 @@ export default function AdminKycDetail() {
         queryClient.invalidateQueries({ queryKey: ["admin-kyc-detail", userId] }),
         queryClient.invalidateQueries({ queryKey: ["admin-kyc"] }),
         queryClient.invalidateQueries({ queryKey: ["admin-stats"] }),
-        queryClient.invalidateQueries({ queryKey: ["admin-user", userId] }),
+        queryClient.invalidateQueries({ queryKey: getGetAdminUserDetailQueryKey(userId) }),
         queryClient.invalidateQueries({ queryKey: ["admin-users"] }),
       ]);
       setRejectingDocId(null);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { customFetch } from "@workspace/api-client-react";
+import { customFetch, getGetAdminUserDetailQueryKey } from "@workspace/api-client-react";
 import { Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +22,7 @@ export function DeleteUserDialog({ userId, email }: { userId: number; email: str
     }),
     onSuccess: () => {
       setOpen(false);
-      qc.removeQueries({ queryKey: ["admin-user", userId] });
+      qc.removeQueries({ queryKey: getGetAdminUserDetailQueryKey(userId) });
       for (const key of ["admin-users", "admin-stats", "admin-kyc", "admin-transactions", "admin-exchanges"]) {
         void qc.invalidateQueries({ queryKey: [key] });
       }

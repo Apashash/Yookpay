@@ -9,6 +9,235 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary List database-backed countries and their operators
+ */
+export const getCountryOperatorCatalogResponseCountriesItemCodeMin = 2;
+export const getCountryOperatorCatalogResponseCountriesItemCodeMax = 2;
+
+
+
+export const GetCountryOperatorCatalogResponse = zod.object({
+  "countries": zod.array(zod.object({
+  "code": zod.string().min(getCountryOperatorCatalogResponseCountriesItemCodeMin).max(getCountryOperatorCatalogResponseCountriesItemCodeMax),
+  "name": zod.string(),
+  "flag": zod.string(),
+  "dialCode": zod.string(),
+  "currency": zod.string(),
+  "minAmount": zod.number(),
+  "sortOrder": zod.number().int(),
+  "operators": zod.array(zod.object({
+  "code": zod.string(),
+  "name": zod.string(),
+  "sortOrder": zod.number().int()
+}))
+}))
+})
+
+
+/**
+ * @summary Get minimum deposit and withdrawal amounts by currency
+ */
+export const getTransactionMinimumsResponseMinimumsDepositExclusiveMin = 0;
+
+export const getTransactionMinimumsResponseMinimumsWithdrawalExclusiveMin = 0;
+
+
+
+export const GetTransactionMinimumsResponse = zod.object({
+  "minimums": zod.record(zod.string(), zod.object({
+  "deposit": zod.number().gt(getTransactionMinimumsResponseMinimumsDepositExclusiveMin),
+  "withdrawal": zod.number().gt(getTransactionMinimumsResponseMinimumsWithdrawalExclusiveMin)
+}))
+})
+
+
+/**
+ * @summary List admin-configurable transaction minimums
+ */
+export const GetAdminTransactionMinimumsResponse = zod.object({
+  "currencies": zod.array(zod.object({
+  "currency": zod.string(),
+  "minDeposit": zod.number(),
+  "minWithdrawal": zod.number()
+}))
+})
+
+
+/**
+ * @summary Update deposit and withdrawal thresholds for a currency
+ */
+export const updateAdminTransactionMinimumsBodyCurrencyRegExp = new RegExp('^[A-Z]{3,8}$');
+export const updateAdminTransactionMinimumsBodyMinDepositExclusiveMin = 0;
+
+export const updateAdminTransactionMinimumsBodyMinWithdrawalExclusiveMin = 0;
+
+
+
+export const UpdateAdminTransactionMinimumsBody = zod.object({
+  "currency": zod.string().regex(updateAdminTransactionMinimumsBodyCurrencyRegExp),
+  "minDeposit": zod.number().gt(updateAdminTransactionMinimumsBodyMinDepositExclusiveMin),
+  "minWithdrawal": zod.number().gt(updateAdminTransactionMinimumsBodyMinWithdrawalExclusiveMin)
+})
+
+export const UpdateAdminTransactionMinimumsResponse = zod.unknown()
+
+
+/**
+ * @summary Get a public payment link and its database-backed country catalogue
+ */
+export const GetPublicPaymentLinkParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const GetPublicPaymentLinkResponse = zod.object({
+  "token": zod.string(),
+  "title": zod.string(),
+  "description": zod.string().nullish(),
+  "photoData": zod.string().nullish(),
+  "priceType": zod.enum(['FIXED', 'FREE']),
+  "priceAmount": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "countries": zod.array(zod.string()),
+  "countryCatalog": zod.array(zod.object({
+  "code": zod.string(),
+  "name": zod.string(),
+  "flag": zod.string(),
+  "dialCode": zod.string(),
+  "currency": zod.string(),
+  "minAmount": zod.number(),
+  "sortOrder": zod.number().int(),
+  "operators": zod.array(zod.object({
+  "code": zod.string(),
+  "name": zod.string(),
+  "sortOrder": zod.number().int()
+}))
+})),
+  "merchantName": zod.string().nullish()
+})
+
+
+/**
+ * Administrator only. Personal deposit and withdrawal margins are optional; a null override uses the corresponding global margin.
+ * @summary Get operator fee overrides for one user
+ */
+export const getAdminUserOperatorFeesPathIdMin = 1;
+
+
+
+export const GetAdminUserOperatorFeesParams = zod.object({
+  "id": zod.coerce.number().int().min(getAdminUserOperatorFeesPathIdMin)
+})
+
+export const getAdminUserOperatorFeesResponseCountryRegExp = new RegExp('^[A-Z]{2}$');
+
+
+export const GetAdminUserOperatorFeesResponseItem = zod.object({
+  "country": zod.string().regex(getAdminUserOperatorFeesResponseCountryRegExp),
+  "countryName": zod.string().optional(),
+  "countryFlag": zod.string().nullish(),
+  "operator": zod.string(),
+  "operatorName": zod.string().optional(),
+  "pixpayDeposit": zod.number(),
+  "pixpayWithdrawal": zod.number(),
+  "providerFeesDeposit": zod.record(zod.string(), zod.number()).optional(),
+  "providerFeesWithdrawal": zod.record(zod.string(), zod.number()).optional(),
+  "marginDeposit": zod.number().describe('Effective margin, including the global fallback when no personal override exists.'),
+  "marginWithdrawal": zod.number().describe('Effective margin, including the global fallback when no personal override exists.'),
+  "marginDepositOverride": zod.number().nullable(),
+  "marginWithdrawalOverride": zod.number().nullable(),
+  "marginDepositDefault": zod.number(),
+  "marginWithdrawalDefault": zod.number(),
+  "providerDeposit": zod.union([zod.literal('PIXPAY'),zod.literal('MAVIANCE'),zod.literal('PAWAPAY'),zod.literal('ACCOUNTPE'),zod.literal('PAYDUNYA'),zod.literal('MESOMB'),zod.literal('AFRIBAPAY'),zod.literal(null)]).nullable(),
+  "providerWithdrawal": zod.union([zod.literal('PIXPAY'),zod.literal('MAVIANCE'),zod.literal('PAWAPAY'),zod.literal('ACCOUNTPE'),zod.literal('PAYDUNYA'),zod.literal('MESOMB'),zod.literal('AFRIBAPAY'),zod.literal(null)]).nullable(),
+  "isCustom": zod.boolean()
+})
+export const GetAdminUserOperatorFeesResponse = zod.array(GetAdminUserOperatorFeesResponseItem)
+
+
+/**
+ * Administrator only. Send a null margin to use the global margin for that operation. Provider overrides are stored separately.
+ * @summary Save operator fee overrides for one user
+ */
+export const updateAdminUserOperatorFeesPathIdMin = 1;
+
+
+
+export const UpdateAdminUserOperatorFeesParams = zod.object({
+  "id": zod.coerce.number().int().min(updateAdminUserOperatorFeesPathIdMin)
+})
+
+export const updateAdminUserOperatorFeesBodyCountryRegExp = new RegExp('^[A-Z]{2}$');
+export const updateAdminUserOperatorFeesBodyOperatorMin = 2;
+export const updateAdminUserOperatorFeesBodyOperatorMax = 20;
+
+export const updateAdminUserOperatorFeesBodyPixpayDepositMin = 0;
+export const updateAdminUserOperatorFeesBodyPixpayDepositMax = 1;
+
+export const updateAdminUserOperatorFeesBodyPixpayWithdrawalMin = 0;
+export const updateAdminUserOperatorFeesBodyPixpayWithdrawalMax = 1;
+
+export const updateAdminUserOperatorFeesBodyMarginDepositMin = 0;
+export const updateAdminUserOperatorFeesBodyMarginDepositMax = 1;
+
+export const updateAdminUserOperatorFeesBodyMarginWithdrawalMin = 0;
+export const updateAdminUserOperatorFeesBodyMarginWithdrawalMax = 1;
+
+
+
+export const UpdateAdminUserOperatorFeesBodyItem = zod.object({
+  "country": zod.string().regex(updateAdminUserOperatorFeesBodyCountryRegExp),
+  "operator": zod.string().min(updateAdminUserOperatorFeesBodyOperatorMin).max(updateAdminUserOperatorFeesBodyOperatorMax),
+  "pixpayDeposit": zod.number().min(updateAdminUserOperatorFeesBodyPixpayDepositMin).max(updateAdminUserOperatorFeesBodyPixpayDepositMax).optional(),
+  "pixpayWithdrawal": zod.number().min(updateAdminUserOperatorFeesBodyPixpayWithdrawalMin).max(updateAdminUserOperatorFeesBodyPixpayWithdrawalMax).optional(),
+  "marginDeposit": zod.number().min(updateAdminUserOperatorFeesBodyMarginDepositMin).max(updateAdminUserOperatorFeesBodyMarginDepositMax).nullable().describe('Null inherits the global deposit margin; values allow up to two percentage decimals.'),
+  "marginWithdrawal": zod.number().min(updateAdminUserOperatorFeesBodyMarginWithdrawalMin).max(updateAdminUserOperatorFeesBodyMarginWithdrawalMax).nullable().describe('Null inherits the global withdrawal margin; values allow up to two percentage decimals.'),
+  "providerDeposit": zod.union([zod.literal('PIXPAY'),zod.literal('MAVIANCE'),zod.literal('PAWAPAY'),zod.literal('ACCOUNTPE'),zod.literal('PAYDUNYA'),zod.literal('MESOMB'),zod.literal('AFRIBAPAY'),zod.literal(null)]).nullish(),
+  "providerWithdrawal": zod.union([zod.literal('PIXPAY'),zod.literal('MAVIANCE'),zod.literal('PAWAPAY'),zod.literal('ACCOUNTPE'),zod.literal('PAYDUNYA'),zod.literal('MESOMB'),zod.literal('AFRIBAPAY'),zod.literal(null)]).nullish()
+})
+export const UpdateAdminUserOperatorFeesBody = zod.array(UpdateAdminUserOperatorFeesBodyItem).min(1)
+
+export const UpdateAdminUserOperatorFeesResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string()
+})
+
+
+/**
+ * Administrator only. The account details remain available if the live provider fee catalog cannot be verified; in that case feeCatalogAvailable is false and the fee table may be empty.
+ * @summary Get one user's administrative details
+ */
+export const getAdminUserDetailPathIdMin = 1;
+
+
+
+export const GetAdminUserDetailParams = zod.object({
+  "id": zod.coerce.number().int().min(getAdminUserDetailPathIdMin)
+})
+
+export const GetAdminUserDetailResponse = zod.object({
+  "user": zod.object({
+  "id": zod.number().int(),
+  "email": zod.string().email(),
+  "name": zod.string(),
+  "phone": zod.string().nullish(),
+  "country": zod.string().nullish(),
+  "role": zod.string(),
+  "status": zod.string(),
+  "createdAt": zod.coerce.date()
+}),
+  "wallets": zod.array(zod.record(zod.string(), zod.unknown())),
+  "effectiveRates": zod.array(zod.record(zod.string(), zod.unknown())),
+  "fullFeeTable": zod.record(zod.string(), zod.unknown()),
+  "fees": zod.array(zod.record(zod.string(), zod.unknown())),
+  "kycDocuments": zod.array(zod.record(zod.string(), zod.unknown())),
+  "recentTransactions": zod.array(zod.record(zod.string(), zod.unknown())),
+  "kycStatus": zod.string(),
+  "kybStatus": zod.string(),
+  "feeCatalogAvailable": zod.boolean().describe('False means the account details loaded but the live provider fee catalog could not be verified.')
+})
+
+
+/**
  * Administrator only. Self-deletion and deletion of administrator accounts are forbidden. Pending transactions block deletion.
  * @summary Permanently delete a user and associated data
  */
@@ -240,28 +469,13 @@ export const EnableAdminMfaResponse = zod.object({
 
 
 /**
- * @summary Exchange a legacy bearer session for a secure cookie
+ * @summary Reject an untracked session and require sign-in
  */
-export const migrateSessionResponseUserAccountNumberRegExp = new RegExp('^[0-9]{9}$');
-
-
-export const MigrateSessionResponse = zod.object({
-  "user": zod.object({
-  "id": zod.number(),
-  "accountNumber": zod.string().regex(migrateSessionResponseUserAccountNumberRegExp),
-  "email": zod.string(),
-  "name": zod.string(),
-  "phone": zod.string().nullish(),
-  "country": zod.string().nullish(),
-  "role": zod.string(),
-  "status": zod.string(),
-  "createdAt": zod.coerce.date()
-})
-})
+export const MigrateSessionResponse = zod.void()
 
 
 /**
- * @summary End the current browser session
+ * @summary Revoke the current server-side session and clear its cookie
  */
 export const LogoutResponse = zod.object({
   "success": zod.boolean(),

@@ -1,6 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { customFetch } from "@workspace/api-client-react";
+import {
+  customFetch,
+  getGetAdminUserDetailQueryKey,
+  getGetAdminUserOperatorFeesQueryKey,
+  useGetAdminUserDetail,
+  useGetAdminUserOperatorFees,
+} from "@workspace/api-client-react";
 import { Link, useParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -75,6 +81,7 @@ interface UserDetail {
   recentTransactions: Array<{ id: number; type: string; amount: string; currency: string; status: string; createdAt: string }>;
   kycStatus: string;
   kybStatus: string;
+  feeCatalogAvailable: boolean;
 }
 
 interface VerificationUpdate {
@@ -371,10 +378,16 @@ function OperatorFeesSection({ userId }: { userId: number }) {
   const { toast } = useToast();
   const qc = useQueryClient();
 
-  const { data: fees, isLoading, refetch } = useQuery<OpFeeRow[]>({
-    queryKey: ["operator-fees", userId],
-    queryFn: () => customFetch<OpFeeRow[]>(`/api/admin/users/${userId}/operator-fees`),
-    enabled: userId > 0,
+  const {
+    data: fees,
+    isLoading: feesLoading,
+    isError: feesFailed,
+    refetch,
+  } = useGetAdminUserOperatorFees<OpFeeRow[]>(userId, {
+    query: {
+      enabled: userId > 0,
+      queryKey: getGetAdminUserOperatorFeesQueryKey(userId),
+    },
   });
   const globalFeesQuery = useQuery<GlobalOperatorFeesResponse>({
     queryKey: ["/api/admin/operator-fees"],
@@ -470,7 +483,7 @@ function OperatorFeesSection({ userId }: { userId: number }) {
     onSuccess: () => {
       toast({ title: "Réglages du compte enregistrés" });
       setDirty(false);
-      qc.invalidateQueries({ queryKey: ["operator-fees", userId] });
+      qc.invalidateQueries({ queryKey: getGetAdminUserOperatorFeesQueryKey(userId) });
     },
     onError: (error) => toast({
       title: error instanceof Error ? error.message : "Erreur de sauvegarde",
@@ -557,11 +570,37 @@ function OperatorFeesSection({ userId }: { userId: number }) {
     };
   };
 
-  if (isLoading) {
+  if (feesLoading || globalFeesQuery.isLoading) {
     return (
       <Card>
         <CardHeader><CardTitle className="text-base">Configuration des frais</CardTitle></CardHeader>
         <CardContent><Skeleton className="h-40 w-full" /></CardContent>
+      </Card>
+    );
+  }
+
+  if (feesFailed || globalFeesQuery.isError) {
+    return (
+      <Card>
+        <CardHeader><CardTitle className="text-base">Frais et fournisseur par opérateur</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <p role="alert" data-testid={`status-user-operator-fees-error-${userId}`} className="text-sm text-muted-foreground">
+            Les informations de frais par opérateur sont indisponibles. Les détails du compte restent accessibles.
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1.5 text-xs"
+            onClick={() => {
+              void refetch();
+              void globalFeesQuery.refetch();
+            }}
+            data-testid={`button-retry-user-operator-fees-${userId}`}
+          >
+            <RefreshCw className="h-3 w-3" />
+            Réessayer
+          </Button>
+        </CardContent>
       </Card>
     );
   }
@@ -967,7 +1006,9 @@ function UsdtFeesSection({ userId }: { userId: number }) {
 
 export default function AdminUserDetail() {
   const params = useParams<{ id: string }>();
-  const userId = parseInt(params.id ?? "0");
+  const rawUserId = params.id ?? "";
+  const userId = Number(rawUserId);
+  const validUserId = /^\d+$/.test(rawUserId) && Number.isSafeInteger(userId) && userId > 0;
   const qc = useQueryClient();
   const { toast } = useToast();
   const [kybOverrideOpen, setKybOverrideOpen] = useState(false);
@@ -978,17 +1019,19 @@ export default function AdminUserDetail() {
     setWalletsExpanded(false);
   }, [userId]);
 
-  const { data, isLoading } = useQuery<UserDetail>({
-    queryKey: ["admin-user", userId],
-    queryFn: () => customFetch<UserDetail>(`/api/admin/users/${userId}`),
-    enabled: !isNaN(userId) && userId > 0,
+  const userDetailQueryKey = getGetAdminUserDetailQueryKey(userId);
+  const { data, isLoading, isError, error, refetch } = useGetAdminUserDetail<UserDetail>(userId, {
+    query: {
+      enabled: validUserId,
+      queryKey: userDetailQueryKey,
+    },
   });
 
   const roleMutation = useMutation({
     mutationFn: (role: string) =>
       customFetch(`/api/admin/users/${userId}/role`, { method: "PATCH", body: JSON.stringify({ role }) }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-user", userId] });
+      qc.invalidateQueries({ queryKey: userDetailQueryKey });
       qc.invalidateQueries({ queryKey: ["admin-users"] });
       toast({ title: "Rôle mis à jour" });
     },
@@ -998,7 +1041,7 @@ export default function AdminUserDetail() {
     mutationFn: (status: "ACTIVE" | "BANNED") =>
       customFetch(`/api/admin/users/${userId}/ban`, { method: "PATCH", body: JSON.stringify({ status }) }),
     onSuccess: (result: any) => {
-      qc.invalidateQueries({ queryKey: ["admin-user", userId] });
+      qc.invalidateQueries({ queryKey: userDetailQueryKey });
       qc.invalidateQueries({ queryKey: ["admin-users"] });
       toast({ title: result.message ?? "Statut mis à jour" });
     },
@@ -1023,13 +1066,13 @@ export default function AdminUserDetail() {
       return result;
     },
     onSuccess: async (result) => {
-      qc.setQueryData<UserDetail>(["admin-user", userId], (current) =>
+      qc.setQueryData<UserDetail>(userDetailQueryKey, (current) =>
         current
           ? { ...current, kycStatus: result.kycStatus, kybStatus: result.kybStatus }
           : current,
       );
       await Promise.all([
-        qc.invalidateQueries({ queryKey: ["admin-user", userId] }),
+        qc.invalidateQueries({ queryKey: userDetailQueryKey }),
         qc.invalidateQueries({ queryKey: ["admin-users"] }),
       ]);
       setKybOverrideOpen(false);
@@ -1053,7 +1096,58 @@ export default function AdminUserDetail() {
     );
   }
 
-  if (!data) return <div className="text-center py-12 text-muted-foreground">Utilisateur introuvable.</div>;
+  if (!validUserId) {
+    return (
+      <div className="max-w-5xl mx-auto space-y-4 py-12 text-center">
+        <p role="alert" data-testid="status-admin-user-invalid-id" className="text-muted-foreground">
+          L’identifiant de ce compte est invalide.
+        </p>
+        <Button asChild variant="outline">
+          <Link href="/admin/users" data-testid="link-back-admin-users">Retour à la liste</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  if (!data && isError) {
+    const status = error && typeof error === "object" && "status" in error
+      ? (error as { status?: unknown }).status
+      : undefined;
+    const notFound = status === 404;
+    const statusText = typeof status === "number" ? ` (HTTP ${status})` : "";
+    return (
+      <div className="max-w-5xl mx-auto space-y-4 py-12 text-center">
+        <p role="alert" data-testid="status-admin-user-load-error" className="text-muted-foreground">
+          {notFound
+            ? "Utilisateur introuvable."
+            : `Impossible de charger la fiche utilisateur${statusText}. Le compte n’est pas forcément absent.`}
+        </p>
+        <div className="flex justify-center gap-2">
+          {!notFound && (
+            <Button variant="outline" onClick={() => void refetch()} data-testid="button-retry-admin-user">
+              Réessayer
+            </Button>
+          )}
+          <Button asChild variant="outline">
+            <Link href="/admin/users" data-testid="link-back-admin-users">Retour à la liste</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="max-w-5xl mx-auto space-y-4 py-12 text-center">
+        <p role="alert" data-testid="status-admin-user-no-data" className="text-muted-foreground">
+          Aucune donnée n’a été reçue pour cette fiche.
+        </p>
+        <Button asChild variant="outline">
+          <Link href="/admin/users" data-testid="link-back-admin-users">Retour à la liste</Link>
+        </Button>
+      </div>
+    );
+  }
 
   const { user, wallets, kycDocuments, kycStatus, kybStatus } = data;
   const sortedWallets = [...wallets].sort(
@@ -1069,7 +1163,7 @@ export default function AdminUserDetail() {
   );
   const businessDocumentsComplete = missingBusinessDocuments.length === 0;
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ["admin-user", userId] });
+  const refresh = () => qc.invalidateQueries({ queryKey: userDetailQueryKey });
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-6">
@@ -1336,6 +1430,16 @@ export default function AdminUserDetail() {
           </CardContent>
         </Card>
       </div>
+
+      {data.feeCatalogAvailable === false && (
+        <div
+          role="status"
+          data-testid={`status-user-fee-catalog-unavailable-${userId}`}
+          className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          Le compte est chargé, mais le catalogue de frais par opérateur est indisponible pour le moment.
+        </div>
+      )}
 
       {/* Operator Fees Editor */}
       <OperatorFeesSection userId={userId} />

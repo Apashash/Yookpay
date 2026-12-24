@@ -855,35 +855,41 @@ router.get("/users/:id", async (req: AuthRequest, res) => {
       }>;
     }> = {};
 
-    const afribaCatalog = await getCurrentAfribapayRouteCatalog();
-    const afribaRouteKeys = new Set(
-      afribaCatalog.map((route) => `${route.country}:${route.operator}`),
-    );
-    for (const [country, table] of Object.entries(FEE_TABLE)) {
-      const operators = [];
-      for (const [operator] of Object.entries(table)) {
-        if (!afribaRouteKeys.has(`${country.toUpperCase()}:${operator.toUpperCase()}`)) continue;
-        const resolve = (type: "DEPOSIT" | "WITHDRAWAL" | "TRANSFER") => {
-          const specificKey = `${country}:${operator}:${type}`;
-          if (specificMap[specificKey]) {
-            return { rate: specificMap[specificKey].rate, isCustom: true, source: "specific", feeId: specificMap[specificKey].feeId };
-          }
-          if (globalRateMap[type]) {
-            return { rate: globalRateMap[type].rate, isCustom: true, source: "global", feeId: null };
-          }
-          return { rate: DEFAULT_RATES[type], isCustom: false, source: "default", feeId: null };
+    let feeCatalogAvailable = true;
+    try {
+      const afribaCatalog = await getCurrentAfribapayRouteCatalog();
+      const afribaRouteKeys = new Set(
+        afribaCatalog.map((route) => `${route.country}:${route.operator}`),
+      );
+      for (const [country, table] of Object.entries(FEE_TABLE)) {
+        const operators = [];
+        for (const [operator] of Object.entries(table)) {
+          if (!afribaRouteKeys.has(`${country.toUpperCase()}:${operator.toUpperCase()}`)) continue;
+          const resolve = (type: "DEPOSIT" | "WITHDRAWAL" | "TRANSFER") => {
+            const specificKey = `${country}:${operator}:${type}`;
+            if (specificMap[specificKey]) {
+              return { rate: specificMap[specificKey].rate, isCustom: true, source: "specific", feeId: specificMap[specificKey].feeId };
+            }
+            if (globalRateMap[type]) {
+              return { rate: globalRateMap[type].rate, isCustom: true, source: "global", feeId: null };
+            }
+            return { rate: DEFAULT_RATES[type], isCustom: false, source: "default", feeId: null };
+          };
+          operators.push({
+            name: operator,
+            deposit:    resolve("DEPOSIT"),
+            withdrawal: resolve("WITHDRAWAL"),
+            transfer:   resolve("TRANSFER"),
+          });
+        }
+        fullFeeTable[country] = {
+          currency: CURRENCY_MAP[country as keyof typeof CURRENCY_MAP],
+          operators,
         };
-        operators.push({
-          name: operator,
-          deposit:    resolve("DEPOSIT"),
-          withdrawal: resolve("WITHDRAWAL"),
-          transfer:   resolve("TRANSFER"),
-        });
       }
-      fullFeeTable[country] = {
-        currency: CURRENCY_MAP[country as keyof typeof CURRENCY_MAP],
-        operators,
-      };
+    } catch (err) {
+      feeCatalogAvailable = false;
+      req.log.error({ err, userId }, "Admin fee catalog unavailable while loading user detail");
     }
 
     // Fetch KYC profile status
@@ -903,6 +909,7 @@ router.get("/users/:id", async (req: AuthRequest, res) => {
       recentTransactions: recentTx,
       kycStatus: kycRow?.kyc_status ?? "NOT_STARTED",
       kybStatus: kycRow?.kyb_status ?? "NOT_STARTED",
+      feeCatalogAvailable,
     });
   } catch (err) {
     req.log.error({ err }, "Admin get user error");

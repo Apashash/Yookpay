@@ -402,6 +402,96 @@ paths:
         "500":
           description: User fees could not be saved
   /admin/users/{id}:
+    get:
+      operationId: getAdminUserDetail
+      security:
+        - cookieAuth: []
+      summary: Get one user's administrative details
+      description: Administrator only. The account details remain available if the live provider fee catalog cannot be verified; in that case feeCatalogAvailable is false and the fee table may be empty.
+      tags: [admin]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: User detail and related account data
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, wallets, effectiveRates, fullFeeTable, fees, kycDocuments, recentTransactions, kycStatus, kybStatus, feeCatalogAvailable]
+                properties:
+                  user:
+                    type: object
+                    required: [id, email, name, role, status, createdAt]
+                    properties:
+                      id:
+                        type: integer
+                      email:
+                        type: string
+                        format: email
+                      name:
+                        type: string
+                      phone:
+                        type: [string, "null"]
+                      country:
+                        type: [string, "null"]
+                      role:
+                        type: string
+                      status:
+                        type: string
+                      createdAt:
+                        type: string
+                        format: date-time
+                  wallets:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  effectiveRates:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  fullFeeTable:
+                    type: object
+                    additionalProperties: true
+                  fees:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  kycDocuments:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  recentTransactions:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  kycStatus:
+                    type: string
+                  kybStatus:
+                    type: string
+                  feeCatalogAvailable:
+                    type: boolean
+                    description: False means the account details loaded but the live provider fee catalog could not be verified.
+        "400":
+          description: Invalid user identifier
+        "401":
+          description: Authentication required
+        "403":
+          description: Administrator access required
+        "404":
+          description: User not found
+        "500":
+          description: User detail could not be loaded
     delete:
       operationId: deleteAdminUser
       security:

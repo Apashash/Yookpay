@@ -426,6 +426,283 @@ export interface VolumeDataPoint {
   transfers: number;
 }
 
+export type GetCountryOperatorCatalog200CountriesItemOperatorsItem = {
+  code: string;
+  name: string;
+  sortOrder: number;
+};
+
+export type GetCountryOperatorCatalog200CountriesItem = {
+  /**
+     * @minLength 2
+     * @maxLength 2
+     */
+  code: string;
+  name: string;
+  flag: string;
+  dialCode: string;
+  currency: string;
+  minAmount: number;
+  sortOrder: number;
+  operators: GetCountryOperatorCatalog200CountriesItemOperatorsItem[];
+};
+
+export type GetCountryOperatorCatalog200 = {
+  countries: GetCountryOperatorCatalog200CountriesItem[];
+};
+
+export type GetTransactionMinimums200Minimums = {[key: string]: {
+  /** @exclusiveMinimum 0 */
+  deposit: number;
+  /** @exclusiveMinimum 0 */
+  withdrawal: number;
+}};
+
+export type GetTransactionMinimums200 = {
+  minimums: GetTransactionMinimums200Minimums;
+};
+
+export type GetAdminTransactionMinimums200CurrenciesItem = {
+  currency: string;
+  minDeposit: number;
+  minWithdrawal: number;
+};
+
+export type GetAdminTransactionMinimums200 = {
+  currencies: GetAdminTransactionMinimums200CurrenciesItem[];
+};
+
+export type UpdateAdminTransactionMinimumsBody = {
+  /** @pattern ^[A-Z]{3,8}$ */
+  currency: string;
+  /** @exclusiveMinimum 0 */
+  minDeposit: number;
+  /** @exclusiveMinimum 0 */
+  minWithdrawal: number;
+};
+
+export type GetPublicPaymentLink200PriceType = typeof GetPublicPaymentLink200PriceType[keyof typeof GetPublicPaymentLink200PriceType];
+
+
+export const GetPublicPaymentLink200PriceType = {
+  FIXED: 'FIXED',
+  FREE: 'FREE',
+} as const;
+
+export type GetPublicPaymentLink200CountryCatalogItemOperatorsItem = {
+  code: string;
+  name: string;
+  sortOrder: number;
+};
+
+export type GetPublicPaymentLink200CountryCatalogItem = {
+  code: string;
+  name: string;
+  flag: string;
+  dialCode: string;
+  currency: string;
+  minAmount: number;
+  sortOrder: number;
+  operators: GetPublicPaymentLink200CountryCatalogItemOperatorsItem[];
+};
+
+export type GetPublicPaymentLink200 = {
+  token: string;
+  title: string;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  photoData?: string | null;
+  priceType: GetPublicPaymentLink200PriceType;
+  /** @nullable */
+  priceAmount?: number | null;
+  /** @nullable */
+  currency?: string | null;
+  countries: string[];
+  countryCatalog: GetPublicPaymentLink200CountryCatalogItem[];
+  /** @nullable */
+  merchantName?: string | null;
+};
+
+export type GetAdminUserOperatorFees200ItemProviderFeesDeposit = {[key: string]: number};
+
+export type GetAdminUserOperatorFees200ItemProviderFeesWithdrawal = {[key: string]: number};
+
+/**
+ * @nullable
+ */
+export type GetAdminUserOperatorFees200ItemProviderDeposit = typeof GetAdminUserOperatorFees200ItemProviderDeposit[keyof typeof GetAdminUserOperatorFees200ItemProviderDeposit] | null;
+
+
+export const GetAdminUserOperatorFees200ItemProviderDeposit = {
+  PIXPAY: 'PIXPAY',
+  MAVIANCE: 'MAVIANCE',
+  PAWAPAY: 'PAWAPAY',
+  ACCOUNTPE: 'ACCOUNTPE',
+  PAYDUNYA: 'PAYDUNYA',
+  MESOMB: 'MESOMB',
+  AFRIBAPAY: 'AFRIBAPAY',
+} as const;
+
+/**
+ * @nullable
+ */
+export type GetAdminUserOperatorFees200ItemProviderWithdrawal = typeof GetAdminUserOperatorFees200ItemProviderWithdrawal[keyof typeof GetAdminUserOperatorFees200ItemProviderWithdrawal] | null;
+
+
+export const GetAdminUserOperatorFees200ItemProviderWithdrawal = {
+  PIXPAY: 'PIXPAY',
+  MAVIANCE: 'MAVIANCE',
+  PAWAPAY: 'PAWAPAY',
+  ACCOUNTPE: 'ACCOUNTPE',
+  PAYDUNYA: 'PAYDUNYA',
+  MESOMB: 'MESOMB',
+  AFRIBAPAY: 'AFRIBAPAY',
+} as const;
+
+export type GetAdminUserOperatorFees200Item = {
+  /** @pattern ^[A-Z]{2}$ */
+  country: string;
+  countryName?: string;
+  /** @nullable */
+  countryFlag?: string | null;
+  operator: string;
+  operatorName?: string;
+  pixpayDeposit: number;
+  pixpayWithdrawal: number;
+  providerFeesDeposit?: GetAdminUserOperatorFees200ItemProviderFeesDeposit;
+  providerFeesWithdrawal?: GetAdminUserOperatorFees200ItemProviderFeesWithdrawal;
+  /** Effective margin, including the global fallback when no personal override exists. */
+  marginDeposit: number;
+  /** Effective margin, including the global fallback when no personal override exists. */
+  marginWithdrawal: number;
+  /** @nullable */
+  marginDepositOverride: number | null;
+  /** @nullable */
+  marginWithdrawalOverride: number | null;
+  marginDepositDefault: number;
+  marginWithdrawalDefault: number;
+  /** @nullable */
+  providerDeposit: GetAdminUserOperatorFees200ItemProviderDeposit;
+  /** @nullable */
+  providerWithdrawal: GetAdminUserOperatorFees200ItemProviderWithdrawal;
+  isCustom: boolean;
+};
+
+/**
+ * @nullable
+ */
+export type UpdateAdminUserOperatorFeesBodyItemProviderDeposit = typeof UpdateAdminUserOperatorFeesBodyItemProviderDeposit[keyof typeof UpdateAdminUserOperatorFeesBodyItemProviderDeposit] | null;
+
+
+export const UpdateAdminUserOperatorFeesBodyItemProviderDeposit = {
+  PIXPAY: 'PIXPAY',
+  MAVIANCE: 'MAVIANCE',
+  PAWAPAY: 'PAWAPAY',
+  ACCOUNTPE: 'ACCOUNTPE',
+  PAYDUNYA: 'PAYDUNYA',
+  MESOMB: 'MESOMB',
+  AFRIBAPAY: 'AFRIBAPAY',
+} as const;
+
+/**
+ * @nullable
+ */
+export type UpdateAdminUserOperatorFeesBodyItemProviderWithdrawal = typeof UpdateAdminUserOperatorFeesBodyItemProviderWithdrawal[keyof typeof UpdateAdminUserOperatorFeesBodyItemProviderWithdrawal] | null;
+
+
+export const UpdateAdminUserOperatorFeesBodyItemProviderWithdrawal = {
+  PIXPAY: 'PIXPAY',
+  MAVIANCE: 'MAVIANCE',
+  PAWAPAY: 'PAWAPAY',
+  ACCOUNTPE: 'ACCOUNTPE',
+  PAYDUNYA: 'PAYDUNYA',
+  MESOMB: 'MESOMB',
+  AFRIBAPAY: 'AFRIBAPAY',
+} as const;
+
+export type UpdateAdminUserOperatorFeesBodyItem = {
+  /** @pattern ^[A-Z]{2}$ */
+  country: string;
+  /**
+     * @minLength 2
+     * @maxLength 20
+     */
+  operator: string;
+  /**
+     * @minimum 0
+     * @maximum 1
+     */
+  pixpayDeposit?: number;
+  /**
+     * @minimum 0
+     * @maximum 1
+     */
+  pixpayWithdrawal?: number;
+  /**
+     * Null inherits the global deposit margin; values allow up to two percentage decimals.
+     * @minimum 0
+     * @maximum 1
+     * @nullable
+     */
+  marginDeposit: number | null;
+  /**
+     * Null inherits the global withdrawal margin; values allow up to two percentage decimals.
+     * @minimum 0
+     * @maximum 1
+     * @nullable
+     */
+  marginWithdrawal: number | null;
+  /** @nullable */
+  providerDeposit?: UpdateAdminUserOperatorFeesBodyItemProviderDeposit;
+  /** @nullable */
+  providerWithdrawal?: UpdateAdminUserOperatorFeesBodyItemProviderWithdrawal;
+};
+
+export type UpdateAdminUserOperatorFees200 = {
+  success: boolean;
+  message: string;
+};
+
+export type GetAdminUserDetail200User = {
+  id: number;
+  email: string;
+  name: string;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  country?: string | null;
+  role: string;
+  status: string;
+  createdAt: string;
+};
+
+export type GetAdminUserDetail200WalletsItem = { [key: string]: unknown };
+
+export type GetAdminUserDetail200EffectiveRatesItem = { [key: string]: unknown };
+
+export type GetAdminUserDetail200FullFeeTable = { [key: string]: unknown };
+
+export type GetAdminUserDetail200FeesItem = { [key: string]: unknown };
+
+export type GetAdminUserDetail200KycDocumentsItem = { [key: string]: unknown };
+
+export type GetAdminUserDetail200RecentTransactionsItem = { [key: string]: unknown };
+
+export type GetAdminUserDetail200 = {
+  user: GetAdminUserDetail200User;
+  wallets: GetAdminUserDetail200WalletsItem[];
+  effectiveRates: GetAdminUserDetail200EffectiveRatesItem[];
+  fullFeeTable: GetAdminUserDetail200FullFeeTable;
+  fees: GetAdminUserDetail200FeesItem[];
+  kycDocuments: GetAdminUserDetail200KycDocumentsItem[];
+  recentTransactions: GetAdminUserDetail200RecentTransactionsItem[];
+  kycStatus: string;
+  kybStatus: string;
+  /** False means the account details loaded but the live provider fee catalog could not be verified. */
+  feeCatalogAvailable: boolean;
+};
+
 export type DeleteAdminUser200 = {
   success: boolean;
   message: string;

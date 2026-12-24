@@ -112,8 +112,8 @@ export declare const userOperatorFeesTable: import("drizzle-orm/mysql-core").MyS
             columnType: "MySqlDecimal";
             data: string;
             driverParam: string;
-            notNull: true;
-            hasDefault: true;
+            notNull: false;
+            hasDefault: false;
             isPrimaryKey: false;
             isAutoincrement: false;
             hasRuntimeDefault: false;
@@ -129,8 +129,8 @@ export declare const userOperatorFeesTable: import("drizzle-orm/mysql-core").MyS
             columnType: "MySqlDecimal";
             data: string;
             driverParam: string;
-            notNull: true;
-            hasDefault: true;
+            notNull: false;
+            hasDefault: false;
             isPrimaryKey: false;
             isAutoincrement: false;
             hasRuntimeDefault: false;
@@ -182,8 +182,8 @@ export declare const insertUserOperatorFeeSchema: z.ZodObject<{
     operator: z.ZodString;
     pixpayDeposit: z.ZodString;
     pixpayWithdrawal: z.ZodString;
-    marginDeposit: z.ZodOptional<z.ZodString>;
-    marginWithdrawal: z.ZodOptional<z.ZodString>;
+    marginDeposit: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    marginWithdrawal: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }, {
     out: {};
     in: {};
