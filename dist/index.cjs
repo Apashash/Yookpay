@@ -60257,6 +60257,157 @@ function date4(params) {
 }
 
 // ../../lib/api-zod/src/generated/api.ts
+var getCountryOperatorCatalogResponseCountriesItemCodeMin = 2;
+var getCountryOperatorCatalogResponseCountriesItemCodeMax = 2;
+var GetCountryOperatorCatalogResponse = object({
+  "countries": array(object({
+    "code": string2().min(getCountryOperatorCatalogResponseCountriesItemCodeMin).max(getCountryOperatorCatalogResponseCountriesItemCodeMax),
+    "name": string2(),
+    "flag": string2(),
+    "dialCode": string2(),
+    "currency": string2(),
+    "minAmount": number2(),
+    "sortOrder": number2().int(),
+    "operators": array(object({
+      "code": string2(),
+      "name": string2(),
+      "sortOrder": number2().int()
+    }))
+  }))
+});
+var getTransactionMinimumsResponseMinimumsDepositExclusiveMin = 0;
+var getTransactionMinimumsResponseMinimumsWithdrawalExclusiveMin = 0;
+var GetTransactionMinimumsResponse = object({
+  "minimums": record(string2(), object({
+    "deposit": number2().gt(getTransactionMinimumsResponseMinimumsDepositExclusiveMin),
+    "withdrawal": number2().gt(getTransactionMinimumsResponseMinimumsWithdrawalExclusiveMin)
+  }))
+});
+var GetAdminTransactionMinimumsResponse = object({
+  "currencies": array(object({
+    "currency": string2(),
+    "minDeposit": number2(),
+    "minWithdrawal": number2()
+  }))
+});
+var updateAdminTransactionMinimumsBodyCurrencyRegExp = new RegExp("^[A-Z]{3,8}$");
+var updateAdminTransactionMinimumsBodyMinDepositExclusiveMin = 0;
+var updateAdminTransactionMinimumsBodyMinWithdrawalExclusiveMin = 0;
+var UpdateAdminTransactionMinimumsBody = object({
+  "currency": string2().regex(updateAdminTransactionMinimumsBodyCurrencyRegExp),
+  "minDeposit": number2().gt(updateAdminTransactionMinimumsBodyMinDepositExclusiveMin),
+  "minWithdrawal": number2().gt(updateAdminTransactionMinimumsBodyMinWithdrawalExclusiveMin)
+});
+var UpdateAdminTransactionMinimumsResponse = unknown();
+var GetPublicPaymentLinkParams = object({
+  "token": coerce_exports.string()
+});
+var GetPublicPaymentLinkResponse = object({
+  "token": string2(),
+  "title": string2(),
+  "description": string2().nullish(),
+  "photoData": string2().nullish(),
+  "priceType": _enum2(["FIXED", "FREE"]),
+  "priceAmount": number2().nullish(),
+  "currency": string2().nullish(),
+  "countries": array(string2()),
+  "countryCatalog": array(object({
+    "code": string2(),
+    "name": string2(),
+    "flag": string2(),
+    "dialCode": string2(),
+    "currency": string2(),
+    "minAmount": number2(),
+    "sortOrder": number2().int(),
+    "operators": array(object({
+      "code": string2(),
+      "name": string2(),
+      "sortOrder": number2().int()
+    }))
+  })),
+  "merchantName": string2().nullish()
+});
+var getAdminUserOperatorFeesPathIdMin = 1;
+var GetAdminUserOperatorFeesParams = object({
+  "id": coerce_exports.number().int().min(getAdminUserOperatorFeesPathIdMin)
+});
+var getAdminUserOperatorFeesResponseCountryRegExp = new RegExp("^[A-Z]{2}$");
+var GetAdminUserOperatorFeesResponseItem = object({
+  "country": string2().regex(getAdminUserOperatorFeesResponseCountryRegExp),
+  "countryName": string2().optional(),
+  "countryFlag": string2().nullish(),
+  "operator": string2(),
+  "operatorName": string2().optional(),
+  "pixpayDeposit": number2(),
+  "pixpayWithdrawal": number2(),
+  "providerFeesDeposit": record(string2(), number2()).optional(),
+  "providerFeesWithdrawal": record(string2(), number2()).optional(),
+  "marginDeposit": number2().describe("Effective margin, including the global fallback when no personal override exists."),
+  "marginWithdrawal": number2().describe("Effective margin, including the global fallback when no personal override exists."),
+  "marginDepositOverride": number2().nullable(),
+  "marginWithdrawalOverride": number2().nullable(),
+  "marginDepositDefault": number2(),
+  "marginWithdrawalDefault": number2(),
+  "providerDeposit": union([literal("PIXPAY"), literal("MAVIANCE"), literal("PAWAPAY"), literal("ACCOUNTPE"), literal("PAYDUNYA"), literal("MESOMB"), literal("AFRIBAPAY"), literal(null)]).nullable(),
+  "providerWithdrawal": union([literal("PIXPAY"), literal("MAVIANCE"), literal("PAWAPAY"), literal("ACCOUNTPE"), literal("PAYDUNYA"), literal("MESOMB"), literal("AFRIBAPAY"), literal(null)]).nullable(),
+  "isCustom": boolean2()
+});
+var GetAdminUserOperatorFeesResponse = array(GetAdminUserOperatorFeesResponseItem);
+var updateAdminUserOperatorFeesPathIdMin = 1;
+var UpdateAdminUserOperatorFeesParams = object({
+  "id": coerce_exports.number().int().min(updateAdminUserOperatorFeesPathIdMin)
+});
+var updateAdminUserOperatorFeesBodyCountryRegExp = new RegExp("^[A-Z]{2}$");
+var updateAdminUserOperatorFeesBodyOperatorMin = 2;
+var updateAdminUserOperatorFeesBodyOperatorMax = 20;
+var updateAdminUserOperatorFeesBodyPixpayDepositMin = 0;
+var updateAdminUserOperatorFeesBodyPixpayDepositMax = 1;
+var updateAdminUserOperatorFeesBodyPixpayWithdrawalMin = 0;
+var updateAdminUserOperatorFeesBodyPixpayWithdrawalMax = 1;
+var updateAdminUserOperatorFeesBodyMarginDepositMin = 0;
+var updateAdminUserOperatorFeesBodyMarginDepositMax = 1;
+var updateAdminUserOperatorFeesBodyMarginWithdrawalMin = 0;
+var updateAdminUserOperatorFeesBodyMarginWithdrawalMax = 1;
+var UpdateAdminUserOperatorFeesBodyItem = object({
+  "country": string2().regex(updateAdminUserOperatorFeesBodyCountryRegExp),
+  "operator": string2().min(updateAdminUserOperatorFeesBodyOperatorMin).max(updateAdminUserOperatorFeesBodyOperatorMax),
+  "pixpayDeposit": number2().min(updateAdminUserOperatorFeesBodyPixpayDepositMin).max(updateAdminUserOperatorFeesBodyPixpayDepositMax).optional(),
+  "pixpayWithdrawal": number2().min(updateAdminUserOperatorFeesBodyPixpayWithdrawalMin).max(updateAdminUserOperatorFeesBodyPixpayWithdrawalMax).optional(),
+  "marginDeposit": number2().min(updateAdminUserOperatorFeesBodyMarginDepositMin).max(updateAdminUserOperatorFeesBodyMarginDepositMax).nullable().describe("Null inherits the global deposit margin; values allow up to two percentage decimals."),
+  "marginWithdrawal": number2().min(updateAdminUserOperatorFeesBodyMarginWithdrawalMin).max(updateAdminUserOperatorFeesBodyMarginWithdrawalMax).nullable().describe("Null inherits the global withdrawal margin; values allow up to two percentage decimals."),
+  "providerDeposit": union([literal("PIXPAY"), literal("MAVIANCE"), literal("PAWAPAY"), literal("ACCOUNTPE"), literal("PAYDUNYA"), literal("MESOMB"), literal("AFRIBAPAY"), literal(null)]).nullish(),
+  "providerWithdrawal": union([literal("PIXPAY"), literal("MAVIANCE"), literal("PAWAPAY"), literal("ACCOUNTPE"), literal("PAYDUNYA"), literal("MESOMB"), literal("AFRIBAPAY"), literal(null)]).nullish()
+});
+var UpdateAdminUserOperatorFeesBody = array(UpdateAdminUserOperatorFeesBodyItem).min(1);
+var UpdateAdminUserOperatorFeesResponse = object({
+  "success": boolean2(),
+  "message": string2()
+});
+var getAdminUserDetailPathIdMin = 1;
+var GetAdminUserDetailParams = object({
+  "id": coerce_exports.number().int().min(getAdminUserDetailPathIdMin)
+});
+var GetAdminUserDetailResponse = object({
+  "user": object({
+    "id": number2().int(),
+    "email": string2().email(),
+    "name": string2(),
+    "phone": string2().nullish(),
+    "country": string2().nullish(),
+    "role": string2(),
+    "status": string2(),
+    "createdAt": coerce_exports.date()
+  }),
+  "wallets": array(record(string2(), unknown())),
+  "effectiveRates": array(record(string2(), unknown())),
+  "fullFeeTable": record(string2(), unknown()),
+  "fees": array(record(string2(), unknown())),
+  "kycDocuments": array(record(string2(), unknown())),
+  "recentTransactions": array(record(string2(), unknown())),
+  "kycStatus": string2(),
+  "kybStatus": string2(),
+  "feeCatalogAvailable": boolean2().describe("False means the account details loaded but the live provider fee catalog could not be verified.")
+});
 var deleteAdminUserPathIdMin = 1;
 var DeleteAdminUserParams = object({
   "id": coerce_exports.number().int().min(deleteAdminUserPathIdMin)
@@ -60387,20 +60538,7 @@ var EnableAdminMfaResponse = object({
   }),
   "recoveryCodes": array(string2())
 });
-var migrateSessionResponseUserAccountNumberRegExp = new RegExp("^[0-9]{9}$");
-var MigrateSessionResponse = object({
-  "user": object({
-    "id": number2(),
-    "accountNumber": string2().regex(migrateSessionResponseUserAccountNumberRegExp),
-    "email": string2(),
-    "name": string2(),
-    "phone": string2().nullish(),
-    "country": string2().nullish(),
-    "role": string2(),
-    "status": string2(),
-    "createdAt": coerce_exports.date()
-  })
-});
+var MigrateSessionResponse = _void2();
 var LogoutResponse = object({
   "success": boolean2(),
   "message": string2().optional()
@@ -80637,35 +80775,41 @@ router10.get("/users/:id", async (req, res) => {
       };
     });
     const fullFeeTable = {};
-    const afribaCatalog = await getCurrentAfribapayRouteCatalog();
-    const afribaRouteKeys = new Set(
-      afribaCatalog.map((route) => `${route.country}:${route.operator}`)
-    );
-    for (const [country, table] of Object.entries(FEE_TABLE)) {
-      const operators = [];
-      for (const [operator] of Object.entries(table)) {
-        if (!afribaRouteKeys.has(`${country.toUpperCase()}:${operator.toUpperCase()}`)) continue;
-        const resolve = (type) => {
-          const specificKey = `${country}:${operator}:${type}`;
-          if (specificMap[specificKey]) {
-            return { rate: specificMap[specificKey].rate, isCustom: true, source: "specific", feeId: specificMap[specificKey].feeId };
-          }
-          if (globalRateMap[type]) {
-            return { rate: globalRateMap[type].rate, isCustom: true, source: "global", feeId: null };
-          }
-          return { rate: DEFAULT_RATES[type], isCustom: false, source: "default", feeId: null };
+    let feeCatalogAvailable = true;
+    try {
+      const afribaCatalog = await getCurrentAfribapayRouteCatalog();
+      const afribaRouteKeys = new Set(
+        afribaCatalog.map((route) => `${route.country}:${route.operator}`)
+      );
+      for (const [country, table] of Object.entries(FEE_TABLE)) {
+        const operators = [];
+        for (const [operator] of Object.entries(table)) {
+          if (!afribaRouteKeys.has(`${country.toUpperCase()}:${operator.toUpperCase()}`)) continue;
+          const resolve = (type) => {
+            const specificKey = `${country}:${operator}:${type}`;
+            if (specificMap[specificKey]) {
+              return { rate: specificMap[specificKey].rate, isCustom: true, source: "specific", feeId: specificMap[specificKey].feeId };
+            }
+            if (globalRateMap[type]) {
+              return { rate: globalRateMap[type].rate, isCustom: true, source: "global", feeId: null };
+            }
+            return { rate: DEFAULT_RATES[type], isCustom: false, source: "default", feeId: null };
+          };
+          operators.push({
+            name: operator,
+            deposit: resolve("DEPOSIT"),
+            withdrawal: resolve("WITHDRAWAL"),
+            transfer: resolve("TRANSFER")
+          });
+        }
+        fullFeeTable[country] = {
+          currency: CURRENCY_MAP[country],
+          operators
         };
-        operators.push({
-          name: operator,
-          deposit: resolve("DEPOSIT"),
-          withdrawal: resolve("WITHDRAWAL"),
-          transfer: resolve("TRANSFER")
-        });
       }
-      fullFeeTable[country] = {
-        currency: CURRENCY_MAP[country],
-        operators
-      };
+    } catch (err) {
+      feeCatalogAvailable = false;
+      req.log.error({ err, userId }, "Admin fee catalog unavailable while loading user detail");
     }
     const kycProfile = await pgQuery(
       `SELECT kyc_status, kyb_status FROM kyc_profiles WHERE user_id = $1 LIMIT 1`,
@@ -80681,7 +80825,8 @@ router10.get("/users/:id", async (req, res) => {
       kycDocuments: kycDocs,
       recentTransactions: recentTx,
       kycStatus: kycRow?.kyc_status ?? "NOT_STARTED",
-      kybStatus: kycRow?.kyb_status ?? "NOT_STARTED"
+      kybStatus: kycRow?.kyb_status ?? "NOT_STARTED",
+      feeCatalogAvailable
     });
   } catch (err) {
     req.log.error({ err }, "Admin get user error");
